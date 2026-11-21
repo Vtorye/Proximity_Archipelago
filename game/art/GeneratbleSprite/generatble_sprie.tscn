@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://b54u8hlggira2"]
+
+[ext_resource type="Script" uid="uid://dc3m1nu0i4vqa" path="res://game/art/GeneratbleSprite/generatble_sprie.gd" id="1_fkjjk"]
+[ext_resource type="Resource" uid="uid://bowjd57l0p082" path="res://game/art/GeneratbleSprite/generatble/generatbles/ant_hill_gen.tres" id="2_rx0ie"]
+
+[sub_resource type="DrawableTexture2D" id="DrawableTexture2D_s2j4u"]
+
+[node name="GeneratbleSprie" type="Node2D" unique_id=986933130 node_paths=PackedStringArray("sprite_2d")]
+script = ExtResource("1_fkjjk")
+sprite_2d = NodePath("Sprite2D")
+generatble = ExtResource("2_rx0ie")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=907557660]
+position = Vector2(319, 181)
+texture = SubResource("DrawableTexture2D_s2j4u")
