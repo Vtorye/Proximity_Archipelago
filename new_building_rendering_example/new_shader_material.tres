@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cpho8awcntj2c"]
+
+[ext_resource type="Shader" uid="uid://4ahwqttjdtcn" path="res://new_building_rendering_example/map_srite_upscaling.gdshader" id="1_q2ifr"]
+[ext_resource type="Texture2D" uid="uid://b8xt8fh7v3gr0" path="res://pixelart_for_new_rendering/wall.png" id="2_ou1in"]
+
+[resource]
+resource_local_to_scene = true
+shader = ExtResource("1_q2ifr")
+shader_parameter/viewport_side = 50
+shader_parameter/world_curr_col = ExtResource("2_ou1in")
+shader_parameter/alfa_cutoff = 0.37
+shader_parameter/land_types_cutoff = 0.335
+shader_parameter/color1 = Color(0.61468613, 0.1676754, 0.24773124, 1)
+shader_parameter/color2 = Color(0.3286225, 0.6064978, 0.22363532, 1)
+shader_parameter/color3 = Color(0.9739854, 0.6718443, 0.34849897, 1)

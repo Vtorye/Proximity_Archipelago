@@ -1,17 +1,34 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c0c74rabg1nks"]
 
-[ext_resource type="Script" path="res://game/entities/workplace.gd" id="1_workplace"]
-[ext_resource type="Texture2D" path="res://game/assets/sprites/berries.svg" id="2_apple"]
-[ext_resource type="Resource" path="res://game/resources/resource_types/food.tres" id="3_food"]
+[ext_resource type="Script" uid="uid://cg5b70md5qokg" path="res://game/entities/workplace.gd" id="1_workplace"]
+[ext_resource type="Resource" uid="uid://bc4vd8o7qyldd" path="res://game/resources/resource_types/food.tres" id="3_food"]
+[ext_resource type="Shader" uid="uid://4ahwqttjdtcn" path="res://new_building_rendering_example/map_srite_upscaling.gdshader" id="3_lqppt"]
+[ext_resource type="Texture2D" uid="uid://brppwl8yb2qv1" path="res://pixelart_for_new_rendering/strawberry.png" id="4_t8ubk"]
 
-[node name="AppleTree" type="Node2D"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_uaxl1"]
+resource_local_to_scene = true
+shader = ExtResource("3_lqppt")
+shader_parameter/viewport_side = 50
+shader_parameter/world_curr_col = ExtResource("4_t8ubk")
+shader_parameter/alfa_cutoff = 0.37
+shader_parameter/land_types_cutoff = 0.335
+shader_parameter/color1 = Color(0.61468613, 0.1676754, 0.24773124, 1)
+shader_parameter/color2 = Color(0.3286225, 0.6064978, 0.22363532, 1)
+shader_parameter/color3 = Color(0.9739854, 0.6718443, 0.34849897, 1)
+
+[sub_resource type="Gradient" id="Gradient_tc1ps"]
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ybuhm"]
+gradient = SubResource("Gradient_tc1ps")
+
+[node name="AppleTree" type="Node2D" unique_id=1532210910]
 script = ExtResource("1_workplace")
-colony_owned = false
 work_slots = 3
 output = ExtResource("3_food")
 output_per_second = 3.0
 finite_supply = true
-remaining_supply = 100
+colony_owned = false
 
-[node name="Sprite" type="Sprite2D" parent="."]
-texture = ExtResource("2_apple")
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1212677783]
+material = SubResource("ShaderMaterial_uaxl1")
+texture = SubResource("GradientTexture2D_ybuhm")

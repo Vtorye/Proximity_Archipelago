@@ -1,0 +1,27 @@
+[gd_scene format=4 uid="uid://bt803soydj6kg"]
+
+[ext_resource type="Material" uid="uid://prmqvisfk1as" path="res://pixelart_for_new_rendering/pixelart_upscaling_material.tres" id="1_doyg0"]
+[ext_resource type="TileSet" uid="uid://cmw75pamepk31" path="res://new_building_rendering_example/tile_set.tres" id="5_dwbse"]
+
+[sub_resource type="Gradient" id="Gradient_pkg7o"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_610k4"]
+gradient = SubResource("Gradient_pkg7o")
+width = 128
+height = 128
+
+[node name="UpscaledSprite" type="Sprite2D" unique_id=1234821265]
+material = ExtResource("1_doyg0")
+scale = Vector2(2, 2)
+texture = SubResource("GradientTexture2D_610k4")
+
+[node name="SpriteSubViewport" type="SubViewport" parent="." unique_id=1160638077]
+disable_3d = true
+transparent_bg = true
+size = Vector2i(16, 16)
+
+[node name="TileMapLayer" type="TileMapLayer" parent="SpriteSubViewport" unique_id=1006664581]
+position = Vector2(8, 8)
+tile_map_data = PackedByteArray("AAD7//3/BwAAAAEAAAD8//z/BwAAAAEAAAD8//3/BwAAAAEAAAD8//7/BwAAAAAAAAD8////BwAAAAAAAAD8/wAABwAAAAAAAAD8/wEABwAAAAAAAAD8/wIABwAAAAAAAAD9//v/BwAAAAEAAAD9//z/BwAAAAEAAAD9//3/BwAAAAAAAAD9//7/BwAAAAAAAAD9////BwAAAAIAAAD9/wAABwAAAAIAAAD9/wEABwAAAAAAAAD9/wIABwAAAAAAAAD+//r/BwAAAAEAAAD+//v/BwAAAAEAAAD+//z/BwAAAAEAAAD+//3/BwAAAAAAAAD+//7/BwAAAAAAAAD+////BwAAAAIAAAD+/wAABwAAAAIAAAD+/wEABwAAAAAAAAD+/wIABwAAAAAAAAD///n/BwAAAAEAAAD///r/BwAAAAEAAAD///v/BwAAAAEAAAD///z/BwAAAAEAAAD///3/BwAAAAAAAAD///7/BwAAAAAAAAD/////BwAAAAAAAAD//wAABwAAAAAAAAD//wEABwAAAAAAAAD//wIABwAAAAAAAAAAAPn/BwAAAAEAAAAAAPr/BwAAAAEAAAAAAPv/BwAAAAEAAAAAAPz/BwAAAAEAAAAAAP3/BwAAAAAAAAAAAP7/BwAAAAAAAAAAAP//BwAAAAAAAAAAAAAABwAAAAAAAAAAAAEABwAAAAAAAAAAAAIABwAAAAAAAAABAPr/BwAAAAEAAAABAPv/BwAAAAEAAAABAPz/BwAAAAEAAAABAP3/BwAAAAAAAAABAP7/BwAAAAAAAAABAP//BwAAAAIAAAABAAAABwAAAAIAAAABAAEABwAAAAIAAAABAAIABwAAAAAAAAACAPv/BwAAAAEAAAACAPz/BwAAAAEAAAACAP3/BwAAAAAAAAACAP7/BwAAAAAAAAACAP//BwAAAAIAAAACAAAABwAAAAIAAAACAAEABwAAAAIAAAACAAIABwAAAAAAAAADAPz/BwAAAAEAAAADAP3/BwAAAAEAAAADAP7/BwAAAAAAAAADAP//BwAAAAAAAAADAAAABwAAAAAAAAADAAEABwAAAAAAAAADAAIABwAAAAAAAAAEAP3/BwAAAAEAAAA=")
+tile_set = ExtResource("5_dwbse")

@@ -1,18 +1,31 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://chhlqpafly4vq"]
 
-[ext_resource type="Script" path="res://game/entities/nest.gd" id="1_house"]
-[ext_resource type="Texture2D" path="res://game/assets/sprites/nest.svg" id="2_tex"]
+[ext_resource type="Script" uid="uid://1wj63af01wiq" path="res://game/entities/nest.gd" id="1_house"]
+[ext_resource type="Texture2D" uid="uid://c3svnje4dj580" path="res://game/assets/sprites/nest.svg" id="2_tex"]
 [ext_resource type="PackedScene" uid="uid://c6y7xv8tmtn8m" path="res://game/entities/ant_resident.tscn" id="3_human"]
+[ext_resource type="Shader" uid="uid://4ahwqttjdtcn" path="res://new_building_rendering_example/map_srite_upscaling.gdshader" id="3_rnh78"]
+[ext_resource type="Texture2D" uid="uid://vjeathsxb4ab" path="res://pixelart_for_new_rendering/house.png" id="4_b4mh2"]
 [ext_resource type="PackedScene" path="res://game/ui/stock_transfer_feedback.tscn" id="4_transfer"]
 
-[node name="House" type="Node2D" node_paths=PackedStringArray("stock_transfer_feedback")]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_m5f1a"]
+resource_local_to_scene = true
+shader = ExtResource("3_rnh78")
+shader_parameter/viewport_side = 50
+shader_parameter/world_curr_col = ExtResource("4_b4mh2")
+shader_parameter/alfa_cutoff = 0.37
+shader_parameter/land_types_cutoff = 0.335
+shader_parameter/color1 = Color(0.61468613, 0.1676754, 0.24773124, 1)
+shader_parameter/color2 = Color(0.3286225, 0.6064978, 0.22363532, 1)
+shader_parameter/color3 = Color(0.9739854, 0.6718443, 0.34849897, 1)
+
+[node name="House" type="Node2D" unique_id=1573649564 node_paths=PackedStringArray("stock_transfer_feedback")]
 script = ExtResource("1_house")
-capacity = 5
 human_scene = ExtResource("3_human")
 stock_transfer_feedback = NodePath("StockTransferOrigin")
 
-[node name="Sprite" type="Sprite2D" parent="."]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=194760909]
+material = SubResource("ShaderMaterial_m5f1a")
 texture = ExtResource("2_tex")
 
-[node name="StockTransferOrigin" parent="." instance=ExtResource("4_transfer")]
+[node name="StockTransferOrigin" parent="." unique_id=1618276046 instance=ExtResource("4_transfer")]
 position = Vector2(0, -32)

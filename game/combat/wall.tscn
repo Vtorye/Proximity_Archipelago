@@ -1,7 +1,12 @@
-[gd_scene load_steps=3 format=3]
-[ext_resource type="Script" path="res://game/combat/defense_building.gd" id="script"]
-[ext_resource type="Texture2D" path="res://game/assets/sprites/wall.svg" id="art"]
-[node name="Wall" type="Node2D"]
+[gd_scene format=3 uid="uid://x1kph5pgjmgm"]
+
+[ext_resource type="Material" uid="uid://cpho8awcntj2c" path="res://new_building_rendering_example/new_shader_material.tres" id="2_50g0u"]
+[ext_resource type="Texture2D" uid="uid://bir1mjanntsr3" path="res://game/assets/sprites/wall.svg" id="art"]
+[ext_resource type="Script" uid="uid://bmcxmsmpq0xeq" path="res://game/combat/defense_building.gd" id="script"]
+
+[node name="Wall" type="Node2D" unique_id=1037201159]
 script = ExtResource("script")
-[node name="Sprite" type="Sprite2D" parent="."]
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=631547515]
+material = ExtResource("2_50g0u")
 texture = ExtResource("art")

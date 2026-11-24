@@ -1,8 +1,25 @@
-[gd_scene load_steps=3 format=3]
-[ext_resource type="Script" path="res://game/combat/defense_building.gd" id="script"]
-[ext_resource type="Texture2D" path="res://game/assets/sprites/tower.svg" id="art"]
-[node name="Tower" type="Node2D"]
+[gd_scene format=3 uid="uid://xkove0a7f67a"]
+
+[ext_resource type="Shader" uid="uid://4ahwqttjdtcn" path="res://new_building_rendering_example/map_srite_upscaling.gdshader" id="2_gxsv2"]
+[ext_resource type="Texture2D" uid="uid://hb4u1e7m15om" path="res://pixelart_for_new_rendering/tower.png" id="3_xuotu"]
+[ext_resource type="Texture2D" uid="uid://bt5bwhsif3vl6" path="res://game/assets/sprites/tower.svg" id="art"]
+[ext_resource type="Script" uid="uid://bmcxmsmpq0xeq" path="res://game/combat/defense_building.gd" id="script"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6xb3b"]
+resource_local_to_scene = true
+shader = ExtResource("2_gxsv2")
+shader_parameter/viewport_side = 50
+shader_parameter/world_curr_col = ExtResource("3_xuotu")
+shader_parameter/alfa_cutoff = 0.37
+shader_parameter/land_types_cutoff = 0.335
+shader_parameter/color1 = Color(0.61468613, 0.1676754, 0.24773124, 1)
+shader_parameter/color2 = Color(0.3286225, 0.6064978, 0.22363532, 1)
+shader_parameter/color3 = Color(0.9739854, 0.6718443, 0.34849897, 1)
+
+[node name="Tower" type="Node2D" unique_id=831635271]
 script = ExtResource("script")
 kind = 1
-[node name="Sprite" type="Sprite2D" parent="."]
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1051949022]
+material = SubResource("ShaderMaterial_6xb3b")
 texture = ExtResource("art")
