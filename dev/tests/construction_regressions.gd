@@ -171,3 +171,113 @@ func run(test: Node) -> void:
 	test.expect(stock.quantity(food) == 0 and missed == 1, "unfunded meals fail cleanly without taking physical berry stock below zero")
 	world.free()
 	await test.get_tree().process_frame
+
+	await _test_bulk_claims(test)
+	await _test_claim_cost_tie(test)
+	await _test_weighted_claim_tie(test)
+
+func _test_bulk_claims(test: Node) -> void:
+	for supplied in [false, true]:
+		for buildings in [false, true]:
+			var tiles: Array = []
+			var size := Vector2i(100, 100) if not supplied and not buildings else Vector2i(40, 12)
+			for y in range(size.y):
+				for x in range(size.x): tiles.append([x, y, 3, 0, 0, 0])
+			var world := LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [[0, 6, "build/base_nest"], [0, 5, "Food"]]})
+			world.auto_start = false
+			world.task_deck = null
+			test.add_child(world)
+			var controller := world.build_controller
+			var wood := world.inventory.type_by_id(&"wood")
+			world.inventory.deposit(null, [test.entry(wood, 100)], true)
+			var option: BuildOption = load("res://game/colony/nests/barracks.tres").duplicate(true) if buildings else load("res://game/terrain/options/road.tres")
+			if buildings:
+				option.costs = [test.entry(wood, 1)]
+				(option as SceneBuildOption).blocks_movement = true
+				(option as SceneBuildOption).entry_offsets = [Vector2i.DOWN, Vector2i.UP]
+				controller.unlock_option(option)
+			var plan: Dictionary[Vector2i, BuildOption] = {}
+			for x in range(26, 1, -1): plan[Vector2i(x, 7)] = option
+			test.expect(controller.try_build_batch(plan), "a reverse-painted bulk construction fixture reserves all 25 sites")
+			if supplied:
+				for site in controller.construction.sites:
+					for item in site.required: site.delivered[item.type.id] = item.amount
+			var carriers: Array[AntAgent] = []
+			for ant in world.population.agents():
+				if ant.role == AntAgent.Role.CARRIER:
+					ant.global_position = world.route_service.cell_to_world(Vector2i(1, 7))
+					carriers.append(ant)
+			if carriers.size() < 2:
+				carriers.append(world.population.restore_resident(world.logistics.main_nest, AntAgent.Role.CARRIER))
+				carriers.back().global_position = world.route_service.cell_to_world(Vector2i(1, 7))
+			var before := world.route_service.search_count
+			var first := controller.construction.claim(carriers[0])
+			var second := controller.construction.claim(carriers[1])
+			test.expect(first != null and first.site.cell == Vector2i(2, 7), "bulk construction selects the closest eligible site regardless of brush order")
+			test.expect(second != null and second.site.cell == Vector2i(3, 7), "a second carrier skips exclusive material or assembly claims")
+			var searches := world.route_service.search_count - before
+			test.metrics["construction_claims_supplied_%s_buildings_%s" % [supplied, buildings]] = {"land_cells": size.x * size.y, "sites": 25, "claims": 2, "new_searches": searches}
+			test.expect(searches <= 4, "two bulk construction claims build at most four fields (supplied=%s buildings=%s searches=%d)" % [supplied, buildings, searches])
+			if buildings and first != null:
+				var origin := Vector2i(1, 7) if supplied else world.logistics.field_to(first.source).destination(Vector2i(1, 7))
+				var expected_entry := Vector2i(2, 8) if supplied else Vector2i(2, 6)
+				test.expect(first.site.flow_field().destination(origin) == expected_entry, "bulk pruning preserves the established reverse-field entrance tie")
+			controller.construction.release(first)
+			controller.construction.release(second)
+			world.free()
+			await test.get_tree().process_frame
+
+func _test_claim_cost_tie(test: Node) -> void:
+	var tiles: Array = []
+	for y in range(12):
+		for x in range(9): tiles.append([x, y, 3, 0, 0, 0])
+	var world := LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [[0, 6, "build/base_nest"], [0, 5, "Food"]]})
+	world.auto_start = false
+	world.task_deck = null
+	test.add_child(world)
+	var controller := world.build_controller
+	var road: TileBuildOption = load("res://game/terrain/options/road.tres")
+	var plan: Dictionary[Vector2i, BuildOption] = {Vector2i(2, 7): road, Vector2i(4, 8): road}
+	test.expect(controller.try_build_batch(plan), "equal-cost construction fixture reserves both sites in authored order")
+	for site in controller.construction.sites:
+		for item in site.required: site.delivered[item.type.id] = item.amount
+	# The first site costs three immediately. The second has a bound of two,
+	# but either approach pays two plus one, so its actual cost is also three.
+	world.route_service.configure_grid(world.route_service.snapshot().with_costs({Vector2i(2, 7): 3.0, Vector2i(4, 7): 2.0, Vector2i(3, 8): 2.0}))
+	var carrier: AntAgent = world.population.agents().back()
+	carrier.global_position = world.route_service.cell_to_world(Vector2i(3, 7))
+	var job := controller.construction.claim(carrier)
+	test.expect(job != null and job.site.cell == Vector2i(2, 7), "bound ordering preserves the original first site when different bounds lead to equal route costs")
+	controller.construction.release(job)
+	var worker: AntAgent = world.population.agents().front()
+	test.expect(controller.construction.claim(worker) == null, "bounded construction remains exclusive to carriers")
+	world.free()
+	await test.get_tree().process_frame
+
+func _test_weighted_claim_tie(test: Node) -> void:
+	var tiles: Array = []
+	for y in range(5):
+		for x in range(220): tiles.append([x, y, 3, 0, 0, 0])
+	var world := LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [[0, 2, "build/base_nest"], [0, 1, "Food"]]})
+	world.auto_start = false
+	world.task_deck = null
+	test.add_child(world)
+	var controller := world.build_controller
+	var road: TileBuildOption = load("res://game/terrain/options/road.tres")
+	var plan: Dictionary[Vector2i, BuildOption] = {Vector2i(218, 3): road, Vector2i(2, 3): road}
+	test.expect(controller.try_build_batch(plan), "weighted tie fixture reserves both construction sites")
+	for site in controller.construction.sites:
+		for item in site.required: site.delivered[item.type.id] = item.amount
+	var weights: Dictionary[Vector2i, float] = {}
+	for cell in world.route_service.snapshot().walkable_cells(): weights[cell] = 0.35
+	# At 108 steps these goals both accumulate to 37.79999923706055 in float32.
+	# The first goal has a slightly higher geometric bound, above that rounded cost.
+	weights[Vector2i(218, 3)] = 0.35000003
+	world.route_service.configure_grid(world.route_service.snapshot().with_costs(weights))
+	var carrier: AntAgent = world.population.agents().back()
+	carrier.global_position = world.route_service.cell_to_world(Vector2i(110, 3))
+	var job := controller.construction.claim(carrier)
+	test.expect(job != null and job.site.cell == Vector2i(218, 3), "float32 road accumulation cannot prune the earlier equal-cost construction claim")
+	controller.construction.release(job)
+	world.free()
+	await test.get_tree().process_frame

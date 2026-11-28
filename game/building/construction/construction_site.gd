@@ -43,6 +43,12 @@ func route(from_cell: Vector2i) -> Route:
 		return navigation.request_route(from_cell, cell)
 	return navigation.make_route(flow_field().path(from_cell))
 
+## Admissible cost estimate used before allocating a complete site field.
+func route_lower_bound(grid: TileGrid, from_cell: Vector2i) -> float:
+	var lowest := INF
+	for entry in entry_cells(): lowest = minf(lowest, grid.path_lower_bound(from_cell, entry))
+	return lowest
+
 func flow_field() -> NavigationField:
 	var navigation: RouteService = service.controller.route_service
 	if _field == null or _field.revision != navigation.revision:

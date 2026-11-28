@@ -12,6 +12,23 @@ var art: ArtCatalog
 var sites: Array[ConstructionSite] = []
 var _servicing := false
 
+## One possible pickup or assembly claim, retaining its original tie priority.
+class ClaimCandidate:
+	var site: ConstructionSite
+	var source: House
+	var start: Vector2i
+	var pickup_cost: float
+	var bound: float
+	var order: int
+
+	func _init(target: ConstructionSite, origin: Vector2i, depot: House, approach_cost: float, estimate: float, ordinal: int) -> void:
+		site = target
+		start = origin
+		source = depot
+		pickup_cost = approach_cost
+		bound = estimate
+		order = ordinal
+
 func configure(building_controller: BuildController, catalog: ArtCatalog) -> void:
 	controller = building_controller
 	art = catalog
@@ -80,50 +97,7 @@ func claim(ant: AntAgent) -> ConstructionJob:
 func _claim(ant: AntAgent) -> ConstructionJob:
 	if _servicing or ant.role != AntAgent.Role.CARRIER: return null
 	_servicing = true
-	var best: ConstructionJob
-	var lowest := INF
-	var cell: Vector2i = controller.route_service.world_to_cell(ant.global_position)
-	for site in sites:
-		if not site.active: continue
-		if site.supplied():
-			if is_instance_valid(site.builder): continue
-			var field := site.flow_field()
-			var cost := field.cost(cell)
-			if cost >= lowest: continue
-			var energy: float = ant.planner.travel_energy(cost, ant.speed) + (site.option.construction_seconds - site.progress) * ant.needs.rules.work_rate
-			if not ant._is_foodless(): energy += ant.planner.escape_energy(field.destination(cell), ant.speed)
-			if not ant.needs.can_afford(energy): continue
-			best = ConstructionJob.new()
-			best.site = site
-			best.assembly = true
-			lowest = cost
-		else:
-			_replenish(site)
-			for source: House in site.crates:
-				if not is_instance_valid(source) or not source.is_inside_tree() or site.crates[source].is_empty(): continue
-				var pickup := controller.logistics.field_to(source)
-				if pickup == null: continue
-				var pickup_cost := pickup.cost(cell)
-				if not is_finite(pickup_cost): continue
-				var pickup_end := pickup.destination(cell)
-				# Road cells share one forward field from the warehouse entrance.
-				# Multi-entry buildings keep their established reverse flow and tie order.
-				var outward: NavigationField
-				var delivery_end: Vector2i
-				if site.option is TileBuildOption:
-					outward = controller.route_service.distances_from(pickup_end)
-					delivery_end = site.cell
-				else:
-					outward = site.flow_field()
-				var delivery_cost := outward.cost(delivery_end if site.option is TileBuildOption else pickup_end)
-				var cost := pickup_cost + delivery_cost
-				if cost >= lowest: continue
-				if outward.reverse: delivery_end = outward.destination(pickup_end)
-				if not ant.transport.can_start_pickup(pickup_cost, delivery_cost, cell, delivery_end): continue
-				best = ConstructionJob.new()
-				best.site = site
-				best.source = source
-				lowest = cost
+	var best := _find_job(ant)
 	if best != null:
 		if best.assembly:
 			best.site.builder = ant
@@ -139,6 +113,69 @@ func _claim(ant: AntAgent) -> ConstructionJob:
 				limit -= count
 			best.site.crates[best.source] = crate.filter(func(item: ResourceAmount) -> bool: return item.amount > 0)
 	_servicing = false
+	return best
+
+func _find_job(ant: AntAgent) -> ConstructionJob:
+	var navigation := controller.route_service
+	var grid := navigation.snapshot()
+	var cell := navigation.world_to_cell(ant.global_position)
+	var candidates: Array[ClaimCandidate] = []
+	for site in sites:
+		if not site.active: continue
+		if site.supplied():
+			if is_instance_valid(site.builder): continue
+			var bound := site.route_lower_bound(grid, cell)
+			if is_finite(bound): candidates.append(ClaimCandidate.new(site, cell, null, 0.0, bound, candidates.size()))
+			continue
+		_replenish(site)
+		for source: House in site.crates:
+			if not is_instance_valid(source) or not source.is_inside_tree() or site.crates[source].is_empty(): continue
+			var pickup := controller.logistics.field_to(source)
+			if pickup == null: continue
+			var pickup_cost := pickup.cost(cell)
+			if not is_finite(pickup_cost): continue
+			var start := pickup.destination(cell)
+			var bound := pickup_cost + site.route_lower_bound(grid, start)
+			if is_finite(bound): candidates.append(ClaimCandidate.new(site, start, source, pickup_cost, bound, candidates.size()))
+	candidates.sort_custom(func(a: ClaimCandidate, b: ClaimCandidate) -> bool:
+		return a.bound < b.bound if a.bound != b.bound else a.order < b.order)
+	var best: ConstructionJob
+	var lowest := INF
+	var best_order := candidates.size()
+	for candidate in candidates:
+		# Equal bounds remain eligible: an earlier authored candidate may tie the winner.
+		if candidate.bound > lowest: break
+		var site := candidate.site
+		var cost: float
+		if candidate.source == null:
+			var field := site.flow_field()
+			cost = field.cost(cell)
+			if not is_finite(cost): continue
+			var energy: float = ant.planner.travel_energy(cost, ant.speed) + (site.option.construction_seconds - site.progress) * ant.needs.rules.work_rate
+			if not ant._is_foodless(): energy += ant.planner.escape_energy(field.destination(cell), ant.speed)
+			if not ant.needs.can_afford(energy): continue
+		else:
+			# Road deliveries still share a source field. Buildings retain their reverse
+			# fields, incremental repairs, and established entrance tie behavior.
+			var outward: NavigationField
+			var delivery_end: Vector2i
+			if site.option is TileBuildOption:
+				outward = navigation.distances_from(candidate.start)
+				delivery_end = site.cell
+			else:
+				outward = site.flow_field()
+			var delivery_cost := outward.cost(delivery_end if site.option is TileBuildOption else candidate.start)
+			cost = candidate.pickup_cost + delivery_cost
+			if not is_finite(cost): continue
+			if outward.reverse: delivery_end = outward.destination(candidate.start)
+			if not ant.transport.can_start_pickup(candidate.pickup_cost, delivery_cost, cell, delivery_end): continue
+		if cost > lowest or (cost == lowest and candidate.order >= best_order): continue
+		best = ConstructionJob.new()
+		best.site = site
+		best.source = candidate.source
+		best.assembly = candidate.source == null
+		lowest = cost
+		best_order = candidate.order
 	return best
 
 func deliver(job: ConstructionJob) -> bool:
