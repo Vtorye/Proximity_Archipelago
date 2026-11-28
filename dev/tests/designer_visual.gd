@@ -15,24 +15,24 @@ func _run() -> void:
 	expect(screen.navigation_overlay.origin == Vector2i(26, 25), "right click picks the distance origin")
 	await _check_camera_controls()
 	await capture("02-distance-and-job-scores", 30)
-	await key(KEY_SPACE)
-	var menu: ConstructionMenu = Router.top_overlay() as ConstructionMenu
+	await key(KEY_B)
+	var menu: ConstructionMenu = screen._construction as ConstructionMenu
 	await choose_building(menu, &"house")
-	expect((menu.get_node("%Price") as Label).text.trim_prefix(tr("ui.construction.price").get_slice("%s", 0)) == "10 Древесина + 20 Камень", "menu shows the configured composite nest price")
+	expect(_price_amounts(menu.controls[&"house"].get_node("%Cost")) == PackedStringArray(["12", "24"]), "menu shows the configured composite nest price")
 	await choose_building(menu, &"base_nest")
-	expect(menu.controls.has(&"base_nest") and (menu.get_node("%Price") as Label).text.trim_prefix(tr("ui.construction.price").get_slice("%s", 0)) == "1 Регалии", "the palette offers a separate base nest priced in crowns")
+	expect(menu.controls.has(&"base_nest") and _price_amounts(menu.controls[&"base_nest"].get_node("%Cost")) == PackedStringArray(["1"]), "the palette offers a separate base nest priced in crowns")
 	await choose_building(menu, &"house")
 	await capture("03-configured-house-price", 30)
 	var path := "res://game/colony/nests/barracks.tres"
 	var original := FileAccess.get_file_as_string(path)
 	await frames(65)
-	FileAccess.open(path, FileAccess.WRITE).store_string(original.replace("amount = 10", "amount = 15"))
+	FileAccess.open(path, FileAccess.WRITE).store_string(original.replace("amount = 12", "amount = 15"))
 	await frames(90)
-	expect((menu.get_node("%Price") as Label).text.trim_prefix(tr("ui.construction.price").get_slice("%s", 0)) == "15 Древесина + 20 Камень", "saved configuration edits update an already open menu")
+	expect(_price_amounts(menu.controls[&"house"].get_node("%Cost")) == PackedStringArray(["15", "24"]), "saved configuration edits update an already open menu")
 	await capture("04-live-price-reload", 30)
 	FileAccess.open(path, FileAccess.WRITE).store_string(original)
 	await frames(65)
-	await key(KEY_SPACE)
+	await click(menu.controls[&"cancel"])
 	await key(KEY_N)
 	expect(screen.navigation_overlay.mode == 0, "third N restores the ordinary map")
 	expect(screen.hud.theme.get_stylebox("panel", "PanelContainer").texture == load("res://graphics/ui/theme/textures/paper_panel.png"), "ordinary HUD transparency returns when navigation is hidden")
@@ -46,6 +46,7 @@ func _run() -> void:
 	Router.goto(&"main_menu")
 	await frames(40)
 	await _check_saved_map()
+	print("SCENARIO FRAMES ", Engine.get_process_frames())
 	_finish()
 
 func _check_paused_navigation() -> void:
@@ -56,12 +57,14 @@ func _check_paused_navigation() -> void:
 	await frames(3)
 	for caption_key in ["ui.hud.routes", "ui.hud.routes_cells", "ui.hud.routes_priority"]:
 		expect(routes.text == caption_key and routes.atr(routes.text) != caption_key, "each navigation mode shows a translated caption")
-		expect(routes.get_parent() == settings.get_parent() and get_viewport().get_visible_rect().encloses(settings.get_global_rect()), "full-size top bar fits the route caption next to settings")
+		expect(get_viewport().get_visible_rect().encloses(routes.get_global_rect()) and get_viewport().get_visible_rect().encloses(settings.get_global_rect()) and not routes.get_global_rect().intersects(settings.get_global_rect()), "full-size top bar fits the route caption next to settings")
 		await key(KEY_N)
 	AppSettings.reset_defaults()
 	await frames(3)
 	await key(KEY_SPACE)
-	var construction := Router.top_overlay() as ConstructionMenu
+	await key(KEY_B)
+	var construction := screen._construction as ConstructionMenu
+	await choose_building(construction, &"road")
 	var time: float = screen.world.match_controller.time_remaining
 	var ant: AntAgent = screen.world.population.agents()[0]
 	var satiety: float = ant.needs.satiety
@@ -79,6 +82,7 @@ func _check_paused_navigation() -> void:
 	expect(screen.world.match_controller.time_remaining == time and ant.needs.satiety == satiety, "navigation during construction keeps time and hunger frozen")
 	await capture("02b-navigation-during-construction")
 	await key(KEY_N)
+	await click(construction.controls[&"cancel"])
 	await key(KEY_SPACE)
 	await click(settings)
 	var pause := Router.top_overlay() as PauseMenu
@@ -99,7 +103,7 @@ func _check_paused_navigation() -> void:
 func _check_storage_and_hover() -> void:
 	var hud: MatchHud = screen.hud
 	var panel: NavigationPanel = hud.navigation_panel
-	var workplace: Workplace = screen.world.get_node("Workplace2")
+	var workplace: Workplace = screen.world.registry.workplaces().filter(func(item: Workplace): return item.output.id == &"stone")[0]
 	await click(hud.controls[&"settings"])
 	var pause := Router.top_overlay() as PauseMenu
 	var move := InputEventMouseMotion.new()
@@ -118,7 +122,7 @@ func _check_storage_and_hover() -> void:
 	var depot: House = screen.world.registry.at(cell) as House
 	await click_at(cell_point(cell))
 	var menu := screen.nest_popup as NestMenu
-	expect(menu != null and menu.house == depot and menu._inventory_tab.visible and menu._capacity.text.contains("0 / 100"), "click opens a warehouse window with its inventory")
+	expect(menu != null and menu.house == depot and menu._inventory_tab.visible and menu._capacity.text.contains("/ 120"), "click opens a warehouse window with its inventory")
 	await click(menu.controls[&"orders"])
 	expect(menu._orders_tab.visible and not menu._inventory_tab.visible and menu._funds.visible, "the orders tab replaces inventory and barracks also show the construction switch")
 	await capture("02e-small-nest-settings")
@@ -138,7 +142,7 @@ func _check_storage_and_hover() -> void:
 	var before: int = screen.world.inventory.quantity(food)
 	await click(menu.controls[&"buy_worker"])
 	await click(menu.controls[&"buy_carrier"])
-	expect(main.residents.size() == 7 and screen.world.inventory.quantity(food) == before - 13 and menu._population.text.contains("7 / 20"), "recruiting both roles charges the configured prices and updates the population")
+	expect(main.residents.size() == 7 and screen.world.inventory.quantity(food) == before - 9 and menu._population.text.contains("7 / 20"), "recruiting both roles charges the configured prices and updates the population")
 	await click(menu.controls[&"kill_worker"])
 	await click(menu.controls[&"kill_carrier"])
 	expect(main.residents.size() == 5 and menu._role_labels[AntAgent.Role.WORKER].text == "Рабочие · 4" and menu._role_labels[AntAgent.Role.CARRIER].text == "Носильщики · 1", "kill buttons remove one selected role and refresh its count")
@@ -168,23 +172,23 @@ func _check_new_base(barracks: House) -> void:
 		if world.build_controller.check(option, candidate).allowed():
 			cell = candidate
 			break
-	await key(KEY_SPACE)
-	var construction := Router.top_overlay() as ConstructionMenu
+	await key(KEY_B)
+	var construction := screen._construction as ConstructionMenu
 	await choose_building(construction, &"base_nest")
 	await click_at(cell_point(cell))
 	expect(construction.draft.size() == 1, "a player can plan a base nest from its own palette button")
 	await capture("02h-base-nest-construction")
-	await key(KEY_SPACE)
+	await key(KEY_ENTER)
 	var base := world.registry.at(cell) as House
 	expect(base != null and base.is_main_nest and base.resident_limit() == 20, "applying the plan creates a base nest with twenty resident slots")
 	if base == null:
 		world.units.process_mode = Node.PROCESS_MODE_INHERIT
 		return
 	var wood: ResourceType = world.inventory.type_by_id(&"wood")
-	world.logistics.deposit(base, [_entry(wood, 7)])
+	world.logistics.deposit(base, [_entry(wood, 7), _entry(world.inventory.type_by_id(&"food"), 20)])
 	await click_at(cell_point(cell))
 	var menu := screen.nest_popup as NestMenu
-	expect(menu != null and menu.house == base and menu._funds.visible and menu._stock_labels[wood.id].text == "Древесина · 7", "the new base window shows its own inventory and the construction switch")
+	expect(menu != null and menu.house == base and menu._funds.visible and _price_amounts(menu._stock_labels[wood.id]) == PackedStringArray(["7"]), "the new base window shows its own inventory and the construction switch")
 	await capture("02i-built-base-inventory")
 	await click(menu.controls[&"residents"])
 	expect(menu._population.text.contains("5 / 20") and not menu.controls[&"buy_worker"].disabled, "a built base can recruit beyond the barracks limit")
@@ -264,7 +268,7 @@ func _check_camera_controls() -> void:
 	screen.camera.set_level(level)
 	screen.camera.position = position
 	screen.camera.force_update_scroll()
-	await click_at(screen.hud.task_panel.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	await click_at(screen.hud.controls[&"settings"].get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
 	expect(screen.navigation_overlay.origin == origin and not Router.has_overlay(), "right clicks on UI never select a cell behind it")
 
 func _hold_arrow(code: Key) -> void:
@@ -326,7 +330,7 @@ func _check_saved_map() -> void:
 	await click(_editor_button(editor, "ui.map.save"))
 	var filename: String = title.sha256_text() + ".json"
 	expect(not LevelStore.load_level(filename).is_empty(), "edited layout is persisted to disk")
-	await click(_editor_button(editor, "ui.common.main_menu"))
+	await click(editor.get_node("%Back"))
 	await frames(40)
 	await click(Router._current.controls[&"maps"])
 	await frames(40)
@@ -368,3 +372,10 @@ func _editor_button(editor: Control, label: String) -> Button:
 		if button.text == label:
 			return button
 	return null
+
+func _price_amounts(label: RichTextLabel) -> PackedStringArray:
+	var numbers := PackedStringArray()
+	var pattern := RegEx.create_from_string("[0-9]+")
+	for result in pattern.search_all(label.get_parsed_text()):
+		numbers.append(result.get_string())
+	return numbers

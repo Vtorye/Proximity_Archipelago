@@ -10,17 +10,17 @@ func _run() -> void:
 	screen = Router._current
 	var world: World = screen.world
 	var cell := Vector2i(27, 27)
-	await key(KEY_SPACE)
-	var menu := Router.top_overlay() as ConstructionMenu
+	await key(KEY_B)
+	var menu := screen._construction as ConstructionMenu
 	await choose_building(menu, &"house")
 	await click_at(cell_point(cell))
 	expect(menu.draft.size() == 1 and menu.draft.budget_check().allowed(), "a real two-resource house order fits the starting budget")
-	await key(KEY_SPACE)
+	await key(KEY_ENTER)
 	var site := world.registry.at(cell) as ConstructionSite
 	expect(site != null and world.population.count() == 5, "applying the plan queues a non-operational house")
 	await click_at(cell_point(cell), MOUSE_BUTTON_RIGHT)
 	var materials: String = screen.hud.navigation_panel._detail.get_parsed_text()
-	expect(materials.contains("0 / 10") and materials.contains("0 / 20"), "the inspector shows undelivered wood and stone")
+	expect(materials.contains("0 / 12") and materials.contains("0 / 24"), "the inspector shows undelivered wood and stone")
 	await capture("01-waiting-for-materials", 20)
 	var delivered := false
 	var assembling := false
@@ -44,4 +44,5 @@ func _run() -> void:
 	await key(KEY_ESCAPE)
 	Router.goto(&"main_menu")
 	await frames(25)
+	print("SCENARIO FRAMES ", Engine.get_process_frames())
 	_finish()

@@ -30,7 +30,7 @@ func configure(session: World) -> void:
 	session.inventory.changed.connect(refresh)
 	session.population.changed.connect(refresh)
 	session.registry.added.connect(_on_nest_changed)
-	session.registry.removed.connect(_on_nest_changed)
+	session.registry.removed.connect(_on_nest_removed)
 	AppSettings.language_changed.connect(refresh)
 	_rebuild_rows()
 
@@ -38,6 +38,18 @@ func _on_nest_changed(building: Building) -> void:
 	if building is House and not _rebuild_pending:
 		_rebuild_pending = true
 		_rebuild_rows.call_deferred()
+
+func _on_nest_removed(building: Building) -> void:
+	# Registry removal is synchronous: retire the key before the nest is freed
+	# and the demolition transaction emits its final inventory notification.
+	if building is House:
+		var nest := building as House
+		if _rows.has(nest):
+			var row: PanelContainer = _rows[nest]
+			_rows.erase(nest)
+			row.hide()
+			row.queue_free()
+	_on_nest_changed(building)
 
 func _rebuild_rows() -> void:
 	_rebuild_pending = false

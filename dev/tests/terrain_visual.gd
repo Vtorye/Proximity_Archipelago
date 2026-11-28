@@ -58,9 +58,9 @@ func _run() -> void:
 	_focus(dry)
 	await choose_building(menu, &"house")
 	await hover(dry)
-	expect((menu.get_node("%Price") as Label).text.trim_prefix(tr("ui.construction.price").get_slice("%s", 0)) == "7 Древесина + 14 Камень", "the live palette shows the discounted nest price at the hovered dry tile")
+	expect(_price_numbers(menu.controls[&"house"].get_node("%Cost")) == PackedStringArray(["6", "12"]), "the live palette shows six wood and twelve stone at the hovered dry tile")
 	await click_at(cell_point(dry))
-	expect(menu._cost.text.contains("7 Древесина + 14 Камень"), "the plan total agrees with the cell-specific palette price")
+	expect(_price_numbers(menu._cost) == PackedStringArray(["1", "6", "12"]), "the one-building plan totals six wood and twelve stone")
 	await capture("04-dry-soil-discount", 20)
 	await click(menu.controls[&"cancel"])
 	menu = await _open_construction()
@@ -74,7 +74,7 @@ func _run() -> void:
 	_focus(sand)
 	await choose_building(menu, &"road")
 	await hover(sand)
-	expect((menu.get_node("%Price") as Label).text.trim_prefix(tr("ui.construction.price").get_slice("%s", 0)) == "2 Древесина", "sand road pricing is visible before painting")
+	expect(_price_numbers(menu.controls[&"road"].get_node("%Cost")) == PackedStringArray(["3"]), "sand road pricing shows three wood before painting")
 	await click_at(cell_point(sand))
 	await capture("06-sand-road-price", 20)
 	await click(menu.controls[&"cancel"])
@@ -101,7 +101,7 @@ func _run() -> void:
 	await click_at(cell_point(building_cell))
 	await click(menu.controls[&"apply"])
 	var site: ConstructionSite = world.build_controller.construction.at(building_cell)
-	expect(site != null and world.inventory.quantity(world.inventory.type_by_id(&"wood")) == 53 and world.inventory.quantity(world.inventory.type_by_id(&"stone")) == 26, "applying the dry-soil plan earmarks exactly seven wood and fourteen stone")
+	expect(site != null and world.inventory.quantity(world.inventory.type_by_id(&"wood")) == 54 and world.inventory.quantity(world.inventory.type_by_id(&"stone")) == 28, "applying the dry-soil plan earmarks exactly six wood and twelve stone")
 	await capture("10-discounted-material-delivery", 20)
 	for second in range(55):
 		if world.registry.at(building_cell) is House: break
@@ -161,13 +161,15 @@ func _check_built_road(world: World, cell: Vector2i) -> void:
 	screen.hud.hide()
 	world.units.hide()
 	var rendered := await _surface_pixel(cell)
-	var landscape := map.get_node("TerrainSurface") as Node2D
-	landscape.hide()
-	var native := await _surface_pixel(cell)
-	landscape.show()
+	# Roads now use an authored pebble overlay above the terrain shader.
+	# Hiding that overlay should reveal the unchanged soil beneath the road.
+	var roads := map.get_node("TerrainSurface/Roads") as Node2D
+	roads.hide()
+	var ground := await _surface_pixel(cell)
+	roads.show()
 	world.units.show()
 	screen.hud.show()
-	expect(rendered.is_equal_approx(native), "completed road pixels match the TileSet with the terrain shader enabled")
+	expect(not rendered.is_equal_approx(ground), "completed road pebbles remain visible above the terrain shader")
 	await capture("14-built-road-visible", 25)
 
 func _surface_pixel(cell: Vector2i) -> Color:
@@ -209,3 +211,9 @@ func hover(cell: Vector2i) -> void:
 	event.global_position = event.position
 	get_viewport().push_input(event, true)
 	await frames(6)
+
+func _price_numbers(label: RichTextLabel) -> PackedStringArray:
+	var values := PackedStringArray()
+	for match in RegEx.create_from_string("\\d+").search_all(label.get_parsed_text()):
+		values.append(match.get_string())
+	return values

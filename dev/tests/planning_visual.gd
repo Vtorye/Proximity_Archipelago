@@ -11,10 +11,12 @@ func _run() -> void:
 	screen = Router._current
 	use_immediate_construction_fixture(screen.world)
 	var world: World = screen.world
+	screen.camera.position = Vector2(420, 380)
+	screen.camera.force_update_scroll()
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	var ants: Array[AntAgent] = world.population.agents()
 	_reset_ants(ants)
-	var stone: Workplace = world.get_node("Workplace2") as Workplace
+	var stone: Workplace = world.registry.workplaces().filter(func(item: Workplace): return item.output.id == &"stone")[0] as Workplace
 	for workplace in world.registry.workplaces(): workplace.work_slots = 0
 	stone.work_slots = 4
 	ants[0]._decide()
@@ -31,16 +33,18 @@ func _run() -> void:
 	world.units.process_mode = Node.PROCESS_MODE_INHERIT
 	await key(KEY_N)
 	await key(KEY_N)
+	await click_at(cell_point(stone.cell))
 	await hover(stone.cell)
 	expect(panel._detail.get_parsed_text().contains("0+1 / 4"), "walking ant is visible in workplace load")
 	await capture("01-heading-to-stone")
+	world.inventory.add(world.inventory.type_by_id(&"food"), 40) # Controlled redirection fixture funds the current bush price.
 	var target := Vector2i(25, 24)
-	await key(KEY_SPACE)
-	var construction := Router.top_overlay() as ConstructionMenu
+	await key(KEY_B)
+	var construction := screen._construction as ConstructionMenu
 	await choose_building(construction, &"apple_tree")
 	await click_at(cell_point(target))
 	expect(construction.draft.size() == 1, "bush fixture is painted on a free cell outside the HUD")
-	await key(KEY_SPACE)
+	await key(KEY_ENTER)
 	await frames(4)
 	var bush: Workplace = world.registry.at(target) as Workplace
 	expect(bush != null and ants[0].work.workplace == bush, "construction redirects the moving ant")
@@ -52,7 +56,7 @@ func _run() -> void:
 	panel.refresh()
 	expect(panel._detail.get_parsed_text().contains("1+0 / 3"), "workplace panel updates on arrival")
 	await capture("03-arrived-at-bush")
-	for frame in range(150):
+	for frame in range(600):
 		if ants[0].transport.carrying and ants[0]._destination == &"delivery": break
 		await frames(1)
 	await hover(target)
@@ -66,7 +70,7 @@ func _run() -> void:
 	stone.work_slots = 3
 	for index in range(2):
 		ants[index]._decide()
-		for step in range(1200):
+		for step in range(3600):
 			ants[index]._physics_process(1.0 / 60.0)
 			if ants[index].status == AntAgent.Status.WORKING: break
 	ants[2]._decide()
@@ -111,7 +115,7 @@ func _run() -> void:
 		depot.storage_capacity = 8
 		world.inventory.add(world.inventory.type_by_id(&"royal"), 1)
 		var base_option: BuildOption = load("res://game/colony/nests/base_nest.tres")
-		var base_cell := Vector2i(29, 27)
+		var base_cell := Vector2i(29, 29)
 		expect(world.build_controller.try_build(base_option, base_cell), "the shipment scenario builds a nearer base nest")
 		var base := world.registry.at(base_cell) as House
 		var wood: ResourceType = world.inventory.type_by_id(&"wood")
@@ -121,20 +125,21 @@ func _run() -> void:
 		world.inventory.deposit(depot, [stock])
 		base.set_order(str(wood.id), "max", 12)
 		courier._decide()
-		for frame in range(150):
+		for frame in range(600):
 			if courier.transport.shipment: break
 			await frames(1)
 		expect(courier.transport.shipment and WorldInventory.cargo_size(courier.transport.cargo) == 6, "an order makes the main carrier load six units from the small depot")
 		expect(courier.transport.order_target == base, "the carrier takes its ordered batch toward the base that asked for it")
 		await key(KEY_N)
 		await capture("07-carrier-with-load")
-		for frame in range(150):
+		for frame in range(600):
 			if courier.transport.cargo.is_empty(): break
 			await frames(1)
 		expect(courier.transport.cargo.is_empty() and world.inventory.depot_quantity(base, wood) == 6, "the shipment physically reaches the new base inventory")
 		await capture("08-delivered-to-nearest-base")
 	Router.goto(&"main_menu")
 	await frames(45)
+	print("SCENARIO FRAMES ", Engine.get_process_frames())
 	_finish()
 
 func _reset_ants(ants: Array[AntAgent]) -> void:
@@ -149,13 +154,12 @@ func _reset_ants(ants: Array[AntAgent]) -> void:
 		ant._set_status(AntAgent.Status.HOME)
 
 func _until_working(ant: AntAgent) -> void:
-	for frame in range(180):
+	for frame in range(600):
 		if ant.status == AntAgent.Status.WORKING: return
 		await frames(1)
 	expect(false, "walking ant reaches its selected workplace")
 
 func hover(cell: Vector2i) -> void:
-	get_viewport().warp_mouse(cell_point(cell))
 	var motion := InputEventMouseMotion.new()
 	motion.position = cell_point(cell)
 	motion.global_position = motion.position

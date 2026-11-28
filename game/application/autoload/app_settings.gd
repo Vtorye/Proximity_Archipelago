@@ -92,14 +92,20 @@ func stop_audio() -> void:
 		_click.stop()
 		_click.stream = null
 
-func quit_game() -> void:
+func quit_game(exit_code: int = 0) -> void:
 	if quitting:
 		return
 	quitting = true
 	stop_audio()
-	# Let the audio server retire queued playback before destroying the application.
-	await get_tree().create_timer(0.05, true).timeout
-	get_tree().quit()
+	# stop() queues a fade on the audio thread, then native cleanup runs on a frame.
+	# Cover an in-flight mix block and the following fade block using real time:
+	# fixed-FPS runs and accelerated matches can advance scene timers before a mix.
+	var mix_period := AudioServer.get_time_since_last_mix() + AudioServer.get_time_to_next_mix()
+	var drain_until := Time.get_ticks_usec() + ceili(mix_period * 2.0 * 1_000_000.0)
+	while Time.get_ticks_usec() < drain_until:
+		await get_tree().process_frame
+	await get_tree().process_frame
+	get_tree().quit(exit_code)
 
 func _exit_tree() -> void:
 	stop_audio()

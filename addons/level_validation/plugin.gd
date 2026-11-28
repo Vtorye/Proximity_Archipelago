@@ -1,46 +1,26 @@
 @tool
 extends EditorPlugin
 const DEFAULT_LEVEL := "res://game/worlds/maps/world_1.tscn"
+const DOCK := preload("res://addons/level_validation/level_dock.tscn")
 var _dock: ScrollContainer
-var _content: VBoxContainer
 var _status: Label
 var _output: RichTextLabel
 var controls: Dictionary[StringName, Button] = {}
 func _enter_tree() -> void:
 	add_tool_menu_item("Проверить сохранённый уровень", _validate)
 	add_tool_menu_item("Открыть инструменты уровня", _show_dock)
-	_dock = ScrollContainer.new()
-	_dock.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_content = VBoxContainer.new()
-	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dock.add_child(_content)
-	_dock.name = "Уровень"
-	_dock.custom_minimum_size.x = 230
-	var title := Label.new()
-	title.text = "Настройка колонии"
-	_content.add_child(title)
-	_status = Label.new()
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_content.add_child(_status)
-	_button(&"map", "1. Открыть карту и рисовать", _open_map)
-	_button(&"waves", "Волны и враги", func(): _select_system("Waves"))
-	_button(&"construction", "Настройки строительства", func(): _select_system("Construction"))
-	_button(&"catalog", "Каталог построек и цен", func(): _edit_property("Construction", &"catalog"))
-	_button(&"ants", "Муравьи и найм", func(): _select_system("Ants"))
-	_button(&"resources", "Экономика и начальные запасы", func(): _select_system("Economy"))
-	_button(&"tasks", "Наборы заданий", func(): _edit_property("Economy", &"task_deck"))
-	_button(&"tiles", "Свойства и текстуры тайлов", _edit_tiles)
-	_button(&"validate", "Проверить сохранённый уровень", _validate)
-	var help := Label.new()
-	help.text = "Map → TileMap внизу → кисть.\nCtrl+S сохраняет карту.\n\nЦены: Options → постройка → Costs.\nПравила: Price Rules.\nПодробности: docs/DESIGNER_WORKFLOW.md."
-	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_content.add_child(help)
-	_output = RichTextLabel.new()
-	_output.custom_minimum_size = Vector2(230, 160)
-	_output.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_output.selection_enabled = true
-	_output.text = "Проверка выводит ошибки здесь. Перед проверкой сохраните сцену и ресурсы."
-	_content.add_child(_output)
+	_dock = DOCK.instantiate() as ScrollContainer
+	_status = _dock.get_node("%Status")
+	_output = _dock.get_node("%Output")
+	_connect_button(&"map", "%Map", _open_map)
+	_connect_button(&"waves", "%Waves", func(): _select_system("Waves"))
+	_connect_button(&"construction", "%Construction", func(): _select_system("Construction"))
+	_connect_button(&"catalog", "%Catalog", func(): _edit_property("Construction", &"catalog"))
+	_connect_button(&"ants", "%Ants", func(): _select_system("Ants"))
+	_connect_button(&"resources", "%Resources", func(): _select_system("."))
+	_connect_button(&"tasks", "%Tasks", func(): _edit_property(".", &"task_deck"))
+	_connect_button(&"tiles", "%Tiles", _edit_tiles)
+	_connect_button(&"validate", "%Validate", _validate)
 	add_control_to_dock(DOCK_SLOT_LEFT_BR, _dock)
 	scene_changed.connect(_scene_changed)
 	_scene_changed(EditorInterface.get_edited_scene_root())
@@ -50,11 +30,9 @@ func _exit_tree() -> void:
 	if _dock != null:
 		remove_control_from_docks(_dock)
 		_dock.queue_free()
-func _button(id: StringName, text: String, action: Callable) -> void:
-	var button := Button.new()
-	button.text = text
+func _connect_button(id: StringName, path: NodePath, action: Callable) -> void:
+	var button: Button = _dock.get_node(path)
 	button.pressed.connect(action)
-	_content.add_child(button)
 	controls[id] = button
 func _scene_changed(_scene: Node) -> void:
 	var world: Node = _world()

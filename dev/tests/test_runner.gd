@@ -32,7 +32,7 @@ func _run() -> void:
 	if OS.get_cmdline_user_args().has("navigation-only"):
 		_test_navigation()
 		print("NAV REGRESSION ", JSON.stringify({"assertions": assertions, "failures": failures}))
-		get_tree().quit(0 if failures.is_empty() else 1)
+		AppSettings.quit_game(0 if failures.is_empty() else 1)
 		return
 	seed(20261025)
 	await preload("res://dev/tests/voyage_regressions.gd").new().run(self)
@@ -72,7 +72,7 @@ func _run() -> void:
 	await _test_match_conversation_without_scene_dialogue()
 	print("TEST REPORT ", JSON.stringify({"assertions": assertions, "failures": failures, "metrics": metrics}))
 	print("TESTS PASS" if failures.is_empty() else "TESTS FAIL")
-	get_tree().quit(0 if failures.is_empty() else 1)
+	AppSettings.quit_game(0 if failures.is_empty() else 1)
 
 func _test_manifest() -> void:
 	var manifest: Manifest = load("res://game/application/manifest.tres") as Manifest

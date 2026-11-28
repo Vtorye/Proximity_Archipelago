@@ -19,8 +19,8 @@ func _run() -> void:
 	var combat: CombatDirector = world.combat
 	expect(combat != null and world.population.allow_warriors, "the new menu action starts the wave rules and warrior recruitment")
 	await capture("02-wave-countdown", 15)
-	await key(KEY_SPACE)
-	var menu := Router.top_overlay() as ConstructionMenu
+	await key(KEY_B)
+	var menu := screen._construction as ConstructionMenu
 	expect(menu.controls.has(&"wall") and menu.controls.has(&"tower"), "the defense palette offers walls and battle towers")
 	await choose_building(menu, &"tower")
 	var tower_cell := Vector2i(25, 24)
@@ -29,7 +29,7 @@ func _run() -> void:
 	for cell in [Vector2i(27, 24), Vector2i(27, 25)]: await click_at(cell_point(cell))
 	expect(menu.draft.size() == 3 and menu.draft.budget_check().allowed(), "the starting stock funds one tower and two walls")
 	await capture("03-defense-plan", 20)
-	await key(KEY_SPACE)
+	await key(KEY_ENTER)
 	expect(world.registry.at(tower_cell) is ConstructionSite, "non-crown defenses require actual material delivery")
 	await capture("04-defense-construction", 20)
 	for second in range(65):
@@ -74,12 +74,12 @@ func _run() -> void:
 	# Focused trap UI fixture: place the real hazard on a constructed road, without speeding simulation.
 	for spider in combat.spiders.duplicate(): combat.damage(spider, 100)
 	combat.spawner.remaining = 600
-	var trap_cell := Vector2i(25, 26)
-	await key(KEY_SPACE)
-	menu = Router.top_overlay() as ConstructionMenu
+	var trap_cell := Vector2i(27, 27)
+	await key(KEY_B)
+	menu = screen._construction as ConstructionMenu
 	await choose_building(menu, &"road")
 	await click_at(cell_point(trap_cell))
-	await key(KEY_SPACE)
+	await key(KEY_ENTER)
 	for second in range(30):
 		if world.build_controller.construction.at(trap_cell, true) == null: break
 		await frames(30)
@@ -88,22 +88,22 @@ func _run() -> void:
 	await click_at(cell_point(trap_cell), MOUSE_BUTTON_RIGHT)
 	screen.hud.navigation_panel.refresh()
 	expect(screen.hud.navigation_panel._clear_trap.visible and not screen.hud.navigation_panel._clear_trap.disabled, "right-click selects the trap and exposes removal")
-	await key(KEY_SPACE)
-	menu = Router.top_overlay() as ConstructionMenu
+	await key(KEY_B)
+	menu = screen._construction as ConstructionMenu
 	await click(menu.controls[&"move"])
 	await click_at(cell_point(trap_cell))
 	expect(screen.hud.navigation_panel.inspected_cell == trap_cell, "a stationary click in construction move mode inspects the tile")
 	await capture("09-persistent-trap-and-removal-cost", 20)
 	await click(screen.hud.navigation_panel._clear_trap)
-	expect(not combat.traps.has(trap_cell) and Router.top_overlay() == menu, "the pinned action clears the trap without closing construction")
+	expect(not combat.traps.has(trap_cell) and screen._construction == menu, "the pinned action clears the trap without closing construction")
 	screen.camera.position = world.logistics.main_nest.global_position
 	screen.camera.force_update_scroll()
 	await click_at(cell_point(world.logistics.main_nest.cell))
 	expect(screen.nest_popup is NestMenu, "construction move mode can open the nest inspector")
 	await capture("10-nest-inspector-in-construction", 20)
 	await key(KEY_ESCAPE)
-	expect(Router.top_overlay() == menu, "closing the nest inspector returns to the construction draft")
-	await key(KEY_SPACE)
+	expect(screen._construction == menu, "closing the nest inspector returns to the construction draft")
+	await click(menu.controls[&"cancel"])
 	combat.damage(world.logistics.main_nest, combat.rules.nest_health)
 	await frames(15)
 	var result: MenuBase = Router.top_overlay()
@@ -114,4 +114,5 @@ func _run() -> void:
 	expect(Router._current.world.combat != null and Router._current.world.combat.spiders.is_empty(), "restart preserves the selected wave mode and clears the old battle")
 	Router.goto(&"main_menu")
 	await frames(25)
+	print("SCENARIO FRAMES ", Engine.get_process_frames())
 	_finish()

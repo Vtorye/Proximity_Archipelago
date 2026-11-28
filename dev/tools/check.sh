@@ -13,3 +13,16 @@ if rg -qi '(script error|error):|leaked|tests fail' "$check_root/tests.log" || !
 if ! "$godot_binary" --headless --path "$check_root/project" res://dev/tests/nest_test.tscn > "$check_root/nest.log" 2>&1; then cat "$check_root/nest.log"; exit 1; fi
 cat "$check_root/nest.log"
 if rg -qi '(script error|error):|leaked|nest test fail' "$check_root/nest.log" || ! rg -q '^NEST TEST PASS$' "$check_root/nest.log"; then exit 1; fi
+
+# Exercise real audio-thread retirement independently of scene delta and match speed.
+for timing in real fixed; do
+  timing_args=()
+  if [ "$timing" = fixed ]; then timing_args=(--fixed-fps 60); fi
+  for speed in 1 2 4; do
+    status=0
+    "$godot_binary" --headless --path "$check_root/project" "${timing_args[@]}" res://dev/tests/shutdown_test.tscn -- "$speed" > "$check_root/shutdown.log" 2>&1 || status=$?
+    cat "$check_root/shutdown.log"
+    # The fixture intentionally requests a nonzero exit code to verify forwarding.
+    if [ "$status" -ne 7 ] || rg -qi '(script error|error):|leaked' "$check_root/shutdown.log" || ! rg -q '^AUDIO SHUTDOWN PASS' "$check_root/shutdown.log"; then exit 1; fi
+  done
+done

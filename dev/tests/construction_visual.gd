@@ -1,5 +1,5 @@
 extends "res://dev/tests/ui_runner.gd"
-## Real pointer input checks paused painting, undo, budgets, batch commit, and cancellation.
+## Real pointer input checks manual pause, painting, undo, budgets, batch commit, and cancellation.
 
 func _run() -> void:
 	seed(20261025)
@@ -49,33 +49,38 @@ func _run() -> void:
 	var revision: int = world.route_service.revision
 	var stock: int = world.inventory.quantity(wood)
 	await click(screen.hud.controls[&"build"])
-	var menu: ConstructionMenu = Router.top_overlay() as ConstructionMenu
-	expect(menu != null and get_tree().paused, "construction mode pauses the simulation")
+	var menu: ConstructionMenu = screen._construction as ConstructionMenu
+	expect(menu != null and not get_tree().paused, "construction mode leaves the simulation running")
+	await key(KEY_SPACE)
+	expect(get_tree().paused, "manual pause freezes an open construction draft")
 	await _validate_palette(menu)
 	await choose_building(menu, &"house")
-	expect((menu.get_node("%Price") as Label).text.contains("5 %s + 20 %s" % [TranslationServer.translate("ui.resource.stone"), TranslationServer.translate("ui.resource.food")]), "details show both components of an editable price")
+	expect(_price_amounts(menu.controls[&"house"].get_node("%Cost")) == PackedStringArray(["5", "20"]), "details show both components of an editable price")
 	await capture("03-bottom-palette-and-composite-price")
 	await choose_building(menu, &"road")
 	var time: float = world.match_controller.time_remaining
 	var satiety: float = world.population.agents()[0].needs.satiety
 	await _stroke(Vector2i(23, 28), Vector2i(29, 28))
-	expect(menu.draft.size() == 7 and menu._cost.text.contains(("7 %s" % TranslationServer.translate("ui.resource.wood"))), "one fast drag fills every road cell and totals its price")
+	expect(menu.draft.size() == 7 and _price_amounts(menu._cost) == PackedStringArray(["7", "14"]), "one fast drag fills every road cell and totals its price")
 	expect(world.route_service.revision == revision and world.inventory.quantity(wood) == stock, "draft leaves navigation and inventory unchanged")
-	expect(world.match_controller.time_remaining == time and world.population.agents()[0].needs.satiety == satiety, "painting pauses both the timer and hunger")
+	expect(world.match_controller.time_remaining == time and world.population.agents()[0].needs.satiety == satiety, "manual pause holds both the timer and hunger during painting")
 	await capture("04-road-stroke-preview")
 	await click(menu.controls[&"undo"])
 	expect(menu.draft.size() == 0 and menu.controls[&"undo"].disabled, "undo removes the whole drag")
 	await _stroke(Vector2i(23, 28), Vector2i(29, 28))
 	await click(menu.controls[&"cancel"])
+	await key(KEY_SPACE)
 	expect(not get_tree().paused and not Router.has_overlay() and world.route_service.revision == revision and world.inventory.quantity(wood) == stock, "cancel discards the complete plan for free")
 	await key(KEY_B)
-	menu = Router.top_overlay() as ConstructionMenu
-	expect(menu != null and get_tree().paused, "B opens the same construction editor")
+	menu = screen._construction as ConstructionMenu
+	await key(KEY_SPACE)
+	expect(menu != null and get_tree().paused, "B opens the same editor during manual pause")
+	await choose_building(menu, &"road")
 	await _stroke(Vector2i(23, 28), Vector2i(29, 28))
 	await choose_building(menu, &"house")
 	await click_at(cell_point(Vector2i(29, 27)))
 	expect(menu.draft.size() == 8 and not menu.controls[&"apply"].disabled, "road and nest share an affordable plan")
-	expect(menu._cost.text.contains(("7 %s" % TranslationServer.translate("ui.resource.wood"))) and menu._cost.text.contains(("5 %s" % TranslationServer.translate("ui.resource.stone"))) and menu._cost.text.contains(("20 %s" % TranslationServer.translate("ui.resource.food"))), "plan total includes every resource across all placements")
+	expect(_price_amounts(menu._cost) == PackedStringArray(["8", "14", "5", "20"]), "plan total includes every resource across all placements")
 	expect(world.population.count() == 5 and world.registry.at(Vector2i(29, 27)) == null, "draft nest has no residents or world occupancy before commit")
 	await capture("05-composite-plan-total")
 	var food_before: int = world.inventory.quantity(food)
@@ -85,11 +90,11 @@ func _run() -> void:
 	expect(Router.top_overlay() != menu and not menu.visible and get_tree().paused, "settings open above the paused draft")
 	await key(KEY_ESCAPE)
 	await click(Router.top_overlay().controls[&"resume"])
-	expect(Router.top_overlay() == menu and menu.draft.size() == 8 and get_tree().paused, "closing settings restores the draft and its pause")
-	await key(KEY_SPACE)
-	expect(not Router.has_overlay() and not get_tree().paused and world.route_service.revision == revision + 1, "unpausing applies the entire draft with one navigation revision")
+	expect(screen._construction == menu and menu.visible and menu.draft.size() == 8 and not get_tree().paused, "resuming settings restores the draft and clears manual pause")
+	await key(KEY_ENTER)
+	expect(not Router.has_overlay() and not get_tree().paused and world.route_service.revision == revision + 1, "Enter applies the entire draft with one navigation revision")
 	expect(world.population.count() == 10 and world.registry.at(Vector2i(29, 27)) is House, "committed nest creates its residents")
-	expect(world.inventory.quantity(wood) == stock - 7 and world.inventory.quantity(stone) == stone_before - 5 and world.inventory.quantity(food) == food_before - 20, "commit charges the composite total exactly once")
+	expect(world.inventory.quantity(wood) == stock - 14 and world.inventory.quantity(stone) == stone_before - 5 and world.inventory.quantity(food) == food_before - 20, "commit charges the composite total exactly once")
 	for x in range(23, 30):
 		expect(world.build_controller.map.get_cell_atlas_coords(Vector2i(x, 28)) == Vector2i(2, 0), "every previewed road cell is committed")
 	await capture("06-applied-road-and-nest")
@@ -97,30 +102,34 @@ func _run() -> void:
 	expensive.costs = [_entry(wood, 10000)]
 	world.build_controller.unlock_option(expensive, world.build_controller.options[0])
 	await key(KEY_B)
-	menu = Router.top_overlay() as ConstructionMenu
+	menu = screen._construction as ConstructionMenu
+	await choose_building(menu, &"road")
 	await click_at(cell_point(Vector2i(30, 28)))
 	expect(menu.draft.size() == 1 and menu.controls[&"apply"].disabled and menu._status.text == (TranslationServer.translate("ui.placement.resources")), "unaffordable draft explains its budget and blocks continuation")
 	await capture("07-unaffordable-plan")
 	await key(KEY_ESCAPE)
-	expect(Router.top_overlay() == menu and get_tree().paused, "Esc cannot partly commit an unaffordable draft")
+	expect(screen._construction == menu and not get_tree().paused and menu.draft.size() == 1, "Esc folds an unaffordable draft without committing")
+	await key(KEY_B)
 	await click(menu.controls[&"cancel"])
 	await key(KEY_B)
-	menu = Router.top_overlay() as ConstructionMenu
+	menu = screen._construction as ConstructionMenu
 	await choose_building(menu, &"apple_tree")
 	await click_at(cell_point(Vector2i(29, 27)))
 	expect(menu.draft.size() == 0 and menu._status.text == (TranslationServer.translate("ui.placement.occupied")), "occupied cells explain why the brush cannot paint")
 	await capture("08-occupied-cell-feedback")
 	var camera_before: Vector2 = screen.camera.position
 	await _pan()
-	expect(screen.camera.position != camera_before and menu.draft.size() == 0, "middle drag pans while construction remains paused")
+	expect(screen.camera.position != camera_before and menu.draft.size() == 0, "middle drag pans without painting")
 	await key(KEY_ESCAPE)
-	expect(get_tree().paused and Router.top_overlay() == menu, "Escape folds planning without resuming")
-	await key(KEY_SPACE)
+	expect(not get_tree().paused and screen._construction == menu and not menu.is_palette_open(), "Escape folds planning while the simulation runs")
+	await key(KEY_B)
+	await click(menu.controls[&"cancel"])
 	await _check_requested_features()
 	await _check_text_sizes()
 	Router.goto(&"main_menu")
 	await frames(45)
 	AppSettings.reset_defaults()
+	print("SCENARIO FRAMES ", Engine.get_process_frames())
 	_finish()
 
 func _check_text_sizes() -> void:
@@ -137,15 +146,15 @@ func _check_text_sizes() -> void:
 	await click(settings.controls[&"done"])
 	await click(Router.top_overlay().controls[&"resume"])
 	await key(KEY_B)
-	await _validate_palette(Router.top_overlay() as ConstructionMenu)
+	await _validate_palette(screen._construction as ConstructionMenu)
 	await capture("10-construction-text-18")
-	await key(KEY_SPACE)
+	await click(screen._construction.controls[&"cancel"])
 	AppSettings.text_size = 0
 	AppSettings.save()
 	await key(KEY_B)
-	await _validate_palette(Router.top_overlay() as ConstructionMenu)
+	await _validate_palette(screen._construction as ConstructionMenu)
 	await capture("12-construction-text-14")
-	await key(KEY_SPACE)
+	await click(screen._construction.controls[&"cancel"])
 
 func _entry(type: ResourceType, amount: int) -> ResourceAmount:
 	var result := ResourceAmount.new()
@@ -194,17 +203,17 @@ func _validate_palette(menu: ConstructionMenu) -> void:
 	var viewport: Rect2 = get_viewport().get_visible_rect()
 	expect(viewport.encloses(menu.panel.get_global_rect()), "construction panel fits")
 	for id in [&"move", &"demolish", &"undo", &"cancel", &"apply"]:
-		expect(menu.panel.get_global_rect().encloses(menu.controls[id].get_global_rect()), "construction actions fit")
-	var header: WindowHeader = menu.get_node("%PaletteHeader")
+		expect(viewport.encloses(menu.controls[id].get_global_rect()), "construction actions fit the viewport")
+	var header: WindowHeader = menu.get_node("%CategoryHeader")
 	var unfolded: float = menu.panel.size.y
-	expect(not header.draggable and menu.category_buttons.size() >= 3, "construction is docked and categorized")
+	expect(header.external_layout and menu.category_buttons.size() >= 3, "construction uses a categorized dock layout")
 	await click(header.toggle)
 	expect(header.collapsed and menu.panel.size.y < unfolded, "construction folds to its header")
 	await click(header.toggle)
 	expect(not header.collapsed, "construction unfolds again")
 
 func _check_dots(image: Image, button: Button) -> void:
-	var factor: float = floorf(minf(float(image.get_width()) / 640.0, float(image.get_height()) / 360.0))
+	var factor: float = minf(float(image.get_width()) / 640.0, float(image.get_height()) / 360.0)
 	var offset: Vector2 = (Vector2(image.get_size()) - Vector2(640, 360) * factor) / 2.0
 	var center: Vector2 = button.get_global_rect().get_center() * factor + offset
 	var total := Vector2.ZERO
@@ -226,10 +235,19 @@ func _check_tutorial_and_backdrop() -> void:
 		if child is ColonyBackdrop: backdrop = child
 	expect(backdrop != null, "main menu owns its animated road backdrop")
 	if backdrop != null:
-		var center := Vector2(floorf(backdrop.size.x / 64.0), floorf(backdrop.size.y / 64.0)) * 32.0 + Vector2(16, 16)
-		for index in range(28):
+		var presentation := ColonyBackdrop.PRESENTATION
+		var tile: float = presentation.backdrop_tile_size
+		var center := (backdrop.size / tile / 2.0).floor() * tile + Vector2.ONE * tile / 2.0
+		# Five traffic lanes have outer center offsets of four pixels, plus authored sway.
+		var lane_width: float = 4.0 + presentation.backdrop_lane_sway.y
+		var positions: Array[Vector2] = []
+		for index in range(presentation.backdrop_ant_count):
 			var point: Vector2 = backdrop.ant_position(index)
-			expect(absf(point.y - center.y) <= 4.0 if index % 2 == 0 else absf(point.x - center.x) <= 4.0, "title ant stays inside its visible road lane")
+			positions.append(point)
+			expect(absf(point.y - center.y) <= lane_width if index % 2 == 0 else absf(point.x - center.x) <= lane_width, "title ants stay within their configured road lanes")
+			expect(Rect2(Vector2.ZERO, backdrop.size).grow(presentation.backdrop_ant_overhang).has_point(point), "title traffic stays within the configured edge overhang")
+		await frames(12)
+		expect(backdrop.ant_position(0).distance_to(positions[0]) > 0.1, "the illustrated backdrop keeps its road traffic moving")
 	await capture("13-main-menu-road-lanes")
 	await click(Router._current.controls[&"play"])
 	await click(Router._current.get_node("%Add"))
@@ -244,10 +262,11 @@ func _check_requested_features() -> void:
 	var world: World = screen.world
 	var road: TileBuildOption = load("res://game/terrain/options/road.tres")
 	world.build_controller.unlock_option(road, world.build_controller.options[0])
-	await key(KEY_SPACE)
-	var menu: ConstructionMenu = Router.top_overlay() as ConstructionMenu
-	expect(menu != null and get_tree().paused and not screen.hud.controls.has(&"pause"), "Space opens construction without a separate HUD pause button")
+	await key(KEY_B)
+	var menu: ConstructionMenu = screen._construction as ConstructionMenu
+	expect(menu != null and not get_tree().paused, "B opens construction independently of manual pause")
 	var cell := Vector2i(30, 28)
+	await choose_building(menu, &"road")
 	await click_at(cell_point(cell))
 	await choose_building(menu, &"house")
 	await click_at(cell_point(cell))
@@ -256,7 +275,7 @@ func _check_requested_features() -> void:
 	await click_at(cell_point(cell), MOUSE_BUTTON_RIGHT)
 	expect(menu.draft.size() == 1 and menu.draft.commands()[0].option is TileBuildOption, "right click removes the most recent building and retains its road")
 	await click_at(cell_point(cell), MOUSE_BUTTON_RIGHT)
-	expect(menu.draft.size() == 0 and Router.top_overlay() == menu, "second right click removes the remaining layer without closing construction")
+	expect(menu.draft.size() == 0 and screen._construction == menu, "second right click removes the remaining layer without closing construction")
 	await click(menu.controls[&"undo"])
 	expect(menu.draft.size() == 1, "toolbar undo restores a right-click removal")
 	await click(menu.controls[&"move"])
@@ -265,15 +284,15 @@ func _check_requested_features() -> void:
 	expect(screen.camera.position != before and menu.draft.size() == 1, "move tool pans with held left mouse without painting")
 	var level: int = screen.camera.level
 	await click_at(Vector2(330, 180), MOUSE_BUTTON_WHEEL_UP)
-	expect(screen.camera.level == level + 1 and menu.draft.size() == 1, "wheel zoom works during paused construction without changing the draft")
+	expect(screen.camera.level == level + 1 and menu.draft.size() == 1, "wheel zoom works during construction without changing the draft")
 	await click_at(Vector2(330, 180), MOUSE_BUTTON_WHEEL_DOWN)
 	await capture("16-move-tool-and-zoom")
 	await click(menu.controls[&"cancel"])
 	# New residents were created at 29:27 by the earlier composite-price fixture.
 	screen.camera.position = Vector2(400, 464)
 	screen.camera.force_update_scroll()
-	await key(KEY_SPACE)
-	menu = Router.top_overlay() as ConstructionMenu
+	await key(KEY_B)
+	menu = screen._construction as ConstructionMenu
 	await click(menu.controls[&"demolish"])
 	var nest_cell := Vector2i(29, 27)
 	var house: House = world.registry.at(nest_cell) as House
@@ -284,19 +303,26 @@ func _check_requested_features() -> void:
 	await click_at(cell_point(nest_cell), MOUSE_BUTTON_RIGHT)
 	expect(menu.draft.size() == 0 and world.population.count() == count, "right click cancels a demolition mark without killing residents")
 	await click_at(cell_point(nest_cell))
-	await key(KEY_SPACE)
-	expect(menu._confirmation.visible and Router.top_overlay() == menu and world.population.count() == count, "unpause requests explicit confirmation before destroying residents")
+	await key(KEY_ENTER)
+	expect(menu._confirmation.visible and screen._construction == menu and world.population.count() == count, "applying demolition requests confirmation before destroying residents")
 	await capture("18-demolition-confirmation")
 	await click(menu.controls[&"keep_residents"])
 	expect(not menu._confirmation.visible and world.registry.at(nest_cell) == house, "declining demolition keeps residents and the editable draft")
-	await key(KEY_SPACE)
+	await key(KEY_ENTER)
 	await click(menu.controls[&"confirm_demolish"])
 	expect(not Router.has_overlay() and not get_tree().paused and not is_instance_valid(house) and world.population.count() == count - 5, "confirmed demolition removes the nest and resumes the simulation")
-	await key(KEY_SPACE)
-	menu = Router.top_overlay() as ConstructionMenu
+	await key(KEY_B)
+	menu = screen._construction as ConstructionMenu
 	await click(menu.controls[&"demolish"])
 	await click_at(cell_point(Vector2i(29, 28)))
 	expect(menu.draft.size() == 1, "demolition tool stages a committed road as soil")
-	await key(KEY_SPACE)
+	await key(KEY_ENTER)
 	expect(world.build_controller.map.get_cell_atlas_coords(Vector2i(29, 28)) == Vector2i(1, 0), "road demolition commits when construction resumes")
 	await capture("19-demolition-applied")
+
+func _price_amounts(label: RichTextLabel) -> PackedStringArray:
+	var numbers := PackedStringArray()
+	var pattern := RegEx.create_from_string("[0-9]+")
+	for result in pattern.search_all(label.get_parsed_text()):
+		numbers.append(result.get_string())
+	return numbers

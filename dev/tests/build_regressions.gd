@@ -8,6 +8,7 @@ func run(test: Node) -> void:
 	await _construction_egress(test)
 	await _layered_plan(test)
 	await _planned_demolition(test)
+	await _colony_summary_demolition(test)
 
 func _composite_price(test: Node) -> void:
 	var world: World = test.make_world()
@@ -240,5 +241,28 @@ func _planned_demolition(test: Node) -> void:
 	expensive.costs = [test.entry(wood, 10000)]
 	controller.unlock_option(expensive)
 	test.expect(not controller.try_build_plan([BuildCommand.remove(workplace), BuildCommand.create(cell, expensive)]) and is_instance_valid(workplace), "unaffordable plan cannot partially demolish an existing building")
+	world.free()
+	await test.get_tree().process_frame
+
+func _colony_summary_demolition(test: Node) -> void:
+	var world: World = test.make_world()
+	var summary := preload("res://game/colony/ui/colony_summary.tscn").instantiate() as ColonySummary
+	test.add_child(summary)
+	summary.configure(world)
+	summary.set_expanded(true)
+	var cell := Vector2i(30, 29)
+	var option: BuildOption = load("res://game/colony/nests/barracks.tres")
+	test.expect(world.build_controller.try_build(option, cell), "summary demolition fixture creates a second nest")
+	await test.get_tree().process_frame
+	var rows: VBoxContainer = summary.get_node("%Rows")
+	var visible_rows := func() -> int:
+		return rows.get_children().filter(func(row: Control): return row.visible and not row.is_queued_for_deletion()).size()
+	test.expect(visible_rows.call() == 2, "colony summary lists both existing nests")
+	var nest: Building = world.registry.at(cell)
+	test.expect(world.build_controller.try_build_plan([BuildCommand.remove(nest)]), "nest demolition commits while the summary is open")
+	test.expect(visible_rows.call() == 1, "demolition immediately retires the removed nest's summary row")
+	summary.refresh()
+	test.expect(visible_rows.call() == 1, "inventory refresh after demolition leaves only the live nest row")
+	summary.free()
 	world.free()
 	await test.get_tree().process_frame

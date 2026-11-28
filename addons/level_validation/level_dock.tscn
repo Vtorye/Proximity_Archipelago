@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[node name="Уровень" type="ScrollContainer"]
+custom_minimum_size = Vector2(230, 0)
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Title" type="Label" parent="Content"]
+layout_mode = 2
+text = "Настройка колонии"
+
+[node name="Status" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Map" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "1. Открыть карту и рисовать"
+
+[node name="Waves" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Волны и враги"
+
+[node name="Construction" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Настройки строительства"
+
+[node name="Catalog" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Каталог построек и цен"
+
+[node name="Ants" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Муравьи и найм"
+
+[node name="Resources" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Начальные запасы и правила мира"
+
+[node name="Tasks" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Наборы заданий"
+
+[node name="Tiles" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Свойства и текстуры тайлов"
+
+[node name="Validate" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Проверить сохранённый уровень"
+
+[node name="Help" type="Label" parent="Content"]
+layout_mode = 2
+text = "Map → TileMap внизу → кисть.
+Ctrl+S сохраняет карту.
+
+Цены: Options → постройка → Costs.
+Правила цен: Price Rules.
+Начальные запасы: Starting Resources.
+Подробности: README.md."
+autowrap_mode = 3
+
+[node name="Output" type="RichTextLabel" parent="Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 160)
+layout_mode = 2
+size_flags_vertical = 3
+text = "Проверка выводит ошибки здесь. Перед проверкой сохраните сцену и ресурсы."
+selection_enabled = true

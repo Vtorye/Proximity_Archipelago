@@ -38,7 +38,8 @@ func run(plugin: EditorPlugin) -> void:
 	await capture(plugin, "02-construction-catalog")
 	plugin.controls[&"resources"].pressed.emit()
 	await frames(plugin)
-	expect(EditorInterface.get_inspector().get_edited_object() == root.get_node("Economy"), "resources button selects the economy inspector")
+	expect(EditorInterface.get_inspector().get_edited_object() == root, "resources button selects the world that owns starting resources")
+	await capture(plugin, "02a-starting-resources")
 	for item in [[&"waves", "Waves"], [&"ants", "Ants"], [&"construction", "Construction"]]:
 		plugin.controls[item[0]].pressed.emit()
 		await frames(plugin)
@@ -46,16 +47,20 @@ func run(plugin: EditorPlugin) -> void:
 		await capture(plugin, "settings-" + item[1].to_lower())
 	plugin.controls[&"tasks"].pressed.emit()
 	await frames(plugin)
-	expect(EditorInterface.get_inspector().get_edited_object().get("stages").size() == 3, "tasks button opens the prepared deck")
+	var deck: Object = EditorInterface.get_inspector().get_edited_object()
+	expect(deck is TaskDeck and deck == root.task_deck, "tasks button opens the world's authored task deck")
 	await capture(plugin, "03-task-deck")
 	plugin.controls[&"validate"].pressed.emit()
 	expect(plugin._output.text.begins_with("Уровень корректен"), "saved level validation is visible in the dock")
+	plugin._dock.ensure_control_visible(plugin._output)
 	await capture(plugin, "04-level-validation")
 	var path := "res://game/colony/nests/barracks.tres"
 	var original: String = FileAccess.get_file_as_string(path)
-	FileAccess.open(path, FileAccess.WRITE).store_string(original.replace("amount = 10", "amount = -10"))
+	var invalid: BuildOption = load(path).duplicate(true)
+	invalid.costs[0].amount = -1
+	expect(ResourceSaver.save(invalid, path) == OK, "invalid price fixture saves")
 	plugin.controls[&"validate"].pressed.emit()
-	expect(plugin._output.text.begins_with("Найдены ошибки") and plugin._output.text.contains("house.tres"), "bad prices are reported with the resource path")
+	expect(plugin._output.text.begins_with("Найдены ошибки") and plugin._output.text.contains("barracks.tres"), "bad prices are reported with the resource path")
 	FileAccess.open(path, FileAccess.WRITE).store_string(original)
 	await capture(plugin, "05-invalid-price-path")
 	var report := {"assertions": assertions, "failures": failures}

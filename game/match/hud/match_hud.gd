@@ -241,6 +241,7 @@ func set_economy_visible(enabled: bool) -> void:
 
 func _refresh_counters() -> void:
 	%MatchStatus.visible = _economy_visible and colony_summary.visible
+	%TopSpacer.visible = not %MatchStatus.visible
 
 func set_zoom(value: int) -> void:
 	_zoom_level = value

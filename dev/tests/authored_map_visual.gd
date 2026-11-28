@@ -25,6 +25,8 @@ func _run() -> void:
 	expect(Router.current_screen_key() == &"match", "the authored map launches directly from the map menu")
 	screen = Router._current
 	var world: World = screen.world
+	# This map/logistics walkthrough uses normal movement and authored stock without a deadline.
+	world.match_controller.countdown_enabled = false
 	expect(world.map_size == Vector2i(136, 84) and world.population.count() == 5, "the full-size authored map starts with its intended colony")
 	screen.camera.set_level(0)
 	await click(screen.hud.controls[&"zoom_out"])
@@ -38,11 +40,10 @@ func _run() -> void:
 	screen.camera.force_update_scroll()
 	await frames(5)
 	await capture("03-starter-bay", 30)
-	await key(KEY_SPACE)
-	var menu := Router.top_overlay() as ConstructionMenu
+	await key(KEY_B)
+	var menu := screen._construction as ConstructionMenu
 	await choose_building(menu, &"house")
 	await click_at(cell_point(Vector2i(64, 42)))
-	await click_at(cell_point(Vector2i(74, 40)))
 	await choose_building(menu, &"road")
 	for x in range(64, 76):
 		await click_at(cell_point(Vector2i(x, 44)))
@@ -52,50 +53,76 @@ func _run() -> void:
 		await click_at(cell_point(Vector2i(65, y)))
 	await click_at(cell_point(Vector2i(68, 45)))
 	await click_at(cell_point(Vector2i(68, 46)))
-	expect(menu.draft.budget_check().allowed(), "the real starter budget pays for both camps and connecting paths")
+	expect(menu.draft.budget_check().allowed(), "the real starter budget pays for the first camp and connecting paths")
 	await capture("04-camps-and-roads-plan", 30)
-	await key(KEY_SPACE)
-	expect(world.build_controller.construction.sites.size() > 0 and world.population.count() == 5, "committing both camps queues physical construction")
-	for second in range(120):
+	await key(KEY_ENTER)
+	expect(world.build_controller.construction.sites.size() > 0 and world.population.count() == 5, "committing the camp queues physical construction")
+	for second in range(180):
+		if world.population.count() >= 10: break
+		await frames(30)
+	expect(world.population.count() == 10, "delivered materials and assembly open the first camp")
+	var house_option: BuildOption = load("res://game/colony/nests/barracks.tres")
+	for second in range(180):
+		if world.build_controller.check(house_option, Vector2i(74, 40)).allowed(): break
+		await frames(30)
+	await key(KEY_B)
+	menu = screen._construction
+	await choose_building(menu, &"house")
+	await click_at(cell_point(Vector2i(74, 40)))
+	expect(menu.draft.size() == 1 and menu.draft.budget_check().allowed(), "real production funds the second camp after the first expansion")
+	await key(KEY_ENTER)
+	for second in range(180):
 		if world.population.count() >= 15: break
 		await frames(30)
-		# Keep the real task loop active while normal-speed ants build the camps.
-		for index in range(world.tasks.slots.size()):
-			if world.tasks.slots[index] == null:
-				continue
-			var order := world.tasks.start_order(world.tasks.slots[index].id, &"build")
-			if order == null:
-				continue
-			world.build_controller.order_completed.emit(order)
-			break
 	expect(world.population.count() == 15, "delivered and assembled camps expand the colony to fifteen ants")
-	var claimed := false
-	for second in range(45):
-		for button in screen.hud.task_panel.find_children("*", "Button", true, false):
-			if not button.get_meta(&"cancel", true) and not button.disabled:
-				await click(button)
-				claimed = true
+	# Current royal orders reward completed construction rather than an instant stock claim.
+	await key(KEY_T)
+	await click(screen.hud.task_panel._category)
+	var offer: TaskOffer
+	for request: TaskRequest in screen.hud.task_panel._requests.get_children():
+		for candidate: TaskOffer in request._offers:
+			if candidate.order.variant.id == &"build":
+				offer = candidate
 				break
-		if claimed: break
+		if offer != null: break
+	expect(offer != null, "the task strip offers an authored construction reward")
+	await click(offer.placement)
+	menu = screen._construction
+	var feast_cell := Vector2i(70, 43)
+	for second in range(180):
+		if world.build_controller.check(offer.order.variant.building, feast_cell).allowed(): break
 		await frames(30)
-	expect(claimed and world.tasks.completed_count >= 1, "working camps fund a task reward during normal-speed play")
+	await click_at(cell_point(feast_cell))
+	expect(menu.draft.size() == 1 and menu.draft.budget_check().allowed(), "working camps fund a real royal-order placement")
+	await key(KEY_ENTER)
+	for second in range(180):
+		if world.tasks.completed_count >= 1: break
+		await frames(30)
+	expect(world.tasks.completed_count >= 1 and world.inventory.quantity(world.inventory.type_by_id(&"royal")) >= 1, "normal-speed workers complete the order and earn an expansion crown")
 	await capture("05-earned-expansion-crown", 30)
-	await key(KEY_SPACE)
-	menu = Router.top_overlay() as ConstructionMenu
-	screen.camera.position = world.route_service.cell_to_world(Vector2i(67, 21))
+	await key(KEY_B)
+	menu = screen._construction as ConstructionMenu
+	var base_cell := Vector2i(67, 21)
+	var base_option: BuildOption = load("res://game/colony/nests/base_nest.tres")
+	# Bases now occupy four cells; keep the outpost near the authored northern deposits.
+	for candidate in [Vector2i(67, 21), Vector2i(67, 20), Vector2i(66, 21), Vector2i(66, 20)]:
+		if world.build_controller.check(base_option, candidate).allowed():
+			base_cell = candidate
+			break
+	screen.camera.position = world.route_service.cell_to_world(base_cell)
 	screen.camera.force_update_scroll()
 	await choose_building(menu, &"base_nest")
-	await click_at(cell_point(Vector2i(67, 21)))
+	await click_at(cell_point(base_cell))
 	await capture("06-northern-base-plan", 30)
-	await key(KEY_SPACE)
-	var base := world.registry.at(Vector2i(67, 21)) as House
+	await key(KEY_ENTER)
+	var base := world.registry.at(base_cell) as House
 	expect(base != null and base.is_main_nest and world.population.count() == 20, "an earned crown establishes a base on the northern stone island")
 	await frames(300)
 	await click_at(cell_point(Vector2i(65, 19)))
 	await capture("07-northern-stone-colony", 30)
 	await key(KEY_N)
 	await key(KEY_N)
-	await click_at(cell_point(Vector2i(67, 21)), MOUSE_BUTTON_RIGHT)
+	await click_at(cell_point(base_cell), MOUSE_BUTTON_RIGHT)
 	# A house click opens its window; close it before inspecting the world field.
 	if Router.has_overlay(): await key(KEY_ESCAPE)
 	await capture("08-island-navigation", 30)
@@ -104,6 +131,7 @@ func _run() -> void:
 	await capture("09-developed-archipelago", 45)
 	Router.goto(&"main_menu")
 	await frames(35)
+	print("SCENARIO FRAMES ", Engine.get_process_frames())
 	_finish()
 
 func _editor_button(editor: Control, label: String) -> Button:

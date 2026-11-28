@@ -1,5 +1,8 @@
 extends Node
 ## Runs the real GUI input pipeline, captures rendered frames, and checks visible behavior.
+# Load the authored application graph before the runner's gameplay type dependencies.
+# Mixing a late boot load with those dependencies retains scripts at Godot 4.7 shutdown.
+const BOOT: PackedScene = preload("res://game/application/boot.tscn")
 var failures: Array[String] = []
 var assertions := 0
 var captures: Array[String] = []
@@ -116,7 +119,7 @@ func use_immediate_construction_fixture(world: World) -> void:
 func _run() -> void:
 	seed(20261025)
 	AppSettings.reset_defaults()
-	var boot: Node = load("res://game/application/boot.tscn").instantiate()
+	var boot: Node = BOOT.instantiate()
 	get_viewport().add_child(boot)
 	await frames(35)
 	expect(Router.current_screen_key() == &"main_menu", "main menu starts")
@@ -382,6 +385,9 @@ func _layout_only() -> void:
 		expect(area.encloses(menu.panel.get_global_rect()), "palette fits at %d%%" % roundi(factor * 100))
 		expect(area.encloses(menu.buildings_panel.get_global_rect()), "inspector fits at %d%%" % roundi(factor * 100))
 		expect(area.encloses(screen.hud.controls[&"settings"].get_global_rect()), "HUD settings stays reachable")
+		for id in [&"routes", &"pause", &"settings"]:
+			var action: Button = screen.hud.controls[id]
+			expect(not menu.panel.get_global_rect().intersects(action.get_global_rect()), "construction palette leaves %s reachable" % id)
 		for button: Button in screen.hud.get_node("%Bottom").find_children("*", "Button", true, false):
 			if button.is_visible_in_tree():
 				expect(area.encloses(button.get_global_rect()), "%s stays in bounds at %d%%" % [button.name, roundi(factor * 100)])
@@ -391,6 +397,19 @@ func _layout_only() -> void:
 	var toast: Label = screen.hud.get_node("%Toast")
 	var bottom: Control = screen.hud.get_node("%Bottom")
 	expect(toast.get_global_rect().end.y <= bottom.get_global_rect().position.y, "notifications stay above the wrapped toolbar")
+	await click(menu.controls[&"cancel"])
+	# Royal-order placement docks its palette on the opposite side of the HUD.
+	await click(screen.hud.get_node("%TasksTab"))
+	await click(screen.hud.task_panel.get_node("%Category"))
+	var task: TaskSpec = screen.world.tasks.slots[0]
+	screen._begin_royal_order(task.id, task.variants[0].id)
+	await frames(5)
+	menu = screen._construction
+	expect(menu != null, "layout opens task-order construction")
+	for id in [&"routes", &"pause", &"settings"]:
+		var action: Button = screen.hud.controls[id]
+		expect(not menu.panel.get_global_rect().intersects(action.get_global_rect()), "task palette leaves %s reachable" % id)
+	await capture(tag + "task-order")
 	await click(menu.controls[&"cancel"])
 	await click(screen.hud.controls[&"settings"])
 	await frames(8)
