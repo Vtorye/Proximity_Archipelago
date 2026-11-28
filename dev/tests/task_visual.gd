@@ -258,7 +258,7 @@ func _check_resource_facilities() -> void:
 	# Release the progression fixture's surplus: workers correctly refuse new
 	# harvests while their home storage is full. Return goods to authored stock.
 	var surplus: Array[ResourceAmount] = []
-	for entry in world.starting_resources:
+	for entry in world.get_starting_resources():
 		if entry.type.id == WorldInventory.CURRENCY_ID: continue
 		var amount := world.inventory.quantity(entry.type) - entry.amount
 		if amount > 0:

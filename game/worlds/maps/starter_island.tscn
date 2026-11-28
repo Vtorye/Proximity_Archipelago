@@ -9,7 +9,7 @@
 [ext_resource type="Texture2D" uid="uid://gbvjkdmhjbke" path="res://graphics/terrain/tiles/dry.svg" id="21_yxje7"]
 [ext_resource type="Texture2D" uid="uid://bc21ph25cdw7g" path="res://graphics/terrain/tiles/wet.svg" id="22_ju4fs"]
 [ext_resource type="Texture2D" uid="uid://ctq0fiku2mdoj" path="res://graphics/terrain/tiles/sand.svg" id="23_rxgwo"]
-[ext_resource type="Script" uid="uid://dohq4yj0b3afb" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Resource" path="res://game/worlds/default_starting_stock.tres" id="starting_stock"]
 [ext_resource type="Script" uid="uid://by4ibgdnpa3ce" path="res://game/colony/colony_population.gd" id="ants"]
 [ext_resource type="PackedScene" path="res://game/colony/workplaces/berry_bush.tscn" id="berries"]
 [ext_resource type="Resource" uid="uid://buu6g5wpbtgif" path="res://game/colony/workplaces/berry_bush.tres" id="berry_option"]
@@ -46,26 +46,6 @@
 [ext_resource type="PackedScene" path="res://game/colony/ants/worker.tscn" id="worker"]
 [ext_resource type="Script" uid="uid://cg5b70md5qokg" path="res://game/colony/workplaces/workplace.gd" id="workplace"]
 [ext_resource type="Script" uid="uid://b5xnctodqs6m0" path="res://game/worlds/world.gd" id="world"]
-
-[sub_resource type="Resource" id="wood_stock"]
-script = ExtResource("amount")
-type = ExtResource("wood")
-amount = 60
-
-[sub_resource type="Resource" id="stone_stock"]
-script = ExtResource("amount")
-type = ExtResource("stone")
-amount = 40
-
-[sub_resource type="Resource" id="food_stock"]
-script = ExtResource("amount")
-type = ExtResource("food")
-amount = 20
-
-[sub_resource type="Resource" id="royal_stock"]
-script = ExtResource("amount")
-type = ExtResource("royal")
-amount = 0
 
 [sub_resource type="Image" id="Image_eppwn"]
 data = {
@@ -177,7 +157,7 @@ script = ExtResource("world")
 art = ExtResource("art")
 auto_start = false
 map = NodePath("Map")
-starting_resources = Array[ExtResource("amount")]([SubResource("wood_stock"), SubResource("stone_stock"), SubResource("food_stock"), SubResource("royal_stock")])
+starting_stock = ExtResource("starting_stock")
 task_deck = ExtResource("tasks")
 voyage_rules = ExtResource("voyage")
 satiety_rules = ExtResource("satiety")

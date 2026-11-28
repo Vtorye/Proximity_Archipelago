@@ -1,5 +1,6 @@
 extends RefCounted
 func run(test: Node) -> void:
+	_test_starting_stock(test)
 	var land: Dictionary[Vector2i, float] = {}
 	for origin in [Vector2i.ZERO, Vector2i(1000000, 1000000)]:
 		for x in range(32):
@@ -68,6 +69,56 @@ func run(test: Node) -> void:
 	stock.free()
 	routes.free()
 
+func _test_starting_stock(test: Node) -> void:
+	var first: World = LevelLayout.DEFAULT_WORLD.instantiate()
+	var second: World = LevelLayout.DEFAULT_WORLD.instantiate()
+	test.expect(first.get("starting_stock") != null and first.has_method("get_starting_resources"), "default worlds expose an external starting-stock preset")
+	if first.get("starting_stock") == null or not first.has_method("get_starting_resources"):
+		first.free()
+		second.free()
+		return
+	var preset: Resource = first.get("starting_stock")
+	var amounts: Array[ResourceAmount] = first.call("get_starting_resources")
+	var expected := [["wood", 60], ["stone", 40], ["food", 20], ["royal", 0]]
+	test.expect(first.starting_resources.is_empty() and preset == second.get("starting_stock") and ResourceAmount.pack(amounts) == expected, "base scenes share the unchanged authored startup budget")
+	var editor_world: World = load("res://game/worlds/maps/world_1.tscn").instantiate()
+	test.expect(editor_world.get("starting_stock") == preset and editor_world.starting_resources.is_empty(), "the editor exemplar and gameplay template share one starting-stock preset")
+	editor_world.free()
+	first.starting_resources = amounts.duplicate()
+	var food: ResourceType
+	for index in range(first.starting_resources.size()):
+		if first.starting_resources[index].type.id == &"food":
+			food = first.starting_resources[index].type
+			first.starting_resources[index] = test.entry(food, 0)
+	test.expect(BuildController.price_amount(first.call("get_starting_resources"), food) == 0 and BuildController.price_amount(second.call("get_starting_resources"), food) == 20, "nonempty local startup arrays override the shared preset, including zero food")
+	first.set("starting_stock", null)
+	test.expect(first.call("get_starting_resources") == first.starting_resources, "legacy scene-local stock remains valid without an external preset")
+	first.starting_resources = []
+	var invalid: Resource = preset.duplicate(true)
+	var invalid_entries: Array[ResourceAmount] = invalid.get("entries")
+	invalid_entries.append(test.entry(food, -1))
+	first.set("starting_stock", invalid)
+	var errors: Array[String] = LevelValidator.validate_world(first, "invalid stock preset")
+	test.expect(errors.any(func(error: String): return error.contains("invalid starting resource")), "level validation rejects invalid entries in external starting-stock presets")
+	first.set("starting_stock", preset)
+	test.expect(LevelValidator.validate_world(first, "valid stock preset").is_empty(), "level validation resolves external stock for recipes, prices and task decks")
+	var original: Array = ResourceAmount.pack(amounts)
+	first.auto_start = false
+	second.auto_start = false
+	test.add_child(first)
+	test.add_child(second)
+	var wood: ResourceType = first.inventory.type_by_id(&"wood")
+	first.inventory.add(wood, 7)
+	test.expect(first.ready_for_play and second.ready_for_play and first.inventory.quantity(wood) == 67 and second.inventory.quantity(wood) == 60 and ResourceAmount.pack(amounts) == original, "worlds sharing a startup preset own independent mutable inventories")
+	first.free()
+	second.free()
+	for chapter in [{"scene": "res://visual_novel/chapters/first/first_island.tscn", "wood": 100, "stone": 80}, {"scene": "res://visual_novel/chapters/zero/zero_island.tscn", "wood": 106, "stone": 125}]:
+		var world: World = load(chapter.scene).instantiate()
+		world.set("starting_stock", preset)
+		var stock: Array[ResourceAmount] = world.call("get_starting_resources")
+		test.expect(ResourceAmount.pack(stock) == [["wood", chapter.wood], ["stone", chapter.stone], ["food", 150], ["royal", 3]], "chapter-authored startup quantities take precedence over the default preset")
+		world.free()
+
 func test_foodless_colonies(test: Node) -> void:
 	var tiles: Array = []
 	var working_nest := Vector2i(1, 1)
@@ -89,6 +140,7 @@ func test_foodless_colonies(test: Node) -> void:
 	test.expect(world != null, "restore a map with no canteens")
 	if world == null:
 		return
+	world.starting_resources = world.get_starting_resources().duplicate()
 	for index in range(world.starting_resources.size()):
 		var entry: ResourceAmount = world.starting_resources[index]
 		if entry.type.id == &"food":

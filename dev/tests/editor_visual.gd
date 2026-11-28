@@ -40,6 +40,21 @@ func run(plugin: EditorPlugin) -> void:
 	await frames(plugin)
 	expect(EditorInterface.get_inspector().get_edited_object() == root, "resources button selects the world that owns starting resources")
 	await capture(plugin, "02a-starting-resources")
+	var preset: StartingStock = root.starting_stock
+	EditorInterface.edit_resource(preset)
+	await frames(plugin)
+	expect(preset != null and EditorInterface.get_inspector().get_edited_object() == preset, "the shared starting-stock preset opens in the native Inspector")
+	await capture(plugin, "02b-shared-starting-stock")
+	var previous_amount: int = preset.entries[0].amount
+	preset.entries[0].amount += 1
+	expect(ResourceSaver.save(preset) == OK, "designer startup quantities save as an ordinary Resource")
+	var updated: World = ResourceLoader.load(root.scene_file_path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP).instantiate()
+	# World is a non-tool script: the editor exposes its authored properties,
+	# while the runtime resolver is exercised by island_regressions.gd.
+	expect(updated.starting_stock.entries[0].amount == previous_amount + 1, "freshly loaded scenes use the saved external starting-stock configuration")
+	updated.free()
+	preset.entries[0].amount = previous_amount
+	expect(ResourceSaver.save(preset) == OK, "the isolated editor fixture restores its starting-stock preset")
 	for item in [[&"waves", "Waves"], [&"ants", "Ants"], [&"construction", "Construction"]]:
 		plugin.controls[item[0]].pressed.emit()
 		await frames(plugin)
