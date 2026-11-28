@@ -1,0 +1,11 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://game/ui/map/world_camera.gd" id="camera"]
+[node name="ConstructionContextFixture" type="Node2D"]
+[node name="PreviewMount" type="Node2D" parent="."]
+position = Vector2(37, 19)
+[node name="Camera" type="Camera2D" parent="."]
+script = ExtResource("camera")
+[node name="Undo" type="Button" parent="."]
+[node name="Apply" type="Button" parent="."]
+[node name="Pan" type="Button" parent="."]
+toggle_mode = true

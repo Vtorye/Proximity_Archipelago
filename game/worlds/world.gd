@@ -41,6 +41,8 @@ var terrain: TerrainRules
 @export var match_controller: MatchController
 @export var units: Node2D
 @export var buildings: Node2D
+## World-space construction ghosts; owned by this world, independent of map ancestry.
+@export var preview_mount: Node2D
 var ready_for_play := false
 var _navigation_update_queued := false
 

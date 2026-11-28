@@ -2,6 +2,7 @@ extends Node2D
 class_name Building
 
 signal demolished(building: Building)
+signal lifetime_expired(building: Building)
 
 const StockTransferFeedback := preload("res://game/economy/stock/feedback/stock_transfer_feedback.gd")
 
@@ -16,6 +17,8 @@ var _appearance_texture: Texture2D
 var _appearance_tile_size := 0.0
 @export var title := "ui.building.generic"
 @export var stock_transfer_feedback: StockTransferFeedback
+## Optional authored one-shot child Timer. Inherits pause and world processing.
+@export var lifetime_timer: Timer
 
 
 func show_stock_change(resource: ResourceType, amount: int) -> void:
@@ -31,7 +34,7 @@ func setup(origin: Vector2i, build_option: BuildOption) -> bool:
 	if _is_setup:
 		push_error("Building %s was already set up" % name)
 		return false
-	if not validate_definition().is_empty():
+	if not validate_definition().is_empty() or not validate_lifetime(build_option).is_empty():
 		return false
 	cell = origin
 	option = build_option
@@ -68,6 +71,35 @@ func _on_demolish() -> void:
 
 func validate_definition() -> Array[String]:
 	return []
+
+## Temporary content requires a native timer owned by its scene.
+func validate_lifetime(build_option: BuildOption = null) -> Array[String]:
+	if build_option == null: build_option = option
+	if not build_option is SceneBuildOption or build_option.lifetime_seconds <= 0.0:
+		return []
+	if not is_instance_valid(lifetime_timer) or not is_ancestor_of(lifetime_timer):
+		return ["Temporary building requires an authored child lifetime Timer"]
+	if not lifetime_timer.one_shot or lifetime_timer.process_mode != Node.PROCESS_MODE_INHERIT:
+		return ["Lifetime Timer must be one-shot and inherit building processing"]
+	return []
+
+func start_lifetime(seconds: float) -> void:
+	if not validate_lifetime().is_empty() or lifetime_timer == null:
+		return
+	if not lifetime_timer.timeout.is_connected(_on_lifetime_timeout):
+		lifetime_timer.timeout.connect(_on_lifetime_timeout)
+	if seconds <= 0.0:
+		lifetime_timer.stop()
+		_on_lifetime_timeout.call_deferred()
+	else:
+		lifetime_timer.start(seconds)
+
+func remaining_lifetime() -> float:
+	return lifetime_timer.time_left if is_instance_valid(lifetime_timer) else 0.0
+
+func _on_lifetime_timeout() -> void:
+	if not _is_demolished:
+		lifetime_expired.emit(self)
 
 func footprint() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []

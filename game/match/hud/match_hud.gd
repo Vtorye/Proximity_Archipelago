@@ -35,12 +35,18 @@ var _highlight_tween: Tween
 var _camera_settings: CameraSettings = preload("res://game/ui/map/default_camera.tres")
 var _zoom_level := _camera_settings.clamp_level(_camera_settings.initial_level)
 var _active_section: StringName
+var _navigation_mode := 0
+var _navigation_theme: Theme
 @onready var _objectives: PanelContainer = %Objectives
 var navigation: NavigationOverlay
 @onready var navigation_panel: NavigationPanel = %NavigationPanel
 var task_panel: TaskPanel
 @onready var _bottom: PanelContainer = %Bottom
 @onready var _task_details: BuildDetailsPanel = %TaskDetails
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and is_instance_valid(_toast) and theme != _navigation_theme:
+		_refresh_navigation_theme.call_deferred()
 
 func configure(session: World, routes: NavigationOverlay, camera: WorldCamera) -> void:
 	_camera_settings = camera.settings
@@ -351,12 +357,27 @@ func _process(delta: float) -> void:
 			_toast.hide()
 
 func set_navigation_mode(mode: int) -> void:
+	_navigation_mode = mode
 	var routes: Button = controls[&"routes"]
 	routes.set_pressed_no_signal(mode > 0)
 	routes.text = ["ui.hud.routes", "ui.hud.routes_cells", "ui.hud.routes_priority"][mode]
 	if navigation_panel != null:
 		navigation_panel.refresh()
-	var texture: Texture2D = preload("res://graphics/ui/theme/textures/paper_opaque_panel.png") if mode > 0 else preload("res://graphics/ui/theme/textures/paper_panel.png")
+	_refresh_navigation_theme()
+
+func _refresh_navigation_theme() -> void:
+	if theme == null or not is_instance_valid(_toast):
+		return
+	if theme != _navigation_theme:
+		# Typography themes share authored styles. Own only the styles changed by
+		# this HUD; fonts and textures remain shared with the selected text size.
+		var local_theme := theme.duplicate() as Theme
+		for type in [&"PanelContainer", &"TooltipPanel"]:
+			local_theme.set_stylebox(&"panel", type, theme.get_stylebox(&"panel", type).duplicate())
+		_navigation_theme = local_theme
+		theme = _navigation_theme
+	_toast.add_theme_stylebox_override(&"normal", _navigation_theme.get_stylebox(&"panel", &"PanelContainer"))
+	var texture: Texture2D = preload("res://graphics/ui/theme/textures/paper_opaque_panel.png") if _navigation_mode > 0 else preload("res://graphics/ui/theme/textures/paper_panel.png")
 	# Keep world labels behind readable HUD surfaces without clipping the map layer.
-	for style in [theme.get_stylebox("panel", "PanelContainer"), theme.get_stylebox("panel", "TooltipPanel"), _toast.get_theme_stylebox("normal")]:
+	for style in [_navigation_theme.get_stylebox("panel", "PanelContainer"), _navigation_theme.get_stylebox("panel", "TooltipPanel")]:
 		(style as StyleBoxTexture).texture = texture

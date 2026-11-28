@@ -464,7 +464,7 @@ func _reload(path: String) -> void:
 		file.seek(32)
 		var raw: Dictionary = bytes_to_var(file.get_buffer(file.get_length() - 32))
 		var probe := LevelLayout.create_world(raw.layout)
-		print("SAVE PROBE world=", probe, " shape=", SessionSave._valid_shape(raw), " objects=", raw.layout.objects)
+		print("SAVE PROBE world=", probe, " shape=", SessionSave.is_valid_snapshot(raw), " objects=", raw.layout.objects)
 		if probe != null:
 			probe.free()
 		get_tree().quit(1)
@@ -476,6 +476,9 @@ func _reload(path: String) -> void:
 	await _navigation()
 	screen = Router._current
 	_chapter = screen.chapter
+	# Match intentionally resets player speed on navigation. Keep this long
+	# walkthrough's accelerated fixture consistent across checkpoint reloads.
+	Engine.time_scale = 6.0
 
 func _capture(label: String) -> void:
 	if DisplayServer.get_name() != "headless":

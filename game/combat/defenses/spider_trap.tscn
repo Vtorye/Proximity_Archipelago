@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/combat/defenses/spider_trap.gd" id="script"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/defenses/spider_trap.svg" id="texture"]
+
+[node name="SpiderTrap" type="Node2D" node_paths=PackedStringArray("sprite")]
+script = ExtResource("script")
+sprite = NodePath("Sprite")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("texture")

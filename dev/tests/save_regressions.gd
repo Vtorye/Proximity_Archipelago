@@ -1,0 +1,197 @@
+extends RefCounted
+## Save boundaries preserve residents, slot companions and temporary building lifetimes.
+
+func _world(test: Node, physical := true) -> World:
+	var tiles: Array = []
+	for y in range(6):
+		for x in range(10): tiles.append([x, y, 3, 0, 0, 0])
+	var world := LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [[0, 2, "build/base_nest"], [0, 1, "Food"]]})
+	world.auto_start = false
+	world.build_controller.physical_construction = physical
+	test.add_child(world)
+	world.start()
+	return world
+
+func run(test: Node) -> void:
+	var world := _world(test, false)
+	var path := "user://voyage-immediate-regression.save"
+	test.expect(SessionSave.write(world, path) == OK and not SessionSave.read(path).is_empty(), "immediate construction mode produces a readable save")
+	var disabled := SessionSave.capture(world)
+	disabled.ants[0].job = {"site": -1, "source": -1, "materials": [], "picked_up": false, "assembly": false}
+	test.expect(not SessionSave.is_valid_snapshot(disabled, world), "disabled physical construction rejects saved jobs before restoring a null construction component")
+	disabled.ants[0].erase("job")
+	disabled.ants[0].status = AntAgent.Status.CONSTRUCTING
+	test.expect(not SessionSave.is_valid_snapshot(disabled, world), "disabled physical construction rejects an agent constructing without a component")
+	disabled.ants[0].status = AntAgent.Status.WALKING
+	disabled.ants[0].merge({"_destination": &"site_pickup", "route": [Vector2i.ZERO], "route_index": 0, "finished": false}, true)
+	test.expect(not SessionSave.is_valid_snapshot(disabled, world), "disabled physical construction rejects arrival at a construction-only destination")
+	world.free()
+	await test.get_tree().process_frame
+	world = _world(test)
+	world.match_controller.reset_countdown(143.0)
+	var snapshot := SessionSave.capture(world)
+	var available := world.build_controller.options
+	var stock := world.inventory.capture_stock()
+	var residents := world.population.agents()
+	test.expect(SessionSave.is_valid_snapshot(snapshot, world), "a valid live snapshot passes the public preflight")
+	test.expect(SessionSave.write(world, "user://voyage-isolation.save") == OK, "valid save isolation fixture writes successfully")
+	test.expect(world.build_controller.options == available and world.inventory.capture_stock() == stock and world.population.agents() == residents, "validation and saving leave available options, stock and residents unchanged")
+	_test_malformed_snapshots(test, snapshot)
+	var orphan := world.population.agents()[0]
+	var home := orphan.home
+	orphan.home = null
+	var invalid_path := SessionSave.new_path()
+	test.expect(SessionSave.write(world, invalid_path) == ERR_INVALID_DATA and not FileAccess.file_exists(invalid_path), "an invalid captured snapshot is rejected before writing a file")
+	orphan.home = home
+	var bad := snapshot.duplicate(true)
+	bad.ants[0].home = 1
+	path = "user://voyage-malformed-regression.save"
+	SessionSave._write_bytes(path, var_to_bytes(snapshot))
+	SessionSave._write_bytes(path, var_to_bytes(bad))
+	var recovered := SessionSave.read(path)
+	test.expect(not recovered.is_empty() and recovered.ants[0].home == 0, "a malformed newest save falls back before restoring a resident into a non-house")
+	SessionSave.apply(world, bad)
+	test.expect(world.population.count() == 5 and world.build_controller.options == available and world.inventory.capture_stock() == stock and world.population.agents() == residents, "rejecting an invalid snapshot leaves the live colony untouched")
+	world.free()
+	await test.get_tree().process_frame
+	_test_slot_deletion(test, snapshot)
+	await _test_lifetime(test)
+	await _test_physical_lifetime(test)
+	var invalid_option: SceneBuildOption = load("res://game/colony/nests/barracks.tres").duplicate(true)
+	invalid_option.lifetime_seconds = 1.0
+	var invalid_building: Building = invalid_option.scene.instantiate()
+	test.expect(not invalid_building.setup(Vector2i.ZERO, invalid_option), "a temporary building without an authored lifetime Timer is rejected during setup")
+	invalid_building.free()
+
+func _test_malformed_snapshots(test: Node, snapshot: Dictionary) -> void:
+	var cases: Dictionary[String, Callable] = {
+		"missing resource totals": func(bad: Dictionary): bad.stock.amounts = {},
+		"missing treasury totals": func(bad: Dictionary): bad.stock.main = {},
+		"empty shipment": func(bad: Dictionary): bad.ants[0].merge({"_shipment": true, "cargo": [], "delivery": 0, "order_target": 0}, true),
+		"unknown shipment resource": func(bad: Dictionary): bad.ants[0].merge({"_shipment": true, "cargo": [["missing_resource", 1]], "delivery": 0, "order_target": 0}, true),
+		"missing meal": func(bad: Dictionary): bad.ants[0].erase("meal"),
+		"workplace index": func(bad: Dictionary): bad.ants[0].workplace = 1000000,
+		"tower type": func(bad: Dictionary): bad.ants[0].tower = 0,
+		"cargo row": func(bad: Dictionary): bad.ants[0].cargo = [["food"]],
+		"route cell": func(bad: Dictionary): bad.ants[0].merge({"route": ["bad"], "route_index": 0, "finished": false}, true),
+		"job index": func(bad: Dictionary): bad.ants[0].job = {"site": 99, "source": 0, "materials": [], "picked_up": false, "assembly": true},
+		"unknown site": func(bad: Dictionary): bad.sites = [{"option": "missing"}],
+		"price state": func(bad: Dictionary): bad.prices.erase("counts"),
+		"task state": func(bad: Dictionary): bad.tasks.erase("rng"),
+		"voyage offer": func(bad: Dictionary): bad.voyage.offers = ["bad"],
+		"canteen state": func(bad: Dictionary): bad.buildings[1].food_order = {"max": []},
+		"lifetime value": func(bad: Dictionary): bad.buildings[0].lifetime_remaining = NAN,
+	}
+	for label in cases:
+		var bad := snapshot.duplicate(true)
+		bad.time = 73.0
+		cases[label].call(bad)
+		var path := "user://voyage-schema-regression.save"
+		SessionSave._write_bytes(path, var_to_bytes(snapshot))
+		SessionSave._write_bytes(path, var_to_bytes(bad))
+		var recovered := SessionSave.read(path)
+		test.expect(not recovered.is_empty() and recovered.time == 143.0, "malformed %s uses the valid backup before application" % label)
+
+func _test_slot_deletion(test: Node, snapshot: Dictionary) -> void:
+	var path := "user://voyage-delete-regression.save"
+	var checkpoint := "user://voyage-delete-regression.checkpoint"
+	for base in [path, checkpoint, path + ".island-0"]:
+		for suffix in ["", ".bak", ".tmp"]:
+			var file := FileAccess.open(base + suffix, FileAccess.WRITE)
+			file.store_buffer(var_to_bytes(snapshot))
+			file.close()
+	var incomplete := path + ".island-1.tmp"
+	var neighbor := path + "-neighbor.island-1.tmp"
+	for file_path in [incomplete, neighbor]:
+		var file := FileAccess.open(file_path, FileAccess.WRITE)
+		file.store_buffer(var_to_bytes(snapshot))
+		file.close()
+	test.expect(not SessionSave.island_paths(path).has(1), "an uncommitted island snapshot is excluded from the load menu")
+	test.expect(SessionSave.delete_slot(path) == OK, "deleting a slot accepts its existing save")
+	var remains := false
+	for base in [path, checkpoint, path + ".island-0"]:
+		for suffix in ["", ".bak", ".tmp"]: remains = remains or FileAccess.file_exists(base + suffix)
+	test.expect(not remains, "slot deletion removes its actual checkpoint, island archives and backup/temp companions")
+	test.expect(not FileAccess.file_exists(incomplete), "slot deletion also removes a lone uncommitted island temp file")
+	test.expect(FileAccess.file_exists(neighbor), "deleting a slot leaves another slot's similarly prefixed island file alone")
+	DirAccess.remove_absolute(neighbor)
+
+func _test_lifetime(test: Node) -> void:
+	var world := _world(test)
+	var feast: SceneBuildOption = load("res://game/building/options/feast.tres").duplicate(true)
+	feast.lifetime_seconds = 0.6
+	world.build_controller.unlock_option(feast)
+	var cell := Vector2i(3, 2)
+	var construction := world.build_controller.construction
+	world.build_controller.construction = null
+	test.expect(world.build_controller.try_build(feast, cell), "lifetime save fixture creates a temporary feast")
+	world.build_controller.construction = construction
+	await test.get_tree().create_timer(0.2).timeout
+	var snapshot := SessionSave.capture(world)
+	var index: int = snapshot.layout.objects.find([cell.x, cell.y, "build/feast"])
+	for target in ["pickup", "delivery", "order_target"]:
+		var bad := snapshot.duplicate(true)
+		bad.ants[0].merge({"_shipment": true, "cargo": [["wood", 1]], "order_type": "wood", target: index}, true)
+		test.expect(not SessionSave.is_valid_snapshot(bad), "a generic feast cannot restore as a transport %s" % target)
+	test.expect(index >= 0 and snapshot.buildings[index].get("lifetime_remaining", 0.0) > 0.0 and snapshot.buildings[index].get("lifetime_remaining", 1.0) < 0.5, "a save records the temporary building's remaining lifetime rather than its full configuration")
+	var restored := LevelLayout.create_world(snapshot.layout)
+	restored.auto_start = false
+	test.add_child(restored)
+	SessionSave.apply(restored, snapshot)
+	restored.process_mode = Node.PROCESS_MODE_PAUSABLE
+	var original_feast := world.registry.at(cell)
+	var restored_feast := restored.registry.at(cell)
+	test.get_tree().paused = true
+	await test.get_tree().create_timer(0.8).timeout
+	test.expect(is_instance_valid(original_feast) and is_instance_valid(restored_feast), "pausing gameplay also pauses original and restored feast lifetimes")
+	test.get_tree().paused = false
+	await test.get_tree().create_timer(0.5).timeout
+	test.expect(not is_instance_valid(original_feast) and not is_instance_valid(restored_feast), "restoring a partially elapsed feast expires it after the remaining active time")
+	var legacy := snapshot.duplicate(true)
+	legacy.buildings[index].erase("lifetime_remaining")
+	var legacy_world := LevelLayout.create_world(legacy.layout)
+	legacy_world.auto_start = false
+	test.add_child(legacy_world)
+	SessionSave.apply(legacy_world, legacy)
+	var legacy_feast := legacy_world.registry.at(cell)
+	var timer: Variant = legacy_feast.get("lifetime_timer")
+	test.expect(timer is Timer and timer.time_left > 9.0, "legacy version-one snapshots restart the authored temporary lifetime when remaining time was not saved")
+	world.free()
+	restored.free()
+	legacy_world.free()
+	await test.get_tree().process_frame
+
+func _test_physical_lifetime(test: Node) -> void:
+	var world := _world(test)
+	var feast: SceneBuildOption = load("res://game/building/options/feast.tres").duplicate(true)
+	feast.lifetime_seconds = 0.6
+	world.build_controller.unlock_option(feast)
+	var cell := Vector2i(3, 2)
+	var queued := world.build_controller.try_build(feast, cell)
+	var site: ConstructionSite = world.build_controller.construction.sites.back() if queued else null
+	test.expect(queued and site != null and site.option == feast and site.cell == cell, "physical temporary construction initializes the reservation with its option and cell")
+	if site == null or site.option == null:
+		world.free()
+		await test.get_tree().process_frame
+		return
+	test.expect(site.lifetime_timer == null and site.candidate.remaining_lifetime() == 0.0, "a temporary building reservation does not start the completed entity's lifetime")
+	var snapshot := SessionSave.capture(world)
+	var restored := LevelLayout.create_world(snapshot.layout)
+	restored.auto_start = false
+	test.add_child(restored)
+	test.expect(SessionSave.apply(restored, snapshot), "an unfinished temporary building snapshot restores successfully")
+	var restored_site: ConstructionSite = restored.build_controller.construction.at(cell)
+	test.expect(restored_site != null and restored_site.option != null and restored_site.option.id == feast.id and restored_site.cell == cell, "restored temporary construction initializes the same reservation setup contract")
+	if restored_site != null:
+		test.expect(restored_site.lifetime_timer == null and restored_site.candidate.remaining_lifetime() == 0.0, "restoring an unfinished temporary building does not start its lifetime")
+	for item in site.required: site.delivered[item.type.id] = item.amount
+	site.crates.clear()
+	site.progress = feast.construction_seconds
+	test.expect(world.build_controller.finish_construction(site), "a supplied temporary construction site commissions its authored entity")
+	var completed := world.registry.at(cell)
+	test.expect(completed != null and not completed is ConstructionSite and completed.remaining_lifetime() > 0.0 and completed.remaining_lifetime() <= feast.lifetime_seconds, "commissioning starts the completed temporary entity's lifetime")
+	await test.get_tree().create_timer(0.7).timeout
+	test.expect(not is_instance_valid(completed), "a physically commissioned feast expires after its configured active lifetime")
+	world.free()
+	restored.free()
+	await test.get_tree().process_frame

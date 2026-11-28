@@ -30,16 +30,23 @@ var _chapter_active := false
 var _chapter_checkpoint: Dictionary = {}
 var _save_path := SessionSave.PATH
 var _follow_actor: Node2D
+var _snapshot_applied := true
+
+func can_enter(next_payload: Variant) -> bool:
+	return not next_payload is Dictionary or not next_payload.has("snapshot") or SessionSave.is_valid_snapshot(next_payload.snapshot)
 
 func _ready() -> void:
-	var waves: bool = payload is Dictionary and payload.get("wave_mode", false)
 	_tutorial_start = payload is Dictionary and payload.get("tutorial", false) == true
 	var snapshot: Dictionary = payload.get("snapshot", {}) if payload is Dictionary else {}
+	# The validated snapshot owns its map and mode. Outer shell fields only select
+	# the save slot; they must not substitute another world during restoration.
+	var layout: Dictionary = snapshot.layout if not snapshot.is_empty() else payload if payload is Dictionary else {}
+	var waves: bool = layout.get("wave_mode", false)
 	if payload is Dictionary:
 		_save_path = payload.get("save_path", SessionSave.PATH)
 	_chapter_checkpoint = snapshot.get("chapter", {})
-	if payload is Dictionary and payload.has("tiles"):
-		world = LevelLayout.create_world(payload)
+	if layout.has("tiles"):
+		world = LevelLayout.create_world(layout)
 	elif _tutorial_start:
 		world = (ZERO_ISLAND if payload.get("zero_tutorial", false) else FIRST_ISLAND).instantiate()
 	else:
@@ -62,9 +69,9 @@ func _ready() -> void:
 		zero_chapter.camera_follow_requested.connect(func(actor: Node2D): _follow_actor = actor)
 	_chapter_active = world.chapter_rules != null and (_tutorial_start or not _chapter_checkpoint.is_empty())
 	world.waves.enabled = waves or _chapter_active
-	world.endless = payload is Dictionary and payload.get("endless", false)
+	world.endless = layout.get("endless", false)
 	if world.endless:
-		world.match_controller.countdown_enabled = payload.get("queen_timer", false)
+		world.match_controller.countdown_enabled = layout.get("queen_timer", false)
 	world.name = "World"
 	world.auto_start = false
 	if _chapter_active:
@@ -86,9 +93,10 @@ func _ready() -> void:
 		chapter.presentation_changed.connect(_refresh_chapter_ui)
 		story.modal_changed.connect(_on_story_modal_changed)
 		_refresh_chapter_ui()
-	if world.voyage != null:
+	if world.voyage != null and snapshot.is_empty():
 		if payload is Dictionary and payload.has("journey"): world.voyage.apply(payload.journey)
-	if payload is Dictionary and payload.has("snapshot"): SessionSave.apply(world, payload.snapshot)
+	if payload is Dictionary and payload.has("snapshot"):
+		_snapshot_applied = SessionSave.apply(world, payload.snapshot)
 	campaign_panel.configure(world)
 	campaign_panel.save_requested.connect(save_game)
 	campaign_panel.travel_requested.connect(_travel)
@@ -115,11 +123,15 @@ func _ready() -> void:
 		camera.panned_by_player.connect(chapter.camera_panned)
 
 func on_focus() -> void:
+	if not _snapshot_applied:
+		push_warning("Cannot apply a game snapshot; returning to the main menu.")
+		Router.goto(&"main_menu")
+		return
 	_active = true
 	world.start()
 	if _chapter_active:
 		chapter.start(_chapter_checkpoint)
-	if payload is Dictionary and (payload.has("journey") or payload.get("save_on_start", false)):
+	if payload is Dictionary and not payload.has("snapshot") and (payload.has("journey") or payload.get("save_on_start", false)):
 		var error := save_game()
 		if error != OK:
 			push_warning("Could not save session: %s" % error_string(error))
@@ -131,7 +143,8 @@ func on_blur() -> void:
 	story.finish()
 	_close_nest_popup()
 	_active = false
-	world.stop()
+	if world != null:
+		world.stop()
 	selection.clear()
 
 func _set_simulation_speed(multiplier: float) -> void:
@@ -313,7 +326,7 @@ func _travel(layout: Dictionary) -> void:
 	Router.goto(&"match", layout)
 
 func _checkpoint_path() -> String:
-	return FirstChapter.CHECKPOINT if _save_path == SessionSave.PATH else _save_path.get_basename() + ".checkpoint"
+	return SessionSave.checkpoint_path(_save_path)
 
 func _save_chapter_checkpoint(path: String) -> void:
 	save_game(_checkpoint_path() if path == FirstChapter.CHECKPOINT else "")
@@ -419,6 +432,7 @@ func _create_construction_panel() -> void:
 	context.controller = world.build_controller
 	context.art = world.art
 	context.camera = camera
+	context.preview_mount = world.preview_mount
 	context.undo_button = hud.construction_undo_button()
 	context.apply_button = hud.construction_apply_button()
 	context.pan_button = hud.construction_pan_button()

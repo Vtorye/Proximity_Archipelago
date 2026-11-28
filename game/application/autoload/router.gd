@@ -49,9 +49,6 @@ func goto(key: StringName, payload: Variant = null) -> void:
 	if not _manifest.screens.has(key):
 		push_error("Router: screen '%s' is not registered" % key)
 		return
-	if is_instance_valid(_current) and not _current.can_leave():
-		return
-
 	# Validate the replacement before taking the active screen out of play.
 	var instance: Node = _manifest.screens[key].instantiate()
 	if not instance is Screen:
@@ -59,6 +56,13 @@ func goto(key: StringName, payload: Variant = null) -> void:
 		push_error("Router: '%s' root must extend Screen" % key)
 		return
 	var next_screen: Screen = instance as Screen
+	if not next_screen.can_enter(payload):
+		next_screen.free()
+		push_warning("Router: screen '%s' rejected its payload" % key)
+		return
+	if is_instance_valid(_current) and not _current.can_leave():
+		next_screen.free()
+		return
 	next_screen.payload = payload
 	_busy = true
 

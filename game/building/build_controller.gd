@@ -397,15 +397,17 @@ func _evacuate_ants(exits: Dictionary[AntAgent, Vector2i]) -> void:
 			ant.step_clear_of_construction(exits[ant])
 
 func _start_lifetime(building: Building, seconds: float) -> void:
-	var timer := get_tree().create_timer(seconds)
-	timer.timeout.connect(func():
-		if not is_instance_valid(building) or building.is_queued_for_deletion(): return
-		var cells: Array[Vector2i] = building.footprint()
-		building.demolish()
-		building.queue_free()
-		route_service.update_cells(cells, registry.blocked_cells())
-		changed.emit()
-	)
+	if not building.lifetime_expired.is_connected(_expire_building):
+		building.lifetime_expired.connect(_expire_building, CONNECT_ONE_SHOT)
+	building.start_lifetime(seconds)
+
+func _expire_building(building: Building) -> void:
+	if not is_instance_valid(building) or building.is_queued_for_deletion(): return
+	var cells := building.footprint()
+	building.demolish()
+	building.queue_free()
+	route_service.update_cells(cells, registry.blocked_cells())
+	changed.emit()
 
 func finish_construction(site: ConstructionSite) -> bool:
 	return construction.complete(site)

@@ -55,6 +55,40 @@ func run(plugin: EditorPlugin) -> void:
 	updated.free()
 	preset.entries[0].amount = previous_amount
 	expect(ResourceSaver.save(preset) == OK, "the isolated editor fixture restores its starting-stock preset")
+	var world_path: String = root.scene_file_path
+	EditorInterface.open_scene_from_path("res://game/building/options/feast.tscn")
+	await frames(plugin, 80)
+	var feast: Node = EditorInterface.get_edited_scene_root()
+	var lifetime: Timer = feast.get_node("Lifetime")
+	expect(_assigned_node(feast, &"lifetime_timer") == lifetime and lifetime.one_shot and lifetime.process_mode == Node.PROCESS_MODE_INHERIT, "the feast exposes its authored one-shot child Timer with inherited processing")
+	EditorInterface.get_selection().clear()
+	EditorInterface.get_selection().add_node(lifetime)
+	EditorInterface.edit_node(lifetime)
+	await frames(plugin)
+	expect(EditorInterface.get_inspector().get_edited_object() == lifetime and EditorInterface.get_selection().get_selected_nodes().has(lifetime), "the feast lifetime is selectable in the native SceneTree and Inspector")
+	await capture(plugin, "02c-feast-lifetime-timer")
+	EditorInterface.open_scene_from_path("res://game/combat/defenses/spider_trap.tscn")
+	await frames(plugin, 80)
+	var trap: Node = EditorInterface.get_edited_scene_root()
+	var sprite: Sprite2D = trap.get_node("Sprite")
+	expect(_assigned_node(trap, &"sprite") == sprite and sprite.texture != null, "the trap exposes its authored textured Sprite2D without executing its non-tool script")
+	EditorInterface.get_selection().clear()
+	EditorInterface.get_selection().add_node(sprite)
+	EditorInterface.edit_node(sprite)
+	await frames(plugin)
+	expect(EditorInterface.get_inspector().get_edited_object() == sprite and EditorInterface.get_selection().get_selected_nodes().has(sprite), "the trap visual is selectable in the native SceneTree and Inspector")
+	await capture(plugin, "02d-trap-authored-sprite")
+	EditorInterface.open_scene_from_path(world_path)
+	await frames(plugin, 80)
+	root = EditorInterface.get_edited_scene_root()
+	var preview_mount: Node2D = root.get_node("BuildPreviewLayer")
+	expect(_assigned_node(root, &"preview_mount") == preview_mount, "the world assigns its authored preview layer through an explicit Inspector reference")
+	EditorInterface.get_selection().clear()
+	EditorInterface.get_selection().add_node(preview_mount)
+	EditorInterface.edit_node(preview_mount)
+	await frames(plugin)
+	expect(EditorInterface.get_inspector().get_edited_object() == preview_mount and EditorInterface.get_selection().get_selected_nodes().has(preview_mount), "the construction preview layer is selectable in the native SceneTree and Inspector")
+	await capture(plugin, "02e-world-preview-layer")
 	for item in [[&"waves", "Waves"], [&"ants", "Ants"], [&"construction", "Construction"]]:
 		plugin.controls[item[0]].pressed.emit()
 		await frames(plugin)
@@ -83,6 +117,12 @@ func run(plugin: EditorPlugin) -> void:
 	print("EDITOR REPORT ", JSON.stringify(report))
 	print("EDITOR TESTS PASS" if failures.is_empty() else "EDITOR TESTS FAIL")
 	plugin.get_tree().quit(0 if failures.is_empty() else 1)
+
+func _assigned_node(root: Node, property: StringName) -> Node:
+	# Non-tool script placeholders can expose the serialized NodePath in the editor.
+	var value: Variant = root.get(property)
+	return root.get_node_or_null(value) if value is NodePath else value as Node
+
 func capture(plugin: EditorPlugin, label: String) -> void:
 	await frames(plugin, 15)
 	RenderingServer.force_draw()

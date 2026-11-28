@@ -8,6 +8,8 @@ var automatic_waves := true
 @export var enabled := false
 @export var rules: WaveRules
 @export var enemy_scenes: Array[PackedScene] = []
+## Reusable road hazard, including its editor-authored visual child.
+@export var trap_scene: PackedScene
 @export_group("Appearance")
 @export var health_bar_offset := Vector2(-6, -10)
 @export var health_bar_size := Vector2(12, 2)
@@ -36,6 +38,11 @@ func validate() -> Array[String]:
 			errors.append("enemy scene must have a SpiderAgent root")
 		if enemy != null:
 			enemy.free()
+	var trap: Node = trap_scene.instantiate() if trap_scene != null else null
+	if not trap is SpiderTrap or trap.sprite == null or trap.sprite.texture == null:
+		errors.append("trap scene must have a SpiderTrap root and an assigned textured Sprite2D")
+	if trap != null:
+		trap.free()
 	return errors
 
 func configure(colony: World, definition: WaveRules) -> void:
@@ -228,9 +235,8 @@ func place_trap(cell: Vector2i) -> SpiderTrap:
 	var surface: TerrainType = map.surface_at(cell) if map != null else null
 	if surface == null or surface.kind != TerrainType.Kind.ROAD:
 		return null
-	var trap := SpiderTrap.new()
-	trap.cell = cell
-	trap.director = self
+	var trap := trap_scene.instantiate() as SpiderTrap
+	trap.configure(self, cell)
 	trap.position = to_local(world.route_service.cell_to_world(cell))
 	traps[cell] = trap
 	add_child(trap)

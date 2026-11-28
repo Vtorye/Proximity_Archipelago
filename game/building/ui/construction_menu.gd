@@ -11,6 +11,7 @@ signal restricted_action(reason: StringName)
 signal placement_drafted
 signal draft_pricing_changed(pending: Dictionary[String, int])
 var order: TaskBuildOrder
+@export var preview_scene: PackedScene
 
 var context: ConstructionContext
 var draft := BuildDraft.new()
@@ -151,15 +152,21 @@ func _ready() -> void:
 	visibility_changed.connect(_on_visibility_changed)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	context = payload as ConstructionContext
-	if context == null or not is_instance_valid(context.controller):
+	if context == null or not is_instance_valid(context.controller) or not is_instance_valid(context.preview_mount) or preview_scene == null:
+		context = null
 		close_requested.emit.call_deferred(self)
 		return
 	draft.controller = context.controller
-	_preview = BuildPreview.new()
+	var instance: Node = preview_scene.instantiate()
+	if not instance is BuildPreview:
+		instance.free()
+		context = null
+		close_requested.emit.call_deferred(self)
+		return
+	_preview = instance as BuildPreview
 	_preview.draft = draft
 	_preview.art = context.art
-	_preview.z_index = 3
-	context.controller.map.get_parent().add_child(_preview)
+	context.preview_mount.add_child(_preview)
 	controls[&"undo"] = context.undo_button
 	controls[&"demolish"] = %Demolish
 	controls[&"apply"] = context.apply_button

@@ -19,6 +19,8 @@ static func validate(path: String) -> Array[String]:
 
 static func validate_world(world: World, path: String) -> Array[String]:
 	var errors: Array[String] = []
+	if world.preview_mount == null:
+		errors.append(path + ": missing construction preview layer")
 	if world.satiety_rules == null or not world.satiety_rules.is_valid():
 		errors.append(path + ": missing or invalid satiety rules")
 	if world.island_generation == null or not world.island_generation.is_valid():
@@ -65,7 +67,7 @@ static func validate_world(world: World, path: String) -> Array[String]:
 				var kind: int = TerrainRules.building_kind(building)
 				if soil != null and ((kind == BuildOption.PlacementKind.NEST and not soil.nests_allowed) or (kind == BuildOption.PlacementKind.BERRY and not soil.berries_allowed)):
 					errors.append(path + ":" + str(world.get_path_to(building)) + ": terrain forbids this building")
-			for error in building.validate_definition(): errors.append(path + ":" + str(world.get_path_to(building)) + ": " + error)
+			for error in building.validate_definition() + building.validate_lifetime(): errors.append(path + ":" + str(world.get_path_to(building)) + ": " + error)
 			if building.option is SceneBuildOption and building.option.blocks_movement:
 				var changes: Dictionary[Vector2i, float] = {}
 				for cell in building.footprint(): changes[cell] = 0.0
@@ -121,7 +123,7 @@ static func validate_world(world: World, path: String) -> Array[String]:
 				else:
 					var candidate: Node = option.scene.instantiate()
 					if candidate is Building:
-						for error in candidate.validate_definition(): errors.append(prefix + ": " + error)
+						for error in candidate.validate_definition() + candidate.validate_lifetime(option): errors.append(prefix + ": " + error)
 					else: errors.append(prefix + ": scene root is not a Building")
 					candidate.free()
 		if world.task_deck != null and errors.is_empty():

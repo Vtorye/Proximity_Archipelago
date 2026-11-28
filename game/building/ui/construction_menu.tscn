@@ -10,6 +10,8 @@
 
 [ext_resource type="PackedScene" path="res://game/building/ui/build_details_panel.tscn" id="details"]
 
+[ext_resource type="PackedScene" path="res://game/building/ui/build_preview.tscn" id="preview"]
+
 [sub_resource type="ButtonGroup" id="tools"]
 resource_local_to_scene = true
 
@@ -24,6 +26,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("script")
+preview_scene = ExtResource("preview")
 
 [node name="Panel" type="PanelContainer" parent="."]
 unique_name_in_owner = true

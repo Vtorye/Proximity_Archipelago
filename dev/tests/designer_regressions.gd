@@ -1,5 +1,6 @@
 extends RefCounted
 func run(test: Node) -> void:
+	await test_hud_theme_isolation(test)
 	test_finite_sources(test)
 	_test_price_reload(test)
 	test_resource_facilities(test)
@@ -49,6 +50,48 @@ func run(test: Node) -> void:
 	workplace.free()
 	service.free()
 	world.free()
+
+func test_hud_theme_isolation(test: Node) -> void:
+	var original_size: int = AppSettings.text_size
+	var next_size: int = (original_size + 1) % ColonyStyle.TYPOGRAPHY.minimum_sizes.size()
+	var normal: Texture2D = preload("res://graphics/ui/theme/textures/paper_panel.png")
+	var opaque: Texture2D = preload("res://graphics/ui/theme/textures/paper_opaque_panel.png")
+	var world: World = test.make_world()
+	var camera := WorldCamera.new()
+	test.add_child(camera)
+	var first: MatchHud = preload("res://game/match/hud/match_hud.tscn").instantiate()
+	var second: MatchHud = preload("res://game/match/hud/match_hud.tscn").instantiate()
+	for hud in [first, second]:
+		test.add_child(hud)
+		hud.configure(world, null, camera)
+	var menu := PanelContainer.new()
+	menu.theme = ColonyStyle.theme_for_text_size(next_size)
+	test.add_child(menu)
+	first.set_navigation_mode(1)
+	test.expect(first.get_node("Top/MatchStatus").get_theme_stylebox("panel").texture == opaque, "navigation mode makes its HUD panels opaque")
+	test.expect(second.get_node("Top/MatchStatus").get_theme_stylebox("panel").texture == normal and menu.get_theme_stylebox("panel").texture == normal, "navigation mode cannot change another HUD or a menu using another text size")
+	test.expect(ColonyStyle.THEME.get_stylebox("panel", "PanelContainer").texture == normal and ColonyStyle.theme_for_text_size(original_size).get_stylebox("panel", "TooltipPanel").texture == normal, "HUD navigation leaves the authored and cached typography themes unchanged")
+	var local_panel: StyleBox = first.get_node("Top/MatchStatus").get_theme_stylebox("panel")
+	first.set_navigation_mode(2)
+	test.expect(first.get_node("Top/MatchStatus").get_theme_stylebox("panel") == local_panel, "switching navigation display reuses its HUD-owned panel styles")
+	AppSettings.text_size = next_size
+	AppSettings.apply()
+	await test.get_tree().process_frame
+	await test.get_tree().process_frame
+	var expected_font: int = ColonyStyle.theme_for_text_size(next_size).get_font_size("font_size", "Label")
+	test.expect(first.get_node("%Timer").get_theme_font_size("font_size") == expected_font, "changing text size still updates a HUD with active navigation")
+	test.expect(first.get_node("Top/MatchStatus").get_theme_stylebox("panel").texture == opaque and first.get_node("%Toast").get_theme_stylebox("normal").texture == opaque and first.theme.get_stylebox("panel", "TooltipPanel").texture == opaque, "text-size changes preserve opaque navigation panels, toast and tooltips")
+	test.expect(second.get_node("Top/MatchStatus").get_theme_stylebox("panel").texture == normal and menu.get_theme_stylebox("panel").texture == normal and ColonyStyle.theme_for_text_size(next_size).get_stylebox("panel", "PanelContainer").texture == normal, "reapplying typography keeps other HUDs, menus and cached styles independent")
+	first.set_navigation_mode(0)
+	test.expect(first.get_node("Top/MatchStatus").get_theme_stylebox("panel").texture == normal, "leaving navigation restores only its HUD panel appearance")
+	first.free()
+	second.free()
+	menu.free()
+	camera.free()
+	world.free()
+	AppSettings.text_size = original_size
+	AppSettings.apply()
+	await test.get_tree().process_frame
 
 func _test_price_reload(test: Node) -> void:
 	var path := "user://price-reload-regression.tres"

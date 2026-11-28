@@ -133,6 +133,9 @@ func _run() -> void:
 		_finish()
 		return
 	var menu: Screen = Router._current
+	Router.goto(&"match", {"snapshot": {}})
+	await frames(8)
+	expect(Router._current == menu and menu.is_inside_tree(), "invalid snapshots are rejected before leaving the active screen")
 	await click(menu.get_node("%Play"))
 	expect(menu.get_node("%Actions").is_visible_in_tree(), "opening saves keeps the front menu visible")
 	await click(menu.get_node("%Add"))
@@ -283,8 +286,26 @@ func _run() -> void:
 	screen.world.match_controller._finish(MatchController.Result.LOSS, MatchController.Reason.TIME_UP)
 	await frames(45)
 	expect(Router.current_screen_key() == &"main_menu" and not Router.has_overlay() and not get_tree().paused, "completion during navigation cannot reopen a result")
+	await _check_snapshot_context()
 	AppSettings.reset_defaults()
 	_finish()
+
+func _check_snapshot_context() -> void:
+	open_fixed_match()
+	await frames(60)
+	screen = Router._current
+	var snapshot: Dictionary = SessionSave.capture(screen.world)
+	var residents: int = screen.world.population.count()
+	var saved_cell: Vector2i = screen.world.map.get_used_cells()[0]
+	Router.goto(&"match", {"snapshot": snapshot, "journey": "invalid outer journey", "tiles": [], "endless": true, "wave_mode": true})
+	await frames(60)
+	screen = Router._current
+	expect(screen._snapshot_applied and screen.world.population.count() == residents, "the validated snapshot restores its residents despite conflicting outer fields")
+	expect(not screen.world.endless and screen.world.combat == null and screen.world.map.get_used_cells().has(saved_cell), "saved map and mode take precedence over outer map, mode and journey")
+	# Keep subsequent fixed-goal UI checks independent of the task fixture.
+	screen.world.match_controller.task_mode = false
+	Router.goto(&"main_menu")
+	await frames(45)
 
 func _check_canteen_popup() -> void:
 	var canteen: Canteen = screen.world.registry.canteens()[0]

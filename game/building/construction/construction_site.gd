@@ -23,6 +23,11 @@ var builder: AntAgent
 var active := true
 var _field: NavigationField
 
+func validate_lifetime(_build_option: BuildOption = null) -> Array[String]:
+	# Reservations never own expiry. The candidate validates its authored Timer;
+	# construction starts that Timer only when the completed entity is commissioned.
+	return []
+
 func material_count() -> int:
 	var count := 0
 	for amount: int in delivered.values(): count += amount

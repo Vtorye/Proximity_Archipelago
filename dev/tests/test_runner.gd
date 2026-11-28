@@ -36,6 +36,8 @@ func _run() -> void:
 		return
 	seed(20261025)
 	await preload("res://dev/tests/voyage_regressions.gd").new().run(self)
+	await preload("res://dev/tests/save_regressions.gd").new().run(self)
+	await preload("res://dev/tests/construction_context_regressions.gd").new().run(self)
 	await _test_translations()
 	await _test_language_toggle()
 	TranslationServer.set_locale("ru")

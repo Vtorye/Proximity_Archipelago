@@ -142,6 +142,10 @@ func _traps_and_destruction(test: Node) -> void:
 	world.route_service.rebuild(world.registry.blocked_cells())
 	var trap: SpiderTrap = combat.place_trap(cell)
 	test.expect(trap != null and combat.place_trap(Vector2i(2, 2)) == null, "spiders place traps only on roads")
+	test.expect(trap != null and not trap.scene_file_path.is_empty() and trap.get("sprite") is Sprite2D, "reusable traps come from an authored scene with an editable Sprite2D")
+	if trap != null and trap.get("sprite") is Sprite2D:
+		var sprite: Sprite2D = trap.get("sprite")
+		test.expect(sprite.texture != null and sprite.texture.get_size() * sprite.scale == Vector2.ONE * world.route_service.cell_size(), "the authored trap texture still fits one navigation cell")
 	road_data.set_custom_data("move_cost", road_cost)
 	land_data.set_custom_data("move_cost", land_cost)
 	world.route_service.rebuild(world.registry.blocked_cells())
