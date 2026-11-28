@@ -1,0 +1,580 @@
+{
+  "repository": "Vtorye/Proximity_Archipelago",
+  "target_branch": "yan/refactoringM3",
+  "audit_base": "086f9d95878bcaa9b80b94112b4ed3f329f66242",
+  "unique_commits_reviewed": 11,
+  "archive_tags_reviewed": 7,
+  "archival_tags_preserved": true,
+  "commits": [
+    {
+      "branch": "dan/colony-logistics",
+      "tag": "archive/2026-11-28/dan/colony-logistics",
+      "commit": "f2d617411c4b3e837fdf0291b4076c49455d2ce2",
+      "subject": "test: wait for construction in existing UI walkthroughs",
+      "disposition": "already_retained",
+      "paths": [
+        {
+          "old_path": "tests/designer_visual.gd",
+          "current_path": "dev/tests/designer_visual.gd",
+          "evidence": "_check_storage_and_hover waits up to60 physical construction steps before inspecting House"
+        },
+        {
+          "old_path": "tools/check_designer_ui.sh",
+          "current_path": "dev/tools/check_designer_ui.sh",
+          "evidence": "12000 iteration guard plus UI TESTS PASS required"
+        },
+        {
+          "old_path": "tools/check_map_ui.sh",
+          "current_path": "dev/tools/check_map_ui.sh",
+          "evidence": "30000 iteration guard plus UI TESTS PASS required"
+        }
+      ]
+    },
+    {
+      "branch": "dan/construction-performance",
+      "tag": "archive/2026-11-28/dan/construction-performance",
+      "commit": "9ea32f0fc22df53b51a7ad787649faaedf4dff50",
+      "subject": "perf: update road weights without rebuilding the graph",
+      "disposition": "adapted",
+      "paths": [
+        {
+          "old_path": "game/navigation/astar_path_finder.gd",
+          "current_path": "game/navigation/astar_path_finder.gd",
+          "reason": "Native in-place weights with lazy preparation; rescale all points for either direction of normalization-scale change."
+        },
+        {
+          "old_path": "game/navigation/tile_grid.gd",
+          "current_path": "game/navigation/tile_grid.gd",
+          "reason": "Restore minimum propagation/topology identity; preserve current immutable shared topology and snapshot replacement."
+        },
+        {
+          "old_path": "tests/test_runner.gd",
+          "current_path": "dev/tests/test_runner.gd",
+          "reason": "Snapshot immutability/topology assertions plus native graph reuse and sibling-snapshot scale regression."
+        }
+      ]
+    },
+    {
+      "branch": "dan/construction-performance",
+      "tag": "archive/2026-11-28/dan/construction-performance",
+      "commit": "f8a3479b730eb0495157dd4597e95f4ac2783cad",
+      "subject": "perf: share navigation across construction sites",
+      "disposition": "adapted_with_newer_behavior_preserved",
+      "paths": [
+        {
+          "old_path": "game/building/ant_construction.gd",
+          "current_path": "game/building/construction/ant_construction.gd",
+          "disposition": "superseded",
+          "reason": "Current logistics.route_to uses shared and incrementally repaired warehouse fields; do not replace with per-entry A*."
+        },
+        {
+          "old_path": "game/building/construction_service.gd",
+          "current_path": "game/building/construction/construction_service.gd",
+          "disposition": "adapted",
+          "reason": "Bounded candidate evaluation, stable original ordinal ties and current carrier/energy/crate checks."
+        },
+        {
+          "old_path": "game/building/construction_site.gd",
+          "current_path": "game/building/construction/construction_site.gd",
+          "disposition": "adapted",
+          "reason": "Add lower-bound helper while retaining current building reverse fields and tile source-field sharing."
+        },
+        {
+          "old_path": "game/navigation/route_service.gd",
+          "current_path": "game/navigation/route_service.gd",
+          "disposition": "superseded",
+          "reason": "route_to_any is unnecessary: retained shared/repaired fields provide actual optimal costs and established entry selection."
+        },
+        {
+          "old_path": "game/navigation/tile_grid.gd",
+          "current_path": "game/navigation/tile_grid.gd",
+          "disposition": "adapted",
+          "reason": "Conservative minimum and geometric path lower bound, adjusted for float32 field accumulation."
+        },
+        {
+          "old_path": "tests/construction_regressions.gd",
+          "current_path": "dev/tests/construction_regressions.gd",
+          "disposition": "adapted",
+          "reason": "100x100 bulk roads and supplied/unsupplied road/building claims, search bounds, carrier-only and stable weighted ties."
+        }
+      ]
+    },
+    {
+      "branch": "dan/designer-tools",
+      "tag": "archive/2026-11-28/dan/designer-tools",
+      "commit": "65f87c81d594aa7297255ee415f12dc3eaeb69ee",
+      "subject": "chore: normalize branch references and capture output names",
+      "disposition": "already_retained_or_superseded",
+      "paths": [
+        {
+          "old_path": ".gitignore",
+          "current_path": ".gitignore",
+          "disposition": "already_retained",
+          "reason": "Obsolete evidence/**/*.avi exclusion already absent; no tracked evidence directory remains."
+        },
+        {
+          "old_path": "README.md",
+          "current_path": "README.md",
+          "disposition": "adapted",
+          "reason": "Current README documents the single default branch, consolidated features and external validation output; historical branch instructions are obsolete."
+        },
+        {
+          "old_path": "docs/CHANGE_REPORT.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "docs/CONSTRUCTION_MODE.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "docs/DESIGNER_WORKFLOW.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "docs/WORK_ASSIGNMENT.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "tests/display_runner.gd",
+          "current_path": "dev/tests/display_runner.gd",
+          "disposition": "already_retained",
+          "reason": "Reads COLONY_CAPTURE_DIR; old COLONY_EVIDENCE_DIR is absent."
+        },
+        {
+          "old_path": "tests/ui_runner.gd",
+          "current_path": "dev/tests/ui_runner.gd",
+          "disposition": "already_retained",
+          "reason": "Reads COLONY_CAPTURE_DIR; old COLONY_EVIDENCE_DIR is absent."
+        },
+        {
+          "old_path": "tools/check.sh",
+          "current_path": "dev/tools/check.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_construction_ui.sh",
+          "current_path": "dev/tools/check_construction_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_designer_ui.sh",
+          "current_path": "dev/tools/check_designer_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_planning_ui.sh",
+          "current_path": "dev/tools/check_planning_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_ui.sh",
+          "current_path": "dev/tools/check_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        }
+      ]
+    },
+    {
+      "branch": "dan/designer-tools",
+      "tag": "archive/2026-11-28/dan/designer-tools",
+      "commit": "04cbbc1def105507c61c245d354025e0ac656d4e",
+      "subject": "chore: remove generated validation recordings",
+      "disposition": "already_retained",
+      "changed_paths": {
+        "pattern": "evidence/**",
+        "count": 227,
+        "all_deletions": true
+      },
+      "evidence": [
+        "git ls-files evidence: no tracked files",
+        "Current launchers write to COLONY_OUTPUT_ROOT outside the repository"
+      ],
+      "reason": "Historical recordings, screenshots, reports and captions were already removed; no gameplay source changed. They remain recoverable from archive history."
+    },
+    {
+      "branch": "dan/task-progression",
+      "tag": "archive/2026-11-28/dan/task-progression",
+      "commit": "c91e722d42025d63998c6bfcaffbd10b23c2011a",
+      "subject": "chore: normalize branch references and capture output names",
+      "disposition": "already_retained_or_superseded",
+      "paths": [
+        {
+          "old_path": ".gitignore",
+          "current_path": ".gitignore",
+          "disposition": "already_retained",
+          "reason": "Obsolete evidence/**/*.avi exclusion already absent; no tracked evidence directory remains."
+        },
+        {
+          "old_path": "README.md",
+          "current_path": "README.md",
+          "disposition": "adapted",
+          "reason": "Current README documents the single default branch, consolidated features and external validation output; historical branch instructions are obsolete."
+        },
+        {
+          "old_path": "docs/CHANGE_REPORT.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "docs/CONSTRUCTION_MODE.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "docs/DESIGNER_WORKFLOW.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "docs/TASK_EXPERIMENT.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "docs/WORK_ASSIGNMENT.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "tests/display_runner.gd",
+          "current_path": "dev/tests/display_runner.gd",
+          "disposition": "already_retained",
+          "reason": "Reads COLONY_CAPTURE_DIR; old COLONY_EVIDENCE_DIR is absent."
+        },
+        {
+          "old_path": "tests/ui_runner.gd",
+          "current_path": "dev/tests/ui_runner.gd",
+          "disposition": "already_retained",
+          "reason": "Reads COLONY_CAPTURE_DIR; old COLONY_EVIDENCE_DIR is absent."
+        },
+        {
+          "old_path": "tools/check.sh",
+          "current_path": "dev/tools/check.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_construction_ui.sh",
+          "current_path": "dev/tools/check_construction_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_designer_ui.sh",
+          "current_path": "dev/tools/check_designer_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_planning_ui.sh",
+          "current_path": "dev/tools/check_planning_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_tasks_ui.sh",
+          "current_path": "dev/tools/check_tasks_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_ui.sh",
+          "current_path": "dev/tools/check_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        }
+      ]
+    },
+    {
+      "branch": "dan/task-progression",
+      "tag": "archive/2026-11-28/dan/task-progression",
+      "commit": "4be41efa169d7b18cf417a8a25c0edbad5b85d82",
+      "subject": "chore: remove generated validation recordings",
+      "disposition": "already_retained",
+      "changed_paths": {
+        "pattern": "evidence/**",
+        "count": 252,
+        "all_deletions": true
+      },
+      "evidence": [
+        "git ls-files evidence: no tracked files",
+        "Current launchers write to COLONY_OUTPUT_ROOT outside the repository"
+      ],
+      "reason": "Historical recordings, screenshots, reports and captions were already removed; no gameplay source changed. They remain recoverable from archive history."
+    },
+    {
+      "branch": "fix/dan",
+      "tag": "archive/2026-11-28/fix/dan",
+      "commit": "15bcfe5e32614d959e1c055304afcf60c4c68cea",
+      "subject": "chore: normalize branch references and capture output names",
+      "disposition": "already_retained_or_superseded",
+      "paths": [
+        {
+          "old_path": ".gitignore",
+          "current_path": ".gitignore",
+          "disposition": "already_retained",
+          "reason": "Obsolete evidence/**/*.avi exclusion already absent; no tracked evidence directory remains."
+        },
+        {
+          "old_path": "README.md",
+          "current_path": "README.md",
+          "disposition": "adapted",
+          "reason": "Current README documents the single default branch, consolidated features and external validation output; historical branch instructions are obsolete."
+        },
+        {
+          "old_path": "docs/CHANGE_REPORT.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "docs/CONSTRUCTION_MODE.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "docs/WORK_ASSIGNMENT.md",
+          "current_path": "README.md",
+          "disposition": "superseded",
+          "reason": "Only historical branch names and evidence links changed. Those old workflow documents were removed by later refactors; current paths/commands are in README. Full historical text remains in the archive."
+        },
+        {
+          "old_path": "tests/display_runner.gd",
+          "current_path": "dev/tests/display_runner.gd",
+          "disposition": "already_retained",
+          "reason": "Reads COLONY_CAPTURE_DIR; old COLONY_EVIDENCE_DIR is absent."
+        },
+        {
+          "old_path": "tests/ui_runner.gd",
+          "current_path": "dev/tests/ui_runner.gd",
+          "disposition": "already_retained",
+          "reason": "Reads COLONY_CAPTURE_DIR; old COLONY_EVIDENCE_DIR is absent."
+        },
+        {
+          "old_path": "tools/check.sh",
+          "current_path": "dev/tools/check.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_construction_ui.sh",
+          "current_path": "dev/tools/check_construction_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_planning_ui.sh",
+          "current_path": "dev/tools/check_planning_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        },
+        {
+          "old_path": "tools/check_ui.sh",
+          "current_path": "dev/tools/check_ui.sh",
+          "disposition": "already_retained",
+          "reason": "Shared isolated project preparation and COLONY_CAPTURE_DIR/COLONY_OUTPUT_ROOT replace the earlier per-script copies and in-repository output paths."
+        }
+      ]
+    },
+    {
+      "branch": "fix/dan",
+      "tag": "archive/2026-11-28/fix/dan",
+      "commit": "1d7f5953e9b0a3483f3cae7514fed0ae7ca9dd1a",
+      "subject": "chore: remove generated validation recordings",
+      "disposition": "already_retained",
+      "changed_paths": {
+        "pattern": "evidence/**",
+        "count": 184,
+        "all_deletions": true
+      },
+      "evidence": [
+        "git ls-files evidence: no tracked files",
+        "Current launchers write to COLONY_OUTPUT_ROOT outside the repository"
+      ],
+      "reason": "Historical recordings, screenshots, reports and captions were already removed; no gameplay source changed. They remain recoverable from archive history."
+    },
+    {
+      "branch": "graphnovel",
+      "tag": "archive/2026-11-28/graphnovel",
+      "commit": "d5b3c93087871225bb5dbcd914f911862689f0d7",
+      "subject": "idk man some junk",
+      "disposition": "adapted_with_explicit_exclusions",
+      "paths": [
+        {
+          "old_path": "game/world.gd",
+          "current_path": "game/worlds/world.gd",
+          "disposition": "adapted"
+        },
+        {
+          "old_path": "game/worlds/default_starting_stock.tres",
+          "current_path": "game/worlds/default_starting_stock.tres",
+          "disposition": "adapted"
+        },
+        {
+          "old_path": "game/worlds/level_validator.gd",
+          "current_path": "game/worlds/level_validator.gd",
+          "disposition": "adapted"
+        },
+        {
+          "old_path": "game/worlds/starter_island.tscn",
+          "current_path": "game/worlds/maps/starter_island.tscn",
+          "disposition": "adapted"
+        },
+        {
+          "old_path": "game/worlds/starting_stock.gd",
+          "current_path": "game/worlds/starting_stock.gd",
+          "disposition": "adapted"
+        },
+        {
+          "old_path": "game/worlds/starting_stock.gd.uid",
+          "current_path": "game/worlds/starting_stock.gd.uid",
+          "disposition": "adapted"
+        },
+        {
+          "old_path": "tests/island_regressions.gd",
+          "current_path": "dev/tests/island_regressions.gd",
+          "disposition": "adapted"
+        },
+        {
+          "old_path": "story/queen.tres",
+          "current_path": "visual_novel/portraits/queen/queen.tres",
+          "disposition": "excluded",
+          "reason": "Archived hunk adds invalid rf prefix before an ext_resource declaration; current scene-based portrait resource is valid."
+        },
+        {
+          "old_path": ".gitignore",
+          "disposition": "obsolete",
+          "reason": "The ignored curly_green_worker-v2.png source/import does not exist in current portrait content."
+        }
+      ],
+      "additional_current_consumers": [
+        "game/worlds/maps/world_1.tscn",
+        "dev/tests/task_visual.gd",
+        "dev/tests/editor_visual.gd"
+      ],
+      "preserved": {
+        "default_stock": {
+          "wood": 60,
+          "stone": 40,
+          "food": 20,
+          "royal": 0
+        },
+        "chapter_first_stock": {
+          "wood": 100,
+          "stone": 80,
+          "food": 150,
+          "royal": 3
+        },
+        "chapter_zero_stock": {
+          "wood": 106,
+          "stone": 125,
+          "food": 150,
+          "royal": 3
+        },
+        "save_schema": "unchanged; restores runtime inventory"
+      }
+    },
+    {
+      "branch": "main",
+      "tag": "archive/2026-11-28/main",
+      "commit": "4f85b9f929646846ef0f036cc473b26bb2c90176",
+      "subject": "Merge pull request #63 from Vtorye/new-refactor",
+      "disposition": "already_retained",
+      "proof": {
+        "tree": "af4eaf5f830cbc5e75d986c39521ba9717f24374",
+        "identical_parent": "6bf4a526d2e4a9c1ea05fa4bdeccd839c572f170",
+        "parent_is_ancestor_of_audit_base": true,
+        "combined_diff_empty": true
+      },
+      "reason": "Merge adds no tree changes beyond its already retained parent."
+    }
+  ],
+  "architectural_exceptions": [],
+  "verification_commands": [
+    "check.sh",
+    "check_editor_ui.sh",
+    "check_ui.sh",
+    "check_planning_ui.sh",
+    "check_construction_ui.sh",
+    "check_designer_ui.sh",
+    "check_tasks_ui.sh",
+    "check_map_ui.sh",
+    "check_build_delivery_ui.sh",
+    "check_terrain_ui.sh",
+    "check_waves_ui.sh",
+    "check_voyage_ui.sh"
+  ],
+  "integration_commits": {
+    "navigation": "3e4211adc9f44b1d20fd37302464ce4a725c5860",
+    "starting_stock": "e78df44ee277c38454c41887ce95869520ad1663"
+  },
+  "performance_regressions": {
+    "sites": 25,
+    "claims": 2,
+    "unsupplied_roads": {
+      "land_cells": 10000,
+      "new_searches": 2
+    },
+    "unsupplied_multi_entry_buildings": {
+      "new_searches": 3
+    },
+    "supplied_roads": {
+      "new_searches": 2
+    },
+    "supplied_multi_entry_buildings": {
+      "new_searches": 2
+    },
+    "scope": "Deterministic fixture search counters, not an FPS claim."
+  },
+  "fixed_step_stress": {
+    "couriers": 10,
+    "nests": 2,
+    "workplaces": 6,
+    "roads_queued": 16,
+    "roads_completed": 16,
+    "navigation_revisions": 16,
+    "searches": 27,
+    "field_repairs": 82,
+    "repaired_nodes": 31006,
+    "scope": "Headless logical stress case 4; no rendered frame-time claim."
+  },
+  "validation_adjustments": [
+    {
+      "file": "dev/tests/editor_visual.gd",
+      "reason": "Inspect exported properties of non-tool editor placeholders; keep runtime resolver assertions in gameplay regressions.",
+      "assertions": 18
+    },
+    {
+      "file": "dev/tools/check_terrain_ui.sh",
+      "reason": "The old 4800-iteration cutoff stopped before the terminal report under slower recording. Raise only the guard to 12000; require every assertion and UI TESTS PASS.",
+      "scenario_assertions_unchanged": 46
+    }
+  ],
+  "verification_results": {
+    "official_commands_passed": 12,
+    "core_assertions": 2450,
+    "editor_assertions": 18,
+    "terrain_assertions_per_size": 46,
+    "voyage_assertions_per_size": 45,
+    "final_logs_contain_errors_or_leaks": false,
+    "tested_source_sha256": "077b65bc295a69d765d7d2f833b2a6b03bbf8779d9c25ee6a0db4539a3c340d6"
+  }
+}
