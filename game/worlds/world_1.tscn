@@ -37,6 +37,7 @@
 [ext_resource type="Script" uid="uid://dlcdylh4crwm7" path="res://game/terrain/terrain_map.gd" id="terrain_map"]
 [ext_resource type="Script" uid="uid://ljth83w2ttbw" path="res://game/terrain/terrain_rules.gd" id="terrain_rules"]
 [ext_resource type="PackedScene" path="res://game/terrain/terrain_surface.tscn" id="terrain_surface"]
+[ext_resource type="PackedScene" path="res://game/combat/wall_surface.tscn" id="wall_surface"]
 [ext_resource type="Texture2D" uid="uid://clk7nlv07r0pt" path="res://game/assets/sprites/timber.svg" id="timber_art"]
 [ext_resource type="Resource" path="res://game/campaign/default_voyage.tres" id="voyage"]
 [ext_resource type="PackedScene" path="res://game/ants/warrior.tscn" id="warrior"]
@@ -225,6 +226,10 @@ script = ExtResource("terrain_map")
 [node name="TerrainSurface" parent="Map" unique_id=836431269 node_paths=PackedStringArray("map") instance=ExtResource("terrain_surface")]
 scale = Vector2(16, 16)
 map = NodePath("..")
+
+[node name="WallSurface" parent="Map" node_paths=PackedStringArray("map", "registry") instance=ExtResource("wall_surface")]
+map = NodePath("..")
+registry = NodePath("../../BuildingRegistry")
 
 [node name="Home" parent="." unique_id=21046194 instance=ExtResource("nest")]
 position = Vector2(392, 408)
