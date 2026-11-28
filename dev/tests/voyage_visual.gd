@@ -6,27 +6,30 @@ func _run() -> void:
 	get_viewport().add_child(load("res://game/application/boot.tscn").instantiate())
 	await frames(35)
 	await click(Router._current.controls[&"maps"])
-	await frames(10)
+	await _navigation(&"level_editor")
 	var editor: Control = Router._current
+	await click(editor.get_node("%OpenGeneration"))
 	editor._generator_seed.value = 8123
 	editor._generator_size.select(0)
 	await frames(6)
-	await click(_button(editor, "ui.voyage.generate"))
+	await click(editor.get_node("%GenerateMap"))
 	expect(editor._map.get_used_cells().size() == 2500 and editor._dirty, "generator controls produce an editable 50 by 50 seeded archipelago")
 	await capture("01-generator-and-islands", 35)
 	editor._camera.set_level(editor._camera.settings.minimum_level)
 	editor._camera.position.y -= 80
 	await capture("01b-whole-generated-archipelago", 35)
 	editor._title.text = "Пробный архипелаг"
-	await click(_button(editor, "ui.map.save"))
+	await click(editor.get_node("%SaveMap"))
 	var filename: String = editor._saved.get_selected_metadata()
 	expect(not filename.is_empty(), "the generated layout saves as an ordinary editable map")
+	await click(editor.get_node("%OpenStartingMaps"))
 	_choose_map(editor._starting_maps[0], "builtin/tidal_shards")
 	_choose_map(editor._starting_maps[1], filename)
 	expect(LevelStore.starting_level(false) == "builtin/tidal_shards" and LevelStore.starting_level(true) == filename, "normal and waves starting maps are saved separately")
 	await capture("01c-starting-maps", 35)
-	await click(_button(editor, "ui.common.main_menu"))
-	await frames(25)
+	await click(editor.get_node("%CloseOptions"))
+	await click(editor.get_node("%Back"))
+	await _navigation(&"main_menu")
 	await click(Router._current.controls[&"play"])
 	await click(Router._current.get_node("%Add"))
 	var mode: OptionButton = Router._current.get_node("%Mode")
@@ -46,7 +49,9 @@ func _run() -> void:
 	expect(world.map_size == Vector2i(50, 50) and world.combat != null, "Spider waves opens the saved custom map with combat enabled")
 	world.combat.spawner.remaining = 500
 	world.match_controller.add_time(600)
-	for type in world.inventory.registered_types(): world.inventory.add(type, 10000)
+	# Fund this progression fixture without filling the main nest past capacity:
+	# workers must still be able to unload production and return for meals.
+	for type in world.inventory.registered_types(): world.inventory.add(type, 200)
 	var home: House = world.logistics.main_nest
 	screen.camera.position = home.global_position + Vector2(20, 0)
 	screen.camera.set_level(3)
@@ -86,11 +91,22 @@ func _run() -> void:
 	screen.camera.force_update_scroll()
 	await frames(4)
 	var requests: TaskPanel = screen.hud.task_panel
-	var scroll := requests.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+	await click(screen.hud.get_node("%TasksTab"))
+	await click(requests.get_node("%Category"))
+	var previous_text_size := AppSettings.text_size
+	AppSettings.text_size = AppSettings.TYPOGRAPHY.minimum_sizes.size() - 1
+	AppSettings.apply()
+	await frames(8)
+	var scroll: ScrollContainer = requests.get_node("%Scroll")
 	var bar: VScrollBar = scroll.get_v_scroll_bar()
-	expect(bar.visible and bar.size.x <= 6, "task scrolling uses a narrow visible thumb")
-	expect(bar.get_global_rect().position.x - requests._content.get_global_rect().end.x >= 4, "task text and buttons have a separate scrollbar gutter")
+	scroll.scroll_horizontal = ceili(scroll.get_h_scroll_bar().max_value)
+	await frames(4)
+	expect(bar.is_visible_in_tree() and bar.size.x <= 6, "task scrolling uses a narrow visible thumb")
+	expect(requests.get_node("%Requests").get_global_rect().end.x <= bar.get_global_rect().position.x, "task cards scroll fully clear of the scrollbar")
+	expect(scroll.get_global_rect().encloses(bar.get_global_rect()), "task scrollbar stays inside its scroll viewport")
 	await capture("05-ship-material-delivery", 50)
+	AppSettings.text_size = previous_text_size
+	AppSettings.apply()
 	await key(KEY_ESCAPE)
 	await click(Router.top_overlay().controls[&"save"])
 	expect(Router.top_overlay().controls[&"save"].text == "ui.voyage.saved", "pause menu confirms a saved game")
@@ -113,10 +129,18 @@ func _run() -> void:
 	expect(world.tasks.level == 5 and world.build_controller.construction.at(ship_cell) != null, "Continue restores the ship site and development stage")
 	screen.camera.position = world.route_service.cell_to_world(ship_cell)
 	screen.camera.set_level(3)
-	for second in range(210):
+	# Allow the current six-unit carrier to finish fourteen coastal hauls,
+	# meals and twenty seconds of assembly, measured in simulation ticks.
+	for tick in range(300 * Engine.physics_ticks_per_second):
 		if world.voyage.departed: break
-		await frames(30)
+		await get_tree().physics_frame
+	# CampaignPanel presents the physics result on its next process frame.
+	await frames(2)
 	expect(world.voyage.departed and screen.campaign_panel.visible, "workers physically complete the ship and show scored victory")
+	if not world.voyage.departed:
+		await capture("08-ship-wait-failed")
+		_finish()
+		return
 	for index in range(3):
 		expect(screen.campaign_panel.controls[index].icon != null, "the victory screen has a real preview for each destination")
 	await capture("08-victory-and-three-islands", 60)
@@ -132,10 +156,13 @@ func _run() -> void:
 	await frames(35)
 	_finish()
 
-func _button(root: Node, text: String) -> Button:
-	for child in root.find_children("*", "Button", true, false):
-		if child.text == text: return child
-	return null
+func _navigation(expected: StringName) -> void:
+	for frame in range(180):
+		if not Router.is_navigating() and Router.current_screen_key() == expected:
+			return
+		await frames(1)
+	expect(false, "navigation reaches " + expected)
+	get_tree().quit(1)
 
 
 func _choose_map(choice: OptionButton, filename: String) -> void:
