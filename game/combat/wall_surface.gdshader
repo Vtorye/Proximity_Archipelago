@@ -18,10 +18,15 @@ void fragment() {
 	ivec2 texel = clamp(ivec2(UV / TEXTURE_PIXEL_SIZE), ivec2(0), size - 1);
 	vec4 nearest = texelFetch(TEXTURE, texel, 0);
 	vec4 color = wall_color;
+	color.a = 0.;
+	if (nearest.g > channel_cutoff) {
+		color = tower_color;
+	}
+	if (nearest.b > channel_cutoff) {
+		color = wall_color;
+	}
 	if (nearest.r > channel_cutoff) {
 		color = construction_color;
-	} else if (nearest.g > channel_cutoff) {
-		color = tower_color;
 	}
 	COLOR = color;
 }

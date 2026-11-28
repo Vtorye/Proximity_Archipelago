@@ -1,11 +1,11 @@
-[gd_resource type="ShaderMaterial" format=3 uid="uid://oc9is0j8ht9lg"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cq1v1tshr8nb5"]
 
-[ext_resource type="Shader" uid="uid://ujzde8gxd6ncf" path="res://game/combat/wall_surface.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://7x0gxuoj6ajl" path="res://game/combat/wall_surface.gdshader" id="1_shader"]
 
 [resource]
 shader = ExtResource("1_shader")
 shader_parameter/wall_color = Color(0.9739854, 0.6718443, 0.34849897, 1)
-shader_parameter/tower_color = Color(0.615, 0.545, 0.51, 1)
+shader_parameter/tower_color = Color(0.8538587, 0.4941113, 0.65699744, 1)
 shader_parameter/construction_color = Color(1, 1, 1, 0.35)
-shader_parameter/alpha_cutoff = 0.37
-shader_parameter/channel_cutoff = 0.53
+shader_parameter/alpha_cutoff = 0.4800000228
+shader_parameter/channel_cutoff = 0.3690000175275
