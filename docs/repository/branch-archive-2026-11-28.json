@@ -1,0 +1,172 @@
+{
+  "repository": "Vtorye/Proximity_Archipelago",
+  "date": "2026-11-28",
+  "default_branch": "yan/refactoringM3",
+  "base_sha": "1017e3b27b5b605b01c8a68e2d01475e584b5e74",
+  "preservation": "Every removed tip not ancestral to default is retained by an annotated archive tag on GitHub; unique changes are preserved without automatically applying obsolete changes.",
+  "branches": [
+    {
+      "branch": "dan/colony-logistics",
+      "sha": "f2d617411c4b3e837fdf0291b4076c49455d2ce2",
+      "unique_commits": 1,
+      "archive_tag": "archive/2026-11-28/dan/colony-logistics",
+      "commits": [
+        "f2d617411c4b3e837fdf0291b4076c49455d2ce2 test: wait for construction in existing UI walkthroughs"
+      ]
+    },
+    {
+      "branch": "dan/construction-performance",
+      "sha": "9ea32f0fc22df53b51a7ad787649faaedf4dff50",
+      "unique_commits": 2,
+      "archive_tag": "archive/2026-11-28/dan/construction-performance",
+      "commits": [
+        "9ea32f0fc22df53b51a7ad787649faaedf4dff50 perf: update road weights without rebuilding the graph",
+        "f8a3479b730eb0495157dd4597e95f4ac2783cad perf: share navigation across construction sites"
+      ]
+    },
+    {
+      "branch": "dan/designer-tools",
+      "sha": "65f87c81d594aa7297255ee415f12dc3eaeb69ee",
+      "unique_commits": 2,
+      "archive_tag": "archive/2026-11-28/dan/designer-tools",
+      "commits": [
+        "65f87c81d594aa7297255ee415f12dc3eaeb69ee chore: normalize branch references and capture output names",
+        "04cbbc1def105507c61c245d354025e0ac656d4e chore: remove generated validation recordings"
+      ]
+    },
+    {
+      "branch": "dan/graphnovel-polish",
+      "sha": "e94afcd3e6649f35904591b669b69654f146a958",
+      "unique_commits": 0,
+      "archive_tag": null,
+      "commits": []
+    },
+    {
+      "branch": "dan/island-navigation",
+      "sha": "8e15886beba0ca3d8142d839f44da1b7b54bb6d9",
+      "unique_commits": 0,
+      "archive_tag": null,
+      "commits": []
+    },
+    {
+      "branch": "dan/island-voyage",
+      "sha": "97f767118581c4998986e3fb51fcdb2ab70d8db7",
+      "unique_commits": 0,
+      "archive_tag": null,
+      "commits": []
+    },
+    {
+      "branch": "dan/isolated-colonies",
+      "sha": "2b9bba8ce9502c34f640cca912377d3b340359fd",
+      "unique_commits": 0,
+      "archive_tag": null,
+      "commits": []
+    },
+    {
+      "branch": "dan/spider-waves",
+      "sha": "a9ed5d20a6cc318789aa3be7f9fc42ca2f5ea0cf",
+      "unique_commits": 0,
+      "archive_tag": null,
+      "commits": []
+    },
+    {
+      "branch": "dan/task-progression",
+      "sha": "c91e722d42025d63998c6bfcaffbd10b23c2011a",
+      "unique_commits": 2,
+      "archive_tag": "archive/2026-11-28/dan/task-progression",
+      "commits": [
+        "c91e722d42025d63998c6bfcaffbd10b23c2011a chore: normalize branch references and capture output names",
+        "4be41efa169d7b18cf417a8a25c0edbad5b85d82 chore: remove generated validation recordings"
+      ]
+    },
+    {
+      "branch": "fix/dan",
+      "sha": "15bcfe5e32614d959e1c055304afcf60c4c68cea",
+      "unique_commits": 2,
+      "archive_tag": "archive/2026-11-28/fix/dan",
+      "commits": [
+        "15bcfe5e32614d959e1c055304afcf60c4c68cea chore: normalize branch references and capture output names",
+        "1d7f5953e9b0a3483f3cae7514fed0ae7ca9dd1a chore: remove generated validation recordings"
+      ]
+    },
+    {
+      "branch": "graphnovel",
+      "sha": "d5b3c93087871225bb5dbcd914f911862689f0d7",
+      "unique_commits": 1,
+      "archive_tag": "archive/2026-11-28/graphnovel",
+      "commits": [
+        "d5b3c93087871225bb5dbcd914f911862689f0d7 idk man some junk"
+      ]
+    },
+    {
+      "branch": "main",
+      "sha": "4f85b9f929646846ef0f036cc473b26bb2c90176",
+      "unique_commits": 1,
+      "archive_tag": "archive/2026-11-28/main",
+      "commits": [
+        "4f85b9f929646846ef0f036cc473b26bb2c90176 Merge pull request #63 from Vtorye/new-refactor"
+      ]
+    },
+    {
+      "branch": "more_UI_refactor",
+      "sha": "f567c9a5264b96d99e85d878142f57972c77cb12",
+      "unique_commits": 0,
+      "archive_tag": null,
+      "commits": []
+    },
+    {
+      "branch": "new-graphics",
+      "sha": "4eafccca09cd80aac2aaa4668ca2ba683884d189",
+      "unique_commits": 0,
+      "archive_tag": null,
+      "commits": []
+    },
+    {
+      "branch": "new-refactor",
+      "sha": "aa248252104cffd66d5eadffacad898656681648",
+      "unique_commits": 0,
+      "archive_tag": null,
+      "commits": []
+    },
+    {
+      "branch": "refactor",
+      "sha": "412823d69629c89a435df838cc6743dc3a393780",
+      "unique_commits": 0,
+      "archive_tag": null,
+      "commits": []
+    },
+    {
+      "branch": "statues_as_tasks",
+      "sha": "4005e6154fc189efdc43c31c78e56e4650c13c88",
+      "unique_commits": 0,
+      "archive_tag": null,
+      "commits": []
+    },
+    {
+      "branch": "zhenya",
+      "sha": "7ca9e259051ed255330638f0c7ea759be82330dc",
+      "unique_commits": 0,
+      "archive_tag": null,
+      "commits": []
+    }
+  ],
+  "closed_pull_requests": [
+    {
+      "number": 64,
+      "reason": "head already ancestor of yan/refactoringM3"
+    },
+    {
+      "number": 66,
+      "reason": "head already ancestor of yan/refactoringM3"
+    }
+  ],
+  "verified_remote_heads": [
+    "yan/refactoringM3"
+  ],
+  "backup_bundle_sha256": "ec666283ebf167f3ed6c87226dcd5437f59e0c090c1f3068bf2504e21b480be9",
+  "recovery_example": {
+    "fetch": "git fetch origin refs/tags/archive/2026-11-28/graphnovel:refs/tags/archive/2026-11-28/graphnovel",
+    "create_working_branch": "git switch -c codex/recover-graphnovel archive/2026-11-28/graphnovel",
+    "note": "Archived commits retain their original history, trees and author metadata. Replace graphnovel with any archive_tag listed below. Tags are archives, not pending merges."
+  }
+}
