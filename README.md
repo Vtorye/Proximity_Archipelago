@@ -254,3 +254,4 @@ await get_tree().create_timer(0.3, false).timeout
 
 Контракты владельцев, сцен и сохранений: [карта архитектуры](docs/architecture/contracts.md).
 Подтверждённые проблемы и границы проверки: [аудит игры](docs/repository/game-audit-2026-11-29.md).
+[Закрытие долга AGENTS.md и диагностика GUI](docs/repository/agents-debt-2026-11-29.md).

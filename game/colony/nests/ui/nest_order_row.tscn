@@ -2,10 +2,19 @@
 
 [ext_resource type="PackedScene" path="res://game/colony/nests/ui/nest_order_field.tscn" id="field"]
 
-[node name="OrderRow" type="HBoxContainer"]
+[ext_resource type="Script" path="res://game/colony/nests/ui/nest_order_row.gd" id="row"]
+[ext_resource type="Script" path="res://game/colony/nests/ui/nest_stock_label.gd" id="stock"]
+
+[node name="OrderRow" type="HBoxContainer" node_paths=PackedStringArray("resource_label", "minimum_input", "maximum_input", "owed_input")]
+script = ExtResource("row")
+resource_label = NodePath("Resource")
+minimum_input = NodePath("Minimum")
+maximum_input = NodePath("Maximum")
+owed_input = NodePath("Owed")
 theme_override_constants/separation = 6
 
 [node name="Resource" type="RichTextLabel" parent="."]
+script = ExtResource("stock")
 text = "Food · 24"
 custom_minimum_size = Vector2(92, 0)
 size_flags_horizontal = 3

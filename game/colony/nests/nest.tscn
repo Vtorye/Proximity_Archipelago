@@ -5,7 +5,8 @@
 [ext_resource type="PackedScene" uid="uid://c6y7xv8tmtn8m" path="res://game/colony/ants/ant_resident.tscn" id="3_human"]
 [ext_resource type="PackedScene" path="res://game/economy/stock/feedback/stock_transfer_feedback.tscn" id="4_transfer"]
 
-[node name="House" type="Node2D" node_paths=PackedStringArray("stock_transfer_feedback")]
+[node name="House" type="Node2D" node_paths=PackedStringArray("appearance_sprite", "stock_transfer_feedback")]
+appearance_sprite = NodePath("Sprite")
 script = ExtResource("1_house")
 capacity = 5
 human_scene = ExtResource("3_human")

@@ -21,7 +21,7 @@ signal zoom_out_requested
 var world: World
 var controls: Dictionary[StringName, Button] = {}
 var stock_chips: Dictionary[StringName, ResourceChip] = {}
-var progress: Dictionary[StringName, ProgressBar] = {}
+var progress: Dictionary[StringName, HudResourceGoal] = {}
 @onready var _timer: Label = %Timer
 @onready var colony_summary: ColonySummary = %ColonySummary
 @onready var _zoom: Label = %Zoom
@@ -82,15 +82,9 @@ func _build_hud() -> void:
 	var goals: VBoxContainer = %Goals
 	%GoalTitle.text = tr("ui.hud.goal") % world.match_controller.target_amount
 	for type in world.match_controller.tracked_types:
-		var line: HBoxContainer = preload("res://game/match/hud/hud_resource_goal.tscn").instantiate()
-		var icon: TextureRect = line.get_node("Icon")
-		icon.texture = type.icon
-		line.tooltip_text = type.display_name
-		var bar: ProgressBar = line.get_node("Progress")
-		bar.max_value = world.match_controller.target_amount
-
-
-		progress[type.id] = bar
+		var line: HudResourceGoal = preload("res://game/match/hud/hud_resource_goal.tscn").instantiate()
+		line.configure(type, world.match_controller.target_amount)
+		progress[type.id] = line
 		goals.add_child(line)
 		goals.move_child(line, progress.size())
 	_toast.add_theme_stylebox_override("normal", theme.get_stylebox("panel", "PanelContainer"))
@@ -161,7 +155,7 @@ func refresh() -> void:
 		if stock_chips.has(type.id):
 			stock_chips[type.id].set_display_amount(world.inventory.display_amount(type, world.inventory.quantity(type)))
 		if progress.has(type.id):
-			progress[type.id].value = world.inventory.quantity(type)
+			progress[type.id].set_amount(world.inventory.quantity(type))
 	var agents: Array[AntAgent] = world.population.agents()
 	var busy := 0
 	var unsafe_work := 0
@@ -240,7 +234,7 @@ func highlight_control(id: StringName) -> void:
 
 func set_economy_visible(enabled: bool) -> void:
 	_economy_visible = enabled
-	colony_summary.get_node("%Totals").visible = enabled
+	colony_summary.set_totals_visible(enabled)
 	_refresh_counters()
 	_warning.visible = enabled
 	_waiting.visible = enabled

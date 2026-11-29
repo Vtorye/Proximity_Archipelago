@@ -3,7 +3,8 @@
 [ext_resource type="Script" path="res://game/building/base_building.gd" id="building"]
 [ext_resource type="Texture2D" path="res://graphics/ui/icons/royal.svg" id="placeholder"]
 
-[node name="Statue" type="Node2D"]
+[node name="Statue" type="Node2D" node_paths=PackedStringArray("appearance_sprite")]
+appearance_sprite = NodePath("Sprite")
 script = ExtResource("building")
 title = "ui.building.statue_placeholder"
 

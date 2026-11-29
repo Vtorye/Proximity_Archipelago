@@ -214,7 +214,8 @@ position = Vector2(392, 408)
 is_main_nest = true
 option = ExtResource("nest_option")
 
-[node name="Workplace" type="Node2D" parent="." unique_id=1831052793]
+[node name="Workplace" type="Node2D" parent="." unique_id=1831052793 node_paths=PackedStringArray("appearance_sprite")]
+appearance_sprite = NodePath("Sprite")
 position = Vector2(344, 360)
 script = ExtResource("workplace")
 work_slots = 4
@@ -226,7 +227,8 @@ title = "ui.building.timber"
 [node name="Sprite" type="Sprite2D" parent="Workplace" unique_id=303097433]
 texture = ExtResource("timber_art")
 
-[node name="Workplace2" type="Node2D" parent="." unique_id=2072253973]
+[node name="Workplace2" type="Node2D" parent="." unique_id=2072253973 node_paths=PackedStringArray("appearance_sprite")]
+appearance_sprite = NodePath("Sprite")
 position = Vector2(472, 344)
 script = ExtResource("workplace")
 work_slots = 4

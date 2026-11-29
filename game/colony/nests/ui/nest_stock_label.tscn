@@ -1,6 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://game/colony/nests/ui/nest_stock_label.gd" id="stock"]
+
 [node name="NestStockLabel" type="RichTextLabel"]
+script = ExtResource("stock")
 text = "Food · 24"
 mouse_filter = 2
 fit_content = true

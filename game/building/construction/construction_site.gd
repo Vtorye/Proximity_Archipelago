@@ -74,6 +74,13 @@ func _on_demolish() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(candidate): candidate.free()
 
+func preview_texture() -> Texture2D:
+	if is_instance_valid(candidate):
+		var texture := candidate.preview_texture()
+		if texture != null:
+			return texture
+	return service.art.build_icon(option) if service != null and service.art != null and option != null else null
+
 func _draw() -> void:
 	if service == null: return
 	var size: float = service.controller.route_service.cell_size()
@@ -88,11 +95,7 @@ func _draw() -> void:
 	var footprint_size := Vector2(max_cell - min_cell + Vector2i.ONE) * size
 	var center_offset := (Vector2(min_cell + max_cell) * 0.5 - Vector2(cell)) * size
 	var rect := Rect2(center_offset - footprint_size * 0.5, footprint_size)
-	var icon: Texture2D = service.art.build_icon(option)
-	if is_instance_valid(candidate):
-		var sprite := candidate.get_node_or_null("Sprite") as Sprite2D
-		if sprite != null and sprite.texture != null:
-			icon = sprite.texture
+	var icon: Texture2D = preview_texture()
 	if icon != null: draw_texture_rect(icon, rect, false, Color(Color.WHITE, preview_opacity))
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		var point: Vector2 = rect.get_center() + corner * (footprint_size * 0.5 - Vector2.ONE * corner_inset)

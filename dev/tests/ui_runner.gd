@@ -10,6 +10,11 @@ var screen: Node
 var _output: String
 var nested_viewport := false
 var display_size := Vector2i.ZERO
+var _trace_file: FileAccess
+var _trace_stage := "startup"
+var _observed_quit := false
+var _capture_pending := false
+var _last_drawable_mode: Window.Mode = Window.MODE_WINDOWED
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -30,7 +35,47 @@ func _ready() -> void:
 	TranslationServer.set_locale("ru")
 	_output = OS.get_environment("COLONY_CAPTURE_DIR")
 	DirAccess.make_dir_recursive_absolute(_output)
+	if OS.has_environment("COLONY_RUN_TRACE"):
+		_trace_file = FileAccess.open(OS.get_environment("COLONY_RUN_TRACE"), FileAccess.WRITE)
+		get_window().close_requested.connect(_trace_window_close)
+		_trace("start", scene_file_path)
 	_run.call_deferred()
+
+func _process(_delta: float) -> void:
+	var window := get_window()
+	var mode := window.mode
+	if mode != Window.MODE_MINIMIZED and DisplayServer.window_can_draw(window.get_window_id()):
+		_last_drawable_mode = mode
+	elif mode == Window.MODE_MINIMIZED and _capture_pending:
+		# A minimized native window may produce no frame_post_draw at all. Recover
+		# only while a test capture needs a rendered frame, including mid-wait races.
+		window.mode = _last_drawable_mode
+		window.grab_focus()
+		_trace("capture_window_restore_requested", str(_last_drawable_mode))
+	if _trace_file == null: return
+	if AppSettings.quitting and not _observed_quit:
+		_observed_quit = true
+		_trace("quit_observed")
+	if Engine.get_process_frames() % 120 == 0:
+		_trace("heartbeat")
+
+func _exit_tree() -> void:
+	_trace("tree_exit")
+	if _trace_file != null: _trace_file.close()
+
+func _trace_window_close() -> void:
+	_trace("window_close")
+
+func _trace(event: String, detail := "") -> void:
+	if _trace_file == null: return
+	_trace_file.store_line(JSON.stringify({"event": event, "detail": detail,
+		"stage": _trace_stage, "frame": Engine.get_process_frames(),
+		"window_mode": get_window().mode, "visible": get_window().visible,
+		"can_draw": DisplayServer.window_can_draw(get_window().get_window_id()),
+		"physics_frame": Engine.get_physics_frames(), "ticks_usec": Time.get_ticks_usec(),
+		"quitting": is_instance_valid(AppSettings) and AppSettings.quitting,
+		"stack": get_stack().slice(0, 4)}))
+	_trace_file.flush()
 
 func expect(value: bool, message: String) -> void:
 	assertions += 1
@@ -39,10 +84,14 @@ func expect(value: bool, message: String) -> void:
 		print("UI FAIL ", message)
 
 func frames(count: int = 12) -> void:
+	_trace("wait_frames", str(count))
 	for index in range(count):
 		await get_tree().process_frame
 
 func capture(label: String, linger: int = 12) -> Image:
+	_capture_pending = true
+	_trace_stage = label
+	_trace("capture_begin", label)
 	await RenderingServer.frame_post_draw
 	var path: String = _output.path_join(label + ".png")
 	var target: Vector2i = display_size if display_size != Vector2i.ZERO else get_window().size
@@ -50,7 +99,13 @@ func capture(label: String, linger: int = 12) -> Image:
 	image.save_png(path)
 	captures.append(label)
 	print("CAPTURE ", label)
+	_trace("capture_saved", label)
 	await frames(linger)
+	# A window-manager minimize request can land during the image readback after
+	# post_draw. Keep recovery active until that in-flight request has settled.
+	while get_window().mode == Window.MODE_MINIMIZED:
+		await get_tree().process_frame
+	_capture_pending = false
 	return image
 
 func click_at(point: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
@@ -317,10 +372,10 @@ func _check_canteen_popup() -> void:
 	expect(menu._stock_labels.keys() == [WorldInventory.FOOD_ID] and not menu.controls.has(&"residents"), "canteen inventory contains food and has no residents tab")
 	await click(menu.controls[&"orders"])
 	expect(menu._orders_tab.visible and not menu._funds.visible and menu._order_rows.size() == 1, "canteen orders show only the food delivery settings")
-	var spins: Dictionary = menu._order_rows[str(WorldInventory.FOOD_ID)].spins
-	spins.max.value = 5
-	spins.min.value = 2
-	var once: SpinBox = spins.once
+	var row: NestOrderRow = menu.order_row(WorldInventory.FOOD_ID)
+	row.maximum_input.value = 5
+	row.minimum_input.value = 2
+	var once: SpinBox = row.owed_input
 	await click(once.get_line_edit())
 	once.get_line_edit().text = "4"
 	await key(KEY_ENTER)
@@ -440,6 +495,11 @@ func _layout_only() -> void:
 	expect(not get_tree().paused and Router.current_screen_key() == &"main_menu", "layout navigation remains usable")
 
 func _finish() -> void:
+	_trace_stage = "finish"
+	_trace("finish_requested")
+	# Preserve completion evidence before the real quit button starts shutdown.
+	# Only the second, finalized report and pass marker count as a successful run.
+	_write_report(false)
 	if failures.is_empty() and Router.current_screen_key() == &"main_menu":
 		# Exercise the real quit button; application shutdown also retires audio playback.
 		var point: Vector2 = Router._current.controls[&"quit"].get_global_rect().get_center()
@@ -455,10 +515,23 @@ func _finish() -> void:
 			event.pressed = pressed
 			get_viewport().push_input(event, true)
 		expect(AppSettings.quitting, "quit button requests application shutdown")
-	var report := {"source_revision": OS.get_environment("COLONY_SOURCE_REVISION"), "assertions": assertions, "failures": failures, "captures": captures, "render_size": str(get_viewport().get_texture().get_image().get_size()), "window_size": str(get_window().size), "display_size": str(display_size)}
-	var file := FileAccess.open(_output.path_join("ui-report.json"), FileAccess.WRITE)
-	file.store_string(JSON.stringify(report, "  "))
+	var report := _write_report(true)
+	_trace("report_finalized")
 	print("UI REPORT ", JSON.stringify(report))
 	print("UI TESTS PASS" if failures.is_empty() else "UI TESTS FAIL")
 	if not failures.is_empty():
 		get_tree().quit(1)
+
+func _write_report(completed: bool) -> Dictionary:
+	var report := {"completed": completed, "source_revision": OS.get_environment("COLONY_SOURCE_REVISION"), "assertions": assertions, "failures": failures, "captures": captures, "render_size": str(get_viewport().get_texture().get_image().get_size()), "window_size": str(get_window().size), "display_size": str(display_size)}
+	var path := _output.path_join("ui-report.json")
+	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if file == null:
+		push_error("Cannot write UI report: " + error_string(FileAccess.get_open_error()))
+		return {}
+	file.store_string(JSON.stringify(report, "  "))
+	file.flush()
+	file.close()
+	var error := DirAccess.rename_absolute(path + ".tmp", path)
+	if error != OK: push_error("Cannot finalize UI report: " + error_string(error))
+	return report

@@ -1,6 +1,13 @@
 [gd_scene format=3]
 
-[node name="ResidentRow" type="HBoxContainer"]
+[ext_resource type="Script" path="res://game/colony/nests/ui/nest_resident_row.gd" id="row"]
+
+[node name="ResidentRow" type="HBoxContainer" node_paths=PackedStringArray("count_label", "price_label", "buy_button", "kill_button")]
+script = ExtResource("row")
+count_label = NodePath("Labels/Count")
+price_label = NodePath("Labels/Price")
+buy_button = NodePath("Buy")
+kill_button = NodePath("Kill")
 theme_override_constants/separation = 8
 
 [node name="Labels" type="VBoxContainer" parent="."]

@@ -1,6 +1,11 @@
 [gd_scene format=3]
 
-[node name="ResourceGoal" type="HBoxContainer"]
+[ext_resource type="Script" path="res://game/match/hud/hud_resource_goal.gd" id="goal"]
+
+[node name="ResourceGoal" type="HBoxContainer" node_paths=PackedStringArray("icon", "gauge")]
+script = ExtResource("goal")
+icon = NodePath("Icon")
+gauge = NodePath("Progress")
 theme_override_constants/separation = 4
 
 [node name="Icon" type="TextureRect" parent="."]
