@@ -38,6 +38,8 @@ func _run() -> void:
 	await preload("res://dev/tests/voyage_regressions.gd").new().run(self)
 	await preload("res://dev/tests/save_regressions.gd").new().run(self)
 	await preload("res://dev/tests/construction_context_regressions.gd").new().run(self)
+	await preload("res://dev/tests/building_visual_regressions.gd").new().run(self)
+	await preload("res://dev/tests/encapsulation_regressions.gd").new().run(self)
 	await _test_translations()
 	await _test_language_toggle()
 	TranslationServer.set_locale("ru")

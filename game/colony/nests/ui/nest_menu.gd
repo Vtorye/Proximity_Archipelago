@@ -8,13 +8,12 @@ var canteen: Canteen
 var controls: Dictionary[StringName, Button] = {}
 @onready var _inventory_tab: VBoxContainer = %InventoryTab
 @onready var _residents_tab: VBoxContainer = %ResidentsTab
-var _stock_labels: Dictionary[StringName, RichTextLabel] = {}
-var _role_labels: Dictionary[int, Label] = {}
-var _purchase_labels: Dictionary[int, RichTextLabel] = {}
+var _stock_labels: Dictionary[StringName, NestStockLabel] = {}
+var _resident_rows: Dictionary[int, NestResidentRow] = {}
 @onready var _population: Label = %Population
 @onready var _capacity: Label = %Capacity
 @onready var _orders_tab: VBoxContainer = %OrdersTab
-var _order_rows: Dictionary[String, Dictionary] = {}
+var _order_rows: Dictionary[String, NestOrderRow] = {}
 @onready var _funds: CheckButton = %Funds
 @onready var _dialog: PanelContainer = %Dialog
 
@@ -48,29 +47,18 @@ func _ready() -> void:
 	for type in world.inventory.registered_types():
 		if type.id == WorldInventory.CURRENCY_ID or (is_canteen and type.id != WorldInventory.FOOD_ID):
 			continue
-		var line: RichTextLabel = preload("res://game/colony/nests/ui/nest_stock_label.tscn").instantiate()
+		var line: NestStockLabel = preload("res://game/colony/nests/ui/nest_stock_label.tscn").instantiate()
+		line.configure(type)
 		_stock_labels[type.id] = line
 		_inventory_tab.add_child(line)
-		var row: HBoxContainer = preload("res://game/colony/nests/ui/nest_order_row.tscn").instantiate()
-		var minimum: SpinBox = row.get_node("Minimum")
-		var maximum: SpinBox = row.get_node("Maximum")
-		var owed: SpinBox = row.get_node("Owed")
+		var row: NestOrderRow = preload("res://game/colony/nests/ui/nest_order_row.tscn").instantiate()
 		var order_limit := canteen.food_capacity if is_canteen else WorldInventory.order_limit()
-		minimum.max_value = order_limit
-		maximum.max_value = order_limit
-		owed.max_value = WorldInventory.order_limit()
-		owed.min_value = 0 if is_canteen else -WorldInventory.order_limit()
-		owed.tooltip_text = "ui.canteen.once_hint" if is_canteen else "ui.storage.signed_request"
-		minimum.tooltip_text = "ui.canteen.min_hint" if is_canteen else "ui.order.min_hint"
-		maximum.tooltip_text = "ui.canteen.max_hint" if is_canteen else "ui.order.max_hint"
-		minimum.value_changed.connect(_set_order.bind(str(type.id), "min"))
-		maximum.value_changed.connect(_set_order.bind(str(type.id), "max"))
-		owed.value_changed.connect(_set_owed.bind(str(type.id)))
+		row.configure(type, order_limit, WorldInventory.order_limit(), not is_canteen)
+		row.minimum_changed.connect(_set_order.bind(str(type.id), "min"))
+		row.maximum_changed.connect(_set_order.bind(str(type.id), "max"))
+		row.owed_changed.connect(_set_owed.bind(str(type.id)))
 		%OrderRows.add_child(row)
-		_order_rows[str(type.id)] = {
-			"name": row.get_node("Resource"), "type": type,
-			"spins": {"min": minimum, "max": maximum, "once": owed},
-		}
+		_order_rows[str(type.id)] = row
 	if is_canteen:
 		canteen.food_request_changed.connect(refresh)
 	else:
@@ -90,20 +78,23 @@ func _setup_residents() -> void:
 		if is_instance_valid(house):
 			house.funds_construction = enabled)
 	for role in world.population.roles():
-		var row: HBoxContainer = preload("res://game/colony/nests/ui/nest_resident_row.tscn").instantiate()
-		_role_labels[role] = row.get_node("Labels/Count")
-		_purchase_labels[role] = row.get_node("Labels/Price")
-		var buy: Button = row.get_node("Buy")
-		buy.pressed.connect(AppSettings.play_click)
-		buy.pressed.connect(_recruit.bind(role))
-		controls[_control_key("buy", role)] = buy
-		var kill: Button = row.get_node("Kill")
-		kill.pressed.connect(AppSettings.play_click)
-		kill.pressed.connect(_kill.bind(role))
-		controls[_control_key("kill", role)] = kill
+		var row: NestResidentRow = preload("res://game/colony/nests/ui/nest_resident_row.tscn").instantiate()
+		row.configure(role)
+		row.recruit_requested.connect(_recruit)
+		row.kill_requested.connect(_kill)
+		controls[_control_key("buy", role)] = row.buy_button
+		controls[_control_key("kill", role)] = row.kill_button
+		_resident_rows[role] = row
 		_residents_tab.add_child(row)
 	_residents_tab.move_child(%Assigned, -1)
 	world.population.changed.connect(refresh)
+
+## Typed views are exposed for native UI interaction without knowing their hierarchy.
+func order_row(resource_id: StringName) -> NestOrderRow:
+	return _order_rows.get(str(resource_id)) as NestOrderRow
+
+func resident_row(role: AntAgent.Role) -> NestResidentRow:
+	return _resident_rows.get(role) as NestResidentRow
 
 func panel_bounds() -> Rect2:
 	return _dialog.get_global_rect()
@@ -153,8 +144,8 @@ func refresh() -> void:
 		capacity = house.storage_capacity
 	_capacity.text = tr("ui.storage.fill") % [used, capacity] if world.inventory.quantities_known else tr("ui.storage.unlimited")
 	for id in _order_rows:
-		var row: Dictionary = _order_rows[id]
-		var type: ResourceType = row.type
+		var row: NestOrderRow = _order_rows[id]
+		var type: ResourceType = row.resource_type
 		var stock: int
 		var minimum: int
 		var maximum: int
@@ -170,12 +161,9 @@ func refresh() -> void:
 			minimum = int(order.min)
 			maximum = int(order.max)
 			owed = int(house.requests.get(id, 0))
-		_show_stock(_stock_labels[type.id], type, stock)
-		_show_stock(row.name, type, stock)
-		var spins: Dictionary = row.spins
-		(spins["min"] as SpinBox).set_value_no_signal(minimum)
-		(spins["max"] as SpinBox).set_value_no_signal(maximum)
-		(spins["once"] as SpinBox).set_value_no_signal(owed)
+		var display_amount: String = world.inventory.display_amount(type, stock)
+		_stock_labels[type.id].set_amount(display_amount)
+		row.refresh(display_amount, minimum, maximum, owed)
 	if is_instance_valid(house):
 		_refresh_residents()
 
@@ -188,22 +176,13 @@ func _refresh_residents() -> void:
 	for ant: AntAgent in house.residents:
 		counts[ant.role] += 1
 	for role in counts:
-		var title: String = tr("ui.nest." + AntAgent.Role.keys()[role].to_lower())
-		_role_labels[role].text = "%s · %d" % [title, counts[role]]
-		if role == AntAgent.Role.WARRIOR: _role_labels[role].tooltip_text = tr("ui.warrior.hint") % [world.waves.rules.warrior_health, world.waves.rules.attack_damage]
-		controls[_control_key("kill", role)].disabled = counts[role] == 0
-		var buy: Button = controls[_control_key("buy", role)]
-		buy.disabled = not world.population.can_recruit(house, role)
+		var row: NestResidentRow = _resident_rows[role]
+		var hint: String = tr("ui.warrior.hint") % [world.waves.rules.warrior_health, world.waves.rules.attack_damage] if role == AntAgent.Role.WARRIOR else ""
+		row.refresh(counts[role], world.population.can_recruit(house, role), house.has_space(), hint)
 		if world.population.recruitment != null:
-			BuildCostText.show_price(_purchase_labels[role], world.population.recruitment.price(role))
+			row.set_price(world.population.recruitment.price(role))
 		else:
-			_purchase_labels[role].text = "—"
-		buy.tooltip_text = "ui.nest.full" if not house.has_space() else ("ui.nest.unaffordable" if buy.disabled else "ui.nest.from_main")
-
-func _show_stock(label: RichTextLabel, type: ResourceType, amount: int) -> void:
-	label.clear()
-	BuildCostText.append_resource(label, type, world.inventory.display_amount(type, amount))
-	label.tooltip_text = type.display_name
+			row.clear_price()
 
 func _control_key(action: String, role: int) -> StringName:
 	return StringName(action + "_" + AntAgent.Role.keys()[role].to_lower())

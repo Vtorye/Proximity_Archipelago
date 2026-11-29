@@ -10,6 +10,10 @@ var _rebuild_pending := false
 @onready var _summary: Button = %Summary
 @onready var _scroll: ScrollContainer = %Stores
 
+## Tutorial presentation changes totals without reaching into this view's scene.
+func set_totals_visible(enabled: bool) -> void:
+	%Totals.visible = enabled
+
 func is_expanded() -> bool:
 	return _summary.button_pressed
 

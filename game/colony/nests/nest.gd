@@ -40,7 +40,7 @@ func show_stock_transfer(cargo: Array[ResourceAmount], incoming_stock: bool) -> 
 			show_stock_change(entry.type, entry.amount if incoming_stock else -entry.amount)
 
 func refresh_appearance() -> void:
-	var sprite := get_node_or_null("Sprite") as Sprite2D
+	var sprite: Sprite2D = appearance_sprite
 	if sprite != null:
 		sprite.modulate = development_tint * (Color.WHITE if is_main_nest else ColonyStyle.color(&"barracks_tint"))
 

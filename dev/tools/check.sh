@@ -26,3 +26,6 @@ for timing in real fixed; do
     if [ "$status" -ne 7 ] || rg -qi '(script error|error):|leaked' "$check_root/shutdown.log" || ! rg -q '^AUDIO SHUTDOWN PASS' "$check_root/shutdown.log"; then exit 1; fi
   done
 done
+
+# Native exit modes must stay distinguishable even when Godot exits with code zero.
+python3 "$check_root/project/dev/tests/test_terrain_process.py"

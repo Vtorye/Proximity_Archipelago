@@ -127,7 +127,7 @@ func _check_storage_and_hover() -> void:
 	expect(menu._orders_tab.visible and not menu._inventory_tab.visible and menu._funds.visible, "the orders tab replaces inventory and barracks also show the construction switch")
 	await capture("02e-small-nest-settings")
 	await click(menu.controls[&"residents"])
-	expect(menu._role_labels[AntAgent.Role.WORKER].text == "Рабочие · 4" and menu._role_labels[AntAgent.Role.CARRIER].text == "Носильщики · 1", "the residents tab counts roles assigned to this small nest")
+	expect(menu.resident_row(AntAgent.Role.WORKER).count_label.text == "Рабочие · 4" and menu.resident_row(AntAgent.Role.CARRIER).count_label.text == "Носильщики · 1", "the residents tab counts roles assigned to this small nest")
 	expect(menu.controls[&"buy_worker"].disabled and menu._population.text.contains("5 / 5"), "a full small nest disables recruitment")
 	await capture("02f-small-nest-residents")
 	await key(KEY_ESCAPE)
@@ -145,7 +145,7 @@ func _check_storage_and_hover() -> void:
 	expect(main.residents.size() == 7 and screen.world.inventory.quantity(food) == before - 9 and menu._population.text.contains("7 / 20"), "recruiting both roles charges the configured prices and updates the population")
 	await click(menu.controls[&"kill_worker"])
 	await click(menu.controls[&"kill_carrier"])
-	expect(main.residents.size() == 5 and menu._role_labels[AntAgent.Role.WORKER].text == "Рабочие · 4" and menu._role_labels[AntAgent.Role.CARRIER].text == "Носильщики · 1", "kill buttons remove one selected role and refresh its count")
+	expect(main.residents.size() == 5 and menu.resident_row(AntAgent.Role.WORKER).count_label.text == "Рабочие · 4" and menu.resident_row(AntAgent.Role.CARRIER).count_label.text == "Носильщики · 1", "kill buttons remove one selected role and refresh its count")
 	await capture("02g-main-nest-recruitment")
 	await click(menu.controls[&"kill_carrier"])
 	expect(menu.controls[&"kill_carrier"].disabled, "the kill button is disabled when this nest has no carriers")
@@ -194,7 +194,7 @@ func _check_new_base(barracks: House) -> void:
 	expect(menu._population.text.contains("5 / 20") and not menu.controls[&"buy_worker"].disabled, "a built base can recruit beyond the barracks limit")
 	await capture("02j-built-base-residents")
 	await key(KEY_ESCAPE)
-	expect((barracks.get_node("Sprite") as Sprite2D).modulate != (base.get_node("Sprite") as Sprite2D).modulate, "the world distinguishes barracks and base sprites")
+	expect(barracks.appearance_sprite.modulate != base.appearance_sprite.modulate, "the world distinguishes barracks and base sprites")
 	await capture("02k-base-and-barracks")
 	world.units.process_mode = Node.PROCESS_MODE_INHERIT
 

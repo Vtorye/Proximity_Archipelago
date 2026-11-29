@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/building/base_building.gd" id="building"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/resources/berries.svg" id="texture"]
+
+[node name="VisualContractFixture" type="Node2D" node_paths=PackedStringArray("appearance_sprite")]
+appearance_sprite = NodePath("Visuals/Artwork")
+script = ExtResource("building")
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="Artwork" type="Sprite2D" parent="Visuals"]
+texture = ExtResource("texture")

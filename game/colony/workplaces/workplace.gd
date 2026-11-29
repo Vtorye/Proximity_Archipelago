@@ -125,7 +125,7 @@ func remove_improvement() -> void:
 	improvement_changed.emit()
 
 func refresh_appearance(source: Texture2D = null) -> void:
-	var sprite := get_node_or_null("Sprite") as Sprite2D
+	var sprite: Sprite2D = appearance_sprite
 	if sprite == null:
 		return
 	if source != null:

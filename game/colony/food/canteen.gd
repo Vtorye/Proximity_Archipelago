@@ -64,7 +64,7 @@ func restore_delivery_settings(state: Dictionary) -> void:
 
 func configure_appearance(art: ArtCatalog, tile_size: float) -> void:
 	super.configure_appearance(art, tile_size)
-	var sprite := get_node_or_null("Sprite") as Sprite2D
+	var sprite: Sprite2D = appearance_sprite
 	if sprite != null:
 		sprite.scale *= visual_scale
 

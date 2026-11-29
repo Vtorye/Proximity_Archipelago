@@ -17,6 +17,8 @@ var _appearance_texture: Texture2D
 var _appearance_tile_size := 0.0
 @export var title := "ui.building.generic"
 @export var stock_transfer_feedback: StockTransferFeedback
+## Optional owned visual, assigned by the authored scene rather than its node name.
+@export var appearance_sprite: Sprite2D
 ## Optional authored one-shot child Timer. Inherits pause and world processing.
 @export var lifetime_timer: Timer
 
@@ -118,7 +120,7 @@ func entry_cells() -> Array[Vector2i]:
 
 func configure_appearance(art: ArtCatalog, tile_size: float) -> void:
 	_appearance_tile_size = tile_size
-	var sprite: Sprite2D = get_node_or_null("Sprite") as Sprite2D
+	var sprite: Sprite2D = appearance_sprite
 	if sprite == null:
 		return
 	if option is SceneBuildOption and option.appearance_variants != null and not option.appearance_variants.textures.is_empty():
@@ -132,6 +134,11 @@ func configure_appearance(art: ArtCatalog, tile_size: float) -> void:
 	if sprite.texture != null:
 		_finalize_appearance(sprite)
 	_fit_appearance(sprite)
+
+## Current configured appearance, including the selected visual variant.
+## Nonvisual buildings return null so presentation consumers can use their fallback.
+func preview_texture() -> Texture2D:
+	return appearance_sprite.texture if is_instance_valid(appearance_sprite) else null
 
 ## Refit after texture swaps as source art and improvement icons can differ in resolution.
 func _fit_appearance(sprite: Sprite2D) -> void:

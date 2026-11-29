@@ -206,9 +206,9 @@ func _run_lessons() -> void:
 		expect(false, "the western barracks can be opened")
 		return
 	await click(screen.nest_popup.controls[&"orders"])
-	var spins: Dictionary = screen.nest_popup._order_rows["stone"].spins
-	spins.max.value = _rules.depot_maximum
-	spins.min.value = _rules.depot_minimum
+	var row: NestOrderRow = screen.nest_popup.order_row(&"stone")
+	row.maximum_input.value = _rules.depot_maximum
+	row.minimum_input.value = _rules.depot_minimum
 	await key(KEY_ESCAPE)
 	if await _until_phase(ZeroChapter.Phase.BRIEFING):
 		expect(_zero_chapter._transport_delivered > 0, "a carrier delivered the west barracks stone order")
@@ -239,7 +239,7 @@ func _play_preparation() -> void:
 		expect(false, "the east barracks can be opened")
 		return
 	await click(screen.nest_popup.controls[&"orders"])
-	screen.nest_popup._order_rows["stone"].spins.min.value = 0
+	screen.nest_popup.order_row(&"stone").minimum_input.value = 0
 	await key(KEY_ESCAPE)
 	await _paint_plan(&"road", route)
 	await _paint_plan(&"ship", [_rules.ship_cell])

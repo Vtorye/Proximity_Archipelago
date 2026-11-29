@@ -127,7 +127,7 @@ func _run() -> void:
 	await frames(2)
 	await click_at(cell_point(depot.cell))
 	await click(screen.nest_popup.controls[&"orders"])
-	var once: SpinBox = screen.nest_popup._order_rows["wood"].spins.once
+	var once: SpinBox = screen.nest_popup.order_row(&"wood").owed_input
 	expect(once.min_value < 0, "one-time orders support a negative range")
 	once.value = -6
 	expect(_chapter._transport_requested and _chapter._transport_delivered == 0, "setting minus six starts the separate waiting step")

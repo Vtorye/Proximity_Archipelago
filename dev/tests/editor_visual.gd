@@ -60,6 +60,7 @@ func run(plugin: EditorPlugin) -> void:
 	await frames(plugin, 80)
 	var feast: Node = EditorInterface.get_edited_scene_root()
 	var lifetime: Timer = feast.get_node("Lifetime")
+	expect(_assigned_node(feast, &"appearance_sprite") == feast.get_node("Sprite"), "the building visual is assigned through the native Inspector")
 	expect(_assigned_node(feast, &"lifetime_timer") == lifetime and lifetime.one_shot and lifetime.process_mode == Node.PROCESS_MODE_INHERIT, "the feast exposes its authored one-shot child Timer with inherited processing")
 	EditorInterface.get_selection().clear()
 	EditorInterface.get_selection().add_node(lifetime)
@@ -89,6 +90,27 @@ func run(plugin: EditorPlugin) -> void:
 	await frames(plugin)
 	expect(EditorInterface.get_inspector().get_edited_object() == preview_mount and EditorInterface.get_selection().get_selected_nodes().has(preview_mount), "the construction preview layer is selectable in the native SceneTree and Inspector")
 	await capture(plugin, "02e-world-preview-layer")
+	for entry in [
+		["res://game/match/hud/hud_resource_goal.tscn", [&"icon", &"gauge"], "02f-goal-contract"],
+		["res://game/colony/nests/ui/nest_order_row.tscn", [&"resource_label", &"minimum_input", &"maximum_input", &"owed_input"], "02g-order-contract"],
+		["res://game/colony/nests/ui/nest_resident_row.tscn", [&"count_label", &"price_label", &"buy_button", &"kill_button"], "02h-resident-contract"],
+		["res://dev/tests/building_visual_fixture.tscn", [&"appearance_sprite"], "02i-nested-building-visual"],
+	]:
+		EditorInterface.open_scene_from_path(entry[0])
+		await frames(plugin, 80)
+		var component: Node = EditorInterface.get_edited_scene_root()
+		for property: StringName in entry[1]:
+			var assigned: Node = _assigned_node(component, property)
+			expect(assigned != null and component.is_ancestor_of(assigned), entry[0] + " owns its Inspector-assigned " + property)
+		EditorInterface.get_selection().clear()
+		EditorInterface.get_selection().add_node(component)
+		EditorInterface.edit_node(component)
+		await frames(plugin)
+		expect(EditorInterface.get_inspector().get_edited_object() == component, entry[0] + " exposes its contract in the native Inspector")
+		await capture(plugin, entry[2])
+	EditorInterface.open_scene_from_path(world_path)
+	await frames(plugin, 80)
+	root = EditorInterface.get_edited_scene_root()
 	for item in [[&"waves", "Waves"], [&"ants", "Ants"], [&"construction", "Construction"]]:
 		plugin.controls[item[0]].pressed.emit()
 		await frames(plugin)
