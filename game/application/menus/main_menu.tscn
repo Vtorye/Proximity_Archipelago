@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" path="res://graphics/ui/theme/textures/paper_focus.png" id="paper_focus"]
 [ext_resource type="Material" path="res://graphics/ui/theme/fine_menu_paper.tres" id="fine_menu_paper"]
 [ext_resource type="Script" path="res://graphics/ui/theme/paper_panel.gd" id="paper_panel"]
+[ext_resource type="Shader" path="res://graphics/ui/theme/menu_noise_outline.gdshader" id="outline_shader"]
+[ext_resource type="NoiseTexture2D" path="res://graphics/ui/theme/paper_strokes.tres" id="outline_noise"]
 
 [ext_resource type="Script" path="res://game/ui/components/ui_text_binding.gd" id="ui_text_binding"]
 [ext_resource type="Script" uid="uid://be1grw07dbeiw" path="res://game/application/menus/main_menu.gd" id="script"]
@@ -40,6 +42,11 @@ corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
+
+[sub_resource type="ShaderMaterial" id="menu_noise_outline"]
+resource_name = "Animated Menu Outline"
+shader = ExtResource("outline_shader")
+shader_parameter/outline_noise_tex = ExtResource("outline_noise")
 
 [sub_resource type="StyleBoxTexture" id="screen_frame"]
 texture_margin_left = 4.0
@@ -140,6 +147,18 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("fine_menu_face")
 script = ExtResource("paper_panel")
+
+[node name="AnimatedOutline" type="ColorRect" parent="MenuFrame"]
+editor_description = "Пробная шумовая обводка. Параметры анимации и обводки доступны в Material."
+visible = false
+material = SubResource("menu_noise_outline")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="LeftMenu" type="CenterContainer" parent="."]
 anchor_left = 0.045

@@ -44,9 +44,12 @@ func _check_editor_portrait_preview() -> void:
 	var preview_overlay := authored_overlay.instantiate()
 	var frame := preview_overlay.get_node_or_null("%CharacterPortraitFrame") as Control
 	var preview := preview_overlay.get_node_or_null("%WorkerPortraitEditorPreview") as Control
-	expect(frame != null and frame.get_parent().name == &"DialogueWindow"
+	var column := preview_overlay.get_node_or_null("%PortraitColumn") as Control
+	var panel := preview_overlay.get_node_or_null("%DialoguePanel") as Control
+	expect(frame != null and column != null and panel != null and frame.get_parent() == panel.get_parent()
+		and column.get_parent() is HBoxContainer and panel.is_ancestor_of(column) and frame.clip_contents
 		and preview != null and preview.get_parent() == frame and preview.visible,
-		"the dialogue window has one portrait frame with a visible worker preview")
+		"the editor preview uses the same clipped portrait column as the dialogue")
 	expect(preview != null and preview.get_script() == preload("res://visual_novel/portraits/static_portrait.gd"),
 		"the editor preview inherits the portrait's alignment script")
 	expect(story.get_node_or_null("%WorkerPortraitEditorPreview") == null, "the worker preview is removed at runtime")
@@ -96,12 +99,27 @@ func _check_portrait_scenes() -> void:
 	story.play("intro")
 	await frames(4)
 	var slot: Control = story.get_node("%CharacterPortraitFrame")
-	var animated := slot.get_node_or_null("AnimatedPortrait") as Control
+	var motion: Control = story.get_node("%PortraitMotion")
+	var animated := motion.get_node_or_null("AnimatedPortrait") as Control
 	expect(animated != null and get_tree().paused, "the assigned portrait scene appears while the world is paused")
 	if animated == null:
 		story.finish()
 		return
 	expect(animated.get_rect() == Rect2(Vector2.ZERO, slot.size), "the live portrait fills the size frame")
+	var scroll: ScrollContainer = story.get_node("%Scroll")
+	var window: Control = story.get_node("%DialogueWindow")
+	var panel: Control = story.get_node("%DialoguePanel")
+	expect(window.size.y < slot.size.y and slot.get_global_rect().end.y > get_viewport().get_visible_rect().end.y,
+		"a short dialogue stays compact while the portrait extends below the screen")
+	var text_left := scroll.get_global_rect().position.x
+	var original_right := slot.offset_right
+	slot.offset_right += 16.0
+	await frames(4)
+	expect(is_equal_approx(scroll.get_global_rect().position.x, text_left + 16.0),
+		"widening the portrait column moves the dialogue text by the same amount")
+	expect(panel.get_global_rect() == window.get_global_rect(),
+		"the dialogue panel covers the whole window after changing the portrait width")
+	slot.offset_right = original_right
 	var player: AnimationPlayer = animated.get_node("AnimationPlayer")
 	var before := player.current_animation_position
 	await frames(4)
@@ -109,7 +127,7 @@ func _check_portrait_scenes() -> void:
 	story._reveal_line()
 	story._advance()
 	await frames(4)
-	expect(slot.get_child(0) == animated, "consecutive lines keep the same portrait instance")
+	expect(motion.get_child(0) == animated, "consecutive lines keep the same portrait instance")
 	story.get_node("%DialogueHeader").set_collapsed(true)
 	expect(not animated.is_visible_in_tree(), "collapsing dialogue hides the portrait")
 	story.get_node("%DialogueHeader").set_collapsed(false)
@@ -117,16 +135,16 @@ func _check_portrait_scenes() -> void:
 	story._reveal_line()
 	story._advance()
 	await frames(4)
-	expect(not is_instance_valid(animated) and slot.get_child(0).scene_file_path == courier.get("default_portrait").resource_path,
+	expect(not is_instance_valid(animated) and motion.get_child(0).scene_file_path == courier.get("default_portrait").resource_path,
 		"the same tag resolves to the next speaker's scene and releases the old one")
 	story._reveal_line()
 	story._advance()
 	await frames(4)
-	expect(slot.get_child(0).scene_file_path == queen.get("default_portrait").resource_path,
+	expect(motion.get_child(0).scene_file_path == queen.get("default_portrait").resource_path,
 		"an unknown tag falls back to the speaker's default scene")
 	story.finish()
 	await frames(2)
-	expect(slot.get_child_count() == 0 and not get_tree().paused, "finishing releases the portrait and unpauses the world")
+	expect(motion.get_child_count() == 0 and not get_tree().paused, "finishing releases the portrait and unpauses the world")
 
 func _measure_dialogue(chapter: String) -> void:
 	var lines: Dictionary = story.dialogue_resource.lines
@@ -159,7 +177,8 @@ func _measure_dialogue(chapter: String) -> void:
 				expect(absf(typing_height - window.size.y) <= 1.0, "revealing letters does not resize %s (%s → %s)" % [definition.text, typing_height, window.size.y])
 				var label: Label = story.get_node("%Dialogue")
 				var slot: Control = story.get_node("%CharacterPortraitFrame")
-				expect(slot.get_global_rect().end.x <= label.get_global_rect().position.x, "the portrait stays beside the text")
+				expect(not slot.is_visible_in_tree() or slot.get_global_rect().end.x <= label.get_global_rect().position.x,
+					"the portrait stays beside the text")
 				if label.get_minimum_size().y > tallest:
 					tallest = label.get_minimum_size().y
 					longest = id

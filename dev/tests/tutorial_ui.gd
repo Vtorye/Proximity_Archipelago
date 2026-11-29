@@ -232,7 +232,7 @@ func _navigation() -> void:
 		await frames(1)
 
 func _practice_controls() -> void:
-	expect(_chapter.stage == FirstChapter.Stage.PAUSE_LESSON and not screen.story.get_node("%CharacterPortraitFrame").visible, "the queen disappears while the player practices pause")
+	expect(_chapter.stage == FirstChapter.Stage.PAUSE_LESSON and not screen.story.get_node("%CharacterPortraitFrame").is_visible_in_tree(), "the queen disappears while the player practices pause")
 	await frames(20)
 	expect(_chapter.stage == FirstChapter.Stage.PAUSE_LESSON, "the pause lesson waits for real input")
 	await key(KEY_SPACE)

@@ -1,4 +1,4 @@
-[gd_resource type="NoiseTexture2D" format=3]
+[gd_resource type="NoiseTexture2D" format=3 uid="uid://enyw10c8fail"]
 
 [sub_resource type="FastNoiseLite" id="StrokeNoise"]
 frequency = 0.35
@@ -7,6 +7,6 @@ fractal_octaves = 2
 [resource]
 width = 256
 height = 256
-noise = SubResource("StrokeNoise")
 generate_mipmaps = false
+noise = SubResource("StrokeNoise")
 seamless = true

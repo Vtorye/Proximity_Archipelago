@@ -18,8 +18,6 @@ const PAUSE_REASON := &"tutorial_dialogue"
 @export var dialogue_inset := Vector2(12, 12)
 @export_range(0.3, 1.0, 0.05) var dialogue_max_height_ratio := 0.6
 @export_range(16.0, 200.0, 1.0) var dialogue_min_text_height := 26.0
-@export_range(0.0, 80.0, 1.0) var portrait_protrusion := 12.0
-@export_range(0.0, 32.0, 1.0) var portrait_bottom_inset := 3.0
 var characters: Array[StoryCharacter] = []
 var is_modal := false
 var _active := false
@@ -34,10 +32,6 @@ var _line_speed := 45.0
 var _portrait_scene: PackedScene
 var _portrait_instance: Control
 var _portrait_tween: Tween
-var _portrait_bob_offset := 0.0:
-	set(offset):
-		_portrait_bob_offset = offset
-		_position_portrait()
 var _name_tween: Tween
 var _name_dismissing := false
 var _dialogue_layout_pending := false
@@ -48,10 +42,13 @@ var _dialogue_layout_pending := false
 @onready var _dialogue_header: WindowHeader = %DialogueHeader
 @onready var _dialogue: Label = %Dialogue
 @onready var _dialogue_scroll: ScrollContainer = %Scroll
-@onready var _dialogue_text: VBoxContainer = %Text
+@onready var _dialogue_text_column: VBoxContainer = %DialogueTextColumn
 @onready var _dialogue_contents: VBoxContainer = %DialogueContents
-@onready var _dialogue_actions: HBoxContainer = %DialogueActions
+@onready var _dialogue_actions: HFlowContainer = %DialogueActions
+@onready var _portrait_column: Control = %PortraitColumn
 @onready var _portrait_frame: Control = %CharacterPortraitFrame
+@onready var _portrait_bottom_overhang := _portrait_frame.offset_bottom
+@onready var _portrait_motion: Control = %PortraitMotion
 @onready var _continue: Button = %Continue
 @onready var _hint_panel: PanelContainer = %HintPanel
 @onready var _hint: Label = %Hint
@@ -68,6 +65,7 @@ func _ready() -> void:
 		_layout_dialogue()
 		_refresh_visibility())
 	_dialogue_panel.minimum_size_changed.connect(_queue_dialogue_layout)
+	_dialogue_window.item_rect_changed.connect(_place_portrait)
 	_dialogue.minimum_size_changed.connect(_queue_dialogue_layout)
 	_dialogue.resized.connect(_queue_dialogue_layout)
 	get_viewport().size_changed.connect(_queue_dialogue_layout)
@@ -97,18 +95,16 @@ func _layout_dialogue() -> void:
 	if not _dialogue_header.collapsed:
 		var chrome := _dialogue_panel.get_theme_stylebox(&"panel").get_minimum_size().y
 		chrome += _dialogue_header.get_combined_minimum_size().y + _dialogue_actions.get_combined_minimum_size().y
-		chrome += _dialogue_contents.get_theme_constant(&"separation") + _dialogue_text.get_theme_constant(&"separation")
+		chrome += _dialogue_contents.get_theme_constant(&"separation") + _dialogue_text_column.get_theme_constant(&"separation")
 		var height_limit := minf(viewport_size.y * dialogue_max_height_ratio, viewport_size.y - dialogue_inset.y * 2.0)
 		# Native Label shaping measures the whole wrapped line, including unrevealed letters.
 		_dialogue_scroll.custom_minimum_size.y = minf(maxf(dialogue_min_text_height, _dialogue.get_minimum_size().y), maxf(0.0, height_limit - chrome))
 	_dialogue_window.size.y = _dialogue_panel.get_combined_minimum_size().y
 	_dialogue_header.place(Vector2(dialogue_inset.x, viewport_size.y - _dialogue_window.size.y - dialogue_inset.y))
-	_position_portrait()
+	_place_portrait()
 
-func _position_portrait() -> void:
-	var portrait_top := _dialogue_window.size.y - _portrait_frame.size.y - portrait_bottom_inset
-	portrait_top = minf(portrait_top, -portrait_protrusion)
-	_portrait_frame.position.y = maxf(portrait_top, -_dialogue_window.position.y) + _portrait_bob_offset
+func _place_portrait() -> void:
+	_portrait_frame.position.y = get_viewport_rect().size.y + _portrait_bottom_overhang - _dialogue_window.global_position.y - _portrait_frame.size.y
 
 func play(title: String) -> void:
 	if _loading:
@@ -285,12 +281,12 @@ func _set_portrait(scene: PackedScene) -> void:
 	if scene == _portrait_scene:
 		return
 	if _portrait_instance != null:
-		_portrait_frame.remove_child(_portrait_instance)
+		_portrait_motion.remove_child(_portrait_instance)
 		_portrait_instance.queue_free()
 		_portrait_instance = null
 	if _portrait_tween != null and _portrait_tween.is_valid():
 		_portrait_tween.kill()
-	_portrait_bob_offset = 0.0
+	_portrait_motion.position.y = 0.0
 	_portrait_scene = scene
 	if scene == null:
 		return
@@ -301,11 +297,11 @@ func _set_portrait(scene: PackedScene) -> void:
 		push_warning("Portrait scene '%s' must have a Control root." % scene.resource_path)
 		return
 	_portrait_instance = instance as Control
-	_portrait_frame.add_child(_portrait_instance)
+	_portrait_motion.add_child(_portrait_instance)
 	_portrait_instance.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_portrait_tween = create_tween().set_trans(Tween.TRANS_SINE)
-	_portrait_tween.tween_property(self, "_portrait_bob_offset", -portrait_bob_height, portrait_bob_seconds * portrait_bob_rise_fraction).set_ease(Tween.EASE_OUT)
-	_portrait_tween.tween_property(self, "_portrait_bob_offset", 0.0, portrait_bob_seconds * (1.0 - portrait_bob_rise_fraction)).set_ease(Tween.EASE_IN_OUT)
+	_portrait_tween.tween_property(_portrait_motion, "position:y", -portrait_bob_height, portrait_bob_seconds * portrait_bob_rise_fraction).set_ease(Tween.EASE_OUT)
+	_portrait_tween.tween_property(_portrait_motion, "position:y", 0.0, portrait_bob_seconds * (1.0 - portrait_bob_rise_fraction)).set_ease(Tween.EASE_IN_OUT)
 
 func _set_modal(enabled: bool) -> void:
 	if is_modal != enabled:
@@ -322,7 +318,9 @@ func _refresh_visibility() -> void:
 	visible = _active and not _covered
 	_shade.visible = is_modal
 	_dialogue_panel.visible = is_modal
-	_portrait_frame.visible = is_modal and not _dialogue_header.collapsed
+	_dialogue_actions.visible = not _dialogue_header.collapsed
+	_portrait_frame.visible = is_modal and not _dialogue_header.collapsed and _portrait_instance != null
+	_portrait_column.visible = _portrait_frame.visible
 	_layout_dialogue()
 	_hint_panel.visible = not is_modal and not _hint_key.is_empty()
 	if visible and is_modal:

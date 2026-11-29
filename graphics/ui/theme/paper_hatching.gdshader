@@ -11,9 +11,12 @@ uniform vec4 outline_color : source_color = vec4(0.94, 0.80, 0.58, 0.95);
 uniform float outline_width : hint_range(0.5, 4.0, 0.1) = 2.3;
 uniform float outline_roughness : hint_range(0.0, 2.5, 0.1) = 1.1;
 uniform float outline_corner_radius : hint_range(0.0, 12.0, 0.5) = 6.0;
+uniform bool outline_pixel_snap = false;
+
+group_uniforms Squigglevision;
 uniform float outline_wobble : hint_range(0.0, 1.0, 0.05) = 0.0;
 uniform float outline_wobble_rate : hint_range(2.0, 12.0, 1.0) = 6.0;
-uniform bool outline_pixel_snap = false;
+uniform float outline_wobble_scale : hint_range(0.5, 16.0, 0.5) = 4.0;
 group_uniforms;
 
 instance uniform vec2 panel_size;
@@ -34,6 +37,16 @@ vec2 pencil_edge(vec2 position, vec2 texture_size) {
 		return vec2(0.0, 1.0);
 	}
 
+	if (outline_wobble > 0.0 && !outline_pixel_snap) {
+		// Squigglevision by tentabrobpy (CC0): https://godotshaders.com/shader/squigglevision/
+		// Offset the contour in panel pixels so its motion is independent of window size.
+		vec2 frame_offset = floor(TIME * outline_wobble_rate) * vec2(PI, E);
+		vec2 noise_uv = position / (texture_size * outline_wobble_scale) + frame_offset;
+		float angle = textureLod(stroke_texture, noise_uv, 0.0).r * 4.0 * PI;
+		vec2 warped_position = position + vec2(cos(angle), sin(angle)) * outline_wobble;
+		from_edge = min(warped_position, panel_size - warped_position);
+	}
+
 	// Each side samples a different row, so its contour has its own uneven line.
 	float vertical_row = mix(13.0, 47.0, step(panel_size.x * 0.5, position.x));
 	float horizontal_row = mix(89.0, 137.0, step(panel_size.y * 0.5, position.y));
@@ -44,15 +57,6 @@ vec2 pencil_edge(vec2 position, vec2 texture_size) {
 	);
 
 	vec2 displacement = (pressure * 2.0 - 1.0) * outline_roughness;
-	if (outline_wobble > 0.0) {
-		// Step through discrete drawings, with no motion in the fill texture.
-		float frame = mod(floor(TIME * outline_wobble_rate), 32.0);
-		vec2 drift = vec2(
-			textureLod(stroke_texture, vec2(along_edge.x, vertical_row + frame * 7.0) / texture_size, 0.0).r,
-			textureLod(stroke_texture, vec2(along_edge.y, horizontal_row + frame * 7.0) / texture_size, 0.0).r
-		);
-		displacement += (drift * 2.0 - 1.0) * outline_wobble;
-	}
 	// Keep a baked line centered on the same texel row across nine-patch repeats.
 	if (outline_pixel_snap) {
 		displacement = vec2(floor(inset) + 0.5 - inset);

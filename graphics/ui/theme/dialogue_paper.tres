@@ -1,17 +1,18 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://bmps4jy20e8cm"]
 
-[ext_resource type="Shader" path="res://graphics/ui/theme/paper_hatching.gdshader" id="shader"]
-
-[ext_resource type="NoiseTexture2D" path="res://graphics/ui/theme/paper_strokes.tres" id="strokes"]
+[ext_resource type="Shader" uid="uid://bhhwpudhmu6nr" path="res://graphics/ui/theme/paper_hatching.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://graphics/ui/theme/paper_strokes.tres" id="strokes"]
 
 [resource]
 shader = ExtResource("shader")
 shader_parameter/stroke_texture = ExtResource("strokes")
 shader_parameter/hatch_strength = 0.1
 shader_parameter/hatch_spacing = 8.0
+shader_parameter/hatch_edge_softness = 0.5
 shader_parameter/outline_color = Color(0.94, 0.8, 0.58, 0.95)
 shader_parameter/outline_width = 2.3
 shader_parameter/outline_roughness = 1.1
 shader_parameter/outline_corner_radius = 6.0
 shader_parameter/outline_wobble = 0.55
 shader_parameter/outline_wobble_rate = 6.0
+shader_parameter/outline_pixel_snap = false

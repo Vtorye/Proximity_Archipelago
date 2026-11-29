@@ -1,19 +1,33 @@
 [gd_scene format=3 uid="uid://d28up5ks4fnc2"]
 
 [ext_resource type="AudioStream" uid="uid://dqy6l8u3048of" path="res://visual_novel/ui/dialogue_blip.wav" id="blip"]
-[ext_resource type="Material" path="res://graphics/ui/theme/fine_dialogue_paper.tres" id="dialogue_paper"]
-[ext_resource type="Script" path="res://graphics/ui/theme/paper_panel.gd" id="paper_panel"]
-[ext_resource type="StyleBox" path="res://graphics/ui/theme/dialog_panel.tres" id="panel"]
+[ext_resource type="Material" uid="uid://ceybhp0p3x834" path="res://graphics/ui/theme/fine_dialogue_paper.tres" id="dialogue_paper"]
+[ext_resource type="Shader" path="res://graphics/ui/theme/dialogue_text_squiggle.gdshader" id="text_squiggle"]
+[ext_resource type="Texture2D" path="res://graphics/ui/theme/paper_strokes.tres" id="strokes"]
+[ext_resource type="StyleBox" uid="uid://7t2a6024ugwn" path="res://graphics/ui/theme/dialog_panel.tres" id="panel"]
+[ext_resource type="Script" uid="uid://3gj55oo6bj2q" path="res://graphics/ui/theme/paper_panel.gd" id="paper_panel"]
+[ext_resource type="Script" uid="uid://djduf6h11l68b" path="res://visual_novel/ui/portrait_text_spacing.gd" id="portrait_spacing"]
 [ext_resource type="Script" uid="uid://dnv2aerko8fqw" path="res://visual_novel/ui/story_overlay.gd" id="script"]
 [ext_resource type="PackedScene" path="res://game/ui/components/window_header.tscn" id="window_header"]
 [ext_resource type="PackedScene" uid="uid://bjjspldms0bv3" path="res://visual_novel/portraits/worker/portrait.tscn" id="worker_preview"]
 
+[sub_resource type="ShaderMaterial" id="dialogue_text_material"]
+shader = ExtResource("text_squiggle")
+shader_parameter/noise = ExtResource("strokes")
+shader_parameter/strength = 0.35
+shader_parameter/fps = 4.0
+
 [sub_resource type="StyleBoxFlat" id="dialogue_style"]
-content_margin_left = 108.0
+content_margin_left = 5.0
 content_margin_top = 5.0
 content_margin_right = 12.0
 content_margin_bottom = 5.0
 bg_color = Color(0.078, 0.069, 0.075, 0.74)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.82, 0.67, 0.42, 0.59)
 
 [node name="StoryOverlay" type="Control" unique_id=1299976627]
 layout_mode = 3
@@ -52,8 +66,9 @@ mouse_filter = 2
 
 [node name="DialoguePanel" type="PanelContainer" parent="DialogueWindow" unique_id=1354282171]
 unique_name_in_owner = true
-editor_description = "Штриховка и контур настраиваются в Material → Shader Parameters. В группе Pencil Outline можно задать цвет, толщину, неровность и скругление. Outline Wobble задаёт амплитуду дрожания в логических пикселях, Outline Wobble Rate — число смен рисунка в секунду. Цвет подложки и отступы задаются в Theme Overrides → Styles → Panel."
+editor_description = "Штриховка и контур настраиваются в Material → Shader Parameters. В группе Pencil Outline можно задать цвет, толщину, неровность и скругление. В группе Squigglevision параметры Outline Wobble, Outline Wobble Rate и Outline Wobble Scale задают амплитуду в логических пикселях, частоту смены рисунка и масштаб шума. Цвет подложки и отступы задаются в Theme Overrides → Styles → Panel."
 material = ExtResource("dialogue_paper")
+instance_shader_parameters/panel_size = Vector2(616, 96)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -67,29 +82,49 @@ script = ExtResource("paper_panel")
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="DialogueHeader" parent="DialogueWindow/DialoguePanel/DialogueContents" unique_id=1224132859 node_paths=PackedStringArray("panel", "body") instance=ExtResource("window_header")]
-unique_name_in_owner = true
+[node name="DialogueTextRow" type="HBoxContainer" parent="DialogueWindow/DialoguePanel/DialogueContents" unique_id=1756436825]
 layout_mode = 2
-title_style = &"DetailsHeading"
-action = 1
-panel = NodePath("../../..")
-body = NodePath("../Text")
-external_layout = true
+theme_override_constants/separation = 8
 
-[node name="Text" type="VBoxContainer" parent="DialogueWindow/DialoguePanel/DialogueContents" unique_id=873354940]
+[node name="PortraitColumn" type="Control" parent="DialogueWindow/DialoguePanel/DialogueContents/DialogueTextRow" unique_id=874443121 node_paths=PackedStringArray("portrait_frame")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(205, 0)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("portrait_spacing")
+portrait_frame = NodePath("../../../../CharacterPortraitFrame")
+
+[node name="DialogueTextColumn" type="VBoxContainer" parent="DialogueWindow/DialoguePanel/DialogueContents/DialogueTextRow" unique_id=38954142]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Scroll" type="ScrollContainer" parent="DialogueWindow/DialoguePanel/DialogueContents/Text" unique_id=643998379]
+[node name="DialogueHeader" parent="DialogueWindow/DialoguePanel/DialogueContents/DialogueTextRow/DialogueTextColumn" unique_id=1224132859 node_paths=PackedStringArray("panel", "body") instance=ExtResource("window_header")]
 unique_name_in_owner = true
 layout_mode = 2
+title_style = &"DetailsHeading"
+action = 1
+panel = NodePath("../../../../..")
+body = NodePath("../Text")
+external_layout = true
+
+[node name="Text" type="VBoxContainer" parent="DialogueWindow/DialoguePanel/DialogueContents/DialogueTextRow/DialogueTextColumn" unique_id=873354940]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Scroll" type="ScrollContainer" parent="DialogueWindow/DialoguePanel/DialogueContents/DialogueTextRow/DialogueTextColumn/Text" unique_id=643998379]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Dialogue" type="Label" parent="DialogueWindow/DialoguePanel/DialogueContents/Text/Scroll" unique_id=901073952]
+[node name="Dialogue" type="Label" parent="DialogueWindow/DialoguePanel/DialogueContents/DialogueTextRow/DialogueTextColumn/Text/Scroll" unique_id=901073952]
 unique_name_in_owner = true
+material = SubResource("dialogue_text_material")
 auto_translate_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
@@ -98,26 +133,26 @@ vertical_alignment = 1
 autowrap_mode = 3
 visible_characters_behavior = 1
 
-[node name="DialogueActions" type="HBoxContainer" parent="DialogueWindow/DialoguePanel/DialogueContents/Text" unique_id=1356464870]
+[node name="DialogueActions" type="HFlowContainer" parent="DialogueWindow/DialoguePanel/DialogueContents" unique_id=1356464870]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/h_separation = 8
 alignment = 2
 
-[node name="SkipDialogue" type="Button" parent="DialogueWindow/DialoguePanel/DialogueContents/Text/DialogueActions" unique_id=1000360319]
+[node name="SkipDialogue" type="Button" parent="DialogueWindow/DialoguePanel/DialogueContents/DialogueActions" unique_id=1000360319]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CompactButton"
 text = "ui.story.skip_tutorial"
 
-[node name="SkipLessons" type="Button" parent="DialogueWindow/DialoguePanel/DialogueContents/Text/DialogueActions" unique_id=1804114388]
+[node name="SkipLessons" type="Button" parent="DialogueWindow/DialoguePanel/DialogueContents/DialogueActions" unique_id=1804114388]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"CompactButton"
 text = "ui.story.skip_tutorial"
 
-[node name="Continue" type="Button" parent="DialogueWindow/DialoguePanel/DialogueContents/Text/DialogueActions" unique_id=410063170]
+[node name="Continue" type="Button" parent="DialogueWindow/DialoguePanel/DialogueContents/DialogueActions" unique_id=410063170]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CompactButton"
@@ -126,14 +161,14 @@ text = "ui.story.continue"
 [node name="CharacterPortraitFrame" type="Control" parent="DialogueWindow" unique_id=1405410524]
 unique_name_in_owner = true
 process_mode = 3
-editor_description = "Область портрета. Размер и горизонтальное положение настраиваются в Layout → Transform. В игре высота позиции подстраивается под окно диалога."
+editor_description = "Размер рамки и вылет за нижний край настраиваются в Layout. Ширина автоматически резервируется для текста."
+clip_contents = true
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = -14.0
 offset_top = -224.0
-offset_right = 191.0
+offset_right = 205.0
 offset_bottom = 16.0
 grow_vertical = 0
 mouse_filter = 2
@@ -145,6 +180,16 @@ unique_name_in_owner = true
 editor_description = "Предпросмотр рабочего портрета из worker/portrait.tscn. Размер области задаётся в CharacterPortraitFrame."
 layout_mode = 1
 ratio = 1.0020577
+
+[node name="PortraitMotion" type="Control" parent="DialogueWindow/CharacterPortraitFrame" unique_id=589351087]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="NameBeat" type="Timer" parent="." unique_id=2110136280]
 unique_name_in_owner = true
