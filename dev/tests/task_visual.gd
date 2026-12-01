@@ -285,7 +285,7 @@ func _check_resource_facilities() -> void:
 	await capture("07c-exhausted-quarry", 30)
 	await key(KEY_B)
 	menu = screen._construction
-	await click(menu.controls[&"demolish"])
+	await choose_demolition(menu)
 	await click_at(cell_point(stone.cell))
 	await _apply_plan(menu)
 	expect(world.registry.at(stone.cell) == stone and stone.improvement == null and stone.remaining_supply == 0

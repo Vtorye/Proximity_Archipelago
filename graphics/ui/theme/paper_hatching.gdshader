@@ -28,12 +28,12 @@ void vertex() {
 
 vec2 pencil_edge(vec2 position, vec2 texture_size) {
 	vec2 from_edge = min(position, panel_size - position);
-	float antialias = max(max(fwidth(position.x), fwidth(position.y)) * 0.45, 0.01);
+	float pixel_width = max(max(fwidth(position.x), fwidth(position.y)), 0.01);
 	float short_side = min(panel_size.x, panel_size.y);
 	float inset = outline_width * 0.55 + outline_roughness + outline_wobble;
 	float radius = clamp(short_side * 0.5 - inset, 0.0, outline_corner_radius);
 	float rim = inset + radius + outline_width + outline_roughness + outline_wobble;
-	if (short_side <= 0.0 || min(from_edge.x, from_edge.y) > rim + antialias) {
+	if (short_side <= 0.0 || min(from_edge.x, from_edge.y) > rim + pixel_width * 0.5) {
 		return vec2(0.0, 1.0);
 	}
 
@@ -57,17 +57,24 @@ vec2 pencil_edge(vec2 position, vec2 texture_size) {
 	);
 
 	vec2 displacement = (pressure * 2.0 - 1.0) * outline_roughness;
-	// Keep a baked line centered on the same texel row across nine-patch repeats.
+	float half_width = outline_width * 0.5;
+	// Align both edges of an integer-width stroke to texel boundaries when baking.
 	if (outline_pixel_snap) {
-		displacement = vec2(floor(inset) + 0.5 - inset);
+		displacement = vec2(floor(inset - half_width + 0.5) + half_width - inset);
 	}
 
 	vec2 corner = vec2(radius + inset) - from_edge + displacement;
 	float distance_to_edge = length(max(corner, vec2(0.0))) + min(max(corner.x, corner.y), 0.0) - radius;
-	float nib_pressure = mix(pressure.x, pressure.y, step(corner.x, corner.y));
-	float half_width = outline_width * mix(0.43, 0.57, nib_pressure);
-	float line = 1.0 - smoothstep(half_width - antialias, half_width + antialias, abs(distance_to_edge));
-	float fill = 1.0 - smoothstep(-antialias, antialias, distance_to_edge);
+	if (!outline_pixel_snap) {
+		float nib_pressure = mix(pressure.x, pressure.y, step(corner.x, corner.y));
+		half_width = outline_width * mix(0.43, 0.57, nib_pressure);
+	}
+	// Subtract the coverage of the inner edge from the outer edge. This keeps thin
+	// strokes even when both edges pass through the same pixel.
+	float outer = clamp(0.5 + (half_width - distance_to_edge) / pixel_width, 0.0, 1.0);
+	float inner = clamp(0.5 + (-half_width - distance_to_edge) / pixel_width, 0.0, 1.0);
+	float line = outer - inner;
+	float fill = clamp(0.5 - distance_to_edge / pixel_width, 0.0, 1.0);
 	return vec2(line, fill);
 }
 

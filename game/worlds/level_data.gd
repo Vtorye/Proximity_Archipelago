@@ -8,6 +8,7 @@ class Placement:
 	## A negative amount means the scene supplies its own defaults.
 	var remaining_supply := -1
 	var finite_supply := false
+	var supply_bonus := 0
 	var improvement_id: StringName
 
 	func _init(origin: Vector2i, scene_kind: String, amount := -1, finite := false) -> void:

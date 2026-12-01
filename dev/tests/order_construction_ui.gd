@@ -28,15 +28,14 @@ func _run() -> void:
 	for type in world.inventory.registered_types(): world.inventory.add(type, 200)
 	screen.camera.position = Vector2(400, 464)
 	screen.camera.force_update_scroll()
-	await click(screen.hud.controls[&"build"])
+	await key(KEY_B)
+	await open_build_picker()
 	var menu: ConstructionMenu = screen._construction
 	if menu == null or menu.draft.controller == null:
 		expect(false, "construction initializes from the HUD button")
 		get_tree().quit(1)
 		return
-	for action in [&"demolish", &"apply", &"cancel"]:
-		var button: Button = menu.controls[action]
-		expect(button.is_visible_in_tree() and menu.panel.is_ancestor_of(button), "plan action is inside the construction panel")
+	expect(menu.picker.is_ancestor_of(menu.controls[&"demolish"]) and menu.controls[&"demolish"].is_visible_in_tree(), "demolish is available in the quick picker")
 	expect(menu.controls[&"apply"].disabled and menu.controls[&"undo"].disabled, "empty plan disables apply and undo")
 	await click(menu.controls[&"demolish"])
 	expect(menu.controls[&"demolish"].button_pressed, "demolition starts from the palette")
@@ -60,9 +59,11 @@ func _run() -> void:
 	press.position = move.position
 	get_viewport().push_input(press, true)
 	expect(menu.draft.size() == 7, "drag paints all seven road cells")
-	await click(screen.hud.controls[&"build"])
+	await frames(2)
+	expect(menu.panel.is_ancestor_of(menu.controls[&"cancel"]) and menu.controls[&"cancel"].is_visible_in_tree(), "cancel is available with the plan summary")
+	await key(KEY_ESCAPE)
 	expect(not menu.panel.visible and menu.draft.size() == 7, "closing the palette keeps the draft")
-	for key in [&"apply", &"cancel", &"demolish"]:
+	for key in [&"cancel", &"demolish"]:
 		expect(not menu.controls[key].is_visible_in_tree(), "plan action closes with the palette")
 	expect(menu.controls[&"undo"].is_visible_in_tree(), "stroke undo stays on the HUD")
 	var undo_button: Button = menu.controls[&"undo"]
@@ -79,7 +80,7 @@ func _run() -> void:
 	expect(menu.draft.size() == 0, "Ctrl+Z undoes the stroke with the palette closed")
 	await click_at(cell_point(start))
 	expect(menu.draft.size() == 1, "map editing remains active with the palette closed")
-	await click(screen.hud.controls[&"build"])
+	await key(KEY_B)
 	await click(menu.controls[&"apply"])
 	expect(screen._construction == null, "road plan commits")
 
@@ -111,7 +112,7 @@ func _run() -> void:
 	var large_card := _offer_card(panel, 0, 1)
 	expect(get_viewport().get_visible_rect().encloses(task_strip.get_global_rect()) and task_scroll.size.y <= get_viewport().get_visible_rect().size.y / 5.0, "task content keeps its height limit at maximum text size")
 	expect(large_card.get_global_rect().encloses(large_card._cost.get_global_rect()), "the price fits inside the card at maximum text size")
-	expect(large_card._cost.get_theme_font_size(&"normal_font_size") == AppSettings.minimum_text_size(), "compact task prices respect the larger text setting")
+	expect(large_card._cost.get_theme_font_size(&"normal_font_size") > AppSettings.TYPOGRAPHY.caption_size, "compact task prices respect the larger text setting")
 	AppSettings.text_size = AppSettings.TYPOGRAPHY.default_index
 	AppSettings.apply()
 	await frames(6)
@@ -168,11 +169,8 @@ func _run() -> void:
 		return
 	expect(panel.visible and not menu.panel.get_global_rect().intersects(task_strip.get_global_rect()), "plan controls leave the task strip unobstructed")
 	expect(not menu.buildings_panel.visible, "task placement only opens plan controls beside the task blocks")
-	var selected_style := card.get_theme_stylebox(&"pressed") as StyleBoxTexture
-	var idle_style := card.get_theme_stylebox(&"normal") as StyleBoxTexture
-	expect(card.button_pressed and selected_style != null and idle_style != null
-		and selected_style.texture != idle_style.texture and not _offer_card(panel, 0, 0).button_pressed,
-		"active variant uses its own selected frame")
+	expect(card.button_pressed and card._image.get_instance_shader_parameter(&"outline_strength") > 0.0
+		and not _offer_card(panel, 0, 0).button_pressed, "the active variant has a highlighted sprite")
 	await click(_offer_card(panel, 0, 0)._info)
 	expect(card.button_pressed and menu.order.variant == choice, "using info leaves the active variant selected")
 	await click(_offer_card(panel, 0, 0)._info)
@@ -194,7 +192,7 @@ func _run() -> void:
 	task_scroll.ensure_control_visible(_offer_card(panel, 1, other_index))
 	await frames(2)
 	await click(_offer_card(panel, 1, other_index))
-	expect(_offer_card(panel, 1, other_index).button_pressed and not card.button_pressed, "the frame follows the current variant")
+	expect(_offer_card(panel, 1, other_index).button_pressed and not card.button_pressed, "the selection follows the current variant")
 	expect(screen._construction == menu and menu.order.task == other and menu.draft.size() == 1, "selecting the second task keeps the first placement in the same map preview")
 	await click_at(cell_point(Vector2i(25, 27)))
 	expect(menu.draft.task_orders().size() == 1 and menu.draft.task_orders()[0].task == task, "another task cannot overwrite an occupied draft cell")

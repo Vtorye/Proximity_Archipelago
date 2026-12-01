@@ -1,6 +1,8 @@
 @tool
 extends AspectRatioContainer
 
+signal texture_applied
+
 ## The container uses this texture's proportions when fitting the image.
 @export var texture: Texture2D:
 	set(value):
@@ -22,3 +24,4 @@ func _update_image() -> void:
 	_image.texture = texture
 	if texture != null and texture.get_height() > 0:
 		ratio = float(texture.get_width()) / texture.get_height()
+	texture_applied.emit()

@@ -22,6 +22,7 @@ const ZERO_ISLAND := preload("res://visual_novel/chapters/zero/zero_island.tscn"
 var nest_popup: NestMenu
 var _construction: ConstructionMenu
 var _section: StringName
+var _last_build_category := ConstructionMenu.ALL_CATEGORY
 var _active := false
 var _pointer := Vector2(-1, -1)
 var _camera_moved := false
@@ -103,7 +104,8 @@ func _ready() -> void:
 	hud.nest_selected.connect(camera.focus_nest)
 	hud.settings_requested.connect(_open_settings)
 	hud.navigation_requested.connect(_toggle_navigation)
-	hud.construction_requested.connect(_select_section.bind(&"build"))
+	hud.construction_requested.connect(_dismiss_build_catalog)
+	hud.construction_hovered.connect(_hover_build_catalog)
 	hud.order_requested.connect(_begin_royal_order)
 	hud.section_requested.connect(_select_section)
 	hud.construction_bounds_changed.connect(_update_construction_dock)
@@ -227,7 +229,7 @@ func _process(_delta: float) -> void:
 	story.set_covered(top != null or campaign_panel.visible)
 	var can_use_map: bool = top == null and not story.is_modal and not campaign_panel.visible
 	if is_instance_valid(_construction):
-		_construction.visible = can_use_map and _section != &"talk"
+		_construction.visible = can_use_map and (_section != &"talk" or _construction.is_picker_open())
 	hud.set_construction_controls_visible(_building_active())
 	conversations.visible = can_use_map and _section == &"talk"
 	conversations.dock_above(hud.bottom_bar_height())
@@ -258,6 +260,8 @@ func _process(_delta: float) -> void:
 
 func _refresh_chapter_ui() -> void:
 	hud.set_tutorial_controls(chapter)
+	if chapter is ZeroChapter and hud.task_panel != null:
+		hud.task_panel.set_order_filter(chapter.allows_order)
 	_close_nest_popup()
 	hud.navigation_panel.inspect_cell(null)
 	hud.set_countdown_visible(chapter.countdown_visible())
@@ -407,25 +411,53 @@ func _select_section(section: StringName) -> void:
 		hud.set_section(_section)
 		chapter.reprimand()
 		return
+	if section == &"build":
+		if not is_instance_valid(_construction):
+			_create_construction_panel()
+		_activate_build_catalog()
+		_construction.show_catalog(_last_build_category, chapter.preferred_option() if _chapter_active else &"")
+		return
 	var already_open := _section == section
-	if section == &"build" and is_instance_valid(_construction):
-		already_open = _section == &"build" and _construction.is_palette_open()
 	_section = &"" if already_open else section
 	if _section in [&"build", &"tasks"]:
 		hud.navigation_panel.inspect_cell(null)
 	hud.set_section(_section)
-	if _section == &"build":
-		if not is_instance_valid(_construction):
-			_create_construction_panel()
-		_construction.show_catalog(chapter.preferred_option() if _chapter_active else &"")
-		camera.dragging = false
-		camera.enabled_input = false
-		selection.clear()
-	elif _section == &"tasks" and is_instance_valid(_construction):
+	if _section == &"tasks" and is_instance_valid(_construction):
 		_construction.select_order()
 		hud.set_task_selection(null)
 	elif is_instance_valid(_construction):
 		_construction.set_palette_visible(false)
+
+func _hover_build_catalog() -> void:
+	if not _active or Router.is_navigating() or story.is_modal or Router.has_overlay() or campaign_panel.visible or is_instance_valid(_follow_actor):
+		return
+	if _chapter_active and not chapter.allows_section(&"build"):
+		return
+	if not is_instance_valid(_construction):
+		_create_construction_panel()
+	_construction.toggle_picker()
+
+func _dismiss_build_catalog() -> void:
+	if story.is_modal or Router.has_overlay() or campaign_panel.visible:
+		return
+	if is_instance_valid(_construction):
+		if _construction.draft.size() == 0:
+			_close_construction_panel(_construction)
+		else:
+			_construction.suspend_editing()
+	if _section in [&"build", &"tasks"]:
+		_section = &""
+	hud.set_section(_section)
+	hud.set_construction_controls_visible(false)
+	camera.enabled_input = not is_instance_valid(_follow_actor)
+
+func _activate_build_catalog() -> void:
+	_section = &"build"
+	hud.navigation_panel.inspect_cell(null)
+	hud.set_section(_section)
+	camera.dragging = false
+	camera.enabled_input = false
+	selection.clear()
 
 func _create_construction_panel() -> void:
 	var context := ConstructionContext.new()
@@ -433,6 +465,7 @@ func _create_construction_panel() -> void:
 	context.art = world.art
 	context.camera = camera
 	context.preview_mount = world.preview_mount
+	context.catalog_button = hud.controls[&"build"]
 	context.undo_button = hud.construction_undo_button()
 	context.apply_button = hud.construction_apply_button()
 	context.pan_button = hud.construction_pan_button()
@@ -445,6 +478,8 @@ func _create_construction_panel() -> void:
 	_construction = CONSTRUCTION_PANEL.instantiate()
 	_construction.payload = context
 	_construction.map_inspection_requested.connect(_inspect_secondary_cell)
+	_construction.catalog_chosen.connect(_activate_build_catalog)
+	_construction.category_chosen.connect(func(category: String): _last_build_category = category)
 	_construction.pan_mode_changed.connect(hud.set_task_pan_mode)
 	if _chapter_active:
 		_construction.restricted_action.connect(chapter.reprimand)
@@ -490,7 +525,7 @@ func _close_construction_panel(menu: MenuBase) -> void:
 	hud.set_section(_section)
 
 func _building_active() -> bool:
-	return is_instance_valid(_construction) and _construction.visible
+	return is_instance_valid(_construction) and _construction.visible and _construction.is_editing()
 
 func _update_construction_dock() -> void:
 	if is_instance_valid(_construction):

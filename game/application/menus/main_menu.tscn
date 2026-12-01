@@ -351,6 +351,7 @@ text = "ui.play.new"
 horizontal_alignment = 1
 
 [node name="Mode" type="OptionButton" parent="NewGameOverlay/Center/Panel/NewGame"]
+alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 item_count = 2
@@ -361,6 +362,7 @@ popup/item_1/text = "ui.play.endless"
 popup/item_1/id = 1
 
 [node name="SkipLessons" type="CheckButton" parent="NewGameOverlay/Center/Panel/NewGame"]
+alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.story.skip_tutorial"
@@ -371,11 +373,13 @@ layout_mode = 2
 visible = false
 
 [node name="WavesOption" type="CheckButton" parent="NewGameOverlay/Center/Panel/NewGame/EndlessOptions"]
+alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.play.waves"
 
 [node name="TimerOption" type="CheckButton" parent="NewGameOverlay/Center/Panel/NewGame/EndlessOptions"]
+alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.play.timer"

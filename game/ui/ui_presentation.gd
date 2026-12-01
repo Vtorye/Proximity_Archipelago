@@ -51,6 +51,5 @@ extends Resource
 @export var backdrop_lane_sway := Vector2(2.5, 2.5)
 
 @export_group("Construction")
-@export_range(0.05, 1.0, 0.01) var construction_palette_height_ratio := 1.0 / 6.0
 @export_range(32.0, 1000.0, 1.0, "or_greater", "suffix:px") var construction_details_width := 400.0
 @export_range(0.0, 1.0, 0.01) var inactive_offer_opacity := 0.55

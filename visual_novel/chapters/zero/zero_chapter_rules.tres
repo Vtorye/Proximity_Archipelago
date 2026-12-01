@@ -14,6 +14,7 @@
 [ext_resource type="Resource" uid="uid://bkba8o70hl54c" path="res://game/colony/workplaces/quarry.tres" id="quarry"]
 [ext_resource type="Resource" uid="uid://bhari4e88unla" path="res://visual_novel/portraits/queen/queen.tres" id="queen"]
 [ext_resource type="Resource" uid="uid://b3bspiavx16wa" path="res://game/terrain/options/road.tres" id="road"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_road_order.tres" id="road_order"]
 [ext_resource type="Script" uid="uid://t7k4sx6xqjum" path="res://visual_novel/chapters/zero/zero_chapter_rules.gd" id="rules"]
 [ext_resource type="PackedScene" path="res://visual_novel/chapters/zero/military_runner.tscn" id="runner"]
 [ext_resource type="Resource" uid="uid://dr0o3v3n5o1dt" path="res://game/colony/workplaces/sawmill.tres" id="sawmill"]
@@ -24,6 +25,7 @@
 [ext_resource type="Resource" uid="uid://bx0kgbpahyrw5" path="res://visual_novel/chapters/zero/zero_statue_order.tres" id="statue_order"]
 [ext_resource type="Resource" uid="uid://dnvvlsc4kjs1t" path="res://game/economy/stock/resource_types/stone.tres" id="stone"]
 [ext_resource type="Resource" uid="uid://b1cb1yi67d0ms" path="res://game/combat/defenses/wall.tres" id="wall"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_wall_order.tres" id="wall_order"]
 [ext_resource type="Resource" uid="uid://btsdqgmh3ee22" path="res://game/economy/stock/resource_types/wood.tres" id="wood"]
 [ext_resource type="Resource" uid="uid://d2y324qio0tqh" path="res://visual_novel/portraits/worker/worker.tres" id="worker"]
 
@@ -61,6 +63,8 @@ amount = 42
 script = ExtResource("rules")
 wall = ExtResource("wall")
 statue = ExtResource("statue")
+road_order = ExtResource("road_order")
+wall_order = ExtResource("wall_order")
 statue_order = ExtResource("statue_order")
 wall_cell = Vector2i(23, 21)
 demolition_wall_cells = Array[Vector2i]([Vector2i(28, 25), Vector2i(28, 26), Vector2i(28, 27)])

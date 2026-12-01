@@ -5,8 +5,6 @@ extends VBoxContainer
 signal order_requested(task_id: StringName, variant_id: StringName)
 signal info_requested(option: BuildOption)
 
-@export var selected_frame: StyleBox
-
 var order: TaskBuildOrder
 var _selected := false
 @onready var placement: ConstructionCard = %Placement
@@ -38,10 +36,6 @@ func set_available(available: bool) -> void:
 func set_selected(selected: bool) -> void:
 	_selected = selected
 	placement.set_pressed_no_signal(selected)
-	if selected and selected_frame != null:
-		placement.add_theme_stylebox_override(&"disabled", selected_frame)
-	else:
-		placement.remove_theme_stylebox_override(&"disabled")
 
 func _request_order() -> void:
 	placement.set_pressed_no_signal(_selected)

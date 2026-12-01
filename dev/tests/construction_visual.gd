@@ -48,13 +48,66 @@ func _run() -> void:
 	await frames(2)
 	var revision: int = world.route_service.revision
 	var stock: int = world.inventory.quantity(wood)
-	await click(screen.hud.controls[&"build"])
+	var build: Button = screen.hud.controls[&"build"]
+	await _move_pointer(build.get_global_rect().get_center())
+	var hover_menu := screen._construction as ConstructionMenu
+	expect(hover_menu != null and hover_menu.picker.visible and not hover_menu.is_editing(), "hovering Build shows a transient picker without starting a plan")
+	if hover_menu == null:
+		_finish()
+		return
+	await _move_pointer(Vector2(350, 150))
+	expect(not hover_menu.picker.visible, "leaving the Build button and picker closes the quick choices")
+	await key(KEY_B)
+	var all := hover_menu.category_buttons[ConstructionMenu.ALL_CATEGORY]
+	expect(all.button_pressed and hover_menu.controls[&"road"].visible and hover_menu.controls[&"house"].visible,
+		"B opens All by default with cards from different categories")
+	await _move_pointer(build.get_global_rect().get_center())
+	await _move_pointer(hover_menu.picker.get_global_rect().get_center())
+	await _move_pointer(build.get_global_rect().get_center())
+	expect(not hover_menu.picker.visible, "returning to Build from the open picker closes it")
+	await _move_pointer(Vector2(350, 150))
+	await _move_pointer(build.get_global_rect().get_center())
+	var colony := hover_menu.category_buttons["ui.construction.category.colony"]
+	await click(colony)
+	expect(not hover_menu.picker.visible and not hover_menu.panel.visible and hover_menu.buildings_panel.visible, "clicking a category replaces the picker with the building strip")
+	await click(build)
+	expect(screen._construction == null and screen.camera.enabled_input,
+		"clicking Build hides both choices and returns the map to dragging")
+	await key(KEY_B)
+	hover_menu = screen._construction as ConstructionMenu
+	colony = hover_menu.category_buttons["ui.construction.category.colony"]
+	expect(colony.button_pressed and hover_menu.controls[&"house"].visible and not hover_menu.controls[&"road"].visible,
+		"B restores the last chosen category")
 	var menu: ConstructionMenu = screen._construction as ConstructionMenu
 	expect(menu != null and not get_tree().paused, "construction mode leaves the simulation running")
 	await key(KEY_SPACE)
 	expect(get_tree().paused, "manual pause freezes an open construction draft")
 	await _validate_palette(menu)
 	await choose_building(menu, &"house")
+	var house_card: ConstructionCard = menu.controls[&"house"]
+	expect(menu.get_node("%Buildings").get_parent() == menu.buildings_panel, "the expanded item strip has no window header")
+	expect(house_card._image.size.y > 24.0 and house_card._cost.get_theme_font_size(&"normal_font_size") < menu._cost.get_theme_font_size(&"normal_font_size"), "the building card gives more space to art and uses caption-sized prices")
+	expect(house_card._info.get_theme_stylebox(&"hover") is StyleBoxEmpty, "the info glyph has no square hover frame")
+	expect(house_card.get_theme_stylebox(&"normal") is StyleBoxEmpty and house_card.get_theme_stylebox(&"pressed") is StyleBoxEmpty, "the building sprite has no button background")
+	expect(house_card._info.text == "i" and house_card._info.get_theme_font_size(&"font_size") > 10, "the info glyph is larger and lowercase")
+	expect(house_card._cost.get_theme_font_size(&"normal_font_size") < AppSettings.minimum_text_size(), "card prices use a smaller font than the standard caption")
+	house_card.release_focus()
+	var hover := InputEventMouseMotion.new()
+	hover.position = house_card._image.get_global_rect().get_center()
+	hover.global_position = hover.position
+	get_viewport().push_input(hover, true)
+	await frames(3)
+	expect(house_card._image.get_instance_shader_parameter(&"outline_strength") == 1.0, "hover highlights the building silhouette")
+	var leave := InputEventMouseMotion.new()
+	leave.position = menu.buildings_panel.get_global_rect().position - Vector2.ONE
+	leave.global_position = leave.position
+	get_viewport().push_input(leave, true)
+	await frames(3)
+	var selected_outline: float = house_card._image.get_instance_shader_parameter(&"outline_strength")
+	expect(selected_outline > 0.0 and selected_outline < 1.0, "the selected sprite keeps a softer outline after hover")
+	await click(house_card._info)
+	expect(menu.description_panel.visible and house_card.button_pressed, "the info glyph opens details without changing the selected building")
+	await click(house_card._info)
 	expect(_price_amounts(menu.controls[&"house"].get_node("%Cost")) == PackedStringArray(["5", "20"]), "details show both components of an editable price")
 	await capture("03-bottom-palette-and-composite-price")
 	await choose_building(menu, &"road")
@@ -65,6 +118,11 @@ func _run() -> void:
 	expect(world.route_service.revision == revision and world.inventory.quantity(wood) == stock, "draft leaves navigation and inventory unchanged")
 	expect(world.match_controller.time_remaining == time and world.population.agents()[0].needs.satiety == satiety, "manual pause holds both the timer and hunger during painting")
 	await capture("04-road-stroke-preview")
+	await click(build)
+	expect(not menu.is_editing() and not menu.buildings_panel.visible and not menu.picker.visible and menu.draft.size() == 7,
+		"clicking Build suspends an unfinished draft without discarding it")
+	await key(KEY_B)
+	expect(menu.is_editing() and menu.buildings_panel.visible and menu.draft.size() == 7, "B reopens the draft and its building strip")
 	await click(menu.controls[&"undo"])
 	expect(menu.draft.size() == 0 and menu.controls[&"undo"].disabled, "undo removes the whole drag")
 	await _stroke(Vector2i(23, 28), Vector2i(29, 28))
@@ -123,7 +181,7 @@ func _run() -> void:
 	await key(KEY_ESCAPE)
 	expect(not get_tree().paused and screen._construction == menu and not menu.is_palette_open(), "Escape folds planning while the simulation runs")
 	await key(KEY_B)
-	await click(menu.controls[&"cancel"])
+	await click(screen.hud.controls[&"build"])
 	await _check_requested_features()
 	await _check_text_sizes()
 	Router.goto(&"main_menu")
@@ -148,13 +206,13 @@ func _check_text_sizes() -> void:
 	await key(KEY_B)
 	await _validate_palette(screen._construction as ConstructionMenu)
 	await capture("10-construction-text-18")
-	await click(screen._construction.controls[&"cancel"])
+	await click(screen.hud.controls[&"build"])
 	AppSettings.text_size = 0
 	AppSettings.save()
 	await key(KEY_B)
 	await _validate_palette(screen._construction as ConstructionMenu)
 	await capture("12-construction-text-14")
-	await click(screen._construction.controls[&"cancel"])
+	await click(screen.hud.controls[&"build"])
 
 func _entry(type: ResourceType, amount: int) -> ResourceAmount:
 	var result := ResourceAmount.new()
@@ -201,16 +259,19 @@ func _pan() -> void:
 
 func _validate_palette(menu: ConstructionMenu) -> void:
 	var viewport: Rect2 = get_viewport().get_visible_rect()
-	expect(viewport.encloses(menu.panel.get_global_rect()), "construction panel fits")
+	expect(menu.buildings_panel.visible and viewport.encloses(menu.buildings_panel.get_global_rect()), "the building strip fits")
 	for id in [&"move", &"demolish", &"undo", &"cancel", &"apply"]:
-		expect(viewport.encloses(menu.controls[id].get_global_rect()), "construction actions fit the viewport")
-	var header: WindowHeader = menu.get_node("%CategoryHeader")
-	var unfolded: float = menu.panel.size.y
-	expect(header.external_layout and menu.category_buttons.size() >= 3, "construction uses a categorized dock layout")
-	await click(header.toggle)
-	expect(header.collapsed and menu.panel.size.y < unfolded, "construction folds to its header")
-	await click(header.toggle)
-	expect(not header.collapsed, "construction unfolds again")
+		var action: Button = menu.controls[id]
+		if action.is_visible_in_tree():
+			expect(viewport.encloses(action.get_global_rect()), "visible construction actions fit the viewport")
+	expect(menu.category_buttons.size() >= 3, "construction uses a categorized quick picker")
+
+func _move_pointer(point: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	get_viewport().push_input(motion, true)
+	await frames(3)
 
 func _check_dots(image: Image, button: Button) -> void:
 	var factor: float = minf(float(image.get_width()) / 640.0, float(image.get_height()) / 360.0)
@@ -293,7 +354,7 @@ func _check_requested_features() -> void:
 	screen.camera.force_update_scroll()
 	await key(KEY_B)
 	menu = screen._construction as ConstructionMenu
-	await click(menu.controls[&"demolish"])
+	await choose_demolition(menu)
 	var nest_cell := Vector2i(29, 27)
 	var house: House = world.registry.at(nest_cell) as House
 	var count: int = world.population.count()
@@ -313,7 +374,7 @@ func _check_requested_features() -> void:
 	expect(not Router.has_overlay() and not get_tree().paused and not is_instance_valid(house) and world.population.count() == count - 5, "confirmed demolition removes the nest and resumes the simulation")
 	await key(KEY_B)
 	menu = screen._construction as ConstructionMenu
-	await click(menu.controls[&"demolish"])
+	await choose_demolition(menu)
 	await click_at(cell_point(Vector2i(29, 28)))
 	expect(menu.draft.size() == 1, "demolition tool stages a committed road as soil")
 	await key(KEY_ENTER)

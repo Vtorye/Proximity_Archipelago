@@ -8,7 +8,7 @@ ui.common.back,Back,Назад
 ui.common.next,Next,Далее
 ui.story.queen,Queen,Королева
 ui.story.protagonist,Jesty,Шути
-ui.story.continue,Continue,Далее
+ui.story.skip,Skip,Пропустить
 ui.story.skip_tutorial,Skip tutorial,Пропустить обучение
 ui.settings.volume,Volume,Громкость
 ui.settings.fullscreen,Fullscreen,Полный экран
@@ -240,6 +240,7 @@ ui.voyage.dry_short,Dry plateau,Сухое плато
 ui.voyage.rocky_short,Stone islands,Каменные острова
 ui.construction.inspect_hint,Click: inspect · Drag: pan · Wheel: zoom,Клик: осмотр · Перетаскивание: камера · Колесо: зум
 ui.map.normal_mode,Standard,Обычная
+ui.construction.category.all,All,Всё
 ui.construction.category.terrain,Terrain,Поверхности
 ui.construction.category.colony,Colony,Колония
 ui.construction.category.production,Production,Добыча
@@ -550,9 +551,12 @@ ui.zero.max_explain,"Max tells me when the shelves are full enough. Any extra, I
 ui.zero.once_explain,"Use One-time when you only need a single delivery. A positive number asks for goods here. A negative number asks carriers to take goods from here to another store.","«Однократно» пригодится для разовой перевозки. Плюс заказывает груз сюда. Минус просит вывезти груз отсюда на другой склад."
 ui.zero.order_delivered,"There. One store's lost it and the other's got it.","Довезла. На одном складе убыло, на другом прибавилось."
 ui.zero.wall_line,"A wall, about here. A queen ought to have something to stand in front of.","Поставь мне здесь стенку. У королевы должно быть что-нибудь за спиной, когда она позирует."
-ui.zero.wall_goal,"Build a wall on the marked tile.","Построй стену на отмеченной клетке."
+ui.zero.road_order_goal,"Open Tasks and take my road order. Build it on the marked tile by the nest.","Открой «Задачи» и возьми мой заказ на дорогу. Построй её на отмеченной клетке у муравейника."
+ui.zero.wall_goal,"Open Tasks and build the wall on the marked tile.","Открой «Задачи» и построй стену на отмеченной клетке."
 ui.zero.statues_line,"It looks a little empty. Three statues of me by that stone. You'll get my good side from every direction.","Пустовато. Поставь у камня три мои статуи. Куда ни глянь, везде моя удачная сторона."
-ui.zero.statues_goal,"Tasks → Three statues. Mark all three sites. Finished %d/%d.","Задачи → «Три статуи». Отметь все три места. Готово %d/%d."
+ui.zero.statues_instruction,"Open Tasks, take my order and mark all three sites.","Открой «Задачи», возьми мой заказ и отметь все три места."
+ui.zero.statues_goal,"Tasks → Build three statues. Finished %d/%d.","Задачи → Построить три статуи. Готово %d/%d."
+ui.zero.statue_order,Build three statues,Построить три статуи
 ui.zero.statue_price,"Each commissioned statue raises the next price. See the combined price before applying the plan.","С каждой заказанной статуей растёт цена следующей. Общая цена видна до применения плана."
 ui.zero.planner_shock,"Who approved three statues in front of a working quarry? I need that stone in the stores, not on a pedestal.","Кто согласовал три статуи у действующей добычи? Мне камень нужен на складе. На постамент я его уже списала."
 ui.zero.real_stock,"The queen asked me to put the infinity sign there. Here are the real numbers. I was saving that stone for the walls.","Знак бесконечности велела поставить королева. А вот сколько у нас на самом деле. Я этот камень на починку стен откладывала."
@@ -589,7 +593,6 @@ ui.zero.check_goal,"Check the current objective.","Сверься с текущ�
 ui.zero.work_topic,"I pick a job I can reach, do the work, then take the haul to my nest. If our store's full, I look for space nearby.","Выбираю работу, до которой могу дойти. Добычу несу в свой муравейник. Если там всё забито, ищу место поблизости."
 ui.zero.order_question,"Will the feast or the statue cost us much?","А пир или статуя нам дорого обойдутся?"
 ui.zero.stone_question,"Why are they still bringing berries? Where are we getting stone now?","Почему все так и носят ягоды? Откуда теперь брать камень?"
-ui.zero.statue_order,"Three statues","Три статуи"
 ui.zero.worker_upgrades,"Sure. See that wood and stone? Mark a sawmill and a quarry in the same plan.","Бывают. Видишь дерево и камень? Отметь лесопилку и каменоломню одним планом."
 ui.zero.upgrades_goal,"Mark a sawmill and quarry on the highlighted sources, then apply the plan.","Отметь лесопилку и каменоломню на подсвеченных источниках и примени план."
 ui.zero.sawmill_upgrade_goal,"Upgrade the highlighted timber source with a sawmill.","Поставь лесопилку на подсвеченном источнике дерева."

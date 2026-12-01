@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://game/ui/map/world_camera.gd" id="camera"]
 [ext_resource type="Script" path="res://game/ui/map/tile_selection.gd" id="selection"]
 
-[ext_resource type="Texture2D" path="res://graphics/ui/icons/build_cancel.svg" id="editor_close"]
+[ext_resource type="PackedScene" path="res://game/ui/components/close_button.tscn" id="close"]
 [ext_resource type="Texture2D" path="res://graphics/ui/theme/textures/paper_opaque_panel.png" id="options_background"]
 
 [sub_resource type="StyleBoxTexture" id="dialog_style"]
@@ -67,16 +67,9 @@ grow_horizontal = 2
 
 [node name="Actions" type="HBoxContainer" parent="Interface/UI/Top/Rows"]
 
-[node name="Back" type="Button" parent="Interface/UI/Top/Rows/Actions"]
-theme_type_variation = &"CompactButton"
+[node name="Back" parent="Interface/UI/Top/Rows/Actions" instance=ExtResource("close")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(34, 28)
-mouse_default_cursor_shape = 2
-text = ""
-icon = ExtResource("editor_close")
-expand_icon = true
-theme_override_constants/icon_max_width = 14
-tooltip_text = "ui.window.close"
 
 [node name="NewMap" type="Button" parent="Interface/UI/Top/Rows/Actions"]
 theme_type_variation = &"CompactButton"
@@ -101,6 +94,7 @@ text = "ui.map.save"
 [node name="Files" type="HBoxContainer" parent="Interface/UI/Top/Rows"]
 
 [node name="SavedMaps" type="OptionButton" parent="Interface/UI/Top/Rows/Files"]
+alignment = 1
 unique_name_in_owner = true
 size_flags_horizontal = 3
 text_overrun_behavior = 3
@@ -153,6 +147,7 @@ grow_vertical = 0
 theme_override_constants/separation = 6
 
 [node name="Brush" type="OptionButton" parent="Interface/UI/Bottom/Tools/ToolsRow"]
+alignment = 1
 unique_name_in_owner = true
 size_flags_horizontal = 3
 clip_text = true
@@ -239,15 +234,9 @@ size_flags_horizontal = 3
 theme_type_variation = &"Caption"
 theme_override_colors/font_color = Color(0.8745, 0.7765, 0.5451, 1)
 
-[node name="CloseOptions" type="Button" parent="Interface/UI/MapOptions/Center/Dialog/Rows/Header"]
+[node name="CloseOptions" parent="Interface/UI/MapOptions/Center/Dialog/Rows/Header" instance=ExtResource("close")]
 unique_name_in_owner = true
-theme_type_variation = &"CompactButton"
-mouse_default_cursor_shape = 2
 custom_minimum_size = Vector2(30, 30)
-icon = ExtResource("editor_close")
-expand_icon = true
-theme_override_constants/icon_max_width = 14
-tooltip_text = "ui.window.close"
 
 [node name="Generation" type="VBoxContainer" parent="Interface/UI/MapOptions/Center/Dialog/Rows"]
 unique_name_in_owner = true
@@ -266,6 +255,7 @@ custom_minimum_size = Vector2(110, 0)
 size_flags_horizontal = 3
 
 [node name="Extent" type="OptionButton" parent="Interface/UI/MapOptions/Center/Dialog/Rows/Generation/MapShape"]
+alignment = 1
 unique_name_in_owner = true
 size_flags_horizontal = 3
 
@@ -327,6 +317,7 @@ theme_override_constants/separation = 6
 text = "ui.map.normal_mode"
 
 [node name="StartingStandard" type="OptionButton" parent="Interface/UI/MapOptions/Center/Dialog/Rows/StartingMaps"]
+alignment = 1
 unique_name_in_owner = true
 size_flags_horizontal = 3
 text_overrun_behavior = 3
@@ -338,6 +329,7 @@ clip_text = true
 text = "ui.menu.waves"
 
 [node name="StartingWaves" type="OptionButton" parent="Interface/UI/MapOptions/Center/Dialog/Rows/StartingMaps"]
+alignment = 1
 unique_name_in_owner = true
 size_flags_horizontal = 3
 text_overrun_behavior = 3

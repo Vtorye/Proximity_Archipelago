@@ -9,6 +9,7 @@ signal info_requested(option: BuildOption)
 signal strip_closed
 
 var director: TaskDirector
+var _order_filter: Callable
 var _queued := false
 var _selection: TaskBuildOrder
 var _bottom_inset := 0.0
@@ -92,6 +93,10 @@ func set_selection(order: TaskBuildOrder) -> void:
 	for request: TaskRequest in _requests.get_children():
 		request.set_selection(order)
 
+func set_order_filter(filter: Callable) -> void:
+	_order_filter = filter
+	_queue_refresh()
+
 func _refresh() -> void:
 	_queued = false
 	var scroll_position := _scroll.scroll_horizontal
@@ -102,6 +107,9 @@ func _refresh() -> void:
 	for index in director.slots.size():
 		var task := director.slots[index]
 		if task == null:
+			continue
+		if _order_filter.is_valid() and not task.variants.any(
+				func(variant: TaskVariant): return variant != null and _order_filter.call(task.id, variant.id)):
 			continue
 		var request: TaskRequest = REQUEST.instantiate()
 		_requests.add_child(request)

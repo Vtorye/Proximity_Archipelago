@@ -186,7 +186,7 @@ func _focus(cell: Vector2i) -> void:
 	screen.camera.force_update_scroll()
 
 func _open_construction() -> ConstructionMenu:
-	await click(screen.hud.controls[&"build"])
+	await key(KEY_B)
 	return screen._construction
 
 func _button(editor: Control, text: String) -> Button:

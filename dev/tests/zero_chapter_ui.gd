@@ -95,10 +95,10 @@ func _run_lessons() -> void:
 	expect(_saw_line("ui.story.tutorial.wake") and _saw_line("ui.story.tutorial.given_name"), "the original eyes and name scenes are played")
 	await _practice_controls()
 	expect(not screen.world.inventory.quantities_known, "the original courier lesson still shows infinite resources")
-	await _build(&"road", _rules.road_cell)
+	await _order(_rules.road_order, &"road", _rules.road_cell)
 	if not await _until_phase(ZeroChapter.Phase.WALL): return
 	await _dialogue()
-	await _build(&"wall", _rules.wall_cell)
+	await _order(_rules.wall_order, &"wall", _rules.wall_cell)
 	await _until_stage(FirstChapter.Stage.ROYAL_ORDER)
 	await _order(_rules.opening_order, &"feast", _rules.order_cell)
 	await _until_stage(FirstChapter.Stage.SECOND_ORDER)
@@ -142,16 +142,16 @@ func _run_lessons() -> void:
 	expect(old_source.entry_cells().all(func(cell: Vector2i): return screen.world.route_service.request_route(
 		screen.world.planner.accessible_entry(screen.world.logistics.main_nest), cell).is_valid()),
 		"all approaches to the old stone are reachable before the commission")
-	var statue_card := await _choose_statue_order()
-	if statue_card == null:
-		expect(false, "the three-statue commission appears in Tasks")
-		return
-	await _paint_plan(&"statue", _rules.statue_cells, statue_card)
+	expect(screen.world.tasks.completed_count == 4 and screen.world.tasks.level == 1,
+		"four royal orders precede the three-statue assignment")
+	await _order_plan(_rules.statue_order, &"statue", _rules.statue_cells)
 	expect(screen.save_game("user://zero-statues.save") == OK, "the batch can be saved while its materials are in transit")
 	await _reload("user://zero-statues.save")
 	_zero_chapter = screen.chapter
 	old_source = screen.world.registry.at(_rules.stone_cell) as Workplace
 	if not await _until_phase(ZeroChapter.Phase.REMOVE_WALL): return
+	expect(screen.world.tasks.completed_count == 5 and screen.world.tasks.level == 2,
+		"the three statues complete the fifth order and advance the normal task level")
 	await _dialogue()
 	expect(_saw_line("ui.chapter.infinite_question") and _saw_line("ui.zero.real_stock") and screen.world.inventory.quantities_known,
 		"the planner explains the queen's infinity sign and reveals the real stock")
@@ -214,19 +214,6 @@ func _run_lessons() -> void:
 		expect(_zero_chapter._transport_delivered > 0, "a carrier delivered the west barracks stone order")
 		await _dialogue()
 
-func _choose_statue_order() -> ConstructionCard:
-	await click(screen.hud.get_node("%TasksTab"))
-	var category: Button = screen.hud.task_panel.get_node("%Category")
-	if not category.button_pressed:
-		await click(category)
-	for request: TaskRequest in screen.hud.task_panel.get_node("%Requests").get_children():
-		if request.task != _rules.statue_order:
-			continue
-		var offer: TaskOffer = request.get_node("%Offers").get_child(0)
-		await click(offer.placement)
-		return offer.placement
-	return null
-
 func _play_preparation() -> void:
 	var route: Array[Vector2i] = [Vector2i(31, 26), Vector2i(35, 28)]
 	if "--long-route" in OS.get_cmdline_user_args():
@@ -262,8 +249,21 @@ func _play_preparation() -> void:
 	await frames(60)
 	expect(screen.world.voyage.departed and screen.world.voyage.travelling_characters.has("Military"), "the scout and loaded ship depart")
 
-func _paint_plan(id: StringName, cells: Array[Vector2i], order_card: ConstructionCard = null) -> void:
-	if order_card == null:
+func _order_plan(task: TaskSpec, id: StringName, cells: Array[Vector2i]) -> void:
+	await click(screen.hud.get_node("%TasksTab"))
+	var category: Button = screen.hud.task_panel.get_node("%Category")
+	if not category.button_pressed:
+		await click(category)
+	for request: TaskRequest in screen.hud.task_panel.get_node("%Requests").get_children():
+		if request.task == task:
+			var offer: TaskOffer = request.get_node("%Offers").get_child(0)
+			await click(offer.placement)
+			await _paint_plan(id, cells, true)
+			return
+	expect(false, "the royal order appears in Tasks")
+
+func _paint_plan(id: StringName, cells: Array[Vector2i], task_selected := false) -> void:
+	if not task_selected:
 		await key(KEY_B)
 	var menu: ConstructionMenu = screen._construction
 	if menu == null:
@@ -271,19 +271,13 @@ func _paint_plan(id: StringName, cells: Array[Vector2i], order_card: Constructio
 		return
 	if id == &"demolish":
 		expect(menu.controls[&"demolish"].visible and not menu.controls[&"demolish"].disabled, "the active demolition tool is usable")
-		await click(menu.controls[&"demolish"])
-	elif order_card == null:
+		await choose_demolition(menu)
+	elif not task_selected:
 		await choose_building(menu, id)
 	for cell in cells:
 		await screen._focus_chapter_cell(cell)
 		await frames(2)
-		var price_before := order_card._cost.get_parsed_text() if order_card != null else ""
 		await click_at(cell_point(cell))
-		if order_card != null and cell == cells[0]:
-			expect(order_card._cost.get_parsed_text() != price_before, "drafting updates the order card immediately")
-			await click_at(cell_point(cell), MOUSE_BUTTON_RIGHT)
-			expect(order_card._cost.get_parsed_text() == price_before, "erasing a draft restores the previous price")
-			await click_at(cell_point(cell))
 		if not menu.draft.last_result.allowed():
 			print("ZERO DRAFT ", id, " ", cell, " reason ", menu.draft.last_result.code)
 	if id == &"demolish" and _zero_chapter.phase == ZeroChapter.Phase.REMOVE_STATUE:

@@ -70,31 +70,48 @@ func countdown_visible() -> bool:
 	return phase == Phase.PREPARATION
 
 func shows_control(control: StringName) -> bool:
-	if phase == Phase.INTRO:
+	if phase == Phase.INTRO and stage != Stage.ROAD:
 		return super.shows_control(control)
 	match control:
 		&"build": return allows_section(control)
-		&"tasks": return phase == Phase.STATUES
+		&"tasks": return allows_section(control)
 		&"routes": return phase in [Phase.ORDERS, Phase.QUARRY, Phase.PREPARATION]
-	return true
+	return super.shows_control(control) if phase == Phase.INTRO else true
 
 func allows_section(section: StringName) -> bool:
+	if _lesson_order() != null:
+		return section in [&"tasks", &"talk", &"colony"]
 	if phase == Phase.INTRO:
 		return super.allows_section(section)
-	if section == &"tasks":
-		return phase == Phase.STATUES
 	return section in [&"talk", &"colony"] or section == &"build" and phase in [
-		Phase.ORDERS, Phase.WALL, Phase.REMOVE_WALL, Phase.REMOVE_STATUE,
+		Phase.ORDERS, Phase.REMOVE_WALL, Phase.REMOVE_STATUE,
 		Phase.REMOVE_SOURCE, Phase.QUARRY, Phase.PREPARATION]
 
 func allows_order(task_id: StringName, variant_id: StringName) -> bool:
+	var lesson_order := _lesson_order()
+	if lesson_order != null:
+		return task_id == lesson_order.id and lesson_order.variant_by_id(variant_id) != null
 	if phase == Phase.INTRO:
+		if stage == Stage.SECOND_ORDER and task_id != _zero.followup_order.id:
+			return false
 		return super.allows_order(task_id, variant_id)
-	return phase == Phase.STATUES and task_id == _zero.statue_order.id
+	return false
+
+func _lesson_order() -> TaskSpec:
+	match phase:
+		Phase.INTRO:
+			if stage == Stage.ROAD:
+				return _zero.road_order
+		Phase.WALL: return _zero.wall_order
+		Phase.STATUES: return _zero.statue_order
+	return null
 
 func allows_tool(option: BuildOption, order: TaskBuildOrder = null) -> bool:
 	if _scripted:
 		return true
+	var lesson_order := _lesson_order()
+	if lesson_order != null:
+		return not story.is_modal and order != null and order.task == lesson_order and option == order.variant.building
 	if phase == Phase.INTRO:
 		if stage == Stage.FREE_BUILD:
 			if story.is_modal or order != null:
@@ -103,14 +120,11 @@ func allows_tool(option: BuildOption, order: TaskBuildOrder = null) -> bool:
 				return _can_remove_lesson_upgrade(_zero.timber_cell) or _can_remove_lesson_upgrade(_zero.stone_cell) or _can_remove_lesson_upgrade(_quarry_cell)
 			return option == _zero.road or option == _zero.wishes[1] or option == _zero.wishes[2]
 		return super.allows_tool(option, order)
-	if story.is_modal:
+	if story.is_modal or order != null:
 		return false
-	if order != null:
-		return option == _zero.statue and allows_order(order.task.id, order.variant.id)
 	match phase:
 		Phase.QUARRY: return option == _zero.road or option is NestBuildOption or option == _zero.wishes[2]
 		Phase.ORDERS: return option is NestBuildOption
-		Phase.WALL: return option == _zero.wall
 		Phase.REMOVE_WALL, Phase.REMOVE_STATUE, Phase.REMOVE_SOURCE: return option == null
 		Phase.PREPARATION: return option == null or option is NestBuildOption or option in [
 			_zero.road, _zero.ship, _zero.wishes[1], _zero.wishes[2], _zero.ground]
@@ -169,15 +183,14 @@ func preferred_option() -> StringName:
 		return super.preferred_option()
 	match phase:
 		Phase.QUARRY: return _zero.road.id
-		Phase.WALL: return _zero.wall.id
 		Phase.PREPARATION: return _zero.ship.id if ship() == null else _zero.road.id
 	return &""
 
 func highlighted_control() -> StringName:
+	if _lesson_order() != null:
+		return &"tasks"
 	if phase == Phase.INTRO:
 		return super.highlighted_control()
-	if phase == Phase.STATUES:
-		return &"tasks"
 	return &"routes" if phase == Phase.QUARRY and not _saw_priority else &""
 
 func guide_cell() -> Vector2i:
@@ -221,6 +234,8 @@ func navigation_changed(mode: int) -> void:
 
 func status_text() -> String:
 	if phase == Phase.INTRO:
+		if stage == Stage.ROAD:
+			return tr("ui.zero.road_order_goal")
 		if stage == Stage.FREE_BUILD:
 			if _lesson_has_sawmill():
 				return tr("ui.zero.quarry_upgrade_goal")
@@ -534,7 +549,7 @@ func capture_state() -> Dictionary:
 	var state := super.capture_state()
 	state.merge({"phase": phase, "seen_priority": _saw_priority,
 		"quarry_mined": _quarry_mined, "wall_ordered": _wall_ordered})
-	state["version"] = 3
+	state["version"] = 4
 	return state
 
 func restore_state(saved: Dictionary) -> void:
@@ -547,6 +562,42 @@ func restore_state(saved: Dictionary) -> void:
 			int(phase) == 1 or phase == Phase.ORDERS and world.registry.at(_zero.stone_cell) != null):
 		phase = Phase.INTRO
 		stage = Stage.WORKER_ADVICE if not _first_choice.is_empty() else Stage.INTRO
+	if int(saved.get("version", 2)) < 4:
+		_restore_legacy_orders()
+
+func _restore_legacy_orders() -> void:
+	var director := world.tasks
+	if director.level != 1:
+		return
+	var state := director.capture_state()
+	var pending: Array[TaskSpec] = director.stage().tasks.duplicate()
+	# Older decks allowed either of two cards for the second order.
+	if director.completed_count >= 1:
+		pending.erase(_zero.opening_order)
+	if director.completed_count >= 2:
+		pending.erase(_zero.followup_order)
+	if director.completed_count >= 3:
+		pending.erase(_zero.statue_order)
+	state.slots = pending.map(func(task: TaskSpec): return str(task.id))
+	state.pool = []
+	director.restore_state(state)
+	_restore_legacy_order(_zero.road_order, [_zero.road_cell], int(_is_road(_zero.road_cell)))
+	_restore_legacy_order(_zero.wall_order, [_zero.wall_cell], int(_complete_building(_zero.wall_cell, _zero.wall)))
+	if phase == Phase.STATUES and pending.has(_zero.statue_order):
+		var completed := _zero.statue_cells.filter(func(cell: Vector2i): return _complete_building(cell, _zero.statue)).size()
+		var recorded: int = state.construction_progress.get(_zero.statue_order.id, 0)
+		_restore_legacy_order(_zero.statue_order, _zero.statue_cells, maxi(completed - recorded, 0))
+
+func _restore_legacy_order(task: TaskSpec, cells: Array[Vector2i], completed: int) -> void:
+	var order := world.tasks.order_from_ids(task.id, task.variants[0].id)
+	if order == null:
+		return
+	for cell in cells:
+		var site := world.construction_service.at(cell, order.variant.building is TileBuildOption)
+		if site != null and site.order == null and site.option == order.variant.building:
+			site.order = order
+	for index in range(completed):
+		world.build_controller.order_completed.emit(order)
 
 func _resume() -> void:
 	world.match_controller.countdown_suspended = phase != Phase.PREPARATION

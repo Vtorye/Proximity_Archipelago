@@ -3,6 +3,7 @@ extends MenuBase
 
 const PRESENTATION: UiPresentation = preload("res://game/ui/ui_presentation.tres")
 const CARD: PackedScene = preload("res://game/building/ui/construction_card.tscn")
+const ALL_CATEGORY := "ui.construction.category.all"
 
 ## Construction editor. The draft owns edits; the controller commits the final plan.
 signal map_inspection_requested(cell: Vector2i)
@@ -10,6 +11,8 @@ signal pan_mode_changed(enabled: bool)
 signal restricted_action(reason: StringName)
 signal placement_drafted
 signal draft_pricing_changed(pending: Dictionary[String, int])
+signal catalog_chosen
+signal category_chosen(category: String)
 var order: TaskBuildOrder
 @export var preview_scene: PackedScene
 
@@ -17,6 +20,7 @@ var context: ConstructionContext
 var draft := BuildDraft.new()
 var controls: Dictionary[StringName, Button] = {}
 @onready var panel: PanelContainer = %Panel
+@onready var picker: PanelContainer = %Picker
 @onready var buildings_panel: PanelContainer = %BuildingsPanel
 @onready var description_panel: BuildDetailsPanel = %DescriptionPanel
 @onready var _building_scroll: ScrollContainer = %Buildings
@@ -41,39 +45,61 @@ var _last_cell := Vector2i.ZERO
 var _has_last := false
 var _refresh_queued := false
 var _pointer := Vector2.ZERO
-var category_buttons: Array[Button] = []
-var _category_for: Dictionary[StringName, Button] = {}
-var _active_category: Button
+var category_buttons: Dictionary[String, Button] = {}
+var _category_for: Dictionary[StringName, String] = {}
+var _active_category := ALL_CATEGORY
+var _editing := false
+var _palette_open := false
 
 var _pricing_cell := TileGrid.NO_CELL
 var _bottom_inset := 8.0
 var _top_edge := 0.0
 
 func is_palette_open() -> bool:
-	return panel.visible
+	return _palette_open
+
+func is_picker_open() -> bool:
+	return picker.visible
+
+func is_editing() -> bool:
+	return _editing
+
+func toggle_picker() -> void:
+	picker.visible = not picker.visible
+	_update_windows()
+
+func suspend_editing() -> void:
+	_editing = false
+	if _map_drag:
+		_set_map_drag(false)
+	set_palette_visible(false)
 
 func set_palette_visible(shown: bool) -> void:
 	_end_stroke()
-	panel.visible = shown
-	if not shown:
-		buildings_panel.hide()
-		description_panel.hide()
+	_palette_open = shown
 	if shown:
-		_update_buildings_visibility()
-		_layout_windows()
+		_editing = true
+	picker.hide()
+	if is_instance_valid(_preview):
+		_preview.visible = _editing and visible
+	if not shown:
+		description_panel.hide()
+	_update_windows()
 
-func _update_buildings_visibility() -> void:
-	buildings_panel.visible = panel.visible and not _map_drag and not _task_mode and _active_category != null
+func _update_windows() -> void:
+	buildings_panel.visible = _palette_open and not _map_drag and not _task_mode
+	panel.visible = _palette_open and (_task_mode or draft.size() > 0 or _status.visible or _confirmation.visible)
+	_layout_windows.call_deferred()
 
-func show_catalog(selected_id: StringName = &"") -> void:
+func show_catalog(category: String, selected_id: StringName = &"") -> void:
 	if _task_mode:
 		_task_mode = false
 		_select(null)
 		_update_mode()
 	set_palette_visible(true)
+	_show_category(category if category_buttons.has(category) else ALL_CATEGORY)
 	var card := controls.get(selected_id) as ConstructionCard
-	if card != null:
-		show_category_for(selected_id)
+	if card != null and card.visible and _selected == null:
 		_select(card.option)
 
 func select_order(task_order: TaskBuildOrder = null) -> void:
@@ -83,12 +109,9 @@ func select_order(task_order: TaskBuildOrder = null) -> void:
 	set_palette_visible(true)
 
 func _update_mode() -> void:
-	for button in category_buttons:
-		button.visible = not _task_mode
-	for id in _category_for:
-		controls[id].visible = not _task_mode and _category_for[id] == _active_category
+	_update_category_cards()
 	description_panel.hide()
-	_update_buildings_visibility()
+	_update_windows()
 	_refresh()
 
 func detach_toolbar() -> void:
@@ -109,7 +132,7 @@ func dock_between(bar_height: float, top_edge: float) -> void:
 	_layout_windows()
 
 func _layout_windows() -> void:
-	if not is_node_ready(): return
+	if not is_node_ready() or context == null: return
 	var viewport: Vector2 = get_viewport_rect().size
 	var margin: float = PRESENTATION.dock_clearance
 	var bottom: float = viewport.y - _bottom_inset
@@ -117,27 +140,25 @@ func _layout_windows() -> void:
 		if context.task_bounds.is_valid():
 			for bounds: Rect2 in context.task_bounds.call():
 				bottom = minf(bottom, bounds.position.y - margin)
-	var fixed_height: float = panel.get_combined_minimum_size().y - _category_scroll.get_combined_minimum_size().y
-	var available_height: float = maxf(0.0, bottom - _top_edge - fixed_height)
+	var anchor := context.catalog_button.get_global_rect() if is_instance_valid(context.catalog_button) else Rect2(margin, bottom, 0, 0)
+	var picker_bottom := anchor.position.y if anchor.has_area() else bottom
+	var fixed_height: float = picker.get_combined_minimum_size().y - _category_scroll.get_combined_minimum_size().y
+	var available_height: float = maxf(0.0, picker_bottom - _top_edge - fixed_height)
 	_category_scroll.custom_minimum_size.y = minf(available_height, _category_list.get_combined_minimum_size().y)
+	picker.reset_size()
+	picker.position = Vector2(clampf(anchor.position.x, 0.0, maxf(0.0, viewport.x - picker.size.x)), picker_bottom - picker.size.y).round()
 	panel.reset_size()
 	var frame: Vector2 = buildings_panel.get_theme_stylebox(&"panel").get_minimum_size()
 	var content: Vector2 = _choices.get_combined_minimum_size() + frame
-	var left := margin
-	if _task_mode:
-		left = maxf(margin, viewport.x - panel.size.x - margin)
-	%CategoryHeader.place(Vector2(left, bottom - panel.size.y))
-	var strip_left: float = panel.position.x + panel.size.x + margin
-	var available_width: float = maxf(0.0, viewport.x - strip_left - margin)
+	panel.position = Vector2(maxf(margin, viewport.x - panel.size.x - margin), maxf(margin, bottom - panel.size.y)).round()
+	var strip_left := maxf(margin, anchor.position.x)
+	var strip_right := panel.position.x if panel.visible else viewport.x
+	var available_width := maxf(0.0, strip_right - strip_left - margin)
 	if content.x > available_width:
 		content.y += _building_scroll.get_h_scroll_bar().get_combined_minimum_size().y
-	var header_height: float = %BuildingsHeader.get_combined_minimum_size().y
-	header_height += %BuildingsHeader.get_parent().get_theme_constant(&"separation")
-	content.y += header_height
-	if %BuildingsHeader.collapsed:
-		content.y = header_height + frame.y
-	buildings_panel.size = Vector2(minf(content.x, available_width), minf(content.y, viewport.y * PRESENTATION.construction_palette_height_ratio + header_height))
-	%BuildingsHeader.place(Vector2(strip_left, bottom - buildings_panel.size.y))
+	buildings_panel.size = Vector2(minf(content.x, available_width), minf(content.y, maxf(0.0, bottom - _top_edge)))
+	var strip_position := Vector2(strip_left, bottom - buildings_panel.size.y)
+	buildings_panel.position = strip_position.clamp(Vector2.ZERO, (viewport - buildings_panel.size).max(Vector2.ZERO)).round()
 	description_panel.size = Vector2(minf(PRESENTATION.construction_details_width, viewport.x - 2.0 * margin), 0.0)
 	description_panel.header.place(Vector2(viewport.x - description_panel.size.x - margin,
 		maxf(margin, buildings_panel.position.y - description_panel.size.y - margin)))
@@ -145,8 +166,6 @@ func _layout_windows() -> void:
 func _ready() -> void:
 	%PreviewCategory.hide()
 	%PreviewCard.hide()
-	%CategoryHeader.collapsed_changed.connect(func(_collapsed: bool): _layout_windows())
-	%BuildingsHeader.collapsed_changed.connect(func(_collapsed: bool): _layout_windows())
 	_pointer = get_viewport().get_mouse_position()
 	dismissable = false
 	visibility_changed.connect(_on_visibility_changed)
@@ -167,6 +186,7 @@ func _ready() -> void:
 	_preview.draft = draft
 	_preview.art = context.art
 	context.preview_mount.add_child(_preview)
+	_preview.hide()
 	controls[&"undo"] = context.undo_button
 	controls[&"demolish"] = %Demolish
 	controls[&"apply"] = context.apply_button
@@ -187,6 +207,7 @@ func _ready() -> void:
 	%KeepResidents.pressed.connect(AppSettings.play_click)
 	%KeepResidents.pressed.connect(_cancel_confirmation)
 	_populate_categories()
+	_category_list.move_child(%Demolish, -1)
 	buildings_panel.hide()
 	_layout_windows()
 	get_viewport().size_changed.connect(_layout_windows)
@@ -211,6 +232,7 @@ func _ready() -> void:
 func _populate_categories() -> void:
 	var remaining: Array[BuildOption] = context.controller.options.filter(
 		func(option: BuildOption) -> bool: return option != null and option.show_in_palette)
+	_add_category(ALL_CATEGORY)
 	var catalog: BuildCatalog = context.controller.catalog
 	if catalog != null:
 		for category in catalog.categories:
@@ -225,24 +247,26 @@ func _populate_categories() -> void:
 						available.append(option)
 						remaining.erase(option)
 						break
-			_add_category(category.title, available)
-	_add_category("ui.construction.category.other", remaining)
+			_add_category_options(category.title, available)
+	_add_category_options("ui.construction.category.other", remaining)
 
-func _add_category(title: String, options: Array[BuildOption]) -> Button:
+func _add_category_options(title: String, options: Array[BuildOption]) -> void:
 	if options.is_empty():
-		return null
+		return
+	_add_category(title)
+	for option in options:
+		_add_card(option).hide()
+		_category_for[option.id] = title
+
+func _add_category(title: String) -> void:
 	var category: Button = preload("res://game/ui/components/palette_entry.tscn").instantiate()
 	category.text = tr(title)
 	category.tooltip_text = tr(title)
 	category.toggle_mode = true
 	category.pressed.connect(AppSettings.play_click)
-	category.pressed.connect(_show_category.bind(category))
+	category.pressed.connect(_choose_category.bind(title))
 	%CategoryList.add_child(category)
-	category_buttons.append(category)
-	for option in options:
-		_add_card(option).hide()
-		_category_for[option.id] = category
-	return category
+	category_buttons[title] = category
 
 func _add_card(option: BuildOption) -> ConstructionCard:
 	var entry: ConstructionCard = CARD.instantiate()
@@ -259,22 +283,38 @@ func _add_card(option: BuildOption) -> ConstructionCard:
 	return entry
 
 func show_category_for(option_id: StringName) -> void:
-	var category: Button = _category_for.get(option_id)
-	if category != null:
-		_show_category(category)
+	if _category_for.has(option_id):
+		_show_category(_category_for[option_id])
 
-func _show_category(category: Button) -> void:
+func _choose_category(category: String) -> void:
+	_activate_catalog()
+	_show_category(category)
+	category_chosen.emit(category)
+
+func _activate_catalog() -> void:
+	if _task_mode:
+		_task_mode = false
+		_select(null)
+		_update_mode()
+	set_palette_visible(true)
+	catalog_chosen.emit()
+
+func _show_category(category: String) -> void:
+	picker.hide()
 	_active_category = category
 	_building_scroll.scroll_horizontal = 0
 	if _map_drag:
 		_set_map_drag(false)
-	_update_buildings_visibility()
+	_update_windows()
 	description_panel.hide()
-	for button in category_buttons:
-		button.set_pressed_no_signal(button == category)
-	for id in _category_for:
-		controls[id].visible = _category_for[id] == category
+	for title in category_buttons:
+		category_buttons[title].set_pressed_no_signal(title == category)
+	_update_category_cards()
 	_layout_windows.call_deferred()
+
+func _update_category_cards() -> void:
+	for id in _category_for:
+		controls[id].visible = not _task_mode and (_active_category == ALL_CATEGORY or _category_for[id] == _active_category)
 
 func _toggle_description(option: BuildOption) -> void:
 	if not context.prices_visible:
@@ -284,8 +324,9 @@ func _toggle_description(option: BuildOption) -> void:
 
 func _on_visibility_changed() -> void:
 	if is_instance_valid(_preview):
-		_preview.visible = visible
+		_preview.visible = visible and _editing
 	if not visible and context != null:
+		picker.hide()
 		_end_stroke()
 		_panning = false
 		_preview.hovering = false
@@ -325,7 +366,7 @@ func _set_map_drag(enabled: bool) -> void:
 	_map_drag = enabled
 	pan_mode_changed.emit(enabled)
 	context.pan_button.set_pressed_no_signal(enabled)
-	_update_buildings_visibility()
+	_update_windows()
 	if enabled:
 		description_panel.hide()
 	_preview.option = _selected if not enabled and _tool == &"build" else null
@@ -336,6 +377,7 @@ func select_demolition() -> void:
 	if not _tool_allowed(null, null):
 		controls[&"demolish"].set_pressed_no_signal(false)
 		return
+	_activate_catalog()
 	if _map_drag: _set_map_drag(false)
 	if _tool == &"demolish":
 		if _selected != null:
@@ -364,7 +406,9 @@ func _tool_available(option: BuildOption, task_order: TaskBuildOrder = null) -> 
 	return not context.allow_tool.is_valid() or context.allow_tool.call(option, task_order)
 
 func _cancel_confirmation() -> void:
-	if _confirmation != null: _confirmation.hide()
+	if _confirmation != null:
+		_confirmation.hide()
+		_update_windows()
 
 func _refresh() -> void:
 	_refresh_queued = false
@@ -389,7 +433,7 @@ func _refresh() -> void:
 			seconds += task_order.time_reward()
 		BuildCostText.show_reward(_reward, rewards, seconds, tr("ui.construction.plan_reward"))
 	_cost.add_theme_color_override("default_color", ColonyStyle.color(&"text") if budget.allowed() else ColonyStyle.color(&"danger"))
-	%Demolish.visible = not _task_mode and _tool_available(null)
+	%Demolish.visible = _tool_available(null)
 	%Demolish.disabled = not %Demolish.visible
 	controls[&"demolish"].set_pressed_no_signal(_tool == &"demolish")
 	controls[&"undo"].disabled = not draft.can_undo()
@@ -404,6 +448,7 @@ func _refresh() -> void:
 		_status.hide()
 	description_panel.refresh_at(_pricing_cell, pending)
 	_preview.queue_redraw()
+	_update_windows()
 
 func _queue_refresh() -> void:
 	if _refresh_queued: return
@@ -427,6 +472,7 @@ func apply_plan() -> void:
 		set_palette_visible(true)
 		_confirm_label.text = tr("ui.build.confirm_residents") % residents
 		_confirmation.show()
+		_update_windows()
 		return
 	_commit()
 
@@ -439,7 +485,16 @@ func _commit() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or context == null: return
-	if event is InputEventMouseMotion or event is InputEventMouseButton: _pointer = event.position
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		_pointer = event.position
+		if picker.visible and not _over_picker(_pointer):
+			picker.hide()
+			_update_windows()
+	if not is_editing():
+		if picker.visible and event.is_action_pressed(&"ui_cancel"):
+			picker.hide()
+			get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.physical_keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
 		get_viewport().set_input_as_handled()
 		return
@@ -481,7 +536,7 @@ func _input(event: InputEvent) -> void:
 		_update_hover(event.position)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible: return
+	if not visible or not _editing: return
 	if event is InputEventMouseButton and event.pressed and _point_allowed(event.position):
 		if event.button_index == MOUSE_BUTTON_LEFT and _map_drag:
 			_end_stroke()
@@ -518,7 +573,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _point_allowed(point: Vector2) -> bool:
 	if not get_viewport_rect().has_point(point):
 		return false
-	for window: Control in [panel, buildings_panel, description_panel]:
+	for window: Control in [picker, panel, buildings_panel, description_panel]:
 		if window.is_visible_in_tree() and window.get_global_rect().has_point(point):
 			return false
 	for obstacle: Rect2 in context.obstacles.call():
@@ -527,10 +582,16 @@ func _point_allowed(point: Vector2) -> bool:
 
 func visible_bounds() -> Array[Rect2]:
 	var bounds: Array[Rect2] = []
-	for window: Control in [panel, buildings_panel, description_panel]:
+	for window: Control in [picker, panel, buildings_panel, description_panel]:
 		if window.is_visible_in_tree():
 			bounds.append(window.get_global_rect())
 	return bounds
+
+func _over_picker(point: Vector2) -> bool:
+	var area := picker.get_global_rect()
+	if is_instance_valid(context.catalog_button):
+		area = area.merge(context.catalog_button.get_global_rect())
+	return area.has_point(point)
 
 func _cell(point: Vector2) -> Vector2i:
 	var map: TileMapLayer = context.controller.map
@@ -583,12 +644,14 @@ func _update_hover(point: Vector2) -> void:
 		_preview.queue_redraw()
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or context == null: return
+	if not is_visible_in_tree() or context == null or not _editing: return
 	if not _painting:
 		context.camera.pan_from_input(delta)
 	_update_hover(_pointer)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if is_instance_valid(picker):
+			picker.hide()
 		_end_stroke()
 		_panning = false

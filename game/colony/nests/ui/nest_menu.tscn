@@ -110,6 +110,7 @@ theme_override_constants/separation = 4
 visible = false
 
 [node name="Funds" type="CheckButton" parent="Center/Dialog/WindowContents/Margin/Content/OrdersTab"]
+alignment = 1
 unique_name_in_owner = true
 text = "ui.nest.funds_construction"
 

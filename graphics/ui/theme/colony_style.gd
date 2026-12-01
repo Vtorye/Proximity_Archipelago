@@ -23,6 +23,8 @@ static func theme_for_text_size(index: int) -> Theme:
 	var caption := maxi(minimum, typography.caption_size)
 	theme.set_font_size(&"font_size", &"Caption", caption)
 	theme.set_font_size(&"normal_font_size", &"PriceCaption", caption)
+	var default_minimum := typography.minimum_sizes[typography.default_index]
+	theme.set_font_size(&"normal_font_size", &"CardPrice", maxi(1, typography.caption_size + minimum - default_minimum))
 	theme.set_font_size(&"font_size", &"TooltipLabel", caption)
 	theme.set_font_size(&"font_size", &"Heading", maxi(minimum, typography.heading_size))
 	theme.set_font_size(&"font_size", &"CompactButton", maxi(minimum, typography.compact_button_size))

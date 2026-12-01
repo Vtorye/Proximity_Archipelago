@@ -166,6 +166,21 @@ func choose_building(menu: ConstructionMenu, id: StringName) -> void:
 	await frames(2)
 	await click(menu.controls[id])
 
+func open_build_picker() -> void:
+	var build: Button = screen.hud.controls[&"build"]
+	var point := build.get_global_rect().get_center()
+	for target: Vector2 in [point - Vector2(0, build.size.y), point]:
+		var motion := InputEventMouseMotion.new()
+		motion.position = target
+		motion.global_position = target
+		get_viewport().push_input(motion, true)
+		await frames(3)
+
+func choose_demolition(menu: ConstructionMenu) -> void:
+	if not menu.is_picker_open():
+		await open_build_picker()
+	await click(menu.controls[&"demolish"])
+
 func use_immediate_construction_fixture(world: World) -> void:
 	world.build_controller.construction = null
 	world.population.construction = null

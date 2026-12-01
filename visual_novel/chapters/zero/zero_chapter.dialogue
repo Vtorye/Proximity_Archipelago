@@ -31,7 +31,7 @@ Queen: ui.story.controls.talk [#action=talk]
 => END
 
 ~ road
-Queen: ui.story.tutorial.road_hint [#action=road]
+Queen: ui.zero.road_order_goal [#action=road]
 => END
 
 ~ road_advice
@@ -125,7 +125,7 @@ Queen: ui.zero.wall_goal [#action=wall]
 
 ~ statues
 Queen: ui.zero.statues_line
-Queen: ui.zero.statues_goal [#action=statues]
+Queen: ui.zero.statues_instruction [#action=statues]
 => END
 
 ~ planner

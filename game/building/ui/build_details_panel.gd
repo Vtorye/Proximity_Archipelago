@@ -57,8 +57,8 @@ func _refresh_description(option: BuildOption) -> void:
 		details.append(tr("ui.construction.slots") % option.added_slots)
 		var source := _controller.registry.at(_cell) as Workplace
 		if source != null and source.matches_improvement(option):
-			var slots: int = source.work_slots + (option.added_slots if source.accepts_improvement(option) else 0)
-			_append_source_parameters(details, source, slots)
+			var planned_upgrade: WorkplaceUpgradeOption = option if source.accepts_improvement(option) else null
+			_append_source_parameters(details, source, planned_upgrade)
 		else:
 			details.append(tr("ui.construction.source_target"))
 	elif option is TileBuildOption:
@@ -83,7 +83,7 @@ func _read_source_template(option: BuildOption) -> void:
 		var template: Node = option.scene.instantiate()
 		if template is Workplace and template.recipe == null and template.output != null:
 			source_type = template.output
-			_append_source_parameters(_source_parameters, template, template.work_slots)
+			_append_source_parameters(_source_parameters, template)
 		template.free()
 	var resource: RichTextLabel = %ProductionResource
 	resource.visible = source_type != null
@@ -92,11 +92,17 @@ func _read_source_template(option: BuildOption) -> void:
 		resource.add_text(tr("ui.construction.production_resource") + " ")
 		BuildCostText.append_resource(resource, source_type)
 
-func _append_source_parameters(details: PackedStringArray, source: Workplace, slots: int) -> void:
-	details.append(tr("ui.construction.production_slots") % slots)
+func _append_source_parameters(details: PackedStringArray, source: Workplace, planned_upgrade: WorkplaceUpgradeOption = null) -> void:
+	var slots := source.work_slots
 	var output: float = source.resource_rate()
+	var supply := source.remaining_supply
+	if planned_upgrade != null:
+		slots += planned_upgrade.added_slots
+		output *= planned_upgrade.output_rate_multiplier
+		supply += source.projected_supply_bonus(planned_upgrade)
+	details.append(tr("ui.construction.production_slots") % slots)
 	details.append(tr("ui.construction.production_rate") % String.num(output, 2).trim_suffix(".0"))
-	details.append(tr("ui.source.remaining") % source.remaining_supply if source.finite_supply and _controller.inventory.quantities_known else tr("ui.source.infinite"))
+	details.append(tr("ui.source.remaining") % supply if source.finite_supply and _controller.inventory.quantities_known else tr("ui.source.infinite"))
 
 func _footprint_size(option: BuildOption) -> Vector2i:
 	var cells: Array[Vector2i] = _controller.footprint_at(option, Vector2i.ZERO)

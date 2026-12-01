@@ -29,6 +29,9 @@ var inventory: WorldInventory
 			refresh_appearance()
 @export var improvement: WorkplaceUpgradeOption
 
+## Total bonus already granted. Also keeps added stock out of the footprint calculation.
+var supply_bonus := 0
+
 @export_group("Expanded Deposit")
 @export var expanded_deposit_type: ResourceType = preload("res://game/economy/stock/resource_types/stone.tres")
 @export_range(0, 1000000) var expanded_deposit_threshold := 200
@@ -105,12 +108,22 @@ func accepts_improvement(definition: WorkplaceUpgradeOption) -> bool:
 func matches_improvement(definition: WorkplaceUpgradeOption) -> bool:
 	return definition != null and definition.valid() and recipe == null and output != null and output.id == definition.source_type.id
 
+func projected_supply_bonus(definition: WorkplaceUpgradeOption) -> int:
+	if not finite_supply or supply_bonus > 0:
+		return 0
+	return roundi(remaining_supply * definition.supply_multiplier) - remaining_supply
+
 func install_improvement(definition: WorkplaceUpgradeOption) -> bool:
 	if not accepts_improvement(definition):
 		return false
 	improvement = definition
 	_improvement_slots = definition.added_slots
 	work_slots += _improvement_slots
+	var bonus := projected_supply_bonus(definition)
+	if bonus > 0:
+		supply_bonus = bonus
+		remaining_supply += bonus
+		supply_changed.emit()
 	refresh_appearance()
 	improvement_changed.emit()
 	return true
@@ -137,7 +150,7 @@ func refresh_appearance(source: Texture2D = null) -> void:
 	_fit_appearance(sprite)
 
 func footprint() -> Array[Vector2i]:
-	if not finite_supply or remaining_supply <= expanded_deposit_threshold or output == null or expanded_deposit_type == null or output.id != expanded_deposit_type.id:
+	if not finite_supply or remaining_supply - supply_bonus <= expanded_deposit_threshold or output == null or expanded_deposit_type == null or output.id != expanded_deposit_type.id:
 		return super.footprint()
 	var cells: Array[Vector2i] = []
 	for offset in expanded_deposit_offsets:
@@ -191,7 +204,10 @@ func harvest_units(seconds: float) -> int:
 	return floori(resource_rate() * maxf(0.0, seconds) + YIELD_ROUNDING_TOLERANCE)
 
 func resource_rate() -> float:
-	return output_per_second * terrain_yield_multiplier if recipe == null and output != null else 0.0
+	if recipe != null or output == null:
+		return 0.0
+	var improvement_multiplier := improvement.output_rate_multiplier if improvement != null else 1.0
+	return output_per_second * terrain_yield_multiplier * improvement_multiplier
 
 func _produce(type: ResourceType, amount: int, keep_output: bool) -> void:
 	if finite_supply:

@@ -20,6 +20,8 @@ amount = 6
 [resource]
 script = ExtResource("option")
 source_type = ExtResource("wood")
+supply_multiplier = 1.5
+output_rate_multiplier = 1.5
 id = &"sawmill"
 display_name = "ui.building.sawmill"
 description = "ui.construction.description.sawmill"

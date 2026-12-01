@@ -27,6 +27,8 @@ func _run() -> void:
 	var name_labels := story.get_node("%NameWindow").find_children("*", "Label", true, false)
 	expect(name_labels.filter(func(label: Label) -> bool: return label.text == "ui.story.name.title").size() == 1, "the name input has only one title")
 	var entry: LineEdit = story.get_node("%NameInput")
+	var name_header: WindowHeader = story.get_node("%NameHeader")
+	expect(not name_header.toggle.visible, "the modal name window has no fold button")
 	entry.text = "А"
 	entry.text_changed.emit(entry.text)
 	await story.get_node("%NameBeat").timeout
@@ -124,17 +126,25 @@ func _check_portrait_scenes() -> void:
 	var before := player.current_animation_position
 	await frames(4)
 	expect(player.current_animation_position > before, "animation advances during dialogue pause")
-	story._reveal_line()
-	story._advance()
-	await frames(4)
+	var dialogue: Label = story.get_node("%Dialogue")
+	story.set_process(false)
+	dialogue.visible_characters = 1
+	await click_at(scroll.get_global_rect().get_center())
+	expect(dialogue.text == "First" and dialogue.visible_characters == -1,
+		"clicking the dialogue reveals the current line")
+	await key(KEY_ENTER)
+	expect(dialogue.text == "Second", "Enter advances a fully revealed line")
+	if dialogue.text == "First":
+		story._reveal_line()
+		story._advance()
+		await frames(4)
 	expect(motion.get_child(0) == animated, "consecutive lines keep the same portrait instance")
-	story.get_node("%DialogueHeader").set_collapsed(true)
-	expect(not animated.is_visible_in_tree(), "collapsing dialogue hides the portrait")
-	story.get_node("%DialogueHeader").set_collapsed(false)
-	expect(animated.is_visible_in_tree(), "expanding dialogue restores the portrait")
+	var header: WindowHeader = story.get_node("%DialogueHeader")
+	expect(not header.toggle.visible, "modal dialogue has no fold button")
+	header.set_collapsed(true)
+	expect(not header.collapsed and animated.is_visible_in_tree(), "modal dialogue stays open while the world is paused")
 	story._reveal_line()
-	story._advance()
-	await frames(4)
+	await key(KEY_SPACE)
 	expect(not is_instance_valid(animated) and motion.get_child(0).scene_file_path == courier.get("default_portrait").resource_path,
 		"the same tag resolves to the next speaker's scene and releases the old one")
 	story._reveal_line()
@@ -142,6 +152,8 @@ func _check_portrait_scenes() -> void:
 	await frames(4)
 	expect(motion.get_child(0).scene_file_path == queen.get("default_portrait").resource_path,
 		"an unknown tag falls back to the speaker's default scene")
+	await click(story.get_node("%SkipDialogue"))
+	expect(not story.is_modal, "the skip link ends the current dialogue")
 	story.finish()
 	await frames(2)
 	expect(motion.get_child_count() == 0 and not get_tree().paused, "finishing releases the portrait and unpauses the world")

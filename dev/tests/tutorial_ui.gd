@@ -376,7 +376,7 @@ func _dialogue() -> void:
 				expect(beat.time_left > 0.9, "starting to type gives the player about one second")
 			await get_tree().create_timer(1.1, true, false, true).timeout
 		else:
-			await click(screen.story.get_node("%Continue"))
+			await click(screen.story.get_node("%Scroll"))
 	expect(false, "dialogue returns control")
 
 func _until_stage(expected: FirstChapter.Stage) -> void:
@@ -412,7 +412,7 @@ func _demolition_lesson() -> void:
 		var road: bool = _chapter.created.front().id == str(_chapter.rules.road.id)
 		await key(KEY_B)
 		var menu: ConstructionMenu = screen._construction
-		await click(menu.controls[&"demolish"])
+		await choose_demolition(menu)
 		screen._focus_chapter_cell(cell)
 		await frames(2)
 		await click_at(cell_point(cell))

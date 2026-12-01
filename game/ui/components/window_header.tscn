@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://graphics/ui/theme/textures/paper_fine_pressed.png" id="paper_pressed"]
 
 [ext_resource type="Script" path="res://game/ui/components/window_header.gd" id="script"]
+[ext_resource type="PackedScene" path="res://game/ui/components/close_button.tscn" id="close"]
 
 [sub_resource type="StyleBoxTexture" id="fold_normal"]
 texture_margin_left = 4.0
@@ -59,14 +60,9 @@ size_flags_horizontal = 3
 mouse_default_cursor_shape = 13
 text_overrun_behavior = 3
 
-[node name="Toggle" type="Button" parent="."]
+[node name="Toggle" parent="." instance=ExtResource("close")]
 visible = false
-theme_type_variation = &"CompactButton"
 unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-expand_icon = true
-theme_override_constants/icon_max_width = 14
-custom_minimum_size = Vector2(27, 27)
 
 [node name="FoldToggle" type="Button" parent="."]
 visible = false

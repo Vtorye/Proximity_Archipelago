@@ -55,6 +55,7 @@ static func capture_data(map: TileMapLayer, buildings: Array[Node]) -> LevelData
 		if building is Workplace:
 			placement.finite_supply = building.finite_supply
 			placement.remaining_supply = building.remaining_supply
+			placement.supply_bonus = building.supply_bonus
 			if building.improvement != null:
 				placement.improvement_id = building.improvement.id
 		data.objects.append(placement)
@@ -68,6 +69,8 @@ static func encode(data: LevelData) -> Dictionary:
 		var row: Array = [placement.cell.x, placement.cell.y, placement.kind]
 		if placement.remaining_supply >= 0:
 			var supply := {"finite_supply": placement.finite_supply, "remaining_supply": placement.remaining_supply}
+			if placement.supply_bonus > 0:
+				supply["supply_bonus"] = placement.supply_bonus
 			if placement.improvement_id != &"":
 				supply["improvement"] = str(placement.improvement_id)
 			row.append(supply)
@@ -187,6 +190,13 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 	var originals: Dictionary[String, Building] = prototypes(world)
 	var catalog: Dictionary[String, SceneBuildOption] = {}
 	var improvements: Dictionary[String, WorkplaceUpgradeOption] = {}
+	var build_catalog := world.build_controller.catalog
+	if build_catalog != null:
+		for category in build_catalog.categories:
+			if category == null: continue
+			for option in category.options:
+				if option is WorkplaceUpgradeOption:
+					improvements[str(option.id)] = option
 	if world.task_deck != null:
 		for stage in world.task_deck.stages:
 			if stage == null: continue
@@ -211,6 +221,8 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 	for option in definitions:
 		if option is SceneBuildOption:
 			catalog["build/" + str(option.id)] = option
+		elif option is WorkplaceUpgradeOption and not improvements.has(str(option.id)):
+			improvements[str(option.id)] = option
 	var occupied: Dictionary[Vector2i, bool] = {}
 	for placement in objects:
 		var kind: String = placement.kind
@@ -243,6 +255,7 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 				and workplace.output.id == &"wood" and not workplace.finite_supply
 			workplace.finite_supply = placement.finite_supply and not inexhaustible_timber
 			workplace.remaining_supply = placement.remaining_supply
+			workplace.supply_bonus = placement.supply_bonus
 			if placement.improvement_id != &"":
 				var improvement: WorkplaceUpgradeOption = improvements.get(str(placement.improvement_id))
 				if improvement == null or not workplace.matches_improvement(improvement):
@@ -263,16 +276,21 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 	return true
 
 static func _decode_supply(data: Variant, placement: LevelData.Placement) -> bool:
-	if not data is Dictionary or data.size() not in [2, 3] or not data.get("finite_supply") is bool:
+	if not data is Dictionary or not data.get("finite_supply") is bool:
 		return false
-	if data.size() == 3 and (not data.get("improvement") is String or data.improvement.is_empty()):
+	var improvement: Variant = data.get("improvement", "")
+	if data.has("improvement") and (not improvement is String or improvement.is_empty()):
 		return false
 	var amount: Variant = data.get("remaining_supply")
-	if not (amount is int or amount is float) or not is_finite(float(amount)) or amount != floorf(float(amount)) or amount < 0 or amount > 1000000:
+	var bonus: Variant = data.get("supply_bonus", 0)
+	if data.size() != 2 + int(data.has("improvement")) + int(data.has("supply_bonus")):
+		return false
+	if not _integers([amount, bonus], 2) or amount < 0 or bonus < 0 or amount - bonus > 1000000:
 		return false
 	placement.finite_supply = data.finite_supply
 	placement.remaining_supply = int(amount)
-	placement.improvement_id = StringName(data.get("improvement", ""))
+	placement.supply_bonus = int(bonus)
+	placement.improvement_id = StringName(improvement)
 	return true
 
 static func _integers(row: Array, count: int) -> bool:

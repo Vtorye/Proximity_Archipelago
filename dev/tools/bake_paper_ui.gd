@@ -1,7 +1,7 @@
 extends SceneTree
 ## Regenerate the nine-patch textures with a rendering-enabled Godot session.
 ## godot --path . --audio-driver Dummy --script res://dev/tools/bake_paper_ui.gd
-## Pass -- --fine to bake the muted red buttons with narrower outlines.
+## Pass -- --fine to bake the muted red button variants.
 
 const PAPER := preload("res://graphics/ui/theme/dialogue_paper.tres")
 const OUTPUT := "res://graphics/ui/theme/textures/"
@@ -72,11 +72,8 @@ func _bake() -> void:
 		surface.size = Vector2i(extent, extent)
 		paper.size = Vector2(extent, extent)
 		paper.set_instance_shader_parameter(&"panel_size", paper.size)
-		var control_width := 1.0 if fine_style else 1.2
-		var width := 2.0 if is_panel else (1.0 if is_track else control_width)
 		var radius := 3.0 if is_panel else (1.0 if is_track else 2.0)
-		material.set_shader_parameter("outline_width", width)
-		material.set_shader_parameter("outline_pixel_snap", fine_style and not is_panel)
+		material.set_shader_parameter("outline_pixel_snap", true)
 		material.set_shader_parameter("outline_corner_radius", radius)
 		material.set_shader_parameter("outline_roughness", 0.95 if is_panel else 0.45)
 		material.set_shader_parameter("hatch_spacing", 8.0 if is_panel else 5.0)

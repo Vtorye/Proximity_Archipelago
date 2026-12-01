@@ -10,12 +10,21 @@ signal info_requested(option: BuildOption)
 var option: BuildOption
 
 func _ready() -> void:
+	draw.connect(_update_outline)
 	_margin.minimum_size_changed.connect(_fit_content)
 	_fit_content()
 	_info.pressed.connect(func():
 		if option != null:
 			AppSettings.play_click()
 			info_requested.emit(option))
+
+func _update_outline() -> void:
+	var strength := 0.0
+	if not disabled and (is_hovered() or has_focus()):
+		strength = 1.0
+	elif button_pressed:
+		strength = 0.65
+	_image.set_instance_shader_parameter(&"outline_strength", strength)
 
 func configure(option: BuildOption, art: ArtCatalog, icon_override: Texture2D = null) -> void:
 	self.option = option

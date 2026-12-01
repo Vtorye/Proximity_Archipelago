@@ -4,6 +4,8 @@ extends FirstChapterRules
 @export_group("Lessons")
 @export var wall: SceneBuildOption
 @export var statue: SceneBuildOption
+@export var road_order: TaskSpec
+@export var wall_order: TaskSpec
 @export var statue_order: TaskSpec
 @export var wall_cell: Vector2i
 @export var demolition_wall_cells: Array[Vector2i] = []

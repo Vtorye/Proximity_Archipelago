@@ -23,6 +23,7 @@ var is_modal := false
 var _active := false
 var _covered := false
 var _loading := false
+var _lesson_skip_enabled := false
 var _line: DialogueLine
 var _hint_key := ""
 var _warning_key := ""
@@ -44,12 +45,11 @@ var _dialogue_layout_pending := false
 @onready var _dialogue_scroll: ScrollContainer = %Scroll
 @onready var _dialogue_text_column: VBoxContainer = %DialogueTextColumn
 @onready var _dialogue_contents: VBoxContainer = %DialogueContents
-@onready var _dialogue_actions: HFlowContainer = %DialogueActions
+@onready var _skip_link: Button = %SkipDialogue
 @onready var _portrait_column: Control = %PortraitColumn
 @onready var _portrait_frame: Control = %CharacterPortraitFrame
 @onready var _portrait_bottom_overhang := _portrait_frame.offset_bottom
 @onready var _portrait_motion: Control = %PortraitMotion
-@onready var _continue: Button = %Continue
 @onready var _hint_panel: PanelContainer = %HintPanel
 @onready var _hint: Label = %Hint
 @onready var _warning: Timer = %Warning
@@ -61,20 +61,14 @@ func _ready() -> void:
 	var preview: Control = %WorkerPortraitEditorPreview
 	_portrait_frame.remove_child(preview)
 	preview.queue_free()
-	%DialogueHeader.collapsed_changed.connect(func(_collapsed: bool):
-		_layout_dialogue()
-		_refresh_visibility())
 	_dialogue_panel.minimum_size_changed.connect(_queue_dialogue_layout)
 	_dialogue_window.item_rect_changed.connect(_place_portrait)
 	_dialogue.minimum_size_changed.connect(_queue_dialogue_layout)
 	_dialogue.resized.connect(_queue_dialogue_layout)
 	get_viewport().size_changed.connect(_queue_dialogue_layout)
 	AppSettings.text_size_changed.connect(_queue_dialogue_layout)
-	_continue.pressed.connect(_advance)
-	for button: Button in [%SkipDialogue, _continue]:
-		button.pressed.connect(AppSettings.play_click)
-	%SkipDialogue.pressed.connect(_skip_scene)
-	%SkipLessons.pressed.connect(lesson_skip_requested.emit)
+	_dialogue_panel.gui_input.connect(_on_dialogue_input)
+	_skip_link.pressed.connect(_skip)
 	%PracticeDone.pressed.connect(AppSettings.play_click)
 	%PracticeDone.pressed.connect(practice_done_requested.emit)
 	_warning.timeout.connect(_clear_warning)
@@ -92,13 +86,12 @@ func _layout_dialogue() -> void:
 	_dialogue_layout_pending = false
 	var viewport_size := get_viewport_rect().size
 	_dialogue_window.size.x = viewport_size.x - dialogue_inset.x * 2.0
-	if not _dialogue_header.collapsed:
-		var chrome := _dialogue_panel.get_theme_stylebox(&"panel").get_minimum_size().y
-		chrome += _dialogue_header.get_combined_minimum_size().y + _dialogue_actions.get_combined_minimum_size().y
-		chrome += _dialogue_contents.get_theme_constant(&"separation") + _dialogue_text_column.get_theme_constant(&"separation")
-		var height_limit := minf(viewport_size.y * dialogue_max_height_ratio, viewport_size.y - dialogue_inset.y * 2.0)
-		# Native Label shaping measures the whole wrapped line, including unrevealed letters.
-		_dialogue_scroll.custom_minimum_size.y = minf(maxf(dialogue_min_text_height, _dialogue.get_minimum_size().y), maxf(0.0, height_limit - chrome))
+	var chrome := _dialogue_panel.get_theme_stylebox(&"panel").get_minimum_size().y
+	chrome += _dialogue_header.get_combined_minimum_size().y + _skip_link.get_combined_minimum_size().y
+	chrome += _dialogue_contents.get_theme_constant(&"separation") + _dialogue_text_column.get_theme_constant(&"separation")
+	var height_limit := minf(viewport_size.y * dialogue_max_height_ratio, viewport_size.y - dialogue_inset.y * 2.0)
+	# Native Label shaping measures the whole wrapped line, including unrevealed letters.
+	_dialogue_scroll.custom_minimum_size.y = minf(maxf(dialogue_min_text_height, _dialogue.get_minimum_size().y), maxf(0.0, height_limit - chrome))
 	_dialogue_window.size.y = _dialogue_panel.get_combined_minimum_size().y
 	_dialogue_header.place(Vector2(dialogue_inset.x, viewport_size.y - _dialogue_window.size.y - dialogue_inset.y))
 	_place_portrait()
@@ -122,10 +115,7 @@ func show_hint(key: String) -> void:
 	_refresh_visibility()
 
 func set_lesson_skip(enabled: bool) -> void:
-	%SkipLessons.visible = enabled
-	%SkipDialogue.text = "ui.zero.skip_lines"
-	%HintHeader.queue_layout()
-	_queue_dialogue_layout()
+	_lesson_skip_enabled = enabled
 
 func set_practice_done(shown: bool, enabled: bool) -> void:
 	%PracticeDone.visible = shown
@@ -167,7 +157,6 @@ func _request_line(id: String, skip := false) -> void:
 		finish()
 		return
 	_loading = true
-	_continue.disabled = true
 	var next := await dialogue_resource.get_next_dialogue_line(id)
 	while skip and next != null and next.get_tag_value("action").is_empty():
 		next = await dialogue_resource.get_next_dialogue_line(next.next_id)
@@ -190,7 +179,6 @@ func _request_line(id: String, skip := false) -> void:
 			character = definition
 			break
 	_dialogue_header.set_title(character.display_name if character != null else _line.character)
-	%DialogueHeader.set_collapsed(false)
 	_voice.pitch_scale = character.voice_pitch if character != null else 1.0
 	_line_speed = character.characters_per_second if character != null else characters_per_second
 	_spoken_text = tr(_line.text)
@@ -209,16 +197,28 @@ func _request_line(id: String, skip := false) -> void:
 	if portrait_scene == null and character != null:
 		portrait_scene = character.default_portrait
 	_set_portrait(portrait_scene)
-	_continue.disabled = false
 	_set_modal(true)
 
-func _skip_scene() -> void:
-	if is_modal and _line != null and not _loading:
-		_close_name_input()
-		_request_line(_line.next_id, true)
+func _skip() -> void:
+	if not is_modal or _line == null or _loading:
+		return
+	AppSettings.play_click()
+	if _lesson_skip_enabled:
+		lesson_skip_requested.emit()
+		return
+	_close_name_input()
+	_request_line(_line.next_id, true)
+
+func _on_dialogue_input(event: InputEvent) -> void:
+	var mouse := event as InputEventMouseButton
+	var clicked := mouse != null and mouse.button_index == MOUSE_BUTTON_LEFT and not mouse.pressed
+	if clicked or event.is_action_pressed(&"ui_accept"):
+		_dialogue_panel.accept_event()
+		_advance()
 
 func _advance() -> void:
-	if is_modal and _line != null and not _name_window.visible:
+	if is_modal and _line != null and not _loading and not _name_window.visible:
+		AppSettings.play_click()
 		if _dialogue.visible_characters != -1:
 			_reveal_line()
 		else:
@@ -246,9 +246,7 @@ func _reveal_line() -> void:
 		_name_dismissing = false
 		_name_window.modulate.a = 1.0
 		_name_input.editable = true
-		%NameHeader.set_collapsed(false)
 		_name_window.show()
-		_continue.disabled = true
 		_name_input.grab_focus()
 
 func _on_name_started(value: String) -> void:
@@ -318,16 +316,15 @@ func _refresh_visibility() -> void:
 	visible = _active and not _covered
 	_shade.visible = is_modal
 	_dialogue_panel.visible = is_modal
-	_dialogue_actions.visible = not _dialogue_header.collapsed
-	_portrait_frame.visible = is_modal and not _dialogue_header.collapsed and _portrait_instance != null
+	_portrait_frame.visible = is_modal and _portrait_instance != null
 	_portrait_column.visible = _portrait_frame.visible
 	_layout_dialogue()
 	_hint_panel.visible = not is_modal and not _hint_key.is_empty()
 	if visible and is_modal:
 		if _name_window.visible and not _name_dismissing:
 			_name_input.grab_focus()
-		elif not _continue.disabled:
-			_continue.grab_focus()
+		elif not _name_window.visible:
+			_dialogue_panel.grab_focus()
 
 func finish() -> void:
 	_active = false

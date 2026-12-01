@@ -13,6 +13,7 @@ signal pause_requested
 signal speed_requested(multiplier: float)
 signal navigation_requested
 signal construction_requested
+signal construction_hovered
 signal order_requested(task_id: StringName, variant_id: StringName)
 signal section_requested(section: StringName)
 signal construction_bounds_changed
@@ -107,6 +108,7 @@ func _build_hud() -> void:
 	controls[&"build"] = %Build
 	%Build.pressed.connect(AppSettings.play_click)
 	%Build.pressed.connect(func(): construction_requested.emit())
+	%Build.mouse_entered.connect(construction_hovered.emit)
 	%ColonyTab.pressed.connect(AppSettings.play_click)
 	%ColonyTab.pressed.connect(func(): section_requested.emit(&"colony"))
 	%TasksTab.pressed.connect(AppSettings.play_click)
@@ -251,7 +253,7 @@ func set_zoom(value: int) -> void:
 
 func _refresh_pause_indicator(paused: bool) -> void:
 	var manual: bool = PauseController.is_manually_paused()
-	%Pause.icon = preload("res://graphics/ui/icons/build_apply.svg") if manual else preload("res://graphics/ui/icons/pause.svg")
+	%Pause.icon = preload("res://graphics/ui/icons/resume.svg") if manual else preload("res://graphics/ui/icons/pause.svg")
 	%Pause.tooltip_text = "ui.hud.unpause" if manual else "ui.hud.pause"
 	%Pause.disabled = paused and not manual
 	for button: Button in [%SpeedNormal, %SpeedFast, %SpeedFastest]:

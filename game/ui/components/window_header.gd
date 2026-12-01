@@ -42,9 +42,6 @@ func _ready() -> void:
 	toggle.pressed.connect(AppSettings.play_click)
 	toggle.visible = action != Action.NONE
 	if action == Action.CLOSE:
-		toggle.icon = preload("res://graphics/ui/icons/build_cancel.svg")
-		toggle.text = ""
-		toggle.tooltip_text = "ui.window.close"
 		toggle.pressed.connect(close_requested.emit)
 	elif action == Action.FOLD:
 		toggle.pressed.connect(func(): set_collapsed(not collapsed))
