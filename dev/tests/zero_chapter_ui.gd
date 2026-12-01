@@ -182,6 +182,7 @@ func _run_lessons() -> void:
 	await key(KEY_N)
 	expect(screen.navigation_overlay.mode == 2, "N exposes work priorities")
 	await key(KEY_N)
+	await key(KEY_N)
 	var roads := _rules.quarry_roads.duplicate()
 	roads.erase(_rules.finite_stone_cell)
 	await _paint_plan(&"road", roads)

@@ -2,6 +2,13 @@ class_name VoyageRules
 extends Resource
 
 @export var ship: SceneBuildOption
+@export_group("Progression")
+@export var upgrades: Array[ProgressionUnlock] = []
+@export var plank_mill: SceneBuildOption
+@export var plank_delivery: ResourceAmount
+@export var plank_reward: ResourceAmount
+@export_range(0.0, 300.0, 1.0, "or_greater") var plank_reward_seconds := 25.0
+@export_group("")
 @export_range(1, 100, 1, "or_greater") var ship_unlock_level := 5
 
 @export_group("Island Generation")

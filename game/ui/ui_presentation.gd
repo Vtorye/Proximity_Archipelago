@@ -20,6 +20,8 @@ extends Resource
 @export_range(0.25, 6.0, 0.05) var navigation_point_label_zoom := 1.0
 @export var navigation_font_size: int
 @export var navigation_baseline: float
+## Screen-space width of worker trails in the reach overlay.
+@export_range(0.5, 6.0, 0.1, "suffix:px") var navigation_trail_width := 1.5
 @export var grid_color: Color
 @export var grid_width: float
 @export var selection_pulse_seconds: float

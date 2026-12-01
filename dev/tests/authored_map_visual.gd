@@ -127,6 +127,7 @@ func _run() -> void:
 	if Router.has_overlay(): await key(KEY_ESCAPE)
 	await capture("08-island-navigation", 30)
 	await key(KEY_N)
+	await key(KEY_N)
 	screen.camera.set_level(screen.camera.settings.minimum_level)
 	await capture("09-developed-archipelago", 45)
 	Router.goto(&"main_menu")

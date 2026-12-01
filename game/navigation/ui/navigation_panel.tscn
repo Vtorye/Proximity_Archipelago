@@ -44,6 +44,7 @@ mouse_filter = 2
 text = ""
 
 [node name="Help" type="Label" parent="WindowContents/Content/Legend"]
+unique_name_in_owner = true
 theme_type_variation = &"Caption"
 mouse_filter = 2
 text = "ui.nav.priority_help"
@@ -55,6 +56,7 @@ mouse_filter = 2
 text = ""
 
 [node name="Keys" type="HBoxContainer" parent="WindowContents/Content/Legend"]
+unique_name_in_owner = true
 theme_override_constants/separation = 8
 mouse_filter = 2
 
@@ -81,6 +83,36 @@ theme_type_variation = &"Caption"
 mouse_filter = 2
 text = "ui.nav.food"
 theme_override_colors/font_color = Color(0.62, 0.89, 0.627, 1)
+
+[node name="ReachKey" type="VBoxContainer" parent="WindowContents/Content/Legend"]
+unique_name_in_owner = true
+visible = false
+theme_override_constants/separation = 3
+mouse_filter = 2
+
+[node name="Canteen" type="Label" parent="WindowContents/Content/Legend/ReachKey"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+theme_override_colors/font_color = Color(0.553, 0.741, 1, 1)
+autowrap_mode = 2
+
+[node name="Return" type="Label" parent="WindowContents/Content/Legend/ReachKey"]
+theme_type_variation = &"Caption"
+theme_override_colors/font_color = Color(0.6156863, 0.8901961, 0.627451, 1)
+text = "ui.nav.reach_return"
+autowrap_mode = 2
+
+[node name="Arrival" type="Label" parent="WindowContents/Content/Legend/ReachKey"]
+theme_type_variation = &"Caption"
+theme_override_colors/font_color = Color(1, 0.5686275, 0.5176471, 1)
+text = "ui.nav.reach_risk"
+autowrap_mode = 2
+
+[node name="WorkerTrails" type="Label" parent="WindowContents/Content/Legend/ReachKey"]
+theme_type_variation = &"Caption"
+text = "ui.nav.reach_trails"
+autowrap_mode = 2
+mouse_filter = 2
 
 [node name="Detail" type="RichTextLabel" parent="WindowContents/Content"]
 theme_type_variation = &"DetailsRichText"

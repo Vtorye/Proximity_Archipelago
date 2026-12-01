@@ -148,7 +148,7 @@ func cell_point(cell: Vector2i) -> Vector2:
 
 ## Legacy palette/assignment scenarios isolate immediate transaction feedback.
 ## build_delivery_visual exercises the shipping delivery/assembly pipeline through actual input.
-func open_fixed_match(waves := false) -> void:
+func open_fixed_match(waves := false, endless := false) -> void:
 	var template: World = LevelLayout.DEFAULT_WORLD.instantiate()
 	var map: TerrainMap = template.map as TerrainMap
 	map.prepare_terrain()
@@ -159,6 +159,9 @@ func open_fixed_match(waves := false) -> void:
 	var layout: Dictionary = LevelLayout.capture(map, buildings)
 	template.free()
 	layout["wave_mode"] = waves
+	if endless:
+		layout["endless"] = true
+		layout["queen_timer"] = true
 	Router.goto(&"match", layout)
 
 func choose_building(menu: ConstructionMenu, id: StringName) -> void:

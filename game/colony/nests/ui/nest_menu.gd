@@ -50,7 +50,7 @@ func _ready() -> void:
 		var line: NestStockLabel = preload("res://game/colony/nests/ui/nest_stock_label.tscn").instantiate()
 		line.configure(type)
 		_stock_labels[type.id] = line
-		_inventory_tab.add_child(line)
+		%InventoryGrid.add_child(line)
 		var row: NestOrderRow = preload("res://game/colony/nests/ui/nest_order_row.tscn").instantiate()
 		var order_limit := canteen.food_capacity if is_canteen else WorldInventory.order_limit()
 		row.configure(type, order_limit, WorldInventory.order_limit(), not is_canteen)

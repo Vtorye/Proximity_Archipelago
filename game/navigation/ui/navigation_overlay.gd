@@ -2,9 +2,11 @@ class_name NavigationOverlay
 extends Node2D
 
 const PRESENTATION: UiPresentation = preload("res://game/ui/ui_presentation.tres")
-## One shared distance field explains the same entry costs and load term as TripPlanner.
+enum Mode { HIDDEN, ENTRY, PRIORITY, REACH }
+
+## Uses the colony's route fields for priorities and worker reach from a nest.
 var world: World
-var mode := 0
+var mode: int = Mode.HIDDEN
 var origin := Vector2i.ZERO
 var hovered := Vector2i.ZERO
 var hover_active := false
@@ -13,17 +15,33 @@ var _field: NavigationField
 var _revision := -1
 var _refresh := 0.0
 var _points: Dictionary[Vector2i, Building] = {}
+var _work_entries: Dictionary[Vector2i, Array] = {}
+var reach_home: House
+var reach_origin := TileGrid.NO_CELL
+var reach_canteen := TileGrid.NO_CELL
+var reach_capacity := 0.0
+var _reach_field: NavigationField
+var _reach_return: NavigationField
+var _reach_walk_energy := 0.0
+var _reach_loaded_energy := 0.0
+var _reach_food_after_home := INF
+var _reach_work_seconds := 0.0
 
 func cycle() -> void:
 	var ants: Array[AntAgent] = world.population.agents()
 	if not ants.is_empty(): reference_speed = ants[0].speed
-	mode = (mode + 1) % 3
-	if mode > 0 and _field == null:
+	mode = (mode + 1) % Mode.size()
+	if mode == Mode.REACH:
+		_refresh_reach()
+		queue_redraw()
+		return
+	if mode != Mode.HIDDEN and _field == null:
 		for building in world.registry.all():
 			if building is House:
 				origin = building.cell
 				break
-	_update_field()
+	if mode != Mode.HIDDEN:
+		_update_field()
 	queue_redraw()
 
 func select_origin(cell: Vector2i) -> void:
@@ -38,8 +56,13 @@ func _update_field() -> void:
 
 func _refresh_points() -> void:
 	_points.clear()
+	_work_entries.clear()
 	for building in world.registry.all():
 		for cell in building.footprint(): _points[cell] = building
+		if building is Workplace:
+			for entry in building.entry_cells():
+				if not _work_entries.has(entry): _work_entries[entry] = []
+				_work_entries[entry].append(building)
 	if world.build_controller.construction != null:
 		for site in world.build_controller.construction.sites:
 			for cell in site.footprint(): _points[cell] = site
@@ -58,14 +81,103 @@ func _connect_world() -> void:
 	if world.build_controller.construction != null: world.build_controller.construction.changed.connect(_refresh_points)
 
 func _process(delta: float) -> void:
-	if mode == 0: return
-	var ants: Array[AntAgent] = world.population.agents()
-	if not ants.is_empty(): reference_speed = ants[0].speed
+	if mode == Mode.HIDDEN: return
+	if mode != Mode.REACH:
+		var ants: Array[AntAgent] = world.population.agents()
+		if not ants.is_empty(): reference_speed = ants[0].speed
+		if _revision != world.route_service.revision: _update_field()
 	_refresh += delta
-	if _revision != world.route_service.revision: _update_field()
 	if _refresh >= PRESENTATION.navigation_refresh:
 		_refresh = 0.0
+		if mode == Mode.REACH: _refresh_reach()
 		queue_redraw()
+
+func select_reach_home(house: House) -> void:
+	if not world.logistics.owns(house):
+		return
+	reach_home = house
+	_refresh_reach()
+	queue_redraw()
+
+func _refresh_reach() -> void:
+	var routes := world.route_service
+	if not world.logistics.owns(reach_home):
+		reach_home = world.logistics.main_nest
+	var cell := world.planner.accessible_entry(reach_home) if is_instance_valid(reach_home) else TileGrid.NO_CELL
+	if cell == TileGrid.NO_CELL:
+		reach_origin = TileGrid.NO_CELL
+		reach_canteen = TileGrid.NO_CELL
+		_reach_field = null
+		_reach_return = null
+		return
+	if _reach_field == null or cell != reach_origin or _reach_field.revision != routes.revision:
+		_reach_field = routes.distances_from(cell, _reach_field if cell == reach_origin else null)
+	if _reach_return == null or cell != reach_origin or _reach_return.revision != routes.revision:
+		_reach_return = routes.reverse_field([cell], _reach_return if cell == reach_origin else null)
+	reach_origin = cell
+	var speed := AntAgent.DEFAULT_PROFILE.speed
+	reach_capacity = AntAgent.DEFAULT_PROFILE.satiety_capacity
+	_reach_work_seconds = AntAgent.DEFAULT_PROFILE.work_seconds
+	for resident: AntAgent in reach_home.residents:
+		if resident.role == AntAgent.Role.WORKER and resident.status != AntAgent.Status.DEAD:
+			speed = resident.speed
+			reach_capacity = resident.needs.capacity
+			_reach_work_seconds = resident.work_time
+			break
+	_reach_walk_energy = world.planner.travel_energy(1.0, speed)
+	_reach_loaded_energy = world.planner.travel_energy(1.0, speed * world.planner.carry_speed_ratio)
+	var food_field := routes.food_field()
+	reach_canteen = food_field.destination(cell) if is_finite(food_field.cost(cell)) else TileGrid.NO_CELL
+	_reach_food_after_home = world.planner.escape_energy(cell, speed)
+
+func sample_reach(cell: Vector2i, carries_output := true) -> Dictionary:
+	if _reach_field == null:
+		return {"remaining": -INF, "spendable": -INF, "safe_return": false}
+	var remaining := reach_capacity - _reach_field.cost(cell) * _reach_walk_energy
+	var return_rate := _reach_loaded_energy if carries_output else _reach_walk_energy
+	var return_energy := _reach_return.cost(cell) * return_rate + _reach_food_after_home
+	return_energy += world.satiety_rules.safety_margin + world.satiety_rules.travel_reserve
+	var spendable := remaining - return_energy
+	return {"remaining": remaining, "spendable": spendable, "safe_return": spendable >= 0.0}
+
+func workplace_reach_issue(workplace: Workplace, spendable: float) -> String:
+	if not workplace.uses_local_inputs() and not world.logistics.accepts_home(reach_home, 1):
+		return "ui.nav.reach_storage"
+	if not workplace.can_run_recipe():
+		return "ui.nav.reach_inputs"
+	if spendable < world.planner.minimum_work_energy(workplace, _reach_work_seconds):
+		return "ui.nav.reach_short"
+	if not workplace.has_free_slot():
+		return "ui.nav.reach_slots"
+	return ""
+
+func preview_work_route(cell: Vector2i) -> Array[Vector2i]:
+	var workplace := _points.get(cell) as Workplace
+	if workplace == null or _reach_field == null:
+		return []
+	var nearest := TileGrid.NO_CELL
+	var shortest := INF
+	for entry in workplace.entry_cells():
+		var cost := _reach_field.cost(entry)
+		if cost >= shortest:
+			continue
+		var budget: float = sample_reach(entry, not workplace.uses_local_inputs()).spendable
+		if workplace_reach_issue(workplace, budget).is_empty():
+			nearest = entry
+			shortest = cost
+	return _reach_field.path(nearest) if nearest != TileGrid.NO_CELL else []
+
+func _reach_label(cell: Vector2i) -> Dictionary:
+	var reach := sample_reach(cell)
+	if not _work_entries.has(cell):
+		return {"remaining": reach.remaining, "spendable": reach.spendable, "available": reach.spendable > 0.0}
+	var spendable := -INF
+	var available := false
+	for workplace: Workplace in _work_entries[cell]:
+		var budget: float = sample_reach(cell, not workplace.uses_local_inputs()).spendable
+		spendable = maxf(spendable, budget)
+		available = available or workplace_reach_issue(workplace, budget).is_empty()
+	return {"remaining": reach.remaining, "spendable": spendable, "available": available}
 
 func sample(cell: Vector2i) -> Dictionary:
 	var building: Building = _points.get(cell)
@@ -96,7 +208,7 @@ func explanation(workplace: Workplace) -> String:
 	return tr("ui.nav.breakdown") % [value.seconds, world.planner.load_penalty_seconds, value.load, value.score, tr("ui.nav.no_slots") if not workplace.has_free_slot() else ""]
 
 func _draw() -> void:
-	if mode == 0 or _field == null: return
+	if mode == Mode.HIDDEN or (mode != Mode.REACH and _field == null): return
 	var map: TileMapLayer = world.map
 	var canvas: Transform2D = map.get_global_transform_with_canvas()
 	var canvas_scale := canvas.get_scale()
@@ -104,6 +216,7 @@ func _draw() -> void:
 	var show_point_labels := canvas_scale.x >= PRESENTATION.navigation_point_label_zoom
 	var font: Font = ColonyStyle.THEME.default_font
 	var view: Rect2 = get_viewport_rect()
+	var reach_labels: Array[Dictionary] = []
 	# Visit only visible cells. A larger ocean never adds work to the overlay.
 	var first: Vector2i = map.local_to_map(canvas.affine_inverse() * view.position) - Vector2i.ONE
 	var last: Vector2i = map.local_to_map(canvas.affine_inverse() * view.end) + Vector2i.ONE
@@ -115,12 +228,67 @@ func _draw() -> void:
 			if not world.route_service.walkable(cell) and not important: continue
 			var center: Vector2 = (canvas * map.map_to_local(cell)).round()
 			if not view.intersects(Rect2(center - screen_size * 0.5, screen_size)): continue
-			var value: Dictionary = sample(cell)
-			var seconds: float = world.planner.travel_seconds(world.route_service.entry_cost(cell), reference_speed) if mode == 1 else value.score
-			var color: Color = value.color
+			var color: Color
+			var text: String
+			if mode == Mode.REACH:
+				var reach := _reach_label(cell)
+				if not world.route_service.walkable(cell) or reach.remaining <= 0.0:
+					continue
+				color = ColonyStyle.color(&"nav_food" if reach.available else &"nav_work")
+				var budget: float = maxf(0.0, reach.spendable)
+				text = "%.1f" % budget if budget > 0.0 and budget < 1.0 else str(floori(budget))
+			else:
+				var value := sample(cell)
+				var seconds: float = world.planner.travel_seconds(world.route_service.entry_cost(cell), reference_speed) if mode == Mode.ENTRY else value.score
+				color = value.color
+				text = "—" if not is_finite(seconds) else ("%d" % roundi(seconds * 1000) if mode == Mode.ENTRY else "%.1f" % seconds)
 			draw_rect(Rect2(center - screen_size * 0.5, screen_size), Color(color.r * PRESENTATION.navigation_cell_brightness, color.g * PRESENTATION.navigation_cell_brightness, color.b * PRESENTATION.navigation_cell_brightness, PRESENTATION.navigation_cell_opacity))
-			if screen_size.x < PRESENTATION.navigation_min_label_width and not (important and show_point_labels): continue
-			var text: String = "—" if not is_finite(seconds) else ("%d" % roundi(seconds * 1000) if mode == 1 else "%.1f" % seconds)
-			var text_position: Vector2 = center + Vector2(-font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PRESENTATION.navigation_font_size).x / 2, PRESENTATION.navigation_baseline)
-			draw_string(font, text_position + Vector2.ONE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, PRESENTATION.navigation_font_size, Color.BLACK)
-			draw_string(font, text_position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, PRESENTATION.navigation_font_size, color)
+			var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PRESENTATION.navigation_font_size).x
+			if mode == Mode.REACH:
+				if screen_size.x < maxf(PRESENTATION.navigation_font_size * 2.0, text_width + 2.0): continue
+			elif screen_size.x < PRESENTATION.navigation_min_label_width and not (important and show_point_labels):
+				continue
+			var baseline := PRESENTATION.navigation_baseline
+			if mode == Mode.REACH:
+				baseline += PRESENTATION.navigation_font_size * 0.5
+			var text_position: Vector2 = center + Vector2(-text_width / 2, baseline)
+			if mode == Mode.REACH:
+				reach_labels.append({"position": text_position, "text": text, "color": color})
+			else:
+				_draw_cell_label(font, text_position, text, color)
+	if mode == Mode.REACH:
+		_draw_reach_routes()
+		for label in reach_labels:
+			_draw_cell_label(font, label.position, label.text, label.color)
+	if mode == Mode.REACH and reach_canteen != TileGrid.NO_CELL:
+		var entrance := (canvas * map.map_to_local(reach_canteen)).round()
+		draw_rect(Rect2(entrance - screen_size * 0.5, screen_size), ColonyStyle.color(&"nav_home"), false, 1.0)
+
+func _draw_cell_label(font: Font, point: Vector2, text: String, color: Color) -> void:
+	draw_string(font, point + Vector2.ONE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, PRESENTATION.navigation_font_size, Color.BLACK)
+	draw_string(font, point, text, HORIZONTAL_ALIGNMENT_LEFT, -1, PRESENTATION.navigation_font_size, color)
+
+func _draw_reach_routes() -> void:
+	if not world.logistics.owns(reach_home):
+		return
+	var canvas := get_canvas_transform()
+	var width := PRESENTATION.navigation_trail_width
+	if hover_active:
+		var preview := preview_work_route(hovered)
+		var color := ColonyStyle.color(&"nav_home")
+		for index in range(1, preview.size()):
+			var start := canvas * world.route_service.cell_to_world(preview[index - 1])
+			var end := canvas * world.route_service.cell_to_world(preview[index])
+			draw_dashed_line(start, end, color, width, width * 3.0, false, true)
+	var color := ColonyStyle.color(&"accent")
+	for resident: AntAgent in reach_home.residents:
+		if resident.role != AntAgent.Role.WORKER:
+			continue
+		var points := resident.walking_route_points()
+		if points.size() < 2:
+			continue
+		for index in points.size():
+			points[index] = canvas * points[index]
+		draw_polyline(points, Color(0.12, 0.09, 0.06, 0.85), width * 2.0, true)
+		draw_polyline(points, color, width, true)
+		draw_circle(points[-1], width * 1.5, color, true, -1.0, true)

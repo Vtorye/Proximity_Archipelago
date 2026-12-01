@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/campaign/ui/progression_card.gd" id="card"]
+
+[node name="ProgressionCard" type="VBoxContainer" node_paths=PackedStringArray("purchase", "requirement")]
+script = ExtResource("card")
+purchase = NodePath("Purchase")
+requirement = NodePath("Requirement")
+
+[node name="Purchase" type="Button" parent="."]
+alignment = 0
+
+[node name="Requirement" type="Label" parent="."]
+theme_type_variation = &"Caption"

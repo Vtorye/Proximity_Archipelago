@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://game/ui/components/window_header.tscn" id="window_header"]
 [ext_resource type="Script" path="res://game/tasks/ui/task_panel.gd" id="script"]
+[ext_resource type="PackedScene" path="res://game/campaign/ui/progression_panel.tscn" id="progression"]
 [ext_resource type="PackedScene" path="res://game/ui/components/palette_entry.tscn" id="entry"]
 [ext_resource type="StyleBox" path="res://graphics/ui/theme/dialog_panel.tres" id="category_style"]
 [ext_resource type="StyleBox" path="res://graphics/ui/theme/construction_strip.tres" id="strip_style"]
@@ -35,6 +36,12 @@ unique_name_in_owner = true
 toggle_mode = true
 text = "ui.window.tasks"
 
+[node name="Upgrades" parent="Categories/WindowContents/Content" instance=ExtResource("entry")]
+unique_name_in_owner = true
+toggle_mode = true
+text = "ui.progression.title"
+visible = false
+
 [node name="Heading" type="Label" parent="Categories/WindowContents/Content"]
 unique_name_in_owner = true
 theme_type_variation = &"Caption"
@@ -55,6 +62,11 @@ theme_type_variation = &"Caption"
 mouse_filter = 2
 autowrap_mode = 3
 visible = false
+
+[node name="DeliverPlanks" type="Button" parent="Categories/WindowContents/Content"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"CompactButton"
 
 [node name="TaskStrip" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -79,3 +91,7 @@ follow_focus = true
 unique_name_in_owner = true
 size_flags_vertical = 0
 theme_override_constants/separation = 6
+
+[node name="ProgressionPanel" parent="." instance=ExtResource("progression")]
+unique_name_in_owner = true
+visible = false

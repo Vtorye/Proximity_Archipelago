@@ -216,8 +216,11 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 				improvements[str(option.id)] = option
 	if world.waves.rules != null and world.waves.rules.defenses != null:
 		definitions.append_array(world.waves.rules.defenses.options)
-	if world.voyage_rules != null and world.voyage_rules.ship != null:
-		definitions.append(world.voyage_rules.ship)
+	if world.voyage_rules != null:
+		if world.voyage_rules.ship != null:
+			definitions.append(world.voyage_rules.ship)
+		for unlock in world.voyage_rules.upgrades:
+			definitions.append(unlock.option)
 	for option in definitions:
 		if option is SceneBuildOption:
 			catalog["build/" + str(option.id)] = option

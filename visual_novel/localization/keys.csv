@@ -34,6 +34,7 @@ ui.hud.controls,LMB: pan · Space: pause · B: build,ЛКМ: камера · П�
 ui.hud.routes,Routes [N],Пути [N]
 ui.hud.routes_cells,Cells: ms [N],Клетки: мс [N]
 ui.hud.routes_priority,Priorities [N],Приоритеты [N]
+ui.hud.routes_reach,Reach [N],Дальность [N]
 ui.hud.workload,%d+%d / %d · working + incoming,%d+%d / %d · работают + идут
 ui.hud.build,Construction [B],Строительство [B]
 ui.hud.stock,"%s: %d, available %d","%s: %d, свободно %d"
@@ -154,7 +155,7 @@ ui.source.remaining,Supply: %d,Запас: %d
 ui.source.infinite,Supply: unlimited,Запас: бесконечный
 ui.source.finite,Finite source,Конечный источник
 ui.source.amount,Supply,Запас
-ui.building.sawmill,Sawmill,Лесопилка
+ui.building.sawmill,Woodcutting Hut,Хижина дровосеков
 ui.building.quarry,Quarry,Каменоломня
 ui.building.farm,Farm,Ферма
 ui.placement.resource_site,Requires a matching unupgraded resource source with remaining supply,Нужен подходящий источник с запасом и без улучшения
@@ -222,7 +223,7 @@ ui.voyage.next_island,Island %d: choose a shore for your next colony.,Остро
 ui.voyage.fertile_island,Green shore · more fertile ground,Зелёный берег · больше плодородной земли
 ui.voyage.dry_island,Dry plateau · cheaper nests,Сухое плато · дешёвые муравейники
 ui.voyage.rocky_island,Stone islands · harder road building,Каменные острова · труднее строить дороги
-ui.voyage.carry_over,"Keep resources and upgrades. Less time, more costly requests.","Запасы и улучшения сохранятся. Времени станет меньше, задания — дороже."
+ui.voyage.carry_over,"Keep resources and production upgrades. Buy a new ship blueprint on the next island.","Запасы и производственные улучшения сохранятся. На новом острове понадобится новый чертёж корабля."
 ui.voyage.seed,Seed,Зерно
 ui.voyage.generate,Generate islands,Создать острова
 ui.voyage.generate_confirm,Unsaved changes. Save them or press Generate islands again.,Есть несохранённые изменения. Сохраните их или нажмите «Создать острова» ещё раз.
@@ -269,6 +270,16 @@ ui.construction.description.building,A general purpose colony structure.,Обы�
 ui.construction.description.apple_tree,Workers harvest food here.,Рабочие собирают здесь пищу.
 ui.construction.description.farm,Improves food production at a compatible source.,Улучшает добычу пищи на подходящем источнике.
 ui.construction.description.sawmill,Improves timber production at a compatible source.,Улучшает добычу древесины на подходящем источнике.
+ui.building.plank_sawmill,Sawmill,Лесопилка
+ui.construction.description.plank_sawmill,Workers saw delivered timber into planks. Couriers bring timber and collect planks.,Рабочие пилят доставленную древесину на доски. Курьеры привозят древесину и забирают доски.
+ui.resource.planks,Planks,Доски
+ui.progression.title,Upgrades,Улучшения
+ui.progression.ship,Ship Blueprint,Чертёж корабля
+ui.progression.purchased,Purchased,Куплено
+ui.progression.requires,Requires %s,Требуется %s
+ui.task.deliver_planks,Deliver planks (%d),Сдать доски (%d)
+ui.workplace.local_input,%s in storage: %d / %d,%s на складе: %d / %d
+ui.workplace.local_output,Planks awaiting pickup: %d,Доски к вывозу: %d
 ui.construction.description.quarry,Improves stone production at a compatible source.,Улучшает добычу камня на подходящем источнике.
 ui.construction.description.wall,Blocks paths and protects the colony from spiders.,Перекрывает проход и защищает колонию от пауков.
 ui.construction.description.tower,A stationed warrior fires on nearby spiders.,Воин на вышке обстреливает ближайших пауков.
@@ -326,6 +337,21 @@ ui.nav.hover,Point at a workplace,Наведите курсор на предп�
 ui.nav.formula,Travel + %s × (working + approaching),Путь + %s × (работают + идут)
 ui.nav.entry,Cell entry · ms,Вход в клетку · мс
 ui.nav.priority,Priority · seconds,Приоритеты · секунды
+ui.nav.reach,Satiety available for work,Запас сытости на работу
+ui.nav.reach_source,Nest (%d / %d) · %.0f,Муравейник (%d / %d) · %.0f
+ui.nav.reach_no_entrance,No accessible nest entrance,Нет доступного входа в муравейник
+ui.nav.reach_canteen,Nearest canteen (%d / %d),Ближайшая столовая (%d / %d)
+ui.nav.reach_no_canteen,No route to a canteen,Пути до столовой нет
+ui.nav.reach_return,Work budget available,Есть запас на работу
+ui.nav.reach_risk,Insufficient budget or job blocked,Мало сытости или работа недоступна
+ui.nav.reach_trails,Solid · current route\nDashed · route preview,Сплошная · текущий путь\nПунктир · путь под курсором
+ui.nav.reach_help,Right click a nest. The worker starts with full satiety.,ПКМ по муравейнику. Старт с полной сытостью.
+ui.nav.reach_budget,Can spend on the cell · %.1f,Можно потратить на клетке · %.1f
+ui.nav.reach_storage,No room in the nest storage,На складе муравейника нет места
+ui.nav.reach_inputs,No inputs or deposit left,Нет сырья или запаса для добычи
+ui.nav.reach_short,Too little satiety for one cycle,Не хватает сытости на один цикл работы
+ui.nav.reach_slots,No free work slots,Нет свободных рабочих мест
+ui.nav.reach_unreachable,Out of reach,Рабочий не дойдёт
 ui.nav.origin,From (%d / %d) · speed %.1f,От (%d / %d) · скорость %.1f
 ui.nav.no_path,No route,Пути нет
 ui.nav.path,Route: %.2f s,Путь: %.2f с
@@ -360,7 +386,7 @@ ui.hud.pause,Pause [Space],Пауза [Пробел]
 ui.hud.unpause,Resume [Space],Продолжить [Пробел]
 ui.hud.tab_build,Build (B),Стройка (B)
 ui.hud.tab_colony,Colony (C),Колония (C)
-ui.hud.tab_tasks,Tasks (T),Задачи (T)
+ui.hud.tab_tasks,Progression (T),Прогрессия (T)
 ui.settings.minimum_text,Minimum text size,Мин. размер текста
 ui.settings.text_pixels,%d px,%d пкс
 ui.construction.demolish_short,Demolish,Снос
@@ -410,12 +436,12 @@ ui.chapter.planner,"Planner","Планировщица"
 ui.chapter.courier,"Courier","Логистка"
 ui.chapter.worker,"Worker","Рабочая"
 ui.chapter.conversations,"Talk","Разговоры"
-ui.chapter.colony_intro,"Look at my kingdom! Nests, sawmills, walls, towers. Impressive, isn't it? You may improve it. First, let me show you the pause button. Space. Even I need a break.","Посмотри на моё королевство! Муравейники, лесопилки, стены, башни. Впечатляет? Можешь немного обустроить его. Для начала — Пробел ставит мир на паузу. Даже мне нужен отдых."
+ui.chapter.colony_intro,"Look at my kingdom! Nests, woodcutting huts, walls, towers. Impressive, isn't it? You may improve it. First, let me show you the pause button. Space. Even I need a break.","Посмотри на моё королевство! Муравейники, хижины дровосеков, стены, башни. Впечатляет? Можешь немного обустроить его. Для начала — Пробел ставит мир на паузу. Даже мне нужен отдых."
 ui.chapter.food_intro,"Everyone eats in the canteen because I said so. Watch that hungry ant. No one has to tell her where lunch is.","Все едят в столовой, потому что я так решила. Вон та уже проголодалась. Посмотри, как она сама пойдёт обедать."
 ui.chapter.observe_food,"Watch the hungry worker go to the canteen.","Посмотри, как голодная рабочая идёт в столовую."
 ui.chapter.worker_appears,"Oh! That's Worker. She can build just about anything. Say hello.","О!!! Это Рабочая. Она почти всё умеет строить. Поздоровайся."
 ui.chapter.worker_hello,"Hi. I work, I eat, I go home. Where else would I go? My home's here.","Привет. Работаю, ем, домой хожу. А куда попрёшь? Дом-то здесь."
-ui.chapter.free_intro,"Now upgrade the timber grove with a sawmill and the stone deposit with a quarry. Pick the spots yourself. And roads! Make it look like I planned it.","Теперь улучши лес лесопилкой и каменную россыпь каменоломней. Места выбирай сама. И дороги! Пусть выглядит так, будто я всё спланировала."
+ui.chapter.free_intro,"Now upgrade the timber grove with a woodcutting hut and the stone deposit with a quarry. Pick the spots yourself. And roads! Make it look like I planned it.","Теперь улучши лес хижиной дровосеков и каменную россыпь каменоломней. Места выбирай сама. И дороги! Пусть выглядит так, будто я всё спланировала."
 ui.chapter.wish_hint,"Build the queen's three wishes. Roads are optional.","Выполни три строительных пожелания королевы. Дороги можно прокладывать по желанию."
 ui.chapter.wish,"Wish %d / %d — %s. Open Build (B) and place it.","Пожелание %d / %d — %s. Открой стройку (B) и выбери место."
 ui.chapter.planner_shock,"What... who let you build all this? I calculated the remaining supplies yesterday!","Что… кто разрешил тебе всё это строить? Я только вчера сводила остатки!"
@@ -426,7 +452,7 @@ ui.chapter.queen_accuses,"Are you saying my kingdom cannot afford my plans?","Т
 ui.chapter.planner_truth,"I'm saying our supplies are finite. The spent materials are gone. I stopped the new projects to save what's left for—","Я говорю, что запасы конечны. Потраченное уже не вернуть. Я убрала новые постройки, чтобы сохранить остатки для—"
 ui.chapter.execution,"Execute her. I don't need news that spoils my mood.","Казнить её. Мне не нужны новости, которые портят настроение."
 ui.chapter.execution_reaction,"She was trying to help us. The queen didn't even let her finish.","Она ведь пыталась помочь. Королева даже не дала ей договорить."
-ui.chapter.work_intro,"Rebuild the sawmill first. Then the workers can get back to producing wood.","Для начала верни лесопилку. Тогда рабочие смогут снова добывать дерево."
+ui.chapter.work_intro,"Rebuild the woodcutting hut first. Then the workers can get back to producing wood.","Для начала верни хижину дровосеков. Тогда рабочие смогут снова добывать дерево."
 ui.chapter.observe_work,"Watch a worker gather resources and return to her own nest.","Проследи за рабочей до предприятия и обратно к её муравейнику."
 ui.chapter.carry_command,"Worker, take this to the next warehouse.","Рабочая, отнеси это в соседний склад."
 ui.chapter.no,"No.","Нет."
@@ -480,7 +506,7 @@ ui.chapter.shuti_topic,"Newly born, immediately employed as a jester. I keep won
 ui.chapter.planner_topic,"I used to keep the accounts on paper. Then Her Majesty decided the numbers looked depressing.","Раньше я вела расчёты на бумаге. Потом Её Величество решило, что цифры выглядят уныло."
 ui.chapter.courier_topic,"I like horror stories about wasps. At least fictional wasps don't need their warehouse routes explained twice.","Люблю ужастики про ос. Хотя бы выдуманным осам не надо дважды объяснять маршрут до склада."
 ui.chapter.worker_topic,"I like romance novels. The kind where both of them get to come home.","Я люблю романтические книжки. Такие, где обе в конце возвращаются домой."
-ui.chapter.rebuild_sawmill,"Rebuild the sawmill on a timber grove. Let the workers complete it.","Восстанови лесопилку на участке древесины. Дождись окончания стройки."
+ui.chapter.rebuild_sawmill,"Rebuild the woodcutting hut on a timber grove. Let the workers complete it.","Восстанови хижину дровосеков на участке древесины. Дождись окончания стройки."
 ui.chapter.request_delivery,"Step 1: open the western barracks → Orders. Reduce the wood One-time field to −6.","Шаг 1: открой западную казарму → Заказы. Уменьши поле «Однократно» у древесины до −6."
 ui.chapter.place_base,"Open Build → Base nest. Place it on the gold tile. A crown pays for instant construction.","Открой стройку → Базовый муравейник. Поставь его на золотую клетку. За корону он появится сразу."
 ui.chapter.ship_not_ready,"Load at least 50 of each supply and complete the road, then click the ship to evacuate.","Загрузи хотя бы по 50 припасов и дострой дорогу. Затем нажми на корабль для эвакуации."
@@ -507,12 +533,12 @@ ui.chapter.board_ready,"Cargo loaded. Click the ship to start the evacuation.","
 "ui.chapter.second_order","Build %s on the gold tile.","Построй «%s» на золотой клетке."
 "ui.chapter.upgrade_request","Worker! Come explain what to do with the timber grove.","Рабочая! Подойди, объясни ей, что делать с лесом."
 "ui.chapter.worker_where","I should ask the Worker what this improvement is for.","Спрошу у Рабочей, зачем это улучшение."
-"ui.chapter.worker_called","Here. Open Talk below. I can explain why we need a sawmill.","Я тут. Открой «Разговоры» внизу. Расскажу, зачем нам лесопилка."
+"ui.chapter.worker_called","Here. Open Talk below. I can explain why we need a woodcutting hut.","Я тут. Открой «Разговоры» внизу. Расскажу, зачем нам хижина дровосеков."
 "ui.chapter.ask_worker","Open Talk and ask the Worker what the improvement is for.","Открой «Разговоры» и спроси Рабочую, зачем нужно улучшение."
-"ui.chapter.worker_improvements","A sawmill adds workplaces at a wood source. More of us can work together and bring more home. A quarry does the same for stone. Neither creates a new deposit.","Лесопилка добавляет рабочие места у дерева. Сможем работать вместе и носить домой больше. Каменоломня делает то же самое для камня. Новых залежей они не создают."
+"ui.chapter.worker_improvements","A woodcutting hut adds workplaces at a wood source. More of us can work together and bring more home. A quarry does the same for stone. Neither creates a new deposit.","Хижина дровосеков добавляет рабочие места у дерева. Сможем работать вместе и носить домой больше. Каменоломня делает то же самое для камня. Новых залежей они не создают."
 "ui.chapter.worker_info","Each building card has an i tab. Open it for its description, price, extra workplaces and production. Read it before spending materials.","На карточке постройки есть вкладка i. Там описание, цена, рабочие места и добыча. Загляни туда, прежде чем тратить материалы."
 "ui.chapter.upgrade_reply","An instruction manual? We have those?","Инструкция? У нас бывают инструкции?"
-"ui.chapter.worker_upgrade_task","Yes. Open Build, find the sawmill, check i, then improve a wood source.","Бывают. Открой стройку, найди лесопилку, загляни в i и улучши источник дерева."
+"ui.chapter.worker_upgrade_task","Yes. Open Build, find the woodcutting hut, check i, then improve a wood source.","Бывают. Открой стройку, найди хижину дровосеков, загляни в i и улучши источник дерева."
 "ui.storage.signed_request","Positive: receive goods. Negative: send goods to another nest. Counts down toward zero.","Плюс: получить. Минус: отправить в другой муравейник. Значение уменьшается по мере перевозки."
 ui.chapter.wait_export,"Step 2: order accepted. Wait for couriers to pick up 6 wood and deliver it to another nest.","Шаг 2: заказ принят. Дождись, пока курьеры заберут 6 древесины и доставят в другой муравейник."
 "ui.chapter.infinite_claim","There is an infinity sign. Infinite materials, obviously. Build whatever I tell you.","Видишь значок бесконечности? Материалы бесконечные, очевидно. Строй всё, что я скажу."
@@ -593,9 +619,9 @@ ui.zero.check_goal,"Check the current objective.","Сверься с текущ�
 ui.zero.work_topic,"I pick a job I can reach, do the work, then take the haul to my nest. If our store's full, I look for space nearby.","Выбираю работу, до которой могу дойти. Добычу несу в свой муравейник. Если там всё забито, ищу место поблизости."
 ui.zero.order_question,"Will the feast or the statue cost us much?","А пир или статуя нам дорого обойдутся?"
 ui.zero.stone_question,"Why are they still bringing berries? Where are we getting stone now?","Почему все так и носят ягоды? Откуда теперь брать камень?"
-ui.zero.worker_upgrades,"Sure. See that wood and stone? Mark a sawmill and a quarry in the same plan.","Бывают. Видишь дерево и камень? Отметь лесопилку и каменоломню одним планом."
-ui.zero.upgrades_goal,"Mark a sawmill and quarry on the highlighted sources, then apply the plan.","Отметь лесопилку и каменоломню на подсвеченных источниках и примени план."
-ui.zero.sawmill_upgrade_goal,"Upgrade the highlighted timber source with a sawmill.","Поставь лесопилку на подсвеченном источнике дерева."
+ui.zero.worker_upgrades,"Sure. See that wood and stone? Mark a woodcutting hut and a quarry in the same plan.","Бывают. Видишь дерево и камень? Отметь хижину дровосеков и каменоломню одним планом."
+ui.zero.upgrades_goal,"Mark a woodcutting hut and quarry on the highlighted sources, then apply the plan.","Отметь хижину дровосеков и каменоломню на подсвеченных источниках и примени план."
+ui.zero.sawmill_upgrade_goal,"Upgrade the highlighted timber source with a woodcutting hut.","Поставь хижину дровосеков на подсвеченном источнике дерева."
 ui.zero.quarry_upgrade_goal,"Upgrade the highlighted stone source with a quarry.","Поставь каменоломню на подсвеченном камне."
 ui.zero.set_max,"West barracks → Orders → Stone. Try Max %d. That's how much you'd like to have there.","Западная казарма → «Заказы» → камень. Попробуй «Макс.» %d. Столько хочется видеть на складе."
 ui.zero.set_min,"Now try Min %d. Below that, it's time for a delivery.","Теперь попробуй «Мин.» %d. Меньше этого — пора везти."

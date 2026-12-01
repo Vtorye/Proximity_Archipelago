@@ -22,7 +22,15 @@ func _process(_delta: float) -> void:
 func play(resource: ResourceType, amount: int) -> void:
 	amount_label.text = ("+" if amount > 0 else "−") + str(absi(amount))
 	amount_label.add_theme_color_override("font_color", incoming_color if amount > 0 else outgoing_color)
-	icon.texture = resource.icon
+	amount_label.show()
+	_play(resource.icon)
+
+func play_icon(texture: Texture2D) -> void:
+	amount_label.hide()
+	_play(texture)
+
+func _play(texture: Texture2D) -> void:
+	icon.texture = texture
 	icon.visible = icon.texture != null
 	scale = Vector2.ONE * initial_scale
 

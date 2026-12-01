@@ -334,10 +334,11 @@ func _test_satiety_rules() -> void:
 	ant._timer = 1.0
 	ant._physics_process(0.25)
 	expect(is_equal_approx(ant.needs.capacity - ant.needs.satiety, 1.5 * 0.25), "rest spends energy at the configured rate")
-	ant.needs.eat()
-	ant._walk(route, &"food")
+	var hungry_satiety := ant.needs.capacity * ant.meal_fraction()
+	ant.needs.satiety = hungry_satiety
+	ant._seek_food()
 	ant._physics_process(0.25)
-	expect(is_equal_approx(ant.needs.capacity - ant.needs.satiety, 2.5 * 0.25), "walking consumes energy at the rate quoted by the planner")
+	expect(is_equal_approx(hungry_satiety - ant.needs.satiety, 2.5 * 0.25), "walking consumes energy at the rate quoted by the planner")
 	ant._arrive()
 	expect(ant.status == AntAgent.Status.EATING and is_equal_approx(ant._timer, 3.0), "meal duration comes from the world resource")
 	world.free()
@@ -611,12 +612,25 @@ func _test_assignment_lifecycle() -> void:
 	var food: ResourceType = world.inventory.type_by_id(&"food")
 	var before: int = world.inventory.quantity(food)
 	ant._decide()
-	expect(ant.status == AntAgent.Status.HOME and ant.work.plan.waiting_for_slot, "busy work slots leave a healthy ant waiting at home")
+	expect(ant.status == AntAgent.Status.WALKING and ant._destination == &"wander" and ant.waiting_reason == WorkPlan.WaitReason.SLOTS_FULL,
+		"a worker with no free slot wanders while retaining the reason it is waiting")
+	var origin := ant.global_position
+	ant._physics_process(0.5)
+	expect(ant.global_position != origin, "the waiting worker moves away from the nest entrance")
+	var feedback := ant._visual.no_work_origin
+	expect(feedback.get_child_count() == 1, "the waiting worker shows one floating icon")
+	if feedback.get_child_count() == 1:
+		var indicator := feedback.get_child(0)
+		expect(indicator.icon.texture == ant._visual.no_work_icon and not indicator.amount_label.visible,
+			"the floating icon uses the sad ant texture without a resource amount")
+	ant._physics_process(0.5)
+	expect(feedback.get_child_count() == 1, "waiting frames do not stack floating icons")
 	expect(ant._meal.active and world.inventory.quantity(food) == before, "waiting preserves the next reserved meal")
 	for workplace in world.registry.workplaces(): workplace.work_slots = 4
 	ant._decide()
 	var job: Workplace = ant.work.workplace
-	expect(job != null and ant.status == AntAgent.Status.WALKING, "released work slots allow a new assignment")
+	expect(job != null and ant._destination == &"work" and ant.waiting_reason == WorkPlan.WaitReason.NONE,
+		"a wandering worker takes a newly available job and clears its waiting reason")
 	job.demolish()
 	job.free()
 	expect(ant.work.workplace == null and ant._destination != &"work", "removed workplace immediately cancels the walking assignment")

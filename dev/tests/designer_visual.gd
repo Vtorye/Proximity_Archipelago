@@ -34,7 +34,9 @@ func _run() -> void:
 	await frames(65)
 	await click(menu.controls[&"cancel"])
 	await key(KEY_N)
-	expect(screen.navigation_overlay.mode == 0, "third N restores the ordinary map")
+	expect(screen.navigation_overlay.mode == NavigationOverlay.Mode.REACH, "third N shows worker reach from the nest")
+	await key(KEY_N)
+	expect(screen.navigation_overlay.mode == 0, "fourth N restores the ordinary map")
 	expect(screen.hud.theme.get_stylebox("panel", "PanelContainer").texture == load("res://graphics/ui/theme/textures/paper_panel.png"), "ordinary HUD transparency returns when navigation is hidden")
 	await _check_paused_navigation()
 	await _check_storage_and_hover()
@@ -55,7 +57,7 @@ func _check_paused_navigation() -> void:
 	AppSettings.text_size = 2
 	AppSettings.apply()
 	await frames(3)
-	for caption_key in ["ui.hud.routes", "ui.hud.routes_cells", "ui.hud.routes_priority"]:
+	for caption_key in ["ui.hud.routes", "ui.hud.routes_cells", "ui.hud.routes_priority", "ui.hud.routes_reach"]:
 		expect(routes.text == caption_key and routes.atr(routes.text) != caption_key, "each navigation mode shows a translated caption")
 		expect(get_viewport().get_visible_rect().encloses(routes.get_global_rect()) and get_viewport().get_visible_rect().encloses(settings.get_global_rect()) and not routes.get_global_rect().intersects(settings.get_global_rect()), "full-size top bar fits the route caption next to settings")
 		await key(KEY_N)
@@ -82,6 +84,7 @@ func _check_paused_navigation() -> void:
 	expect(screen.world.match_controller.time_remaining == time and ant.needs.satiety == satiety, "navigation during construction keeps time and hunger frozen")
 	await capture("02b-navigation-during-construction")
 	await key(KEY_N)
+	await key(KEY_N)
 	await click(construction.controls[&"cancel"])
 	await key(KEY_SPACE)
 	await click(settings)
@@ -96,6 +99,7 @@ func _check_paused_navigation() -> void:
 	await key(KEY_N)
 	expect(screen.navigation_overlay.mode == 2, "settings keep their modal keyboard boundary")
 	await key(KEY_ESCAPE)
+	await key(KEY_N)
 	await key(KEY_N)
 	await click(pause.controls[&"resume"])
 	expect(screen.navigation_overlay.mode == 0 and not get_tree().paused, "view stays selected when resuming the game")

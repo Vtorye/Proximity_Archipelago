@@ -245,8 +245,10 @@ func _process(_delta: float) -> void:
 			selection.show_guides(chapter.guide_cells().filter(func(cell: Vector2i): return map_area.has_point(cell)))
 		elif selection.selected:
 			selection.clear()
-	elif navigation_overlay.mode == 2 and _navigation_available():
+	elif navigation_overlay.mode == NavigationOverlay.Mode.PRIORITY and _navigation_available():
 		if not selection.selected or selection.cell != navigation_overlay.origin: selection.select(navigation_overlay.origin)
+	elif navigation_overlay.mode == NavigationOverlay.Mode.REACH and navigation_overlay.reach_origin != TileGrid.NO_CELL and _navigation_available():
+		if not selection.selected or selection.cell != navigation_overlay.reach_origin: selection.select(navigation_overlay.reach_origin)
 	elif _navigation_available() and hud.navigation_panel.inspected_cell != null:
 		var cell: Vector2i = hud.navigation_panel.inspected_cell
 		if not selection.selected or selection.cell != cell: selection.select(cell)
@@ -392,7 +394,13 @@ func _close_nest_popup() -> void:
 	nest_popup = null
 
 func _inspect_secondary_cell(cell: Vector2i) -> void:
-	if navigation_overlay.mode == 2:
+	if navigation_overlay.mode == NavigationOverlay.Mode.REACH:
+		var house := world.registry.at(cell) as House
+		if house != null:
+			navigation_overlay.select_reach_home(house)
+			hud.navigation_panel.inspect_cell(null)
+		return
+	if navigation_overlay.mode == NavigationOverlay.Mode.PRIORITY:
 		navigation_overlay.select_origin(cell)
 	_inspect_building(cell)
 
@@ -561,5 +569,6 @@ func _toggle_navigation() -> void:
 		tr("ui.nav.hidden"),
 		tr("ui.nav.entry_help") % navigation_overlay.reference_speed,
 		tr("ui.nav.routes_help") % world.planner.load_penalty_seconds,
+		tr("ui.nav.reach_help"),
 	]
 	hud.toast(messages[navigation_overlay.mode])

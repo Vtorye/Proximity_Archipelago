@@ -39,6 +39,7 @@ func refresh() -> void:
 	if overlay == null:
 		return
 	var show_routes: bool = overlay.mode > 0
+	var show_reach := overlay.mode == NavigationOverlay.Mode.REACH
 	var cell: Vector2i = inspected_cell if inspected_cell != null else overlay.hovered
 	var map: TileMapLayer = overlay.world.map
 	var terrain: TileData = map.get_cell_tile_data(cell) if inspected_cell != null or overlay.hover_active or show_routes else null
@@ -59,8 +60,18 @@ func refresh() -> void:
 		return
 	_header.set_title("ui.nav.terrain" if inspected_cell != null and terrain != null else "ui.window.navigation")
 	_legend.visible = show_routes
-	if show_routes:
-		_heading.text = "ui.nav.entry" if overlay.mode == 1 else "ui.nav.priority"
+	%Help.visible = not show_reach
+	%Formula.visible = not show_reach
+	%Keys.visible = not show_reach
+	%ReachKey.visible = show_reach
+	_source.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if show_reach else TextServer.AUTOWRAP_OFF
+	if show_reach:
+		_heading.text = "ui.nav.reach"
+		_source.text = tr("ui.nav.reach_source") % [overlay.reach_origin.x, overlay.reach_origin.y, overlay.reach_capacity] if overlay.reach_origin != TileGrid.NO_CELL else "ui.nav.reach_no_entrance"
+		var canteen := overlay.reach_canteen
+		%Canteen.text = tr("ui.nav.reach_canteen") % [canteen.x, canteen.y] if canteen != TileGrid.NO_CELL else "ui.nav.reach_no_canteen"
+	elif show_routes:
+		_heading.text = "ui.nav.entry" if overlay.mode == NavigationOverlay.Mode.ENTRY else "ui.nav.priority"
 		_source.text = tr("ui.nav.origin") % [overlay.origin.x, overlay.origin.y, overlay.reference_speed]
 	var value: Dictionary = overlay.sample(cell) if show_routes or terrain != null else {}
 	var description := ""
@@ -78,7 +89,12 @@ func refresh() -> void:
 			description += "\n" + (tr("ui.source.remaining") % building.remaining_supply if building.finite_supply and overlay.world.inventory.quantities_known else tr("ui.source.infinite"))
 			description += "\n" + tr("ui.construction.production_rate") % String.num(building.resource_rate(), 2)
 			product = building.output
-		if show_routes:
+		elif building.uses_local_inputs():
+			for input in building.recipe.inputs:
+				description += "\n" + tr("ui.workplace.local_input") % [tr(input.type.display_name), building.local_quantity(input.type), building.local_input_capacity]
+			description += "\n" + tr("ui.workplace.local_output") % building.pending_output_amount()
+			product = building.recipe.outputs[0].type
+		if show_routes and not show_reach:
 			description += "\n" + overlay.explanation(building)
 	elif building is House:
 		description = _stock_header(building)
@@ -86,13 +102,31 @@ func refresh() -> void:
 		description = tr(building.display_title())
 		if building is DefenseBuilding and building.kind == DefenseBuilding.Kind.TOWER:
 			description += "\n" + tr("ui.tower.active" if building.staffed() else "ui.tower.inactive")
-		if show_routes:
+		if show_routes and not show_reach:
 			description += "\n" + (tr("ui.nav.no_path") if not is_finite(value.seconds) else tr("ui.nav.path") % value.seconds)
 	elif terrain != null:
 		var time: float = overlay.world.planner.travel_seconds(overlay.world.route_service.entry_cost(cell), overlay.reference_speed)
 		description = (tr("ui.terrain.entry") % roundi(time * 1000)) if is_finite(time) else tr("ui.terrain.impassable")
 	else:
-		description = tr("ui.nav.howto")
+		description = tr("ui.nav.reach_help" if show_reach else "ui.nav.howto")
+	if show_reach and terrain != null and overlay.reach_origin != TileGrid.NO_CELL:
+		var reach := overlay.sample_reach(cell)
+		var reachable: bool = reach.remaining > 0.0
+		var spendable: float = reach.spendable
+		if building != null:
+			reachable = false
+			spendable = -INF
+			var workplace := building as Workplace
+			var carries_output := workplace == null or not workplace.uses_local_inputs()
+			for entry in building.entry_cells():
+				var entrance := overlay.sample_reach(entry, carries_output)
+				reachable = reachable or entrance.remaining > 0.0
+				spendable = maxf(spendable, entrance.spendable)
+		var status := tr("ui.nav.reach_budget") % maxf(0.0, spendable) if reachable else tr("ui.nav.reach_unreachable")
+		if reachable and building is Workplace:
+			var issue := overlay.workplace_reach_issue(building, spendable)
+			if not issue.is_empty(): status += "\n" + tr(issue)
+		description = status + "\n" + description
 	if building is Workplace and not is_equal_approx(building.terrain_yield_multiplier, 1):
 		description += "\n" + tr("ui.terrain.harvest") % roundi(building.terrain_yield_multiplier * 100)
 	if building is House and building.terrain_capacity_multiplier > 1:

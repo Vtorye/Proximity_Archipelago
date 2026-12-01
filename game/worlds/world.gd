@@ -26,6 +26,7 @@ var voyage: Voyage
 @export var waves: CombatDirector
 var combat: CombatDirector
 var tasks: TaskDirector
+var progression: Progression
 var opening_order: TaskSpec
 @export var prices: PriceService
 var terrain: TerrainRules
@@ -97,6 +98,9 @@ func _ready() -> void:
 	build_controller.changed.connect(func(): _navigation_update_queued = false)
 	_register_initial_buildings()
 	_prepare_initial_routes()
+	if uses_progression():
+		progression = Progression.new()
+		progression.configure(voyage_rules, inventory, build_controller, match_controller, not endless)
 	if task_deck != null:
 		var errors: Array[String] = task_deck.validate(inventory)
 		if not errors.is_empty():
@@ -158,9 +162,22 @@ func _prepare_initial_routes() -> void:
 		ant.refresh_meal_reservation()
 
 func get_starting_resources() -> Array[ResourceAmount]:
-	if not starting_resources.is_empty() or starting_stock == null:
-		return starting_resources
-	return starting_stock.entries
+	var entries := starting_resources if not starting_resources.is_empty() or starting_stock == null else starting_stock.entries
+	if not uses_progression() or voyage_rules.plank_delivery == null:
+		return entries
+	var product := voyage_rules.plank_delivery.type
+	for entry in entries:
+		if entry != null and entry.type != null and entry.type.id == product.id:
+			return entries
+	entries = entries.duplicate()
+	var zero_stock := ResourceAmount.new()
+	zero_stock.type = product
+	zero_stock.amount = 0
+	entries.append(zero_stock)
+	return entries
+
+func uses_progression() -> bool:
+	return chapter_rules == null and task_deck != null and voyage_rules != null and not voyage_rules.upgrades.is_empty()
 
 func start() -> void:
 	if not ready_for_play:

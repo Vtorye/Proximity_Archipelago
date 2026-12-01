@@ -3,6 +3,7 @@ extends Resource
 ## Shared designer definition. Every resident owns separate needs and health.
 @export var title := "ui.nest.worker"
 @export_range(1, 10000) var satiety_capacity := 120.0
+## Workers may leave for the canteen at or below this fraction of full satiety.
 @export_range(0.05, 0.95) var meal_fraction := 0.5
 @export_range(1, 128) var speed := 24.0
 @export_range(0.1, 60) var work_seconds := 3.0

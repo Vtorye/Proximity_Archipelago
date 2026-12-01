@@ -104,6 +104,12 @@ unique_name_in_owner = true
 mouse_filter = 2
 text = "Storage 32 / 100"
 
+[node name="InventoryGrid" type="GridContainer" parent="Center/Dialog/WindowContents/Margin/Content/InventoryTab"]
+unique_name_in_owner = true
+columns = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
 [node name="OrdersTab" type="VBoxContainer" parent="Center/Dialog/WindowContents/Margin/Content"]
 unique_name_in_owner = true
 theme_override_constants/separation = 4

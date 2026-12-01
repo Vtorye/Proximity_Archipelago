@@ -132,6 +132,8 @@ static func is_valid_snapshot(data: Variant, probe: World = null) -> bool:
 	var owned_probe := probe == null
 	if owned_probe: probe = LevelLayout.create_world(data.layout)
 	if probe == null: return false
+	if owned_probe:
+		probe.endless = data.layout.get("endless", false) == true
 	var valid := _valid_contents(data, probe)
 	if owned_probe: probe.free()
 	return valid
@@ -156,7 +158,10 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 	for entry in probe.get_starting_resources():
 		if entry == null or entry.type == null: return false
 		var id := entry.type.id
-		if not data.stock.amounts.has(id) or not data.stock.main.has(id): return false
+		if not data.stock.amounts.has(id) or not data.stock.main.has(id):
+			var legacy_planks := not data.has("upgrades") and probe.uses_progression() \
+				and probe.voyage_rules.plank_delivery.type.id == id
+			if not legacy_planks: return false
 		resource_ids.append(id)
 	if not _number(data.prices.get("multiplier")) or data.prices.multiplier <= 0.0 or not _counts(data.prices.get("counts")): return false
 	for id in data.options:
@@ -171,6 +176,16 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 		if not _valid_ant(ant, buildings, data.sites.size(), resource_ids): return false
 		if not probe.build_controller.physical_construction and (ant.has("job") or ant.status == AntAgent.Status.CONSTRUCTING or ant._destination in [&"site_pickup", &"site_delivery", &"site_assembly"]): return false
 	if data.has("tasks") and not _valid_tasks(data.tasks, probe.task_deck): return false
+	if data.has("upgrades"):
+		if not probe.uses_progression() or not data.upgrades is Array: return false
+		var known: Array[String] = []
+		for unlock in probe.voyage_rules.upgrades:
+			if not probe.endless or not unlock.requires_voyage:
+				known.append(str(unlock.id))
+		var seen: Array[String] = []
+		for id in data.upgrades:
+			if not id is String or id not in known or id in seen: return false
+			seen.append(id)
 	if data.has("voyage"):
 		if probe.voyage_rules == null or probe.task_deck == null or data.layout.get("endless", false) or not _valid_voyage(data.voyage): return false
 	if data.has("combat"):
@@ -213,7 +228,10 @@ static func _valid_building_state(state: Variant, building: Building, probe: Wor
 			for key in ["min", "max", "requested"]:
 				if state.food_order.has(key) and not state.food_order[key] is int: return false
 	elif building is Workplace:
-		if not _amounts(state.get("output")): return false
+		if not _amounts(state.get("output")) or not _counts(state.get("local_inputs", {})): return false
+		for id in state.get("local_inputs", {}):
+			if state.local_inputs[id] > building.local_input_capacity or not building.uses_local_inputs(): return false
+			if not building.recipe.inputs.any(func(input: ResourceAmount) -> bool: return input.type.id == StringName(id)): return false
 	elif building is CargoShip:
 		if not _counts(state.get("manifest", {})): return false
 	elif building is DefenseBuilding:
@@ -246,7 +264,9 @@ static func _valid_ant(state: Variant, buildings: Array[Building], site_count: i
 	for row in state.cargo:
 		if not resource_ids.has(StringName(row[0])): return false
 	if not _reference(state.get("workplace"), buildings, false, Workplace): return false
-	if not _reference(state.get("pickup"), buildings, false, House): return false
+	var pickup: Variant = state.get("pickup")
+	if not _reference(pickup, buildings, false, House):
+		if not _reference(pickup, buildings, true, Workplace) or not buildings[pickup].uses_local_inputs(): return false
 	if not _storage_reference(state.get("delivery"), buildings) or not _storage_reference(state.get("order_target", -1), buildings): return false
 	for key in ["export_source", "tower"]:
 		if state.has(key) and not _reference(state[key], buildings, false, House if key == "export_source" else DefenseBuilding): return false
@@ -279,6 +299,9 @@ static func _valid_tasks(state: Variant, deck: TaskDeck) -> bool:
 	for buff in state.buffs:
 		if not buff is int or buff < 0 or buff >= TaskDirector.Reward.size(): return false
 	if state.has("construction_progress") and not _counts(state.construction_progress): return false
+	for key in ["plank_order_offered", "plank_order_completed"]:
+		if state.has(key) and not state[key] is bool: return false
+	if state.get("plank_order_completed", false) and not state.get("plank_order_offered", false): return false
 	if state.has("active_order_id") and not state.active_order_id is String: return false
 	if state.has("active_order_diversion") and not state.active_order_diversion is bool: return false
 	return true
@@ -334,7 +357,8 @@ static func _amounts(value: Variant) -> bool:
 
 static func _storage_reference(value: Variant, buildings: Array[Building]) -> bool:
 	if not _reference(value, buildings): return false
-	return value == -1 or buildings[value] is House or buildings[value] is Canteen or buildings[value] is CargoShip
+	return value == -1 or buildings[value] is House or buildings[value] is Canteen or buildings[value] is CargoShip \
+		or (buildings[value] is Workplace and buildings[value].uses_local_inputs())
 
 static func _reference(value: Variant, buildings: Array[Building], required := false, target_type: Variant = null) -> bool:
 	if not value is int: return false
@@ -359,6 +383,8 @@ static func capture(world: World) -> Dictionary:
 		data.layout["endless"] = true
 		data.layout["queen_timer"] = world.match_controller.countdown_enabled
 	data["stock"] = world.inventory.capture_stock()
+	if world.progression != null:
+		data["upgrades"] = world.progression.capture_state()
 	data["time"] = world.match_controller.time_remaining
 	data["finished"] = world.match_controller.is_finished()
 	data["options"] = world.build_controller.options.map(func(option: BuildOption): return str(option.id))
@@ -457,6 +483,11 @@ static func apply(world: World, data: Variant) -> bool:
 		if world.chapter_rules is ZeroChapterRules and data.options.has(str(world.chapter_rules.ship.id)):
 			options.append(world.chapter_rules.ship)
 	world.build_controller.set_available_options(options)
+	if world.progression != null:
+		if data.has("upgrades"):
+			world.progression.restore_state(data.upgrades)
+		else:
+			world.progression.restore_legacy_options(data.options)
 	world.prices.restore_state(data.prices)
 	var legacy_order: TaskBuildOrder
 	if data.has("tasks") and world.tasks != null:
@@ -542,6 +573,8 @@ static func _definitions(world: World) -> Dictionary:
 		options.append(world.chapter_rules.base_nest)
 	if world.voyage_rules != null:
 		options.append(world.voyage_rules.ship)
+		for unlock in world.voyage_rules.upgrades:
+			options.append(unlock.option)
 	var deck := world.task_deck
 	if deck != null:
 		options.append(deck.unlocked_road)

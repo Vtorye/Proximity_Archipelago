@@ -8,14 +8,46 @@ func run(test: Node) -> void:
 	await _slot_race(test)
 	await _workload_ui(test)
 	await _tile_inspector(test)
+	await _worker_reach(test)
 	await _new_workplace(test)
 	await _road_updates(test)
 	await _returning_cargo(test)
 	await _coalesced_updates(test)
 	await _active_work(test)
 	await _hungry_retarget(test)
+	await _home_worker_seeks_meal_before_harvesting(test)
+	await _full_worker_waits_until_hungry(test)
 	await _replanning_progress(test)
 	await _second_nest_meal_return(test)
+
+func _home_worker_seeks_meal_before_harvesting(test: Node) -> void:
+	var world: World = test.make_world()
+	var worker: AntAgent = world.population.agents()[0]
+	var cell := world.route_service.world_to_cell(worker.global_position)
+	worker.needs.satiety = world.planner.escape_energy(cell, worker.speed) + worker.needs.safety_margin + world.satiety_rules.travel_reserve
+	worker._decide()
+	test.expect(worker.status == AntAgent.Status.WALKING and worker._destination == &"food",
+		"a worker who can eat but cannot harvest one unit leaves home for the canteen")
+	world.free()
+	await test.get_tree().process_frame
+
+func _full_worker_waits_until_hungry(test: Node) -> void:
+	var template := LevelLayout.DEFAULT_WORLD.instantiate() as World
+	var layout := IslandGenerator.generate_data(template, 9)
+	template.free()
+	var world := LevelLayout.instantiate_world(layout)
+	world.auto_start = false
+	test.add_child(world)
+	var worker := world.population.agents()[0]
+	worker.needs.satiety = 119.6
+	worker._decide()
+	test.expect(worker.is_wandering_for_work() and worker.waiting_reason == WorkPlan.WaitReason.NO_SAFE_WORK,
+		"a nearly full worker wanders when the cheapest job needs a little more energy")
+	worker.needs.satiety = worker.needs.capacity * worker.meal_fraction()
+	worker._decide()
+	test.expect(worker._destination == &"food", "the waiting worker goes to the canteen once hungry")
+	world.free()
+	await test.get_tree().process_frame
 
 func _second_nest_meal_return(test: Node) -> void:
 	var tiles: Array = []
@@ -89,6 +121,64 @@ func _tile_inspector(test: Node) -> void:
 	panel._header.toggle.pressed.emit()
 	test.expect(panel._detail.get_parsed_text().contains(TranslationServer.translate("ui.terrain.adjacency") % [25, 1]), "opening the inspector shows the newly selected tile's bonus")
 	panel.free()
+	overlay.free()
+	world.free()
+	await test.get_tree().process_frame
+
+func _worker_reach(test: Node) -> void:
+	var world: World = test.make_world()
+	var overlay := NavigationOverlay.new()
+	overlay.world = world
+	test.add_child(overlay)
+	for step in range(3):
+		overlay.cycle()
+	test.expect(overlay.mode == 3, "the navigation cycle shows worker reach after priorities")
+	if overlay.mode == 3:
+		var worker := world.population.agents()[0]
+		var home := world.logistics.main_nest
+		var origin := world.planner.accessible_entry(home)
+		var target := world.route_service.snapshot().neighbors(origin)[0]
+		worker.global_position = world.route_service.cell_to_world(target)
+		worker.needs.satiety = 1.0
+		overlay.select_reach_home(home)
+		var entry_energy := world.route_service.entry_cost(target) * world.route_service.cell_size() / worker.speed * world.satiety_rules.walk_rate
+		var arrival: Dictionary = overlay.sample_reach(target)
+		var loaded_return := world.route_service.entry_cost(origin) * world.route_service.cell_size() / (worker.speed * world.planner.carry_speed_ratio) * world.satiety_rules.walk_rate
+		var reserve := loaded_return + world.planner.escape_energy(origin, worker.speed) + world.satiety_rules.safety_margin + world.satiety_rules.travel_reserve
+		test.expect(overlay.reach_origin == origin and is_equal_approx(arrival.get("spendable", -1.0), worker.needs.capacity - entry_energy - reserve),
+			"reach shows what a worker can spend after reserving the outward trip, return with cargo and canteen")
+		test.expect(world.registry.canteens()[0].entry_cells().has(overlay.reach_canteen),
+			"the reach map identifies the accessible canteen entrance")
+		var workplace := world.registry.workplaces()[0]
+		var preview := overlay.preview_work_route(workplace.cell)
+		test.expect(not preview.is_empty() and preview.front() == origin and workplace.entry_cells().has(preview.back()),
+			"the reach overlay previews a route from the selected nest entrance to a workable building")
+		test.expect(overlay.workplace_reach_issue(workplace, 0.0) == "ui.nav.reach_short",
+			"an accessible workplace needs enough energy to harvest at least one unit")
+		workplace.work_slots = 0
+		test.expect(overlay.workplace_reach_issue(workplace, worker.needs.capacity) == "ui.nav.reach_slots",
+			"enough energy does not make an occupied workplace available")
+		test.expect(overlay.preview_work_route(workplace.cell).is_empty(), "a full workplace has no assignment preview")
+		worker.global_position = world.route_service.cell_to_world(origin)
+		worker._walk(world.route_service.make_route([origin, target]), &"work")
+		worker._physics_process(0.1)
+		var actual := worker.walking_route_points()
+		test.expect(actual.size() == 2 and actual[0].is_equal_approx(worker.global_position) and actual[1].is_equal_approx(world.route_service.cell_to_world(target)),
+			"the live trail starts at the worker and excludes the already walked part")
+		worker.needs.capacity = entry_energy + 1.0
+		overlay.select_reach_home(home)
+		arrival = overlay.sample_reach(target)
+		test.expect(is_equal_approx(arrival.remaining, 1.0) and not arrival.safe_return,
+			"a reachable cell can still lack a return budget")
+		test.expect(not is_finite(overlay.sample_reach(TileGrid.NO_CELL).remaining),
+			"cells outside the route field are excluded")
+		worker.needs.capacity = AntAgent.DEFAULT_PROFILE.satiety_capacity
+		world.route_service.set_food_cells([])
+		overlay.select_reach_home(home)
+		test.expect(overlay.reach_canteen == TileGrid.NO_CELL and not overlay.sample_reach(target).safe_return,
+			"losing canteen access removes the safe work budget without hiding reachable terrain")
+		overlay.cycle()
+		test.expect(overlay.mode == 0, "the fourth navigation step hides the overlay")
 	overlay.free()
 	world.free()
 	await test.get_tree().process_frame
@@ -357,7 +447,7 @@ func _workload_ui(test: Node) -> void:
 	hud.world = world
 	test.add_child(hud)
 	waiting_ant._decide()
-	test.expect(waiting_ant.waiting_reason == WorkPlan.WaitReason.SLOTS_FULL and hud._waiting.text == (TranslationServer.translate("ui.hud.waiting") % 1) and hud._waiting.visible, "home waiting has a visible full-workplace explanation")
+	test.expect(waiting_ant.waiting_reason == WorkPlan.WaitReason.SLOTS_FULL and hud._waiting.text == (TranslationServer.translate("ui.hud.waiting") % 1) and hud._waiting.visible, "a wandering worker retains the visible full-workplace explanation")
 	hud.free()
 	world.free()
 	await test.get_tree().process_frame

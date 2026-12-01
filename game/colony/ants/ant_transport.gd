@@ -14,6 +14,13 @@ var _export_source: House
 
 func decide_pickup(foodless: bool) -> void:
 	var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
+	var processor := ant.logistics.nearest_output(cell, ant.carry_capacity, can_start_pickup)
+	if processor != null:
+		pickup_source = processor
+		order_target = null
+		_order_type = null
+		ant._walk(ant.logistics.route_to(processor, cell), &"pickup")
+		return
 	var order: ColonyLogistics.StockOrder = ant.logistics.nearest_order(cell, ant.carry_capacity, can_start_pickup)
 	if order != null:
 		pickup_source = order.source
@@ -42,6 +49,14 @@ func can_start_pickup(pickup_cost: float, delivery_cost: float, start_cell: Vect
 	return ant.needs.can_afford(energy + ant.planner.escape_energy(delivery_end, ant.speed))
 
 func load_pickup() -> void:
+	if is_instance_valid(pickup_source) and pickup_source is Workplace and ant.logistics.owns(pickup_source):
+		cargo = pickup_source.take_output(ant.carry_capacity)
+		pickup_source = null
+		if cargo.is_empty():
+			ant._decide()
+		else:
+			deliver()
+		return
 	var source: House = pickup_source as House
 	var target: Building = order_target
 	var type: ResourceType = _order_type
@@ -127,6 +142,8 @@ func _order_target_accepts(count: int) -> bool:
 		return false
 	if order_target is CargoShip:
 		return order_target.accepts(cargo)
+	if order_target is Workplace:
+		return count <= order_target.input_room(cargo[0].type, false)
 	if order_target is Canteen:
 		return ant.planner.inventory.can_deliver_food(order_target, cargo)
 	return ant.planner.inventory.can_deposit(ant.logistics.store_of(order_target), count)
@@ -165,6 +182,10 @@ func _receive_shipment() -> bool:
 	if delivery_nest is CargoShip:
 		if not delivery_nest.receive(cargo, inventory):
 			return false
+	elif delivery_nest is Workplace:
+		if not delivery_nest.receive_inputs(cargo):
+			return false
+		delivery_nest.show_stock_change(type, count)
 	else:
 		var store: Building = delivery_nest if delivery_nest is Canteen else ant.logistics.store_of(delivery_nest)
 		if not inventory.close_shipment(cargo, true, store):

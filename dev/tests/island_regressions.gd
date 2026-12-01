@@ -79,7 +79,7 @@ func _test_starting_stock(test: Node) -> void:
 		return
 	var preset: Resource = first.get("starting_stock")
 	var amounts: Array[ResourceAmount] = first.call("get_starting_resources")
-	var expected := [["wood", 60], ["stone", 40], ["food", 20], ["royal", 0]]
+	var expected := [["wood", 60], ["stone", 40], ["food", 20], ["royal", 0], ["planks", 0]]
 	test.expect(first.starting_resources.is_empty() and preset == second.get("starting_stock") and ResourceAmount.pack(amounts) == expected, "base scenes share the unchanged authored startup budget")
 	var editor_world: World = load("res://game/worlds/maps/world_1.tscn").instantiate()
 	test.expect(editor_world.get("starting_stock") == preset and editor_world.starting_resources.is_empty(), "the editor exemplar and gameplay template share one starting-stock preset")
@@ -249,6 +249,7 @@ func test_foodless_colonies(test: Node) -> void:
 	var royal := stock.type_by_id(&"royal")
 	stock.add(royal, BuildController.price_amount(world.build_controller.price(canteen, canteen_cell), royal))
 	test.expect(world.build_controller.try_build(canteen, canteen_cell), "new canteen restores access to food on the working island")
+	successor.needs.satiety = successor.needs.capacity * successor.meal_fraction()
 	successor._reconsider_route()
 	test.expect(successor._destination == &"food" and successor._meal != null and workplace.worker_count() == 0, "worker switches to a reachable meal when a canteen opens")
 	_step_until(successor, func() -> bool: return successor.status == AntAgent.Status.EATING)
@@ -566,12 +567,14 @@ func test_canteen_delivery(test: Node) -> void:
 	test.expect(feedback.get_child_count() == 1 and feedback.get_child(0).get_node("Content/Amount").text == "+%d" % load_size, "canteens show the delivered quantity")
 	var main_food := stock.stock_of(null, food)
 	var worker := world.population.agents()[0]
+	worker.needs.satiety = worker.needs.capacity * worker.meal_fraction()
 	worker._seek_food()
 	_step_until(worker, func() -> bool: return stock.quantity(food) < total)
 	test.expect(stock.depot_quantity(canteen, food) == load_size - 1 and stock.stock_of(null, food) == main_food, "eating consumes local food first")
 	test.expect(feedback.get_child_count() == 2 and feedback.get_child(1).get_node("Content/Amount").text == "−1", "a successful meal shows the consumed portion")
 	stock.consume(stock.reserve(food, load_size - 1), canteen)
 	worker._meal = stock.reserve(food, 2)
+	worker.needs.satiety = worker.needs.capacity * worker.meal_fraction()
 	worker._seek_food()
 	total = stock.quantity(food)
 	_step_until(worker, func() -> bool: return stock.quantity(food) < total)

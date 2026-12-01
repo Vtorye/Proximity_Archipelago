@@ -21,17 +21,29 @@ var _pending_prices: Dictionary[String, int] = {}
 @onready var _category: Button = %Category
 @onready var _strip: PanelContainer = %TaskStrip
 @onready var _scroll: ScrollContainer = %Scroll
+@onready var _upgrades: Button = %Upgrades
+@onready var _progression_panel: ProgressionPanel = %ProgressionPanel
 
 func _ready() -> void:
 	%CategoryHeader.collapsed_changed.connect(func(_collapsed: bool): _layout_windows())
 	%StripHeader.collapsed_changed.connect(func(_collapsed: bool): _layout_windows())
 	_category.pressed.connect(AppSettings.play_click)
-	_category.toggled.connect(func(_pressed: bool): _update_strip_visibility())
+	_category.toggled.connect(_toggle_tab.bind(_upgrades))
+	var progression := director.world.progression
+	if progression != null:
+		_upgrades.show()
+		_upgrades.pressed.connect(AppSettings.play_click)
+		_upgrades.toggled.connect(_toggle_tab.bind(_category))
+		_progression_panel.configure(progression)
+		_progression_panel.buy_requested.connect(progression.try_buy)
+		_progression_panel.minimum_size_changed.connect(_layout_windows.call_deferred)
+		progression.changed.connect(_refresh_upgrades)
 	_categories.minimum_size_changed.connect(_layout_windows.call_deferred)
 	_requests.minimum_size_changed.connect(_layout_windows.call_deferred)
 	AppSettings.language_changed.connect(_queue_refresh)
 	AppSettings.text_size_changed.connect(_queue_refresh)
 	director.changed.connect(_queue_refresh)
+	%DeliverPlanks.pressed.connect(func(): director.deliver_planks())
 	director.world.inventory.changed.connect(_refresh_prices)
 	director.world.prices.changed.connect(_refresh_prices)
 	director.world.match_controller.time_changed.connect(_on_time_changed)
@@ -43,7 +55,7 @@ func dock_above(bottom_bar_height: float) -> void:
 
 func visible_bounds() -> Array[Rect2]:
 	var bounds: Array[Rect2] = []
-	for window in [_categories, _strip]:
+	for window in [_categories, _strip, _progression_panel]:
 		if window.is_visible_in_tree():
 			bounds.append(window.get_global_rect())
 	return bounds
@@ -52,9 +64,16 @@ func set_pan_mode(enabled: bool) -> void:
 	_pan_mode = enabled
 	_update_strip_visibility()
 
+func _toggle_tab(pressed: bool, other: Button) -> void:
+	if pressed:
+		other.set_pressed_no_signal(false)
+	_update_strip_visibility()
+
 func _update_strip_visibility() -> void:
 	var was_open := _strip.visible
 	_strip.visible = _category.button_pressed and not _pan_mode
+	_progression_panel.visible = _upgrades.button_pressed and not _pan_mode
+	_refresh_upgrades()
 	if was_open and not _strip.visible:
 		strip_closed.emit()
 	_layout_windows()
@@ -81,6 +100,11 @@ func _layout_windows() -> void:
 		content.x += _scroll.get_v_scroll_bar().get_combined_minimum_size().x
 	_strip.size = Vector2(minf(content.x, available_width), minf(content.y, height_limit))
 	%StripHeader.place(Vector2(left, bottom - _strip.size.y))
+	if _progression_panel.visible:
+		_progression_panel.reset_size()
+		_progression_panel.position = Vector2(
+			maxf(margin, minf(left, viewport.x - margin - _progression_panel.size.x)),
+			maxf(margin, bottom - _progression_panel.size.y))
 
 func _queue_refresh() -> void:
 	if _queued:
@@ -122,9 +146,23 @@ func _refresh() -> void:
 	%Message.text = director.display_message()
 	%Message.visible = not %Message.text.is_empty()
 	_update_waiting()
+	_refresh_plank_order()
+	_refresh_upgrades()
 	_layout_windows()
 
+func _refresh_plank_order() -> void:
+	%DeliverPlanks.visible = director.plank_order_offered and not director.plank_order_completed
+	if %DeliverPlanks.visible:
+		%DeliverPlanks.text = tr("ui.task.deliver_planks") % director.world.progression.rules.plank_delivery.amount
+		%DeliverPlanks.disabled = not director.can_deliver_planks()
+
+func _refresh_upgrades() -> void:
+	if _progression_panel.visible:
+		_progression_panel.refresh(director.world.progression)
+
 func _refresh_prices() -> void:
+	_refresh_upgrades()
+	_refresh_plank_order()
 	for request: TaskRequest in _requests.get_children():
 		request.refresh_prices(_pending_prices)
 	_update_waiting()
@@ -134,6 +172,8 @@ func set_pending_prices(pending: Dictionary[String, int]) -> void:
 	_refresh_prices()
 
 func _on_time_changed(_seconds: int) -> void:
+	_refresh_upgrades()
+	_refresh_plank_order()
 	for request: TaskRequest in _requests.get_children():
 		request.refresh_availability(director)
 	_update_waiting()

@@ -73,11 +73,11 @@ func _build_hud() -> void:
 	colony_summary.configure(world)
 	colony_summary.nest_selected.connect(nest_selected.emit)
 	colony_summary.expanded_changed.connect(_on_colony_expanded)
-	var regalia: ResourceType = world.inventory.type_by_id(WorldInventory.CURRENCY_ID)
-	if regalia != null:
+	var currency := world.inventory.type_by_id(WorldInventory.CURRENCY_ID)
+	if currency != null:
 		var chip: ResourceChip = preload("res://game/match/hud/hud_resource_chip.tscn").instantiate()
-		chip.configure(regalia)
-		stock_chips[regalia.id] = chip
+		chip.configure(currency)
+		stock_chips[currency.id] = chip
 		%Counters.add_child(chip)
 		%Counters.move_child(chip, 0)
 	var goals: VBoxContainer = %Goals
@@ -164,7 +164,7 @@ func refresh() -> void:
 	var missing_inputs := 0
 	var storage_full := 0
 	for ant in agents:
-		if ant.status != AntAgent.Status.HOME: continue
+		if ant.status != AntAgent.Status.HOME and not ant.is_wandering_for_work(): continue
 		if ant.waiting_reason == WorkPlan.WaitReason.SLOTS_FULL: busy += 1
 		elif ant.waiting_reason == WorkPlan.WaitReason.NO_SAFE_WORK: unsafe_work += 1
 		elif ant.waiting_reason == WorkPlan.WaitReason.MISSING_INPUTS: missing_inputs += 1
@@ -356,7 +356,7 @@ func set_navigation_mode(mode: int) -> void:
 	_navigation_mode = mode
 	var routes: Button = controls[&"routes"]
 	routes.set_pressed_no_signal(mode > 0)
-	routes.text = ["ui.hud.routes", "ui.hud.routes_cells", "ui.hud.routes_priority"][mode]
+	routes.text = ["ui.hud.routes", "ui.hud.routes_cells", "ui.hud.routes_priority", "ui.hud.routes_reach"][mode]
 	if navigation_panel != null:
 		navigation_panel.refresh()
 	_refresh_navigation_theme()

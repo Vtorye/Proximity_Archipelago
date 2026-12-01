@@ -444,6 +444,9 @@ func capture_stock() -> Dictionary:
 func restore_stock(state: Dictionary) -> void:
 	_amounts.assign(state.amounts)
 	_main_stock.assign(state.main)
+	for id in _types:
+		if not _amounts.has(id): _amounts[id] = 0
+		if not _main_stock.has(id): _main_stock[id] = 0
 	_transit.assign(state.transit)
 	for ticket in _tickets.values():
 		ticket.active = false

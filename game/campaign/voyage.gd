@@ -17,12 +17,13 @@ func configure(colony: World, rules: VoyageRules) -> void:
 	world = colony
 	_rules = rules
 	seed_value = randi_range(1, _rules.random_seed_max)
-	world.tasks.changed.connect(refresh)
+	if world.progression == null:
+		world.tasks.changed.connect(refresh)
 	world.registry.added.connect(_built)
 	refresh()
 
 func refresh() -> void:
-	if world.tasks.level >= _rules.ship_unlock_level and world.build_controller.unlock_option(_rules.ship):
+	if world.progression == null and world.tasks.level >= _rules.ship_unlock_level and world.build_controller.unlock_option(_rules.ship):
 		world.tasks.message = "ui.voyage.ship_unlocked"
 
 func _built(building: Building) -> void:
@@ -60,6 +61,8 @@ func travel(index: int) -> Dictionary:
 		return {}
 	var choice: Dictionary = offers[index]
 	layout["journey"] = {"island": island + 1, "seed": choice.seed, "score": score, "wealth": wealth(), "buffs": world.tasks.buffs.duplicate()}
+	if world.progression != null:
+		layout.journey["upgrades"] = world.progression.capture_state(true)
 	layout.journey["characters"] = travelling_characters.duplicate()
 	layout["wave_mode"] = world.combat != null and not requires_evacuation
 	return layout
@@ -88,6 +91,8 @@ func apply(data: Dictionary) -> void:
 				cost.amount = -difference
 				world.inventory.try_spend_all([cost], false, true)
 	for buff in data.get("buffs", []): world.tasks.grant_buff(int(buff))
+	if world.progression != null:
+		world.progression.restore_state(data.get("upgrades", []))
 	var completed_islands := maxi(0, island - 1)
 	world.match_controller.configure_duration_reduction(completed_islands * _rules.match_time_reduction, _rules.minimum_match_time)
 	if world.combat != null:

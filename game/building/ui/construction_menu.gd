@@ -46,6 +46,7 @@ var _has_last := false
 var _refresh_queued := false
 var _pointer := Vector2.ZERO
 var category_buttons: Dictionary[String, Button] = {}
+var _palette_options: Array[BuildOption] = []
 var _category_for: Dictionary[StringName, String] = {}
 var _active_category := ALL_CATEGORY
 var _editing := false
@@ -92,6 +93,7 @@ func _update_windows() -> void:
 	_layout_windows.call_deferred()
 
 func show_catalog(category: String, selected_id: StringName = &"") -> void:
+	_refresh_catalog_options()
 	if _task_mode:
 		_task_mode = false
 		_select(null)
@@ -229,9 +231,31 @@ func _ready() -> void:
 	_refresh()
 	default_focus = controls.get(_selected.id) if _selected != null else null
 
-func _populate_categories() -> void:
-	var remaining: Array[BuildOption] = context.controller.options.filter(
+func _available_palette_options() -> Array[BuildOption]:
+	return context.controller.options.filter(
 		func(option: BuildOption) -> bool: return option != null and option.show_in_palette)
+
+func _refresh_catalog_options() -> void:
+	if _palette_options == _available_palette_options():
+		return
+	if _selected != null and not _task_mode and not context.controller.options.has(_selected):
+		_select(null)
+	for card_id in _category_for:
+		var card := controls[card_id]
+		_choices.remove_child(card)
+		card.queue_free()
+		controls.erase(card_id)
+	for category in category_buttons.values():
+		_category_list.remove_child(category)
+		category.queue_free()
+	_category_for.clear()
+	category_buttons.clear()
+	_populate_categories()
+	_category_list.move_child(%Demolish, -1)
+
+func _populate_categories() -> void:
+	_palette_options = _available_palette_options()
+	var remaining := _palette_options.duplicate()
 	_add_category(ALL_CATEGORY)
 	var catalog: BuildCatalog = context.controller.catalog
 	if catalog != null:

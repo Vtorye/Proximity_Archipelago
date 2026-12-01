@@ -81,7 +81,7 @@ func _rebuild_rows() -> void:
 
 func refresh() -> void:
 	var types: Array[ResourceType] = _world.inventory.registered_types().filter(
-		func(type: ResourceType) -> bool: return type.id != WorldInventory.CURRENCY_ID)
+		func(type: ResourceType) -> bool: return type.id != WorldInventory.CURRENCY_ID and type.show_in_colony_summary)
 	var nests: Array[House] = _world.logistics.nests()
 	var totals: RichTextLabel = %Totals
 	totals.clear()

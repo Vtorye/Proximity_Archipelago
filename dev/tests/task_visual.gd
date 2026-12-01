@@ -6,7 +6,7 @@ func _run() -> void:
 	AppSettings.reset_defaults()
 	get_viewport().add_child(load("res://game/application/boot.tscn").instantiate())
 	await frames(40)
-	open_fixed_match()
+	open_fixed_match(false, true)
 	await frames(40)
 	screen = Router._current
 	use_immediate_construction_fixture(screen.world)
@@ -36,35 +36,37 @@ func _run() -> void:
 	expect(completed != null and is_equal_approx(screen.world.match_controller.time_remaining, before + completed.time_reward())
 		and tasks.closed == 1 and screen.world.inventory.quantity(royal) > quantity,
 		"committing the requested building grants its authored time and rare-resource rewards")
-	expect(screen.world.build_controller.options.has(load("res://game/colony/workplaces/sawmill.tres")), "a completed request unlocks its authored resource facility")
+	expect(not screen.world.build_controller.options.has(load("res://game/colony/workplaces/sawmill.tres")), "earning regalia leaves the purchase to the player")
 	await capture("02-time-and-rare-reward", 30)
 	await action(true)
 	await capture("03-cancelled-uncommitted-request", 30)
 	# Controlled progression stock only; production balance and request definitions stay unchanged.
 	for type in screen.world.inventory.registered_types(): screen.world.inventory.add(type, 1000)
 	await frames(5)
-	await _finish_stage(0)
-	expect(tasks.level == 2, "completing the first pool and choosing a reward advances the colony")
-	await capture("04-level-two-and-road-unlock", 30)
+	await _finish_stage()
+	var panel: TaskPanel = screen.hud.task_panel
+	await click(panel.get_node("%Upgrades"))
+	var upgrades: ProgressionPanel = panel.get_node("%ProgressionPanel")
+	expect(upgrades.is_visible_in_tree() and upgrades.cards.get_child_count() == 3, "endless has production upgrades within progression")
+	_check_task_bounds()
+	await capture("04-endless-upgrades", 30)
+	await click((upgrades.cards.get_child(0) as ProgressionCard).purchase)
+	await click((upgrades.cards.get_child(1) as ProgressionCard).purchase)
 	await key(KEY_B)
 	var editor: ConstructionMenu = screen._construction
-	expect(editor.controls.has(&"road_plus") and not editor.controls.has(&"road") and editor.controls.has(&"canteen"), "palette replaces the ordinary road with its upgrade and offers the rare-resource canteen")
-	await choose_building(editor, &"road_plus")
+	expect(editor.controls.has(&"road") and editor.controls.has(&"canteen"), "ordinary construction remains available")
+	await choose_building(editor, &"road")
 	await click_at(cell_point(Vector2i(27, 24)))
 	await choose_building(editor, &"canteen")
 	await click_at(cell_point(Vector2i(28, 24)))
-	expect(editor.draft.size() == 2, "the upgraded road and feeding point share one funded plan")
+	expect(editor.draft.size() == 2, "the road and feeding point share one funded plan")
 	await capture("05-reward-buildings-in-plan", 30)
 	await _apply_plan(editor)
 	expect(screen.world.registry.at(Vector2i(28, 24)) is Canteen, "rare resources buy another working feeding point")
-	expect(screen.world.route_service.entry_cost(Vector2i(27, 24)) < 0.35, "unlocked road changes actual travel time")
-	await _finish_stage(1)
-	expect(tasks.level == 3 and is_equal_approx(screen.world.prices.multiplier(), tasks.deck.discount_reward_factor), "choosing the second-stage reward discounts construction")
-	await capture("06-level-three-discount", 30)
-	var speed: float = screen.world.population.agents()[0].speed
-	await _finish_stage(2)
-	expect(tasks.level == 4 and is_equal_approx(screen.world.population.agents()[0].speed, speed * tasks.deck.speed_reward_factor), "choosing the speed reward improves ants as the final stage repeats")
-	await capture("07-speed-upgrade-and-repeat", 30)
+	await _finish_stage()
+	await _finish_stage()
+	expect(tasks.level == 4, "orders continue as the final stage repeats")
+	await capture("07-repeating-orders", 30)
 	await _check_resource_facilities()
 	await click(screen.hud.controls[&"settings"])
 	await click(Router.top_overlay().controls[&"settings"])
@@ -77,7 +79,6 @@ func _run() -> void:
 	_check_task_bounds()
 	await key(KEY_N)
 	await key(KEY_N)
-	expect(screen.navigation_overlay.reference_speed > speed, "navigation display reflects the speed upgrade")
 	await action(false)
 	expect(tasks.closed == 1, "task placement remains usable in the navigation explanation mode")
 	await _show_tasks()
@@ -96,6 +97,7 @@ func _run() -> void:
 	if screen.hud.navigation_panel.is_visible_in_tree():
 		expect(get_viewport().get_visible_rect().encloses(screen.hud.navigation_panel.get_global_rect()), "priority explanation fits the viewport")
 	await capture("09-navigation-and-task-actions", 30)
+	await key(KEY_N)
 	await key(KEY_N)
 	screen.world.match_controller._process(100000.0)
 	await frames(8)
@@ -162,6 +164,7 @@ func action(cancel: bool) -> TaskBuildOrder:
 	if offer == null: return null
 	var order := offer.order
 	var previous_closed: int = screen.world.tasks.closed
+	var previous_completed: int = screen.world.tasks.completed_count
 	var units: Node = screen.world.units
 	var previous_mode := units.process_mode
 	units.process_mode = Node.PROCESS_MODE_DISABLED
@@ -185,7 +188,7 @@ func action(cancel: bool) -> TaskBuildOrder:
 	else:
 		await _apply_plan(menu)
 		expect(screen.world.registry.at(cell) != null and not screen.world.registry.at(cell) is ConstructionSite
-			and screen.world.tasks.closed == previous_closed + 1,
+			and screen.world.tasks.completed_count == previous_completed + 1,
 			"the committed requested building completes exactly one task")
 	units.process_mode = previous_mode
 	return order
@@ -212,18 +215,13 @@ func _placement_cell(order: TaskBuildOrder) -> Vector2i:
 	expect(false, "the selected task has a visible legal map placement")
 	return Vector2i(26, 22)
 
-func _finish_stage(reward_index: int) -> void:
+func _finish_stage() -> void:
 	var tasks: TaskDirector = screen.world.tasks
 	var previous_level := tasks.level
-	for index in range(tasks.stage().tasks.size()):
-		if tasks.pending_reward: break
+	for index in range(tasks.stage().tasks.size() - tasks.closed):
 		await action(false)
-	await frames(4)
-	expect(tasks.pending_reward and screen.campaign_panel.is_visible_in_tree() and get_tree().paused,
-		"completing the pool pauses for an explicit stage reward")
-	await click(screen.campaign_panel.controls[reward_index])
 	expect(tasks.level == previous_level + 1 and not tasks.pending_reward and not get_tree().paused,
-		"the chosen reward advances to a playable next stage")
+		"completing the pool advances without a mandatory purchase")
 
 func _check_resource_facilities() -> void:
 	var world: World = screen.world
@@ -239,10 +237,8 @@ func _check_resource_facilities() -> void:
 	var stone := targets[&"quarry"]
 	var berries := targets[&"farm"]
 	var slots: int = stone.work_slots
-	# Current requests unlock the sawmill. Independently unlock the other authored
-	# facilities here so their placement/exhaustion mechanics retain UI coverage.
-	for id in [&"quarry", &"farm"]:
-		world.build_controller.unlock_option(load("res://game/colony/workplaces/%s.tres" % id))
+	# The farm is a fixture to retain placement coverage for this older facility.
+	world.build_controller.unlock_option(load("res://game/colony/workplaces/farm.tres"))
 	await key(KEY_B)
 	var menu: ConstructionMenu = screen._construction
 	for id in targets:

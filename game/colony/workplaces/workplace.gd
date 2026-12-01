@@ -9,6 +9,10 @@ signal supply_changed
 signal improvement_changed
 
 @export var recipe: WorkRecipe
+## Capacity per ingredient delivered by couriers. Zero uses colony stock.
+@export_range(0, 1000, 1, "or_greater") var local_input_capacity := 0
+var incoming: Dictionary[String, int] = {}
+var _local_inputs: Dictionary[StringName, int] = {}
 var terrain_yield_multiplier := 1.0
 var inventory: WorldInventory
 
@@ -64,7 +68,7 @@ func incoming_count() -> int:
 	return worker_count() - working_count()
 
 func begin_work(worker: Node2D) -> bool:
-	if not has_worker(worker):
+	if not has_worker(worker) or (uses_local_inputs() and not can_run_recipe()):
 		return false
 	if not _working.has(worker):
 		_working.append(worker)
@@ -179,15 +183,18 @@ func complete_cycle(human: Node2D, keep_output: bool = false) -> bool:
 func _complete_recipe_cycle(human: Node2D, keep_output: bool) -> bool:
 	if not _workers.has(human):
 		return false
-	if keep_output and not _pending_output.is_empty():
+	if keep_output and not uses_local_inputs() and not _pending_output.is_empty():
 		return true
 	if not can_run_recipe():
 		return false
 	inventory.begin_update()
-	if not inventory.try_spend_all(recipe.inputs):
+	if uses_local_inputs():
+		for input in recipe.inputs:
+			_local_inputs[input.type.id] -= input.amount
+	elif not inventory.try_spend_all(recipe.inputs):
 		inventory.end_update()
 		return false
-	for entry in recipe.outputs: _produce(entry.type, entry.amount, keep_output)
+	for entry in recipe.outputs: _produce(entry.type, entry.amount, keep_output or uses_local_inputs())
 	inventory.end_update()
 	return true
 
@@ -195,7 +202,7 @@ func complete_work_period(human: Node2D, seconds: float, keep_output: bool = fal
 	if recipe != null:
 		return _complete_recipe_cycle(human, keep_output)
 	if not _workers.has(human) or output == null or not can_run_recipe(): return false
-	if keep_output and not _pending_output.is_empty(): return true
+	if keep_output and not uses_local_inputs() and not _pending_output.is_empty(): return true
 	var amount := harvest_units(seconds)
 	if amount > 0: _produce(output, amount, keep_output)
 	return true
@@ -242,6 +249,8 @@ func take_output(limit: int) -> Array[ResourceAmount]:
 		if pending.amount == 0:
 			_pending_output.pop_front()
 	_remove_if_depleted()
+	if uses_local_inputs() and not cargo.is_empty():
+		supply_changed.emit()
 	return cargo
 
 func _remove_if_depleted() -> void:
@@ -260,19 +269,56 @@ func validate_definition() -> Array[String]:
 	return errors
 
 func can_run_recipe() -> bool:
-	if not _pending_output.is_empty(): return true
+	if not _pending_output.is_empty(): return not uses_local_inputs()
 	if finite_supply and remaining_supply <= 0: return false
 	if recipe == null: return true
 	if inventory == null or not recipe.valid(): return false
 	for entry in recipe.outputs:
 		if not inventory.is_registered(entry.type): return false
-	return inventory.can_afford_all(recipe.inputs)
+	if not uses_local_inputs():
+		return inventory.can_afford_all(recipe.inputs)
+	var required: Dictionary[StringName, int] = {}
+	for input in recipe.inputs:
+		required[input.type.id] = required.get(input.type.id, 0) + input.amount
+		if local_quantity(input.type) < required[input.type.id]:
+			return false
+	return true
+
+func uses_local_inputs() -> bool:
+	return recipe != null and local_input_capacity > 0
+
+func local_quantity(type: ResourceType) -> int:
+	return _local_inputs.get(type.id, 0)
+
+func input_room(type: ResourceType, include_incoming: bool) -> int:
+	if not uses_local_inputs() or not recipe.inputs.any(func(input: ResourceAmount) -> bool: return input.type == type):
+		return 0
+	var reserved: int = incoming.get(str(type.id), 0) if include_incoming else 0
+	return maxi(0, local_input_capacity - local_quantity(type) - reserved)
+
+func receive_inputs(cargo: Array[ResourceAmount]) -> bool:
+	if cargo.size() != 1 or cargo[0].amount <= 0 or cargo[0].amount > input_room(cargo[0].type, false):
+		return false
+	var item := cargo[0]
+	_local_inputs[item.type.id] = local_quantity(item.type) + item.amount
+	# Ingredients stored here leave the shared budget until demolition returns them.
+	inventory.close_shipment(cargo, false)
+	supply_changed.emit()
+	return true
+
+func return_local_stock() -> void:
+	for id in _local_inputs:
+		inventory.add(inventory.type_by_id(id), _local_inputs[id])
+	_local_inputs.clear()
+	for item in take_output(pending_output_amount()):
+		inventory.add(item.type, item.amount)
 
 func capture_production() -> Dictionary:
-	return {"output": ResourceAmount.pack(_pending_output)}
+	return {"output": ResourceAmount.pack(_pending_output), "local_inputs": _local_inputs.duplicate()}
 
 func restore_production(state: Dictionary, output_items: Array[ResourceAmount]) -> void:
 	_pending_output = output_items
+	_local_inputs.assign(state.get("local_inputs", {}))
 
 func _apply_default_appearance(sprite: Sprite2D, art: ArtCatalog) -> void:
 	if _source_texture != null:

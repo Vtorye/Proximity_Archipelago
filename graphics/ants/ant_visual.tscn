@@ -1,7 +1,15 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://graphics/ants/ant_visual.gd" id="visual"]
+[ext_resource type="PackedScene" path="res://game/economy/stock/feedback/stock_transfer.tscn" id="feedback"]
+[ext_resource type="Texture2D" path="res://graphics/ants/sad_ant.svg" id="sad_ant"]
 
-[node name="Visual" type="Node2D"]
+[node name="Visual" type="Node2D" node_paths=PackedStringArray("no_work_origin")]
 scale = Vector2(0.5, 0.5)
 script = ExtResource("visual")
+no_work_origin = NodePath("NoWorkOrigin")
+no_work_feedback = ExtResource("feedback")
+no_work_icon = ExtResource("sad_ant")
+
+[node name="NoWorkOrigin" type="Marker2D" parent="."]
+position = Vector2(-8, -31)

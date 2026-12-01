@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SceneBuildOption" format=3]
+
+[ext_resource type="Script" path="res://game/building/scene_build_option.gd" id="option"]
+[ext_resource type="Script" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/wood.tres" id="wood"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/stone.tres" id="stone"]
+[ext_resource type="PackedScene" path="res://game/colony/workplaces/plank_sawmill.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/buildings/sawmill_simple.png" id="texture"]
+
+[sub_resource type="Resource" id="wood"]
+script = ExtResource("amount")
+type = ExtResource("wood")
+amount = 18
+
+[sub_resource type="Resource" id="stone"]
+script = ExtResource("amount")
+type = ExtResource("stone")
+amount = 8
+
+[resource]
+script = ExtResource("option")
+scene = ExtResource("scene")
+id = &"plank_sawmill"
+display_name = "ui.building.plank_sawmill"
+description = "ui.construction.description.plank_sawmill"
+icon = ExtResource("texture")
+costs = Array[ExtResource("amount")]([SubResource("wood"), SubResource("stone")])
+construction_seconds = 8.0

@@ -6,6 +6,8 @@ enum Reward { ROAD, DISCOUNT, SPEED, SATIETY }
 var world: World
 var deck: TaskDeck
 var pending_reward := false
+var plank_order_offered := false
+var plank_order_completed := false
 var buffs: Array[int] = []
 var level := 0
 var closed := 0
@@ -29,6 +31,10 @@ func configure(colony: World, definitions: TaskDeck, random_seed: int = 0, openi
 	world.build_controller.order_placed.connect(changed.emit)
 	world.build_controller.order_completed.connect(_on_order_completed)
 	world.construction_service.order_cancelled.connect(changed.emit)
+	if world.progression != null:
+		world.registry.added.connect(_check_plank_mill)
+		for building in world.registry.all():
+			_check_plank_mill(building)
 	_next_level(opening_order)
 
 func stage() -> TaskStage:
@@ -79,7 +85,9 @@ func _on_order_completed(order: TaskBuildOrder) -> void:
 	_complete_task(order.task, reward_seconds, order.resources())
 	message = "ui.task.time_reward:%d" % reward_seconds
 	if closed == stage().tasks.size():
-		if deck.choose_upgrades:
+		if world.progression != null:
+			advance()
+		elif deck.choose_upgrades:
 			pending_reward = true
 		else:
 			_apply_upgrade()
@@ -91,10 +99,37 @@ func _complete_task(task: TaskSpec, reward_seconds: float, rewards: Array[Resour
 	world.inventory.begin_update()
 	world.match_controller.add_time(reward_seconds)
 	for entry in rewards: world.inventory.add(entry.type, entry.amount)
-	for option in task.unlocks:
-		world.build_controller.unlock_option(option)
+	if world.progression == null:
+		for option in task.unlocks:
+			world.build_controller.unlock_option(option)
 	world.prices.record(GameEvents.Kind.TASK_COMPLETED, task.id)
 	world.inventory.end_update()
+
+func _check_plank_mill(building: Building) -> void:
+	if not plank_order_offered and building is Workplace and building.option == world.progression.rules.plank_mill:
+		plank_order_offered = true
+		changed.emit()
+
+func can_deliver_planks() -> bool:
+	return plank_order_offered and not plank_order_completed and world.match_controller.is_active() \
+		and world.inventory.can_afford(world.progression.rules.plank_delivery)
+
+func deliver_planks() -> bool:
+	if not can_deliver_planks():
+		return false
+	var rules := world.progression.rules
+	world.inventory.begin_update()
+	if not world.inventory.try_spend(rules.plank_delivery):
+		world.inventory.end_update()
+		return false
+	plank_order_completed = true
+	completed_count += 1
+	world.match_controller.add_time(rules.plank_reward_seconds)
+	world.inventory.add(rules.plank_reward.type, rules.plank_reward.amount)
+	world.prices.record(GameEvents.Kind.TASK_COMPLETED, &"deliver_planks")
+	world.inventory.end_update()
+	changed.emit()
+	return true
 
 func advance() -> void:
 	if level == deck.stages.size() and not deck.loop_last_stage:
@@ -187,6 +222,7 @@ func capture_state() -> Dictionary:
 		"slots": slots.map(func(task: TaskSpec): return str(task.id) if task != null else ""),
 		"pool": _pool.map(func(task: TaskSpec): return str(task.id)),
 		"construction_progress": _construction_progress.duplicate(),
+		"plank_order_offered": plank_order_offered, "plank_order_completed": plank_order_completed,
 	}
 
 func restore_state(state: Dictionary) -> void:
@@ -214,6 +250,11 @@ func restore_state(state: Dictionary) -> void:
 	buffs.assign(state.buffs)
 	_speed = state._speed
 	message = state.message
+	plank_order_offered = state.get("plank_order_offered", plank_order_offered)
+	plank_order_completed = state.get("plank_order_completed", false)
+	if pending_reward and world.progression != null:
+		pending_reward = false
+		advance()
 	changed.emit()
 
 ## If a task was removed without a replacement, keep the saved progress and

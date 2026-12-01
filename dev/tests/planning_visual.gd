@@ -103,6 +103,7 @@ func _run() -> void:
 	await hover(bush.cell)
 	await capture("06b-carrier-ignores-bush")
 	await key(KEY_N)
+	await key(KEY_N)
 	await capture("06c-idle-carrier-walk")
 	await key(KEY_N)
 	await key(KEY_N)
@@ -130,6 +131,7 @@ func _run() -> void:
 			await frames(1)
 		expect(courier.transport.shipment and WorldInventory.cargo_size(courier.transport.cargo) == 6, "an order makes the main carrier load six units from the small depot")
 		expect(courier.transport.order_target == base, "the carrier takes its ordered batch toward the base that asked for it")
+		await key(KEY_N)
 		await key(KEY_N)
 		await capture("07-carrier-with-load")
 		for frame in range(600):

@@ -68,10 +68,11 @@ func run(test: Node) -> void:
 			while world.tasks.slots[index] == null: index += 1
 			var order := world.tasks.start_order(world.tasks.slots[index].id, &"build")
 			world.build_controller.order_completed.emit(order)
-		test.expect(world.tasks.pending_reward and world.tasks.start_order(&"missing", &"build") == null, "completed stage waits for exactly one upgrade choice")
-		test.expect(world.tasks.choose_reward(level % 3), "a valid reward advances the task ladder")
-		test.expect(not world.tasks.choose_reward(0), "reward cannot be claimed twice")
-	test.expect(world.tasks.level == 5 and world.build_controller.options.has(world.voyage_rules.ship), "reaching level five unlocks ship construction")
+		test.expect(not world.tasks.pending_reward and world.tasks.level == level + 2, "a completed stage advances without a mandatory purchase")
+	test.expect(world.tasks.level == 5 and not world.build_controller.options.has(world.voyage_rules.ship), "reaching level five does not unlock the ship")
+	var ship_unlock: ProgressionUnlock = world.voyage_rules.upgrades.back()
+	test.expect(world.progression.try_buy(ship_unlock) and world.build_controller.options.has(world.voyage_rules.ship), "a purchase unlocks ship construction")
+	test.expect(world.progression.try_buy(world.voyage_rules.upgrades[0]), "a production upgrade can be purchased before departure")
 	var berry_option: BuildOption = load("res://game/colony/workplaces/berry_bush.tres")
 	var site_cell := home.cell
 	var best_distance := INF
@@ -157,6 +158,7 @@ func run(test: Node) -> void:
 	test.add_child(next)
 	next.voyage.apply(destination.journey)
 	test.expect(next.voyage.island == 2 and next.tasks.buffs == world.tasks.buffs and next.match_controller.starting_duration() < next.match_controller.match_duration, "travel keeps buffs and increases island difficulty")
+	test.expect(next.progression.has_purchase(world.voyage_rules.upgrades[0]) and not next.progression.has_purchase(ship_unlock), "travel keeps production upgrades and requires a new ship blueprint")
 	for type in world.inventory.registered_types():
 		test.expect(next.inventory.quantity(type) == world.inventory.quantity(type), "travel transfers accumulated colony stock without a starter-stock bonus")
 	world.free()

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ResourceType" format=3]
+
+[ext_resource type="Script" path="res://game/economy/stock/resource_type.gd" id="type"]
+
+[resource]
+script = ExtResource("type")
+id = &"planks"
+display_name = "ui.resource.planks"
+show_in_colony_summary = false

@@ -2,6 +2,7 @@ extends RefCounted
 func run(test: Node) -> void:
 	var world: World = load("res://game/worlds/maps/starter_island.tscn").instantiate()
 	world.auto_start = false
+	world.voyage_rules = null
 	world.build_controller.physical_construction = false
 	test.add_child(world)
 	world.match_controller.start(world.inventory)

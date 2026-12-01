@@ -62,6 +62,9 @@ func apply_profile() -> void:
 func meal_fraction() -> float:
 	return definition.meal_fraction
 
+func is_hungry() -> bool:
+	return needs.fraction() <= meal_fraction()
+
 func configure(nest: House, policy: TripPlanner, navigation: RouteService, storage: ColonyLogistics) -> void:
 	home = nest
 	work.ant = self
@@ -218,7 +221,7 @@ func _wander() -> void:
 		nearby = nearby.filter(func(next: Vector2i) -> bool:
 			var step_energy: float = planner.travel_energy(route_service.entry_cost(next), speed)
 			return needs.can_afford(approach + step_energy + planner.escape_energy(next, speed) + needs.rules.travel_reserve))
-		if nearby.is_empty() and not neighbors.is_empty():
+		if nearby.is_empty() and not neighbors.is_empty() and (role != Role.WORKER or is_hungry()):
 			_seek_food()
 			return
 	if nearby.is_empty():
@@ -245,6 +248,14 @@ func _finish_meal() -> void:
 func _seek_food() -> void:
 	if combat != null and role == Role.WARRIOR:
 		combat.seek_meal()
+		return
+	if role == Role.WORKER and not is_hungry():
+		if not transport.cargo.is_empty() or (construction != null and construction.has_cargo()):
+			_set_status(Status.WANDERING)
+			_timer = definition.retry_seconds
+		else:
+			var reason := waiting_reason if work.waiting_for_work else WorkPlan.WaitReason.NO_SAFE_WORK
+			work.wait_for_work(reason)
 		return
 	if transport.cargo.is_empty() and not (construction != null and construction.has_cargo()) and _is_foodless() and is_instance_valid(home):
 		_decide()
@@ -311,8 +322,11 @@ func _arrive() -> void:
 			transport.load_pickup()
 		&"wander":
 			_set_status(Status.WANDERING)
-			_timer = randf_range(definition.wander_wait_range.x, definition.wander_wait_range.y)
+			_timer = definition.work_queue_wait_seconds if work.waiting_for_work else randf_range(definition.wander_wait_range.x, definition.wander_wait_range.y)
 		&"food":
+			if role == Role.WORKER and not is_hungry():
+				_seek_food()
+				return
 			_set_status(Status.EATING)
 			_timer = needs.rules.meal_seconds
 		&"home":
@@ -322,6 +336,21 @@ func _arrive() -> void:
 
 func movement_speed() -> float:
 	return speed * (planner.carry_speed_ratio if transport.carrying else 1.0)
+
+## Remaining route in world space, starting at the ant's current position.
+func walking_route_points() -> PackedVector2Array:
+	var points := PackedVector2Array()
+	if status != Status.WALKING or motion.finished or motion.route == null:
+		return points
+	points.append(global_position)
+	for index in range(motion.route.current_index, motion.route.cells.size()):
+		var point := route_service.cell_to_world(motion.route.cells[index])
+		if not points[-1].is_equal_approx(point):
+			points.append(point)
+	return points
+
+func is_wandering_for_work() -> bool:
+	return work.waiting_for_work and (status == Status.WANDERING or (status == Status.WALKING and _destination == &"wander"))
 
 func step_clear_of_construction(cell: Vector2i) -> void:
 	var previous := route_service.world_to_cell(global_position)

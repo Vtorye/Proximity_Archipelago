@@ -11,6 +11,7 @@ var inventory: WorldInventory
 var navigation: RouteService
 var _depots: Array[House] = []
 var _canteens: Array[Canteen] = []
+var _processors: Array[Workplace] = []
 var _fields: Dictionary[Building, NavigationField] = {}
 signal shipment_delivered(target: Building, type: ResourceType, amount: int)
 signal export_delivered(source: House, type: ResourceType, amount: int)
@@ -23,6 +24,8 @@ func configure(stock: WorldInventory, routes: RouteService, registry: BuildingRe
 	registry.removed.connect(_remove_building)
 
 func _add_building(building: Building) -> void:
+	if building is Workplace and building.colony_owned and building.uses_local_inputs():
+		_processors.append(building)
 	if building is Canteen and building.colony_owned:
 		_canteens.append(building)
 		inventory.register_depot(building)
@@ -38,6 +41,10 @@ func _add_building(building: Building) -> void:
 	house.refresh_appearance()
 
 func _remove_building(building: Building) -> void:
+	if building is Workplace and _processors.has(building):
+		_processors.erase(building)
+		_fields.erase(building)
+		building.return_local_stock()
 	if building is Canteen and _canteens.has(building):
 		_canteens.erase(building)
 		_fields.erase(building)
@@ -70,6 +77,8 @@ func owns(building: Building) -> bool:
 		return building == cargo_receiver and building.is_inside_tree() and building.accepting_cargo
 	if building is Canteen:
 		return _canteens.has(building)
+	if building is Workplace:
+		return _processors.has(building)
 	return building is House and (building == main_nest or _depots.has(building))
 
 ## A worker's cargo goes only to the storage of the nest it lives in.
@@ -152,6 +161,8 @@ func order_need(house: Building, type: ResourceType, accept_surplus := false) ->
 		return house.need(type) if owns(house) else 0
 	if not owns(house):
 		return 0
+	if house is Workplace:
+		return house.input_room(type, true)
 	if house is Canteen:
 		return house.food_needed(inventory.depot_quantity(house, type), accept_surplus) if type.id == WorldInventory.FOOD_ID else 0
 	var id: String = str(type.id)
@@ -221,6 +232,7 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable) -
 	var targets: Array[Building] = []
 	targets.assign(houses)
 	targets.append_array(_canteens)
+	targets.append_array(_processors)
 	if owns(cargo_receiver):
 		targets.append(cargo_receiver)
 	var types := _order_types()
@@ -254,6 +266,28 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable) -
 	if best != null:
 		best.pickup = route_to(best.source, from_cell)
 	return best
+
+func nearest_output(from_cell: Vector2i, capacity: int, can_collect: Callable) -> Workplace:
+	var nearest: Workplace
+	var best_cost := INF
+	for workplace in _processors:
+		var count := mini(capacity, workplace.pending_output_amount())
+		if count == 0:
+			continue
+		var pickup_field := _field(workplace)
+		var pickup_cost := pickup_field.cost(from_cell)
+		if not is_finite(pickup_cost):
+			continue
+		var entry := pickup_field.destination(from_cell)
+		var destination := closest_depot(entry, count)
+		if not is_instance_valid(destination):
+			continue
+		var delivery_field := _field(destination)
+		var delivery_cost := delivery_field.cost(entry)
+		if pickup_cost + delivery_cost < best_cost and can_collect.call(pickup_cost, delivery_cost, from_cell, delivery_field.destination(entry)):
+			best_cost = pickup_cost + delivery_cost
+			nearest = workplace
+	return nearest
 
 func _field(house: Building) -> NavigationField:
 	if house is CargoShip:

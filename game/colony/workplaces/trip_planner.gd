@@ -69,6 +69,13 @@ func travel_seconds(cost: float, speed: float) -> float:
 func travel_energy(cost: float, speed: float) -> float:
 	return travel_seconds(cost, speed) * satiety_rules.walk_rate
 
+## One harvested unit or one complete recipe cycle is the smallest useful job.
+func minimum_work_energy(workplace: Workplace, work_seconds: float) -> float:
+	if workplace.recipe != null:
+		return work_seconds * satiety_rules.work_rate
+	var rate := workplace.resource_rate()
+	return satiety_rules.work_rate / rate if rate > 0.0 else INF
+
 func approach_energy(position: Vector2, cell: Vector2i, speed: float) -> float:
 	return _approach_seconds(position, cell, speed) * satiety_rules.walk_rate
 
@@ -85,12 +92,7 @@ func plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wor
 func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, work_time: float, ticket: StockReservation, current: Workplace = null, carry_capacity: int = 2) -> WorkPlan:
 	if not is_instance_valid(home) or (agent is AntAgent and agent.role != AntAgent.Role.WORKER):
 		return null
-	if not logistics.accepts_home(home as House, 1):
-		# Workers do not start a job while their own storage is full.
-		var full := WorkPlan.new()
-		full.waiting_for_slot = true
-		full.waiting_reason = WorkPlan.WaitReason.STORAGE_FULL
-		return full
+	var home_has_room := logistics.accepts_home(home as House, 1)
 	var home_cell: Vector2i = accessible_entry(home)
 	if not navigation.walkable(home_cell):
 		return null
@@ -100,6 +102,11 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 		return null
 	var foodless: bool = not inventory.can_consume(ticket) or not food_within_range(from_cell, speed, needs.capacity)
 	var workplaces: Array = _reachable_workplaces(from_node)
+	if not home_has_room and not workplaces.any(func(workplace: Workplace) -> bool: return workplace.uses_local_inputs()):
+		var full := WorkPlan.new()
+		full.waiting_for_slot = true
+		full.waiting_reason = WorkPlan.WaitReason.STORAGE_FULL
+		return full
 	if foodless and workplaces.is_empty():
 		return null
 	prepare_home(home)
@@ -116,6 +123,9 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 	var missing_inputs := false
 	var possible_after_meal := false
 	for workplace: Workplace in workplaces:
+		var carries_output := not workplace.uses_local_inputs()
+		if carries_output and not home_has_room:
+			continue
 		if not workplace.can_run_recipe():
 			missing_inputs = true
 			continue
@@ -126,13 +136,19 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 			var energy: float = to_work * satiety_rules.walk_rate
 			var delivery_cost := return_field.cost(entry)
 			if not is_finite(delivery_cost): continue
-			var return_energy := travel_energy(delivery_cost, speed * carry_speed_ratio) + satiety_rules.travel_reserve
+			var return_speed := speed * carry_speed_ratio if carries_output else speed
+			var return_energy := travel_energy(delivery_cost, return_speed) + satiety_rules.travel_reserve
 			if not foodless:
 				return_energy += food_after_home
+			var rate := workplace.resource_rate()
+			if workplace.recipe == null and rate <= 0.0:
+				continue
+			if not foodless and not possible_after_meal:
+				# Check the smallest productive trip independently of current satiety.
+				var minimum_energy := energy + minimum_work_energy(workplace, work_time) + return_energy
+				possible_after_meal = minimum_energy + satiety_rules.safety_margin <= needs.capacity
 			var work_seconds := work_time
 			if workplace.recipe == null:
-				var rate: float = workplace.resource_rate()
-				if rate <= 0.0: continue
 				var units := carry_capacity
 				if satiety_rules.work_rate > 0.0:
 					var hunger_budget := needs.satiety - energy - return_energy
@@ -150,7 +166,6 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 				if energy >= needs.satiety:
 					continue
 			else:
-				possible_after_meal = possible_after_meal or energy + satiety_rules.safety_margin <= needs.capacity
 				if not needs.can_afford(energy):
 					continue
 			if not workplace.has_worker(agent) and not workplace.has_free_slot():
@@ -217,13 +232,14 @@ func accessible_entry(building: Building) -> Vector2i:
 func food_route(from_cell: Vector2i) -> Route:
 	return navigation.make_route(navigation.food_field().path(from_cell))
 
-func can_finish_work(cell: Vector2i, home: Building, needs: AntNeeds, speed: float, remaining_work: float, foodless: bool) -> bool:
+func can_finish_work(cell: Vector2i, home: Building, needs: AntNeeds, speed: float, remaining_work: float, foodless: bool, carries_output := true) -> bool:
 	if not is_instance_valid(home):
 		return false
 	var delivery := home_route(home, cell)
 	if not delivery.is_valid():
 		return false
-	var energy := remaining_work * satiety_rules.work_rate + travel_energy(delivery.cost, speed * carry_speed_ratio)
+	var return_speed := speed * carry_speed_ratio if carries_output else speed
+	var energy := remaining_work * satiety_rules.work_rate + travel_energy(delivery.cost, return_speed)
 	return needs.satiety > energy if foodless else needs.can_afford(energy + escape_energy(delivery.cells.back(), speed))
 
 func prepare_home(home: Building) -> void:

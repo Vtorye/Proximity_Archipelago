@@ -1,24 +1,42 @@
 class_name AntVisual
 extends Node2D
 ## Draw the unit and its status indicators from the current simulation state.
+const FloatingFeedback := preload("res://game/economy/stock/feedback/stock_transfer.gd")
+
 @export var worker_appearance: WorkerAppearance = preload("res://graphics/ants/worker_appearance.tres")
 @export var cargo_marker := Rect2(-1, -6, 3, 3)
 @export var health_bar := Rect2(-4, -10, 8, 1)
 @export var satiety_bar := Rect2(-4, -8, 8, 1)
 @export_range(0.0, 1.0, 0.01) var satiety_bar_threshold := 0.25
 @export_range(0.0, 60.0, 0.1, "or_greater") var stride_frequency := 22.0
+@export_group("No Work Feedback")
+@export var no_work_origin: Marker2D
+@export var no_work_feedback: PackedScene
+@export var no_work_icon: Texture2D
+@export_range(1.0, 60.0, 0.1, "suffix:s") var no_work_interval := 4.0
 
 var ant: AntAgent
 var direction := Vector2.UP
 var elapsed := 0.0
 var carrying := false
+var _next_no_work_feedback := 0.0
 
 func update_pose(agent: AntAgent, forward: Vector2, time: float, has_cargo: bool) -> void:
 	ant = agent
 	direction = forward
 	elapsed = time
 	carrying = has_cargo
+	if agent.is_wandering_for_work():
+		_show_no_work_feedback()
 	queue_redraw()
+
+func _show_no_work_feedback() -> void:
+	if elapsed < _next_no_work_feedback or no_work_origin == null or no_work_feedback == null or no_work_icon == null:
+		return
+	var indicator := no_work_feedback.instantiate() as FloatingFeedback
+	no_work_origin.add_child(indicator)
+	indicator.play_icon(no_work_icon)
+	_next_no_work_feedback = elapsed + no_work_interval
 
 func _draw() -> void:
 	if ant == null:
