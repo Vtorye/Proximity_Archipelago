@@ -29,6 +29,7 @@ func _ready() -> void:
 	var cell_size := Vector2(map.tile_set.tile_size) if map.tile_set != null else Vector2(16, 16)
 	_origin = bounds.position
 	_viewport.size = bounds.size
+	_sprite.set_instance_shader_parameter(&"mask_origin", Vector2(bounds.position))
 	_sprite.position = Vector2(bounds.position) * cell_size + Vector2(bounds.size) * cell_size * 0.5
 	_sprite.scale = cell_size
 	for building in registry.all():
