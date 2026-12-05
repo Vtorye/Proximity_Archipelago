@@ -7,13 +7,15 @@ func _ready() -> void:
 	controls[&"play"] = %Play
 	controls[&"maps"] = %Maps
 	controls[&"settings"] = %Settings
+	controls[&"credits"] = %Credits
 	controls[&"language"] = %Language
 	controls[&"quit"] = %Quit
-	for button: Button in [%Play, %Maps, %Settings, %Language, %Add, %Back, %Load, %Delete, %Start, %CancelNew, %LoadIsland]:
+	for button: Button in [%Play, %Maps, %Settings, %Credits, %Language, %Add, %Back, %Load, %Delete, %Start, %CancelNew, %LoadIsland]:
 		button.pressed.connect(AppSettings.play_click)
 	%Play.pressed.connect(_show_saves)
 	%Maps.pressed.connect(func(): Router.goto(&"level_editor"))
 	%Settings.pressed.connect(func(): Router.push_overlay(&"settings"))
+	%Credits.pressed.connect(_show_credits)
 	%Language.pressed.connect(_toggle_language)
 	%Quit.pressed.connect(AppSettings.quit_game)
 	%Back.pressed.connect(_show_actions)
@@ -30,6 +32,14 @@ func _ready() -> void:
 	%SaveList.item_selected.connect(_select_save)
 	%IslandList.item_activated.connect(_load_island)
 	%LoadIsland.pressed.connect(_load_selected_island)
+
+func _show_credits() -> void:
+	if Router.push_overlay(&"credits") == null:
+		return
+	%Actions.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	Router.overlay_emptied.connect(func():
+		%Actions.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		%Credits.grab_focus(), CONNECT_ONE_SHOT)
 
 func _show_actions() -> void:
 	%IslandPane.hide()

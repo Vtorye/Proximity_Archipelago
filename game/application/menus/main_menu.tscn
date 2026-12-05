@@ -210,6 +210,15 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 2
 
+[node name="Credits" type="Button" parent="LeftMenu/Actions"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+text = "ui.menu.credits"
+custom_minimum_size = Vector2(176, 29)
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 2
+
 [node name="Language" type="Button" parent="LeftMenu/Actions"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2

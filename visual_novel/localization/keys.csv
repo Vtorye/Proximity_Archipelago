@@ -1,6 +1,13 @@
 KEYS,en,ru
 ui.menu.play,Play,Играть
 ui.menu.settings,Settings,Настройки
+ui.menu.credits,Credits,Титры
+ui.credits.lead_roles,Game designer · Project manager · Original concept · Team lead · Programmer,Геймдизайнер · ПМ · Автор идеи · Тимлид · Программист
+ui.credits.developers,Developers,Разработчики
+ui.credits.technical_artist,Technical artist,Техартист
+ui.credits.programmer,Programmer,Программист
+ui.credits.assets,Asset credits,Авторы ассетов
+ui.credits.assets_placeholder,Asset list and author credits will be added.,Список ассетов и их авторов будет добавлен.
 ui.menu.quit,Quit,Выйти
 ui.menu.tutorial,Tutorial,Обучение
 ui.common.main_menu,Main menu,В меню

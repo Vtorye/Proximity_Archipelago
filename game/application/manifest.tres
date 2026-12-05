@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://game/match/match_result.tscn" id="match_result"]
 
 [ext_resource type="PackedScene" path="res://game/application/menus/settings_menu.tscn" id="settings"]
+[ext_resource type="PackedScene" path="res://game/application/menus/credits_menu.tscn" id="credits"]
 [ext_resource type="PackedScene" path="res://game/building/ui/construction_menu.tscn" id="construction"]
 
 
@@ -25,6 +26,7 @@ screens = Dictionary[StringName, PackedScene]({
 })
 overlays = Dictionary[StringName, PackedScene]({
 &"construction": ExtResource("construction"),
+&"credits": ExtResource("credits"),
 &"nest": ExtResource("nest"),
 &"match_result": ExtResource("match_result"),
 &"pause": ExtResource("1_oj60a"),

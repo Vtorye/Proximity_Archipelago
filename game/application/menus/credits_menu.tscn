@@ -1,0 +1,135 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/application/menus/credits_menu.gd" id="script"]
+[ext_resource type="Script" path="res://game/ui/components/ui_text_binding.gd" id="ui_text_binding"]
+[ext_resource type="StyleBox" path="res://graphics/ui/theme/dialog_panel.tres" id="dialog"]
+
+[node name="CreditsMenu" type="Control" node_paths=PackedStringArray("default_focus")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("script")
+default_focus = NodePath("Center/Dialog/Content/Back")
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.5)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Dialog" type="PanelContainer" parent="Center"]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("dialog")
+
+[node name="Content" type="VBoxContainer" parent="Center/Dialog"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Center/Dialog/Content"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "ui.menu.credits"
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Dialog/Content"]
+custom_minimum_size = Vector2(444, 214)
+layout_mode = 2
+focus_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Entries" type="VBoxContainer" parent="Center/Dialog/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Team" type="GridContainer" parent="Center/Dialog/Content/Scroll/Entries"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="LeadRoles" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+text = "ui.credits.lead_roles"
+autowrap_mode = 3
+
+[node name="LeadName" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+text = "—"
+autowrap_mode = 3
+
+[node name="Developers" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
+layout_mode = 2
+text = "ui.credits.developers"
+
+[node name="DeveloperNames" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+text = "—"
+autowrap_mode = 3
+
+[node name="TechnicalArtist" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
+layout_mode = 2
+text = "ui.credits.technical_artist"
+
+[node name="TechnicalArtistName" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+text = "—"
+autowrap_mode = 3
+
+[node name="Programmer" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
+layout_mode = 2
+text = "ui.credits.programmer"
+
+[node name="ProgrammerName" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+text = "—"
+autowrap_mode = 3
+
+[node name="Separator" type="HSeparator" parent="Center/Dialog/Content/Scroll/Entries"]
+layout_mode = 2
+
+[node name="AssetHeading" type="Label" parent="Center/Dialog/Content/Scroll/Entries"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "ui.credits.assets"
+
+[node name="AssetAttributions" type="Label" parent="Center/Dialog/Content/Scroll/Entries"]
+layout_mode = 2
+text = "ui.credits.assets_placeholder"
+autowrap_mode = 3
+
+[node name="Back" type="Button" parent="Center/Dialog/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 28)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_default_cursor_shape = 2
+text = "ui.common.back"
+
+[node name="UiText" type="Node" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("ui_text_binding")
+target = NodePath("..")
