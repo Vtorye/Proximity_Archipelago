@@ -2,8 +2,11 @@ extends Screen
 
 var _delete_path := ""
 var controls: Dictionary[StringName, Button] = {}
+@onready var _backdrop: Node2D = %Backdrop
+@onready var _backdrop_camera: Camera2D = %BackdropCamera
 
 func _ready() -> void:
+	_start_backdrop()
 	controls[&"play"] = %Play
 	controls[&"maps"] = %Maps
 	controls[&"settings"] = %Settings
@@ -32,6 +35,32 @@ func _ready() -> void:
 	%SaveList.item_selected.connect(_select_save)
 	%IslandList.item_activated.connect(_load_island)
 	%LoadIsland.pressed.connect(_load_selected_island)
+
+func _start_backdrop() -> void:
+	var snapshot := SessionSave.read_last_played()
+	var world: World
+	if not snapshot.is_empty():
+		world = LevelLayout.create_world(snapshot.layout)
+		if world != null:
+			world.waves.enabled = snapshot.layout.get("wave_mode", false)
+			world.endless = snapshot.layout.get("endless", false)
+			_mount_backdrop(world)
+			if not SessionSave.apply(world, snapshot):
+				world.free()
+				world = null
+	if world == null:
+		world = LevelLayout.DEFAULT_WORLD.instantiate()
+		_mount_backdrop(world)
+	_backdrop_camera.position = world.map_bounds().get_center()
+	_backdrop_camera.make_current()
+	world.start()
+
+func _mount_backdrop(world: World) -> void:
+	world.name = "World"
+	world.auto_start = false
+	world.match_controller.countdown_enabled = false
+	world.waves.automatic_waves = false
+	_backdrop.add_child(world)
 
 func _show_credits() -> void:
 	if Router.push_overlay(&"credits") == null:

@@ -50,3 +50,7 @@ Create one transparent top-down pixel-art game sprite: an ant colony feeding sta
 Основной шрифт Pangolin задаётся полем Default Font в [`colony_theme.tres`](../ui/theme/colony_theme.tres). Размерами текста управляет [`ui_typography.tres`](../ui/theme/ui_typography.tres). Шрифты BoldPixels и Pixuf для предыдущих версий предоставил пользователь.
 
 При увеличении разрешения текстур базовый viewport и масштаб камеры можно настроить отдельно. Текстура 32×32 сохранит размер клетки, но при сильном отдалении камеры часть детализации естественно теряется.
+
+## Звуки интерфейса
+
+В `game/application/audio/` находятся `ok-3.wav` и `blip-2.wav` из [8bit SFX Library](https://github.com/iamdevmarcos/8bit-SFX-Library) Маркоса Мендеса, сохранённые под именами `ui_click.wav` и `dialogue_blip.wav`. Сцены `app_settings.tscn` и `story_overlay.tscn` задают громкость.

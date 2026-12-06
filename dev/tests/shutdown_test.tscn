@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://dev/tests/shutdown_test.gd" id="script"]
-[ext_resource type="AudioStream" path="res://visual_novel/ui/dialogue_blip.wav" id="voice"]
+[ext_resource type="AudioStream" path="res://game/application/audio/dialogue_blip.wav" id="voice"]
 
 [node name="AudioShutdownVerification" type="Node"]
 script = ExtResource("script")

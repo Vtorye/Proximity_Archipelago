@@ -29,7 +29,7 @@
 | Колоды, отдельные заказы и карточки заданий | [`game/tasks/`](game/tasks/) |
 | Карту главы, правила и файлы реплик | [Нулевая глава](visual_novel/chapters/zero/), [первая глава](visual_novel/chapters/first/), [материалы обучения](visual_novel/chapters/tutorial/) |
 | Портреты персонажей | [`visual_novel/portraits/`](visual_novel/portraits/). Планировщица использует общий портрет из [`protagonist/`](visual_novel/portraits/protagonist/) со своим оттенком. |
-| Пейзаж и маску главного меню | [`graphics/ui/backdrop/`](graphics/ui/backdrop/) |
+| Камеру и область симуляции в главном меню | [`main_menu.tscn`](game/application/menus/main_menu.tscn) |
 | Тему, шрифты и текстуры кнопок | [`graphics/ui/theme/`](graphics/ui/theme/) |
 | Спрайты построек, ресурсов и обороны, варианты статуй и пиров | [`graphics/sprites/`](graphics/sprites/) |
 

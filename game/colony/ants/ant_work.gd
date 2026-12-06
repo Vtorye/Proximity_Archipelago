@@ -11,7 +11,12 @@ func decide(foodless: bool) -> void:
 	if foodless:
 		ant.transport.carrying = false
 	plan = ant.planner.plan_work(ant, ant.home, ant.needs, ant.speed, ant.work_time, ant._meal, workplace, ant.carry_capacity)
-	if plan != null and plan.waiting_for_slot:
+	if plan != null and plan.meal_route != null:
+		waiting_for_work = false
+		workplace = null
+		ant._set_waiting_reason(WorkPlan.WaitReason.NONE)
+		ant._walk(plan.meal_route, &"work_meal")
+	elif plan != null and plan.waiting_for_slot:
 		if ant.is_hungry() and ant._can_recover():
 			ant._seek_food()
 		else:

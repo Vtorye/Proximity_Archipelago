@@ -290,33 +290,46 @@ func _check_dots(image: Image, button: Button) -> void:
 	expect(count > 0 and (total / maxf(1, count)).distance_to(center) <= factor * 0.75, "menu dots stay centered at the chosen interface scale")
 
 func _check_tutorial_and_backdrop() -> void:
-	var backdrop: ColonyBackdrop
-	# UiScale may precede the backdrop; discover the actual presentation node.
-	for child in Router._current.get_children():
-		if child is ColonyBackdrop: backdrop = child
-	expect(backdrop != null, "main menu owns its animated road backdrop")
+	var backdrop := Router._current.get_node_or_null("%Backdrop/World") as World
+	expect(backdrop != null and backdrop.ready_for_play, "the main menu runs a real world")
 	if backdrop != null:
-		var presentation := ColonyBackdrop.PRESENTATION
-		var tile: float = presentation.backdrop_tile_size
-		var center := (backdrop.size / tile / 2.0).floor() * tile + Vector2.ONE * tile / 2.0
-		# Five traffic lanes have outer center offsets of four pixels, plus authored sway.
-		var lane_width: float = 4.0 + presentation.backdrop_lane_sway.y
-		var positions: Array[Vector2] = []
-		for index in range(presentation.backdrop_ant_count):
-			var point: Vector2 = backdrop.ant_position(index)
-			positions.append(point)
-			expect(absf(point.y - center.y) <= lane_width if index % 2 == 0 else absf(point.x - center.x) <= lane_width, "title ants stay within their configured road lanes")
-			expect(Rect2(Vector2.ZERO, backdrop.size).grow(presentation.backdrop_ant_overhang).has_point(point), "title traffic stays within the configured edge overhang")
-		await frames(12)
-		expect(backdrop.ant_position(0).distance_to(positions[0]) > 0.1, "the illustrated backdrop keeps its road traffic moving")
-	await capture("13-main-menu-road-lanes")
+		var camera: Camera2D = Router._current.get_node("%BackdropCamera")
+		var viewport := backdrop.get_viewport()
+		expect(viewport == get_viewport() and viewport.get_camera_2d() == camera,
+			"the colony and its camera render on the main viewport")
+		expect(viewport.snap_2d_transforms_to_pixel and viewport.snap_2d_vertices_to_pixel,
+			"the menu uses the match pixel snap settings")
+		expect(camera.zoom == Vector2(2, 2), "the menu shows the colony at 2x zoom")
+		var portrait := Router._current.get_node_or_null("Interface/MenuContent/Queen") as TextureRect
+		expect(portrait != null and portrait.texture != null and not portrait.visible,
+			"the menu retains the Queen portrait as a hidden node")
+		var positions: Dictionary[AntAgent, Vector2] = {}
+		for ant in backdrop.population.agents():
+			positions[ant] = ant.position
+		await frames(45)
+		expect(positions.keys().any(func(ant: AntAgent) -> bool:
+			return is_instance_valid(ant) and ant.position.distance_to(positions[ant]) > 0.1),
+			"real ants move on their own in the menu")
+		expect(camera.position == backdrop.map_bounds().get_center() and camera.zoom == Vector2(2, 2),
+			"the menu camera keeps a fixed, enlarged view of the center of the island")
+	await capture("13-main-menu-colony")
 	await click(Router._current.controls[&"play"])
 	await click(Router._current.get_node("%Add"))
 	await click(Router._current.get_node("%Start"))
 	await frames(45)
 	expect(Router.current_screen_key() == &"match" and Router._current._chapter_active, "the new campaign opens the first chapter")
+	expect(not is_instance_valid(backdrop), "entering a match frees the menu simulation")
+	var match_world: World = Router._current.world
+	var chapter_rules := match_world.chapter_rules
+	var tiles := match_world.map.tile_map_data
+	var save_path: String = Router._current._save_path
+	var saved_bytes := FileAccess.get_file_as_bytes(save_path)
 	Router.goto(&"main_menu")
 	await frames(35)
+	backdrop = Router._current.get_node_or_null("%Backdrop/World") as World
+	expect(backdrop != null and backdrop.chapter_rules == chapter_rules and backdrop.map.tile_map_data == tiles,
+		"returning to the menu shows the map just played")
+	expect(FileAccess.get_file_as_bytes(save_path) == saved_bytes, "the background keeps the player's save untouched")
 
 
 func _check_requested_features() -> void:

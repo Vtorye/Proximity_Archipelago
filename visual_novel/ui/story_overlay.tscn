@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://d28up5ks4fnc2"]
 
-[ext_resource type="AudioStream" uid="uid://dqy6l8u3048of" path="res://visual_novel/ui/dialogue_blip.wav" id="blip"]
+[ext_resource type="AudioStream" path="res://game/application/audio/dialogue_blip.wav" id="blip"]
 [ext_resource type="Material" uid="uid://ceybhp0p3x834" path="res://graphics/ui/theme/fine_dialogue_paper.tres" id="dialogue_paper"]
 [ext_resource type="StyleBox" uid="uid://7t2a6024ugwn" path="res://graphics/ui/theme/dialog_panel.tres" id="panel"]
 [ext_resource type="Script" uid="uid://3gj55oo6bj2q" path="res://graphics/ui/theme/paper_panel.gd" id="paper_panel"]

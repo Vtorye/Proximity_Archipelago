@@ -5,6 +5,7 @@ enum WaitReason { NONE, SLOTS_FULL, NO_SAFE_WORK, MISSING_INPUTS, STORAGE_FULL }
 var waiting_reason: WaitReason = WaitReason.NONE
 var workplace: Workplace
 var outward: Route
+var meal_route: Route
 var job_cell: Vector2i
 var estimated_energy: float
 var work_seconds: float

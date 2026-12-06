@@ -137,6 +137,7 @@ func on_focus() -> void:
 		var error := save_game()
 		if error != OK:
 			push_warning("Could not save session: %s" % error_string(error))
+	_remember_played()
 	if debug_show_result:
 		_on_completed(MatchSummary.capture(true, &"target_reached", debug_result_time_left, world.inventory))
 
@@ -144,10 +145,17 @@ func on_blur() -> void:
 	Engine.time_scale = 1.0
 	story.finish()
 	_close_nest_popup()
+	if _active:
+		_remember_played()
 	_active = false
 	if world != null:
 		world.stop()
 	selection.clear()
+
+func _remember_played() -> void:
+	var error := SessionSave.remember_played(world)
+	if error != OK:
+		push_warning("Could not remember the last played island: %s" % error_string(error))
 
 func _set_simulation_speed(multiplier: float) -> void:
 	Engine.time_scale = multiplier

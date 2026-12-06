@@ -121,7 +121,8 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 	var best: WorkPlan
 	var feasible_busy := false
 	var missing_inputs := false
-	var possible_after_meal := false
+	var possible_at_full_satiety := false
+	var work_energy_from_entry: Dictionary[Vector2i, float] = {}
 	for workplace: Workplace in workplaces:
 		var carries_output := not workplace.uses_local_inputs()
 		if carries_output and not home_has_room:
@@ -129,6 +130,12 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 		if not workplace.can_run_recipe():
 			missing_inputs = true
 			continue
+		var rate := workplace.resource_rate()
+		if workplace.recipe == null and rate <= 0.0:
+			continue
+		var workers := workplace.workers
+		var already_assigned := workers.has(agent)
+		var slot_available := already_assigned or workers.size() < workplace.work_slots
 		for entry: Vector2i in workplace.entry_cells():
 			var cost := outward_field.cost(entry)
 			if not is_finite(cost): continue
@@ -140,13 +147,11 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 			var return_energy := travel_energy(delivery_cost, return_speed) + satiety_rules.travel_reserve
 			if not foodless:
 				return_energy += food_after_home
-			var rate := workplace.resource_rate()
-			if workplace.recipe == null and rate <= 0.0:
-				continue
-			if not foodless and not possible_after_meal:
-				# Check the smallest productive trip independently of current satiety.
-				var minimum_energy := energy + minimum_work_energy(workplace, work_time) + return_energy
-				possible_after_meal = minimum_energy + satiety_rules.safety_margin <= needs.capacity
+			if not foodless:
+				var minimum_energy := minimum_work_energy(workplace, work_time) + return_energy + satiety_rules.safety_margin
+				possible_at_full_satiety = possible_at_full_satiety or energy + minimum_energy <= needs.capacity
+				if slot_available and minimum_energy <= needs.capacity:
+					work_energy_from_entry[entry] = minf(work_energy_from_entry.get(entry, INF), minimum_energy)
 			var work_seconds := work_time
 			if workplace.recipe == null:
 				var units := carry_capacity
@@ -168,11 +173,11 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 			else:
 				if not needs.can_afford(energy):
 					continue
-			if not workplace.has_worker(agent) and not workplace.has_free_slot():
+			if not slot_available:
 				feasible_busy = true
 				continue
 			# Compare other ants; the deciding ant would occupy one slot at either choice.
-			var load_count: int = workplace.worker_count() - (1 if workplace.has_worker(agent) else 0)
+			var load_count: int = workers.size() - (1 if already_assigned else 0)
 			var score: float = to_work + load_penalty_seconds * load_count
 			if score < best_score or is_equal_approx(score, best_score) and workplace == current:
 				best_score = score
@@ -182,17 +187,44 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 				best.job_cell = entry
 				best.estimated_energy = energy
 				best.work_seconds = work_seconds
-	if not foodless and best == null and (feasible_busy or not possible_after_meal and needs.can_afford(food_after_home + satiety_rules.travel_reserve)):
+	if best == null and not work_energy_from_entry.is_empty():
+		var meal_route := _plan_work_meal(outward_field, approach, speed, needs, work_energy_from_entry)
+		if meal_route != null:
+			best = WorkPlan.new()
+			best.meal_route = meal_route
+	if not foodless and best == null and (feasible_busy or not possible_at_full_satiety and needs.can_afford(food_after_home + satiety_rules.travel_reserve)):
 		best = WorkPlan.new()
 		best.waiting_for_slot = true
 		best.waiting_reason = WorkPlan.WaitReason.SLOTS_FULL if feasible_busy else (WorkPlan.WaitReason.MISSING_INPUTS if missing_inputs else WorkPlan.WaitReason.NO_SAFE_WORK)
-	if best != null and not best.waiting_for_slot:
+	if best != null and best.workplace != null:
 		if not best.workplace.has_worker(agent) and not best.workplace.reserve_worker(agent):
 			return null
 		best.outward = navigation.make_route(outward_field.path(best.job_cell))
 	if best != null and is_instance_valid(current) and current != best.workplace:
 		current.release_worker(agent)
 	return best
+
+## Only send a worker for an extra meal if there is an affordable job from that canteen.
+func _plan_work_meal(outward_field: NavigationField, approach: float, speed: float, needs: AntNeeds, work_energy_from_entry: Dictionary[Vector2i, float]) -> Route:
+	var best_entry := TileGrid.NO_CELL
+	var best_cost := INF
+	for meal_entry: Vector2i in _canteens_by_entry:
+		var meal_cost := outward_field.cost(meal_entry)
+		if meal_cost >= best_cost:
+			continue
+		if meal_cost == 0.0 and is_zero_approx(approach) and needs.satiety >= needs.capacity:
+			continue
+		var meal_energy := travel_energy(meal_cost, speed) + approach * satiety_rules.walk_rate
+		meal_energy += satiety_rules.meal_energy() + satiety_rules.travel_reserve
+		if not needs.can_afford(meal_energy):
+			continue
+		var from_meal := navigation.distances_from(meal_entry)
+		for job_entry: Vector2i in work_energy_from_entry:
+			if travel_energy(from_meal.cost(job_entry), speed) + work_energy_from_entry[job_entry] <= needs.capacity:
+				best_entry = meal_entry
+				best_cost = meal_cost
+				break
+	return navigation.make_route(outward_field.path(best_entry)) if best_entry != TileGrid.NO_CELL else null
 
 ## Wake waiting workers only when base storage transitions between full and not full.
 func _on_inventory_changed() -> void:

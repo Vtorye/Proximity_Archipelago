@@ -47,7 +47,7 @@ text = "ui.menu.credits"
 horizontal_alignment = 1
 
 [node name="Scroll" type="ScrollContainer" parent="Center/Dialog/Content"]
-custom_minimum_size = Vector2(444, 214)
+custom_minimum_size = Vector2(444, 258)
 layout_mode = 2
 focus_mode = 2
 horizontal_scroll_mode = 0

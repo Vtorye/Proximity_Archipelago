@@ -16,7 +16,7 @@ func run(test: Node) -> void:
 	await _active_work(test)
 	await _hungry_retarget(test)
 	await _home_worker_seeks_meal_before_harvesting(test)
-	await _full_worker_waits_until_hungry(test)
+	await _worker_refuels_for_borderline_timber(test)
 	await _replanning_progress(test)
 	await _second_nest_meal_return(test)
 
@@ -31,21 +31,36 @@ func _home_worker_seeks_meal_before_harvesting(test: Node) -> void:
 	world.free()
 	await test.get_tree().process_frame
 
-func _full_worker_waits_until_hungry(test: Node) -> void:
-	var template := LevelLayout.DEFAULT_WORLD.instantiate() as World
-	var layout := IslandGenerator.generate_data(template, 9)
-	template.free()
-	var world := LevelLayout.instantiate_world(layout)
+func _worker_refuels_for_borderline_timber(test: Node) -> void:
+	var tiles: Array = []
+	for x in range(5):
+		for y in range(9):
+			tiles.append([x, y, 5, 0, 0, 0])
+	var world := LevelLayout.create_world({"version": LevelLayout.VERSION, "tiles": tiles,
+		"objects": [[0, 7, "Home"], [3, 7, "Food"], [4, 1, "Workplace"]]})
 	world.auto_start = false
 	test.add_child(world)
 	var worker := world.population.agents()[0]
+	var timber := world.inventory.type_by_id(&"wood")
+	var food := world.inventory.type_by_id(&"food")
+	var initial_timber := world.inventory.quantity(timber)
+	var initial_food := world.inventory.quantity(food)
+	var full_satiety := worker.needs.capacity
+	worker.needs.configure(75.0)
+	var unsafe_plan := world.planner.plan_work(worker, worker.home, worker.needs, worker.speed, worker.work_time, worker._meal)
+	test.expect(unsafe_plan == null or unsafe_plan.meal_route == null,
+		"a worker keeps its food when even a full meal cannot make the timber trip safe")
+	worker.needs.configure(full_satiety)
 	worker.needs.satiety = 119.6
 	worker._decide()
-	test.expect(worker.is_wandering_for_work() and worker.waiting_reason == WorkPlan.WaitReason.NO_SAFE_WORK,
-		"a nearly full worker wanders when the cheapest job needs a little more energy")
-	worker.needs.satiety = worker.needs.capacity * worker.meal_fraction()
-	worker._decide()
-	test.expect(worker._destination == &"food", "the waiting worker goes to the canteen once hungry")
+	test.expect(worker.status == AntAgent.Status.WALKING and worker.motion.route.cells.back() == Vector2i(3, 7),
+		"a worker whose timber trip just falls short heads to the canteen before the hunger threshold")
+	for frame in range(60 * 105):
+		worker._physics_process(1.0 / 60.0)
+		if world.inventory.quantity(timber) > initial_timber or worker.status == AntAgent.Status.DEAD:
+			break
+	test.expect(world.inventory.quantity(food) == initial_food - 1, "the timber trip consumes one reserved meal")
+	test.expect(world.inventory.quantity(timber) > initial_timber, "the worker delivers timber after leaving the canteen")
 	world.free()
 	await test.get_tree().process_frame
 

@@ -9,8 +9,6 @@
 
 [ext_resource type="Script" path="res://game/ui/components/ui_text_binding.gd" id="ui_text_binding"]
 [ext_resource type="Script" uid="uid://be1grw07dbeiw" path="res://game/application/menus/main_menu.gd" id="script"]
-[ext_resource type="Script" path="res://graphics/ui/backdrop/colony_backdrop.gd" id="backdrop"]
-[ext_resource type="PackedScene" path="res://graphics/ui/backdrop/pretty_preview.tscn" id="terrain"]
 [ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/main_menu_queen.png" id="queen"]
 
 [ext_resource type="StyleBox" path="res://graphics/ui/theme/dialog_panel.tres" id="dialog"]
@@ -69,28 +67,37 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("script")
 
-[node name="ShaderTerrain" parent="." instance=ExtResource("terrain")]
+[node name="Backdrop" type="Node2D" parent="."]
+unique_name_in_owner = true
 
-[node name="Backdrop" type="Control" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("backdrop")
+[node name="BackdropCamera" type="Camera2D" parent="Backdrop"]
+unique_name_in_owner = true
+zoom = Vector2(2, 2)
 
-[node name="Shade" type="ColorRect" parent="."]
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="MenuContent" type="Control" parent="Interface"]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.025, 0.045, 0.04, 0.52)
 
-[node name="ScreenFrame" type="Panel" parent="."]
+[node name="Shade" type="ColorRect" parent="Interface/MenuContent"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.025, 0.045, 0.04, 0.16)
+
+[node name="ScreenFrame" type="Panel" parent="Interface/MenuContent"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -99,7 +106,8 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("screen_frame")
 
-[node name="Queen" type="TextureRect" parent="."]
+[node name="Queen" type="TextureRect" parent="Interface/MenuContent"]
+visible = false
 anchor_left = 0.36
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -113,7 +121,7 @@ stretch_mode = 5
 flip_h = true
 texture_filter = 2
 
-[node name="MenuFrame" type="Control" parent="."]
+[node name="MenuFrame" type="Control" parent="Interface/MenuContent"]
 editor_description = "Вариант Fine Paper. Shadow задаёт положение и цвет нижней тени. Surface содержит материал со штриховкой и обводкой."
 anchors_preset = 15
 anchor_left = 0.045
@@ -124,7 +132,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Shadow" type="Panel" parent="MenuFrame"]
+[node name="Shadow" type="Panel" parent="Interface/MenuContent/MenuFrame"]
 layout_mode = 1
 anchor_top = 1.0
 anchor_right = 1.0
@@ -136,7 +144,7 @@ offset_bottom = 6.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("fine_menu_shadow")
 
-[node name="Surface" type="PanelContainer" parent="MenuFrame"]
+[node name="Surface" type="PanelContainer" parent="Interface/MenuContent/MenuFrame"]
 material = ExtResource("fine_menu_paper")
 layout_mode = 1
 anchors_preset = 15
@@ -148,7 +156,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("fine_menu_face")
 script = ExtResource("paper_panel")
 
-[node name="AnimatedOutline" type="ColorRect" parent="MenuFrame"]
+[node name="AnimatedOutline" type="ColorRect" parent="Interface/MenuContent/MenuFrame"]
 editor_description = "Пробная шумовая обводка. Параметры анимации и обводки доступны в Material."
 visible = false
 material = SubResource("menu_noise_outline")
@@ -160,18 +168,18 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="LeftMenu" type="CenterContainer" parent="."]
+[node name="LeftMenu" type="CenterContainer" parent="Interface/MenuContent"]
 anchor_left = 0.045
 anchor_right = 0.39
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Actions" type="VBoxContainer" parent="LeftMenu"]
+[node name="Actions" type="VBoxContainer" parent="Interface/MenuContent/LeftMenu"]
 layout_mode = 2
 unique_name_in_owner = true
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="LeftMenu/Actions"]
+[node name="Title" type="Label" parent="Interface/MenuContent/LeftMenu/Actions"]
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 3
@@ -179,11 +187,11 @@ theme_override_font_sizes/font_size = 30
 text = "Proximity"
 horizontal_alignment = 1
 
-[node name="TitleSpacer" type="Control" parent="LeftMenu/Actions"]
+[node name="TitleSpacer" type="Control" parent="Interface/MenuContent/LeftMenu/Actions"]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 
-[node name="Play" type="Button" parent="LeftMenu/Actions"]
+[node name="Play" type="Button" parent="Interface/MenuContent/LeftMenu/Actions"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 text = "ui.menu.play"
@@ -192,7 +200,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 2
 
-[node name="Maps" type="Button" parent="LeftMenu/Actions"]
+[node name="Maps" type="Button" parent="Interface/MenuContent/LeftMenu/Actions"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 text = "ui.menu.maps"
@@ -201,7 +209,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 2
 
-[node name="Settings" type="Button" parent="LeftMenu/Actions"]
+[node name="Settings" type="Button" parent="Interface/MenuContent/LeftMenu/Actions"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 text = "ui.menu.settings"
@@ -210,7 +218,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 2
 
-[node name="Credits" type="Button" parent="LeftMenu/Actions"]
+[node name="Credits" type="Button" parent="Interface/MenuContent/LeftMenu/Actions"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 text = "ui.menu.credits"
@@ -219,7 +227,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 2
 
-[node name="Language" type="Button" parent="LeftMenu/Actions"]
+[node name="Language" type="Button" parent="Interface/MenuContent/LeftMenu/Actions"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 text = "ui.menu.language"
@@ -228,7 +236,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 2
 
-[node name="Quit" type="Button" parent="LeftMenu/Actions"]
+[node name="Quit" type="Button" parent="Interface/MenuContent/LeftMenu/Actions"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 text = "ui.menu.quit"
@@ -237,7 +245,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 2
 
-[node name="SaveOverlay" type="ColorRect" parent="."]
+[node name="SaveOverlay" type="ColorRect" parent="Interface/MenuContent"]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 15
@@ -245,92 +253,92 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.025, 0.04, 0.035, 0.42)
 
-[node name="Center" type="CenterContainer" parent="SaveOverlay"]
+[node name="Center" type="CenterContainer" parent="Interface/MenuContent/SaveOverlay"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 100.0
 mouse_filter = 2
 
-[node name="Panel" type="PanelContainer" parent="SaveOverlay/Center"]
+[node name="Panel" type="PanelContainer" parent="Interface/MenuContent/SaveOverlay/Center"]
 theme_override_styles/panel = ExtResource("dialog")
 
-[node name="Saves" type="HBoxContainer" parent="SaveOverlay/Center/Panel"]
+[node name="Saves" type="HBoxContainer" parent="Interface/MenuContent/SaveOverlay/Center/Panel"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="SaveActions" type="VBoxContainer" parent="SaveOverlay/Center/Panel/Saves"]
+[node name="SaveActions" type="VBoxContainer" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves"]
 layout_mode = 2
 custom_minimum_size = Vector2(230, 0)
 
-[node name="SavesTitle" type="Label" parent="SaveOverlay/Center/Panel/Saves/SaveActions"]
+[node name="SavesTitle" type="Label" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/SaveActions"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.play.saves"
 horizontal_alignment = 1
 
-[node name="SaveList" type="ItemList" parent="SaveOverlay/Center/Panel/Saves/SaveActions"]
+[node name="SaveList" type="ItemList" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/SaveActions"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 115)
 
-[node name="Load" type="Button" parent="SaveOverlay/Center/Panel/Saves/SaveActions"]
+[node name="Load" type="Button" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/SaveActions"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.voyage.continue"
 
-[node name="Delete" type="Button" parent="SaveOverlay/Center/Panel/Saves/SaveActions"]
+[node name="Delete" type="Button" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/SaveActions"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 text = "ui.play.delete"
 
-[node name="Add" type="Button" parent="SaveOverlay/Center/Panel/Saves/SaveActions"]
+[node name="Add" type="Button" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/SaveActions"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.play.add"
 
-[node name="Back" type="Button" parent="SaveOverlay/Center/Panel/Saves/SaveActions"]
+[node name="Back" type="Button" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/SaveActions"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.common.back"
 
-[node name="IslandPane" type="VBoxContainer" parent="SaveOverlay/Center/Panel/Saves"]
+[node name="IslandPane" type="VBoxContainer" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="IslandPanel" type="PanelContainer" parent="SaveOverlay/Center/Panel/Saves/IslandPane"]
+[node name="IslandPanel" type="PanelContainer" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/IslandPane"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("menu_frame")
 
-[node name="IslandMargin" type="MarginContainer" parent="SaveOverlay/Center/Panel/Saves/IslandPane/IslandPanel"]
+[node name="IslandMargin" type="MarginContainer" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/IslandPane/IslandPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 10
 
-[node name="IslandActions" type="VBoxContainer" parent="SaveOverlay/Center/Panel/Saves/IslandPane/IslandPanel/IslandMargin"]
+[node name="IslandActions" type="VBoxContainer" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/IslandPane/IslandPanel/IslandMargin"]
 layout_mode = 2
 
-[node name="IslandTitle" type="Label" parent="SaveOverlay/Center/Panel/Saves/IslandPane/IslandPanel/IslandMargin/IslandActions"]
+[node name="IslandTitle" type="Label" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/IslandPane/IslandPanel/IslandMargin/IslandActions"]
 layout_mode = 2
 text = "ui.play.island_saves"
 horizontal_alignment = 1
 
-[node name="IslandList" type="ItemList" parent="SaveOverlay/Center/Panel/Saves/IslandPane/IslandPanel/IslandMargin/IslandActions"]
+[node name="IslandList" type="ItemList" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/IslandPane/IslandPanel/IslandMargin/IslandActions"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(210, 115)
 
-[node name="LoadIsland" type="Button" parent="SaveOverlay/Center/Panel/Saves/IslandPane/IslandPanel/IslandMargin/IslandActions"]
+[node name="LoadIsland" type="Button" parent="Interface/MenuContent/SaveOverlay/Center/Panel/Saves/IslandPane/IslandPanel/IslandMargin/IslandActions"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.voyage.continue"
 
-[node name="NewGameOverlay" type="ColorRect" parent="."]
+[node name="NewGameOverlay" type="ColorRect" parent="Interface/MenuContent"]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 15
@@ -338,28 +346,28 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.025, 0.04, 0.035, 0.42)
 
-[node name="Center" type="CenterContainer" parent="NewGameOverlay"]
+[node name="Center" type="CenterContainer" parent="Interface/MenuContent/NewGameOverlay"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 188.0
 mouse_filter = 2
 
-[node name="Panel" type="PanelContainer" parent="NewGameOverlay/Center"]
+[node name="Panel" type="PanelContainer" parent="Interface/MenuContent/NewGameOverlay/Center"]
 theme_override_styles/panel = ExtResource("dialog")
 
-[node name="NewGame" type="VBoxContainer" parent="NewGameOverlay/Center/Panel"]
+[node name="NewGame" type="VBoxContainer" parent="Interface/MenuContent/NewGameOverlay/Center/Panel"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(230, 0)
 
-[node name="NewGameTitle" type="Label" parent="NewGameOverlay/Center/Panel/NewGame"]
+[node name="NewGameTitle" type="Label" parent="Interface/MenuContent/NewGameOverlay/Center/Panel/NewGame"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.play.new"
 horizontal_alignment = 1
 
-[node name="Mode" type="OptionButton" parent="NewGameOverlay/Center/Panel/NewGame"]
+[node name="Mode" type="OptionButton" parent="Interface/MenuContent/NewGameOverlay/Center/Panel/NewGame"]
 alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
@@ -370,49 +378,49 @@ popup/item_0/id = 0
 popup/item_1/text = "ui.play.endless"
 popup/item_1/id = 1
 
-[node name="SkipLessons" type="CheckButton" parent="NewGameOverlay/Center/Panel/NewGame"]
+[node name="SkipLessons" type="CheckButton" parent="Interface/MenuContent/NewGameOverlay/Center/Panel/NewGame"]
 alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.story.skip_tutorial"
 
-[node name="EndlessOptions" type="VBoxContainer" parent="NewGameOverlay/Center/Panel/NewGame"]
+[node name="EndlessOptions" type="VBoxContainer" parent="Interface/MenuContent/NewGameOverlay/Center/Panel/NewGame"]
 unique_name_in_owner = true
 layout_mode = 2
 visible = false
 
-[node name="WavesOption" type="CheckButton" parent="NewGameOverlay/Center/Panel/NewGame/EndlessOptions"]
+[node name="WavesOption" type="CheckButton" parent="Interface/MenuContent/NewGameOverlay/Center/Panel/NewGame/EndlessOptions"]
 alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.play.waves"
 
-[node name="TimerOption" type="CheckButton" parent="NewGameOverlay/Center/Panel/NewGame/EndlessOptions"]
+[node name="TimerOption" type="CheckButton" parent="Interface/MenuContent/NewGameOverlay/Center/Panel/NewGame/EndlessOptions"]
 alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.play.timer"
 
-[node name="Start" type="Button" parent="NewGameOverlay/Center/Panel/NewGame"]
+[node name="Start" type="Button" parent="Interface/MenuContent/NewGameOverlay/Center/Panel/NewGame"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.play.start"
 
-[node name="CancelNew" type="Button" parent="NewGameOverlay/Center/Panel/NewGame"]
+[node name="CancelNew" type="Button" parent="Interface/MenuContent/NewGameOverlay/Center/Panel/NewGame"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ui.common.back"
 
-[node name="ConfirmDelete" type="ConfirmationDialog" parent="."]
+[node name="ConfirmDelete" type="ConfirmationDialog" parent="Interface/MenuContent"]
 unique_name_in_owner = true
 title = "ui.play.delete"
 dialog_text = "ui.play.confirm_delete"
 ok_button_text = "ui.play.delete"
 
-[node name="DeleteError" type="AcceptDialog" parent="."]
+[node name="DeleteError" type="AcceptDialog" parent="Interface/MenuContent"]
 unique_name_in_owner = true
 title = "ui.play.delete"
 
-[node name="UiText" type="Node" parent="." node_paths=PackedStringArray("target")]
+[node name="UiText" type="Node" parent="Interface/MenuContent" node_paths=PackedStringArray("target")]
 script = ExtResource("ui_text_binding")
 target = NodePath("..")

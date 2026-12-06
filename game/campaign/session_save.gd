@@ -2,6 +2,7 @@ class_name SessionSave
 extends RefCounted
 ## Versioned, object-free snapshots. Replacements are atomic; the previous save remains a backup.
 const PATH := "user://voyage.save"
+const LAST_PLAYED_PATH := "user://last_played.save"
 const VERSION := 1
 const LIMIT := 32 * 1024 * 1024
 
@@ -67,6 +68,32 @@ static func island_paths(path: String) -> Dictionary[int, String]:
 
 static func write(world: World, path := PATH, tutorial: Dictionary = {}, archive_island := false) -> Error:
 	if world == null or not world.ready_for_play or (world.match_controller.is_finished() and (world.voyage == null or not world.voyage.departed)): return ERR_UNAVAILABLE
+	return _write_snapshot(world, path, tutorial, archive_island)
+
+## A menu preview can also show the island at the end of a finished match.
+static func remember_played(world: World) -> Error:
+	if not world.ready_for_play:
+		return ERR_UNAVAILABLE
+	return _write_snapshot(world, LAST_PLAYED_PATH, {}, false)
+
+static func read_last_played() -> Dictionary:
+	var snapshot := read(LAST_PLAYED_PATH)
+	if not snapshot.is_empty():
+		return snapshot
+	# Profiles from before the preview was added can already have playable saves.
+	var slots := Array(paths())
+	slots.sort_custom(func(a: String, b: String) -> bool:
+		return _modified_time(a) > _modified_time(b))
+	for slot: String in slots:
+		snapshot = read(slot)
+		if not snapshot.is_empty():
+			return snapshot
+	return {}
+
+static func _modified_time(path: String) -> int:
+	return FileAccess.get_modified_time(path if FileAccess.file_exists(path) else path + ".bak")
+
+static func _write_snapshot(world: World, path: String, tutorial: Dictionary, archive_island: bool) -> Error:
 	var snapshot := capture(world)
 	if snapshot.is_empty() or not is_valid_snapshot(snapshot, world): return ERR_INVALID_DATA
 	if not tutorial.is_empty():

@@ -154,11 +154,13 @@ func _physics_process(delta: float) -> void:
 		Status.EATING:
 			_timer -= delta
 			if _timer <= 0.0:
-				_finish_meal()
+				var ate := _finish_meal()
 				_meal = null
 				if role == Role.WARRIOR:
 					_set_status(Status.HOME)
 					_timer = definition.warrior_meal_wait_seconds
+				elif _destination == &"work_meal" and ate:
+					_decide()
 				elif transport.cargo.is_empty() and not (construction != null and construction.has_cargo()):
 					transport.carrying = false
 					_go_home()
@@ -236,14 +238,19 @@ func _can_recover() -> bool:
 	refresh_meal_reservation()
 	return planner.inventory.can_consume(_meal)
 
-func _finish_meal() -> void:
+func _finish_meal() -> bool:
 	var cell := route_service.world_to_cell(global_position)
 	var meal_site: Building = home if _destination == &"combat_meal" else planner.canteen_at_entry(cell)
 	var ticket := _meal
-	if planner.inventory.consume(ticket, meal_site as Canteen):
-		needs.eat()
-		if is_instance_valid(meal_site):
-			meal_site.show_stock_change(ticket.type, -ticket.amount)
+	if _destination == &"work_meal" and not is_instance_valid(meal_site):
+		planner.inventory.release(ticket)
+		return false
+	if not planner.inventory.consume(ticket, meal_site as Canteen):
+		return false
+	needs.eat()
+	if is_instance_valid(meal_site):
+		meal_site.show_stock_change(ticket.type, -ticket.amount)
+	return true
 
 func _seek_food() -> void:
 	if combat != null and role == Role.WARRIOR:
@@ -323,8 +330,8 @@ func _arrive() -> void:
 		&"wander":
 			_set_status(Status.WANDERING)
 			_timer = definition.work_queue_wait_seconds if work.waiting_for_work else randf_range(definition.wander_wait_range.x, definition.wander_wait_range.y)
-		&"food":
-			if role == Role.WORKER and not is_hungry():
+		&"food", &"work_meal":
+			if _destination == &"food" and role == Role.WORKER and not is_hungry():
 				_seek_food()
 				return
 			_set_status(Status.EATING)
@@ -363,7 +370,9 @@ func _on_navigation_changed() -> void:
 		_queue_reconsideration(true)
 
 func _on_food_sources_changed() -> void:
-	if status == Status.WALKING and _destination == &"food" or status == Status.EATING:
+	if _destination == &"work_meal":
+		_queue_reconsideration(true)
+	elif status == Status.WALKING and _destination == &"food" or status == Status.EATING:
 		_seek_food()
 	else:
 		_queue_reconsideration(true)
@@ -371,7 +380,7 @@ func _on_food_sources_changed() -> void:
 func _on_work_opportunities_changed() -> void:
 	if status == Status.WANDERING or (status == Status.HOME and work.waiting_for_work):
 		_timer = 0.0
-	elif status == Status.WALKING and _destination == &"work":
+	elif status == Status.WALKING and _destination in [&"work", &"work_meal"]:
 		_queue_reconsideration(false)
 
 func _queue_reconsideration(navigation_changed: bool) -> void:
@@ -401,7 +410,7 @@ func _reconsider_route() -> void:
 		if geometry_changed:
 			work.reconsider()
 	elif status == Status.WALKING:
-		if _destination == &"work":
+		if _destination in [&"work", &"work_meal"]:
 			_decide()
 		elif geometry_changed and _destination == &"home":
 			_go_home()
