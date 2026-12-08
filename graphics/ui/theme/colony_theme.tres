@@ -1,6 +1,7 @@
 [gd_resource type="Theme" format=3 uid="uid://6xscbx4j6yfk"]
 
 [ext_resource type="Texture2D" uid="uid://dnb24qbxnchox" path="res://graphics/ui/theme/textures/paper_fine_button.png" id="button_tex"]
+[ext_resource type="Texture2D" uid="uid://pmk8ecw0cs7p" path="res://graphics/ui/icons/close.svg" id="close_icon"]
 [ext_resource type="Texture2D" uid="uid://cb6b0bltaj3f0" path="res://graphics/ui/theme/textures/paper_fine_disabled.png" id="disabled_tex"]
 [ext_resource type="Texture2D" uid="uid://b7brqnmuy8kia" path="res://graphics/ui/theme/textures/paper_fine_focus.png" id="focus_tex"]
 [ext_resource type="FontFile" uid="uid://dd66bwynvo2yp" path="res://graphics/ui/theme/fonts/Pangolin-Regular.ttf" id="font"]
@@ -12,7 +13,6 @@
 [ext_resource type="Texture2D" uid="uid://c4c2qujaqp2vr" path="res://graphics/ui/theme/textures/paper_thumb_hover.png" id="paper_thumb_hover"]
 [ext_resource type="Texture2D" uid="uid://df6fpuxdk3l23" path="res://graphics/ui/theme/textures/paper_track.png" id="paper_track"]
 [ext_resource type="Texture2D" uid="uid://bn6u0yvg5pyc4" path="res://graphics/ui/theme/textures/paper_fine_pressed.png" id="pressed_tex"]
-[ext_resource type="Texture2D" path="res://graphics/ui/icons/close.svg" id="close_icon"]
 
 [sub_resource type="StyleBoxTexture" id="disabled"]
 content_margin_left = 6.0
@@ -232,10 +232,10 @@ Button/styles/hover = SubResource("hover")
 Button/styles/hover_pressed = SubResource("pressed")
 Button/styles/normal = SubResource("button")
 Button/styles/pressed = SubResource("pressed")
-CardPrice/base_type = &"RichTextLabel"
-CardPrice/font_sizes/normal_font_size = 10
 Caption/base_type = &"Label"
 Caption/font_sizes/font_size = 10
+CardPrice/base_type = &"RichTextLabel"
+CardPrice/font_sizes/normal_font_size = 10
 CheckButton/colors/font_color = Color(0.93333334, 0.9098039, 0.8352941, 1)
 CheckButton/colors/font_disabled_color = Color(0.4117647, 0.4117647, 0.4117647, 1)
 CheckButton/colors/font_focus_color = Color(0.8745098, 0.7764706, 0.54509807, 1)

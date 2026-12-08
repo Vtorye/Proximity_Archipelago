@@ -7,7 +7,7 @@ ui.credits.developers,Developers,Разработчики
 ui.credits.technical_artist,Technical artist,Техартист
 ui.credits.programmer,Programmer,Программист
 ui.credits.assets,Asset credits,Авторы ассетов
-ui.credits.assets_placeholder,Asset list and author credits will be added.,Список ассетов и их авторов будет добавлен.
+ui.credits.assets_placeholder,"UI sounds by Qvantor, made in Chisper (CC0 1.0).","Звуки интерфейса: Qvantor, созданы в Chisper (CC0 1.0)."
 ui.menu.quit,Quit,Выйти
 ui.menu.tutorial,Tutorial,Обучение
 ui.common.main_menu,Main menu,В меню

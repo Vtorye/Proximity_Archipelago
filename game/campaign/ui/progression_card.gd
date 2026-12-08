@@ -9,6 +9,7 @@ var _unlock: ProgressionUnlock
 
 func configure(unlock: ProgressionUnlock) -> void:
 	_unlock = unlock
+	purchase.pressed.connect(AppSettings.play_click)
 	purchase.pressed.connect(func(): buy_requested.emit(_unlock))
 
 func refresh(progression: Progression) -> void:

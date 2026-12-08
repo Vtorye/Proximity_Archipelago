@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="SoundCatalog" load_steps=23 format=3 uid="uid://qs2jd4r7qjr2"]
+
+[ext_resource type="Script" uid="uid://hjtqslgei7id" path="res://game/application/audio/sound_catalog.gd" id="script"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-click-soft-tap.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-click-crisp.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-click-wooden.ogg" id="s2"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-button-press-deep.ogg" id="s3"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-toggle-switch-on.ogg" id="s4"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-toggle-switch-off.ogg" id="s5"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-keyboard-key-click.ogg" id="s6"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-picker-wheel-ticks.ogg" id="s7"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-hover-soft-air.ogg" id="s8"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-hover-soft-tone.ogg" id="s9"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-hover-glass-ping.ogg" id="s10"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-hover-micro-swish.ogg" id="s11"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-hover-digital-blip.ogg" id="s12"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-pop-up-open.ogg" id="s13"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-pop-up-close.ogg" id="s14"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-bubble-pop.ogg" id="s15"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-modal-open-chime.ogg" id="s16"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-toast-notification.ogg" id="s17"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-panel-slide-in.ogg" id="s18"]
+[ext_resource type="AudioStream" path="res://game/application/audio/chisper_ui/ui-panel-slide-out.ogg" id="s19"]
+[ext_resource type="AudioStream" uid="uid://boan0bvm41mwv" path="res://game/application/audio/dialogue_blip.wav" id="blip"]
+
+[resource]
+script = ExtResource("script")
+ui_click = ExtResource("s0")
+ui_click_volume_db = -14.0
+ui_hover = ExtResource("s8")
+ui_hover_volume_db = -18.0
+popup_volume_db = -12.0
+popup_open = ExtResource("s13")
+popup_close = ExtResource("s14")
+modal_open = ExtResource("s16")
+panel_open = ExtResource("s18")
+panel_close = ExtResource("s19")
+notification = ExtResource("s17")
+toggle_on = ExtResource("s4")
+toggle_off = ExtResource("s5")
+keyboard_key = ExtResource("s6")
+picker_ticks = ExtResource("s7")
+bubble_pop = ExtResource("s15")
+click_soft_tap = ExtResource("s0")
+click_crisp = ExtResource("s1")
+click_wooden = ExtResource("s2")
+click_deep = ExtResource("s3")
+hover_soft_tone = ExtResource("s9")
+hover_glass_ping = ExtResource("s10")
+hover_micro_swish = ExtResource("s11")
+hover_digital_blip = ExtResource("s12")
+dialogue_blip = ExtResource("blip")
+dialogue_blip_volume_db = -12.0

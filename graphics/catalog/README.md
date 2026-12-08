@@ -53,4 +53,8 @@ Create one transparent top-down pixel-art game sprite: an ant colony feeding sta
 
 ## Звуки интерфейса
 
-В `game/application/audio/` находятся `ok-3.wav` и `blip-2.wav` из [8bit SFX Library](https://github.com/iamdevmarcos/8bit-SFX-Library) Маркоса Мендеса, сохранённые под именами `ui_click.wav` и `dialogue_blip.wav`. Сцены `app_settings.tscn` и `story_overlay.tscn` задают громкость.
+Звуки интерфейса Qvantor, созданные в [Chisper](https://chisper.qvantor.org), находятся в `game/application/audio/chisper_ui/`. Это CC0 1.0; исходный `LICENSE.txt` сохранён рядом с OGG-файлами. В титрах указано авторство по желанию автора.
+
+Назначения и громкость звуков редактируются в [`sound_catalog.tres`](../../game/application/audio/sound_catalog.tres). UI-клики используют `AudioStreamRandomizer` для случайного выбора варианта и небольшой вариации высоты тона.
+
+Звуки `ui_click.wav` и `dialogue_blip.wav` из [8bit SFX Library](https://github.com/iamdevmarcos/8bit-SFX-Library) Маркоса Мендеса используются для клика и печати диалога.

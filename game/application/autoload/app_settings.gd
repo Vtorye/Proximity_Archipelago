@@ -5,6 +5,7 @@ signal language_changed
 signal grid_visibility_changed
 const PATH := "user://settings.cfg"
 @export var defaults: AppDefaults = preload("res://game/application/app_defaults.tres")
+@export var sounds: SoundCatalog = preload("res://game/application/audio/sound_catalog.tres")
 var master_volume: float
 var fullscreen: bool
 var show_grid: bool
@@ -15,10 +16,20 @@ var text_size: int = clampi(TYPOGRAPHY.default_index, 0, TYPOGRAPHY.minimum_size
 	set(value):
 		text_size = clampi(value, 0, TYPOGRAPHY.minimum_sizes.size() - 1)
 @onready var _click: AudioStreamPlayer = $Click
+@onready var _hover: AudioStreamPlayer = $Hover
+@onready var _popup: AudioStreamPlayer = $Popup
 var _applied_text_size := text_size
 var _applied_show_grid := show_grid
 
 func _ready() -> void:
+	_click.stream = sounds.ui_click
+	_click.volume_db = sounds.ui_click_volume_db
+	_hover.stream = sounds.ui_hover
+	_hover.volume_db = sounds.ui_hover_volume_db
+	_popup.stream = sounds.popup_open
+	_popup.volume_db = sounds.popup_volume_db
+	_tree_bind_hover_feedback()
+	get_tree().node_added.connect(_bind_hover_feedback)
 	master_volume = defaults.master_volume
 	fullscreen = defaults.fullscreen
 	show_grid = defaults.show_grid
@@ -84,6 +95,28 @@ func reset_defaults() -> Error:
 func play_click() -> void:
 	if _click != null and master_volume > 0.0:
 		_click.play()
+
+func play_hover() -> void:
+	if _hover != null and master_volume > 0.0:
+		_hover.play()
+
+func play_popup_open() -> void:
+	if _popup != null and master_volume > 0.0:
+		_popup.stream = sounds.popup_open
+		_popup.play()
+
+func play_popup_close() -> void:
+	if _popup != null and master_volume > 0.0:
+		_popup.stream = sounds.popup_close
+		_popup.play()
+
+func _tree_bind_hover_feedback() -> void:
+	for node in get_tree().root.find_children("*", "BaseButton", true, false):
+		_bind_hover_feedback(node)
+
+func _bind_hover_feedback(node: Node) -> void:
+	if node is BaseButton and not node.mouse_entered.is_connected(play_hover):
+		node.mouse_entered.connect(play_hover)
 
 var quitting := false
 

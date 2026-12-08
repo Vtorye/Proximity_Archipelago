@@ -43,6 +43,7 @@ func _ready() -> void:
 	AppSettings.language_changed.connect(_queue_refresh)
 	AppSettings.text_size_changed.connect(_queue_refresh)
 	director.changed.connect(_queue_refresh)
+	%DeliverPlanks.pressed.connect(AppSettings.play_click)
 	%DeliverPlanks.pressed.connect(func(): director.deliver_planks())
 	director.world.inventory.changed.connect(_refresh_prices)
 	director.world.prices.changed.connect(_refresh_prices)

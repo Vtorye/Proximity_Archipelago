@@ -1,60 +1,79 @@
 [gd_scene format=3 uid="uid://bjjspldms0bv3"]
 
-[ext_resource type="Script" path="res://visual_novel/portraits/static_portrait.gd" id="layout"]
-[ext_resource type="Script" path="res://visual_novel/portraits/worker/portrait_layers.gd" id="layers"]
-[ext_resource type="Texture2D" path="res://visual_novel/portraits/worker/eye_fill.png" id="eye_fill"]
-[ext_resource type="Texture2D" path="res://visual_novel/portraits/worker/right_iris.png" id="right_iris"]
-[ext_resource type="Texture2D" path="res://visual_novel/portraits/worker/left_iris.png" id="left_iris"]
-[ext_resource type="Texture2D" path="res://visual_novel/portraits/worker/body.png" id="body"]
-[ext_resource type="Texture2D" path="res://visual_novel/portraits/worker/right_antenna.png" id="right_antenna"]
-[ext_resource type="Texture2D" path="res://visual_novel/portraits/worker/left_antenna.png" id="left_antenna"]
-
-[ext_resource type="Shader" path="res://visual_novel/portraits/worker/portrait_outline.gdshader" id="outline"]
+[ext_resource type="Texture2D" uid="uid://cgm7o5jfuqnpi" path="res://visual_novel/portraits/worker/body.png" id="body"]
+[ext_resource type="Texture2D" uid="uid://dbqv0qm0fpdgk" path="res://visual_novel/portraits/worker/eye_fill.png" id="eye_fill"]
+[ext_resource type="Script" uid="uid://cfqqx81nl1uui" path="res://visual_novel/portraits/worker/portrait_layers.gd" id="layers"]
+[ext_resource type="Script" uid="uid://cyeo1fxpr2bta" path="res://visual_novel/portraits/static_portrait.gd" id="layout"]
+[ext_resource type="Texture2D" uid="uid://cnr1ew0mfqrny" path="res://visual_novel/portraits/worker/left_antenna.png" id="left_antenna"]
+[ext_resource type="Texture2D" uid="uid://c0dcw0wcw0sxp" path="res://visual_novel/portraits/worker/left_iris.png" id="left_iris"]
+[ext_resource type="Shader" uid="uid://b1p6i40eohymy" path="res://visual_novel/portraits/worker/portrait_outline.gdshader" id="outline"]
+[ext_resource type="Texture2D" uid="uid://drrjqbec653x5" path="res://visual_novel/portraits/worker/right_antenna.png" id="right_antenna"]
+[ext_resource type="Texture2D" uid="uid://vemcdjawrnnp" path="res://visual_novel/portraits/worker/right_iris.png" id="right_iris"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_outline"]
 resource_local_to_scene = true
 shader = ExtResource("outline")
 shader_parameter/outline_color = Color(0.98, 0.84, 0.63, 0.9)
-shader_parameter/outline_width = 5.5
-shader_parameter/outline_shake = 1.75
+shader_parameter/outline_width = 8.5
+shader_parameter/outline_shake = 2.75
 shader_parameter/outline_phase = 0.0
 
 [sub_resource type="Animation" id="Animation_reset"]
 length = 0.001
 tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
 tracks/0/path = NodePath("Silhouette/LeftIris:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
 tracks/0/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector2(210, 217)]
+"values": [Vector2(226, 210)]
 }
 tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
 tracks/1/path = NodePath("Silhouette/RightIris:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
 tracks/1/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector2(303, 218)]
+"values": [Vector2(318, 217)]
 }
 tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
 tracks/2/path = NodePath("Silhouette/LeftAntenna:rotation_degrees")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
 tracks/2/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [0]
+"values": [0.0]
 }
 tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
 tracks/3/path = NodePath("Silhouette/RightAntenna:rotation_degrees")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
 tracks/3/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [0]
+"values": [0.0]
 }
 tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
 tracks/4/path = NodePath("Silhouette:material:shader_parameter/outline_phase")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
 tracks/4/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
@@ -62,45 +81,64 @@ tracks/4/keys = {
 "values": [0]
 }
 
-
 [sub_resource type="Animation" id="Animation_idle"]
 resource_name = "idle"
 length = 4.8
 loop_mode = 1
 tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
 tracks/0/path = NodePath("Silhouette/LeftIris:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 1.9, 2.1, 2.9, 3.15, 4.8),
-"transitions": PackedFloat32Array(1, 0.5, 1, 0.5, 1, 1),
+"times": PackedFloat32Array(0, 1.35, 1.59, 2.6333334, 2.98, 4.8),
+"transitions": PackedFloat32Array(1, 0.5, 1, 0.8, 1, 1),
 "update": 0,
-"values": [Vector2(210, 217), Vector2(210, 217), Vector2(204, 231), Vector2(204, 231), Vector2(210, 217), Vector2(210, 217)]
+"values": [Vector2(226, 210), Vector2(226, 210), Vector2(214.71669, 228.48056), Vector2(214.71669, 228.48056), Vector2(226, 210), Vector2(226, 210)]
 }
 tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
 tracks/1/path = NodePath("Silhouette/RightIris:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 1.9, 2.1, 2.9, 3.15, 4.8),
+"times": PackedFloat32Array(0, 1.35, 1.59, 2.6, 2.98, 4.8),
 "transitions": PackedFloat32Array(1, 0.5, 1, 0.5, 1, 1),
 "update": 0,
-"values": [Vector2(303, 218), Vector2(303, 218), Vector2(292, 231), Vector2(292, 231), Vector2(303, 218), Vector2(303, 218)]
+"values": [Vector2(318, 217), Vector2(318, 217), Vector2(305.55838, 233.9861), Vector2(305.55838, 233.9861), Vector2(318, 217), Vector2(318, 217)]
 }
 tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
 tracks/2/path = NodePath("Silhouette/LeftAntenna:rotation_degrees")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
 tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.85, 1.65, 2.35, 3.2, 4, 4.8),
 "transitions": PackedFloat32Array(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1),
 "update": 0,
-"values": [0, -4, 2.5, -5, 3.2, -2.5, 0]
+"values": [0.0, -2.2, 1.4, -3.2, 1.7, -1.3, 0.0]
 }
 tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
 tracks/3/path = NodePath("Silhouette/RightAntenna:rotation_degrees")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
 tracks/3/keys = {
 "times": PackedFloat32Array(0, 0.65, 1.45, 2.15, 2.9, 3.7, 4.8),
 "transitions": PackedFloat32Array(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1),
 "update": 0,
-"values": [0, 2.5, -3.5, 4, -2.7, 3.4, 0]
+"values": [0.0, 1.4, -1.8, 2.6, -1.2, 1.5, 0.0]
 }
 tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
 tracks/4/path = NodePath("Silhouette:material:shader_parameter/outline_phase")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
 tracks/4/keys = {
 "times": PackedFloat32Array(0, 4.8),
 "transitions": PackedFloat32Array(1, 1),
@@ -108,9 +146,11 @@ tracks/4/keys = {
 "values": [0, 24]
 }
 
-
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_worker"]
-_data = {&"RESET": SubResource("Animation_reset"), &"idle": SubResource("Animation_idle")}
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"idle": SubResource("Animation_idle")
+}
 
 [node name="Portrait" type="AspectRatioContainer" unique_id=20221791]
 anchors_preset = 15
@@ -119,62 +159,64 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-ratio = 0.9898374
+ratio = 0.8446014
 alignment_horizontal = 0
 alignment_vertical = 2
 script = ExtResource("layout")
 texture = ExtResource("body")
 
-[node name="Image" type="TextureRect" parent="."]
+[node name="Image" type="TextureRect" parent="." unique_id=1093856989]
 unique_name_in_owner = true
+self_modulate = Color(1, 1, 1, 0)
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("body")
 expand_mode = 1
 
-[node name="Artwork" type="Node2D" parent="Image" node_paths=PackedStringArray("image")]
-editor_description = "Слои из rabochaya5.psd. Веки и волосы на слое Body перекрывают радужки и усики при движении."
+[node name="Artwork" type="Node2D" parent="Image" unique_id=800936278 node_paths=PackedStringArray("image")]
+editor_description = "Портрет из rabochaya5(2).clip. Радужки со зрачками вырезаны из общего слоя. Веки перекрывают глаза, ближний усик проходит поверх волос."
+scale = Vector2(0.3632694, 0.36326942)
 script = ExtResource("layers")
 image = NodePath("..")
 body = ExtResource("body")
 
-[node name="Silhouette" type="CanvasGroup" parent="Image/Artwork"]
+[node name="Silhouette" type="CanvasGroup" parent="Image/Artwork" unique_id=1757350044]
 editor_description = "Цвет, толщина и дрожание обводки настраиваются в материале. Частота задаётся дорожкой Outline Phase в idle."
 material = SubResource("ShaderMaterial_outline")
 
-[node name="LeftAntenna" type="Sprite2D" parent="Image/Artwork/Silhouette"]
-position = Vector2(190, 122)
+[node name="LeftAntenna" type="Sprite2D" parent="Image/Artwork/Silhouette" unique_id=874867431]
+position = Vector2(201, 135)
 texture = ExtResource("left_antenna")
 centered = false
-offset = Vector2(-141, -47)
+offset = Vector2(-149, -44)
 
-[node name="RightAntenna" type="Sprite2D" parent="Image/Artwork/Silhouette"]
-position = Vector2(342, 90)
-texture = ExtResource("right_antenna")
-centered = false
-offset = Vector2(-123, -79)
-
-[node name="EyeFill" type="Sprite2D" parent="Image/Artwork/Silhouette"]
-position = Vector2(192, 202)
+[node name="EyeFill" type="Sprite2D" parent="Image/Artwork/Silhouette" unique_id=297802685]
+position = Vector2(212, 202)
 texture = ExtResource("eye_fill")
 centered = false
 
-[node name="LeftIris" type="Sprite2D" parent="Image/Artwork/Silhouette"]
-position = Vector2(210, 217)
+[node name="LeftIris" type="Sprite2D" parent="Image/Artwork/Silhouette" unique_id=895882293]
+position = Vector2(226, 210)
 texture = ExtResource("left_iris")
 centered = false
 
-[node name="RightIris" type="Sprite2D" parent="Image/Artwork/Silhouette"]
-position = Vector2(303, 218)
+[node name="RightIris" type="Sprite2D" parent="Image/Artwork/Silhouette" unique_id=770803237]
+position = Vector2(318, 217)
 texture = ExtResource("right_iris")
 centered = false
 
-[node name="Body" type="Sprite2D" parent="Image/Artwork/Silhouette"]
+[node name="Body" type="Sprite2D" parent="Image/Artwork/Silhouette" unique_id=10588229]
 texture = ExtResource("body")
 centered = false
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Image/Artwork"]
-libraries = {&"": SubResource("AnimationLibrary_worker")}
+[node name="RightAntenna" type="Sprite2D" parent="Image/Artwork/Silhouette" unique_id=1610307939]
+position = Vector2(391, 182)
+texture = ExtResource("right_antenna")
+centered = false
+offset = Vector2(-158, -161)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Image/Artwork" unique_id=2012313181]
+libraries/ = SubResource("AnimationLibrary_worker")
 autoplay = &"idle"
 
 [connection signal="texture_applied" from="." to="Image/Artwork" method="fit_to_image"]

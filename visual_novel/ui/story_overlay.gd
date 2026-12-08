@@ -58,6 +58,8 @@ var _dialogue_layout_pending := false
 @onready var _name_input: LineEdit = %NameInput
 
 func _ready() -> void:
+	_voice.stream = AppSettings.sounds.dialogue_blip
+	_voice.volume_db = AppSettings.sounds.dialogue_blip_volume_db
 	var preview: Control = %WorkerPortraitEditorPreview
 	_portrait_frame.remove_child(preview)
 	preview.queue_free()

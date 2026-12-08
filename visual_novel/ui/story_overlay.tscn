@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://d28up5ks4fnc2"]
 
-[ext_resource type="AudioStream" path="res://game/application/audio/dialogue_blip.wav" id="blip"]
 [ext_resource type="Material" uid="uid://ceybhp0p3x834" path="res://graphics/ui/theme/fine_dialogue_paper.tres" id="dialogue_paper"]
 [ext_resource type="StyleBox" uid="uid://7t2a6024ugwn" path="res://graphics/ui/theme/dialog_panel.tres" id="panel"]
 [ext_resource type="Script" uid="uid://3gj55oo6bj2q" path="res://graphics/ui/theme/paper_panel.gd" id="paper_panel"]
@@ -170,7 +169,6 @@ metadata/_edit_group_ = true
 unique_name_in_owner = true
 editor_description = "Предпросмотр рабочего портрета из worker/portrait.tscn. Размер области задаётся в CharacterPortraitFrame."
 layout_mode = 1
-ratio = 1.0020577
 
 [node name="PortraitMotion" type="Control" parent="DialogueWindow/CharacterPortraitFrame" unique_id=589351087]
 unique_name_in_owner = true
@@ -291,5 +289,3 @@ context_menu_enabled = false
 
 [node name="Voice" type="AudioStreamPlayer" parent="." unique_id=750274486]
 unique_name_in_owner = true
-stream = ExtResource("blip")
-volume_db = -12.0

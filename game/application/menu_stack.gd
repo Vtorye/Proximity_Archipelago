@@ -8,6 +8,7 @@ var _stack: Array[MenuBase] = []
 func push(menu: MenuBase) -> void:
 	if not is_instance_valid(menu):
 		return
+	AppSettings.play_popup_open()
 	if not _stack.is_empty():
 		_stack.back().hide()
 	menu.close_requested.connect(_on_close_requested)
@@ -18,6 +19,7 @@ func push(menu: MenuBase) -> void:
 func pop() -> void:
 	if _stack.is_empty():
 		return
+	AppSettings.play_popup_close()
 	var popped_menu: MenuBase = _stack.pop_back()
 	if is_instance_valid(popped_menu):
 		popped_menu.hide()

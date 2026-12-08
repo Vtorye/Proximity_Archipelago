@@ -1,9 +1,11 @@
-[gd_scene load_steps=4 format=3]
-[ext_resource type="Script" path="res://game/colony/ants/ant_agent.gd" id="agent"]
+[gd_scene format=3 uid="uid://byure62pxduhk"]
+
+[ext_resource type="Script" uid="uid://yjrxh6dgtvkw" path="res://game/colony/ants/ant_agent.gd" id="agent"]
 [ext_resource type="Resource" path="res://game/colony/ants/worker.tres" id="profile"]
 [ext_resource type="PackedScene" path="res://graphics/ants/ant_visual.tscn" id="visual"]
-[node name="Worker" type="Node2D"]
+
+[node name="Worker" type="Node2D" unique_id=2053404506]
 script = ExtResource("agent")
 profile = ExtResource("profile")
 
-[node name="Visual" parent="." instance=ExtResource("visual")]
+[node name="Visual" parent="." unique_id=491489477 instance=ExtResource("visual")]

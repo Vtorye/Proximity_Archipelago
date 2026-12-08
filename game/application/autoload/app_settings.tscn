@@ -2,12 +2,12 @@
 
 [ext_resource type="Script" path="res://game/application/autoload/app_settings.gd" id="script"]
 
-[ext_resource type="AudioStream" path="res://game/application/audio/ui_click.wav" id="click"]
-
 [node name="AppSettings" type="Node"]
 process_mode = 3
 script = ExtResource("script")
 
 [node name="Click" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("click")
-volume_db = -14.0
+
+[node name="Hover" type="AudioStreamPlayer" parent="."]
+
+[node name="Popup" type="AudioStreamPlayer" parent="."]

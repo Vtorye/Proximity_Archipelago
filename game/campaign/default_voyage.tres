@@ -1,15 +1,14 @@
-[gd_resource type="Resource" script_class="VoyageRules" format=3]
+[gd_resource type="Resource" script_class="VoyageRules" format=3 uid="uid://crvlloq10r60w"]
 
-[ext_resource type="Script" path="res://game/campaign/voyage_rules.gd" id="rules"]
-[ext_resource type="Resource" path="res://game/campaign/ship.tres" id="ship"]
-
-[ext_resource type="Script" path="res://game/campaign/progression_unlock.gd" id="unlock"]
-[ext_resource type="Script" path="res://game/economy/stock/resource_amount.gd" id="amount"]
-[ext_resource type="Resource" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
+[ext_resource type="Script" uid="uid://dohq4yj0b3afb" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Resource" uid="uid://dr0o3v3n5o1dt" path="res://game/colony/workplaces/sawmill.tres" id="hut"]
+[ext_resource type="Resource" uid="uid://bplwj3mm25agi" path="res://game/colony/workplaces/plank_sawmill.tres" id="mill"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/planks.tres" id="planks"]
-[ext_resource type="Resource" path="res://game/colony/workplaces/sawmill.tres" id="hut"]
-[ext_resource type="Resource" path="res://game/colony/workplaces/quarry.tres" id="quarry"]
-[ext_resource type="Resource" path="res://game/colony/workplaces/plank_sawmill.tres" id="mill"]
+[ext_resource type="Resource" uid="uid://bkba8o70hl54c" path="res://game/colony/workplaces/quarry.tres" id="quarry"]
+[ext_resource type="Resource" uid="uid://xbva3bw7pxdj" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
+[ext_resource type="Script" uid="uid://b8lpplwn8oxbn" path="res://game/campaign/voyage_rules.gd" id="rules"]
+[ext_resource type="Resource" uid="uid://copapubq0gp67" path="res://game/campaign/ship.tres" id="ship"]
+[ext_resource type="Script" uid="uid://c5tlp0146leql" path="res://game/campaign/progression_unlock.gd" id="unlock"]
 
 [sub_resource type="Resource" id="delivery"]
 script = ExtResource("amount")
@@ -19,12 +18,10 @@ amount = 4
 [sub_resource type="Resource" id="reward"]
 script = ExtResource("amount")
 type = ExtResource("royal")
-amount = 1
 
 [sub_resource type="Resource" id="cost_woodcutters"]
 script = ExtResource("amount")
 type = ExtResource("royal")
-amount = 1
 
 [sub_resource type="Resource" id="woodcutters"]
 script = ExtResource("unlock")
@@ -35,7 +32,6 @@ cost = Array[ExtResource("amount")]([SubResource("cost_woodcutters")])
 [sub_resource type="Resource" id="cost_quarry"]
 script = ExtResource("amount")
 type = ExtResource("royal")
-amount = 1
 
 [sub_resource type="Resource" id="quarry"]
 script = ExtResource("unlock")
@@ -72,14 +68,7 @@ requires_voyage = true
 [resource]
 script = ExtResource("rules")
 ship = ExtResource("ship")
-ship_unlock_level = 5
 upgrades = Array[ExtResource("unlock")]([SubResource("woodcutters"), SubResource("quarry"), SubResource("plank_sawmill"), SubResource("ship")])
 plank_mill = ExtResource("mill")
 plank_delivery = SubResource("delivery")
 plank_reward = SubResource("reward")
-points_per_task = 100
-points_per_island = 500
-match_time_reduction = 10.0
-minimum_match_time = 90.0
-wave_interval_reduction = 5.0
-minimum_wave_interval = 20.0
