@@ -15,14 +15,16 @@ var _servicing := false
 ## One possible pickup or assembly claim, retaining its original tie priority.
 class ClaimCandidate:
 	var site: ConstructionSite
+	var entries: Array[Vector2i]
 	var source: House
 	var start: Vector2i
 	var pickup_cost: float
 	var bound: float
 	var order: int
 
-	func _init(target: ConstructionSite, origin: Vector2i, depot: House, approach_cost: float, estimate: float, ordinal: int) -> void:
+	func _init(target: ConstructionSite, allowed: Array[Vector2i], origin: Vector2i, depot: House, approach_cost: float, estimate: float, ordinal: int) -> void:
 		site = target
+		entries = allowed
 		start = origin
 		source = depot
 		pickup_cost = approach_cost
@@ -87,6 +89,51 @@ func instantiate_site() -> ConstructionSite:
 	site.service = self
 	return site
 
+## Existing houses that can send a courier to one of the proposed entrances.
+func serving_homes(entries: Array[Vector2i], removed: Array[Building] = []) -> Dictionary[Vector2i, int]:
+	var result: Dictionary[Vector2i, int] = {}
+	var grid := controller.route_service.snapshot()
+	for house in controller.logistics.nests():
+		if removed.has(house): continue
+		var profile := controller.population.carrier_definition(house)
+		if profile == null: continue
+		var origin := controller.population.planner.accessible_entry(house)
+		var radius := profile.assignment_radius
+		if result.has(origin) and (result[origin] == 0 or (radius > 0 and result[origin] >= radius)):
+			continue
+		for entry in AntProfile.assignment_entries(entries, origin, radius):
+			if grid.connected(origin, entry):
+				result[origin] = radius
+				break
+	return result
+
+func supply_sources(homes: Dictionary[Vector2i, int], removed: Array[Building] = []) -> Array[House]:
+	var result: Array[House] = []
+	var grid := controller.route_service.snapshot()
+	for source in controller.logistics.nests():
+		if not source.funds_construction or removed.has(source): continue
+		var entries := source.entry_cells()
+		for origin in homes:
+			var radius: int = homes[origin]
+			if entries.any(func(entry: Vector2i) -> bool:
+				return AntProfile.in_assignment_radius(origin, entry, radius) and grid.connected(origin, entry)):
+				result.append(source)
+				break
+	return result
+
+func pending_supply_sources() -> Dictionary[House, bool]:
+	var result: Dictionary[House, bool] = {}
+	for site in sites:
+		if not site.active or site.supplied(): continue
+		for source in supply_sources(serving_homes(site.entry_cells())):
+			result[source] = true
+	return result
+
+func reconcile_restored_supply() -> void:
+	for site in sites:
+		if site.active and not site.supplied():
+			_replenish(site)
+
 func claim(ant: AntAgent) -> ConstructionJob:
 	if not TIMING.enabled: return _claim(ant)
 	TIMING.begin(&"construction_claim")
@@ -119,24 +166,28 @@ func _find_job(ant: AntAgent) -> ConstructionJob:
 	var navigation := controller.route_service
 	var grid := navigation.snapshot()
 	var cell := navigation.world_to_cell(ant.global_position)
+	var origin := ant.assignment_origin()
+	var radius := ant.definition.assignment_radius
 	var candidates: Array[ClaimCandidate] = []
 	for site in sites:
 		if not site.active: continue
+		var entries := AntProfile.assignment_entries(site.entry_cells(), origin, radius)
+		if entries.is_empty(): continue
 		if site.supplied():
 			if is_instance_valid(site.builder): continue
-			var bound := site.route_lower_bound(grid, cell)
-			if is_finite(bound): candidates.append(ClaimCandidate.new(site, cell, null, 0.0, bound, candidates.size()))
+			var bound := site.route_lower_bound(grid, cell, entries)
+			if is_finite(bound): candidates.append(ClaimCandidate.new(site, entries, cell, null, 0.0, bound, candidates.size()))
 			continue
 		_replenish(site)
 		for source: House in site.crates:
 			if not is_instance_valid(source) or not source.is_inside_tree() or site.crates[source].is_empty(): continue
-			var pickup := controller.logistics.field_to(source)
+			var pickup := controller.logistics.field_to(source, origin, radius)
 			if pickup == null: continue
 			var pickup_cost := pickup.cost(cell)
 			if not is_finite(pickup_cost): continue
 			var start := pickup.destination(cell)
-			var bound := pickup_cost + site.route_lower_bound(grid, start)
-			if is_finite(bound): candidates.append(ClaimCandidate.new(site, start, source, pickup_cost, bound, candidates.size()))
+			var bound := pickup_cost + site.route_lower_bound(grid, start, entries)
+			if is_finite(bound): candidates.append(ClaimCandidate.new(site, entries, start, source, pickup_cost, bound, candidates.size()))
 	candidates.sort_custom(func(a: ClaimCandidate, b: ClaimCandidate) -> bool:
 		return a.bound < b.bound if a.bound != b.bound else a.order < b.order)
 	var best: ConstructionJob
@@ -148,7 +199,7 @@ func _find_job(ant: AntAgent) -> ConstructionJob:
 		var site := candidate.site
 		var cost: float
 		if candidate.source == null:
-			var field := site.flow_field()
+			var field := site.flow_field(candidate.entries)
 			cost = field.cost(cell)
 			if not is_finite(cost): continue
 			var energy: float = ant.planner.travel_energy(cost, ant.speed) + (site.option.construction_seconds - site.progress) * ant.needs.rules.work_rate
@@ -163,7 +214,7 @@ func _find_job(ant: AntAgent) -> ConstructionJob:
 				outward = navigation.distances_from(candidate.start)
 				delivery_end = site.cell
 			else:
-				outward = site.flow_field()
+				outward = site.flow_field(candidate.entries)
 			var delivery_cost := outward.cost(delivery_end if site.option is TileBuildOption else candidate.start)
 			cost = candidate.pickup_cost + delivery_cost
 			if not is_finite(cost): continue
@@ -288,11 +339,10 @@ func finished(site: ConstructionSite) -> void:
 func _replenish(site: ConstructionSite) -> void:
 	# A killed courier loses its load. Replacement materials must be paid for again.
 	var entries := site.entry_cells()
-	var grid := controller.route_service.snapshot()
-	# Old saves can contain crates paid for by a base on a different island.
+	var sources := supply_sources(serving_homes(entries))
+	# Old saves can contain crates paid for by a base outside the site's service area.
 	for source: House in site.crates.keys():
-		if controller.logistics.owns(source) and source.funds_construction and entries.any(func(entry: Vector2i) -> bool:
-			return source.entry_cells().any(func(cell: Vector2i) -> bool: return grid.connected(cell, entry))):
+		if sources.has(source):
 			continue
 		var materials: Array = site.crates[source]
 		site.crates.erase(source)
@@ -307,7 +357,6 @@ func _replenish(site: ConstructionSite) -> void:
 		if accounted < required.amount: missing.append(_item(required.type, required.amount - accounted))
 	if missing.is_empty() or not controller.inventory.can_afford_all(missing, false, true):
 		return
-	var sources := controller.logistics.construction_sources(entries)
 	var primary: House = controller.logistics.main_nest
 	var replacements: Variant = controller.inventory.allocate_build_materials(missing, primary, sources, {})
 	if replacements == null:

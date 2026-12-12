@@ -211,6 +211,9 @@ func resume_delivery() -> void:
 		return
 	transport.deliver()
 
+func assignment_origin() -> Vector2i:
+	return planner.accessible_entry(home) if is_instance_valid(home) else TileGrid.NO_CELL
+
 func _wander() -> void:
 	var cell: Vector2i = route_service.world_to_cell(global_position)
 	var origin: Vector2i = planner.accessible_entry(home) if is_instance_valid(home) else cell

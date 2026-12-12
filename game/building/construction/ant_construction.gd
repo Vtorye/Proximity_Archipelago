@@ -28,23 +28,27 @@ func resume() -> bool:
 	if not job.live():
 		if has_cargo():
 			# Cancelled orders send carried materials back through normal physical delivery.
-			ant.transport.cargo.assign(job.materials)
-			job.materials.clear()
-			job = null
-			ant.resume_delivery()
+			_return_cargo()
+			return true
+		return false
+	var origin: Vector2i = ant.assignment_origin()
+	var radius: int = ant.definition.assignment_radius
+	if AntProfile.assignment_entries(job.site.entry_cells(), origin, radius).is_empty():
+		if has_cargo():
+			_return_cargo()
 			return true
 		return false
 	var route: Route
 	var destination: StringName
 	if job.assembly:
-		route = job.site.route(cell)
+		route = job.site.route(cell, origin, radius)
 		destination = &"site_assembly"
 	elif job.picked_up:
-		route = job.site.route(cell)
+		route = job.site.route(cell, origin, radius)
 		destination = &"site_delivery"
 	else:
 		if not is_instance_valid(job.source) or not service.controller.logistics.owns(job.source): return false
-		route = service.controller.logistics.route_to(job.source, cell)
+		route = service.controller.logistics.route_to(job.source, cell, origin, radius)
 		destination = &"site_pickup"
 	if not route.is_valid(): return false
 	var energy: float = ant.planner.travel_energy(route.cost, ant.speed * (ant.planner.carry_speed_ratio if has_cargo() else 1.0))
@@ -62,11 +66,25 @@ func arrive(destination: StringName) -> void:
 	if job == null or not job.live():
 		ant._decide()
 		return
+	var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
+	var origin: Vector2i = ant.assignment_origin()
+	var radius: int = ant.definition.assignment_radius
+	if not AntProfile.in_assignment_radius(origin, cell, radius):
+		if not resume():
+			if not has_cargo(): release()
+			ant._set_status(AntAgent.Status.WAITING_FOR_FOOD)
+			ant._timer = ant.definition.retry_seconds
+		return
 	match destination:
 		&"site_pickup":
 			if not is_instance_valid(job.source) or not service.controller.logistics.owns(job.source):
 				release()
 				ant._decide()
+				return
+			if AntProfile.assignment_entries(job.site.entry_cells(), origin, radius).is_empty():
+				release()
+				ant._set_status(AntAgent.Status.WAITING_FOR_FOOD)
+				ant._timer = ant.definition.retry_seconds
 				return
 			job.picked_up = true
 			job.source.show_stock_transfer(job.materials, false)
@@ -89,6 +107,10 @@ func tick(delta: float) -> void:
 		ant._decide()
 		return
 	var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
+	if not AntProfile.in_assignment_radius(ant.assignment_origin(), cell, ant.definition.assignment_radius):
+		release()
+		ant._go_home()
+		return
 	if not ant._is_foodless() and not ant.needs.can_afford(ant.planner.escape_energy(cell, ant.speed) + ant.needs.rules.construction_reserve):
 		release()
 		ant._seek_food()
@@ -100,3 +122,12 @@ func tick(delta: float) -> void:
 func release() -> void:
 	if job != null and is_instance_valid(service): service.release(job)
 	job = null
+
+func _return_cargo() -> void:
+	ant.transport.cargo.assign(job.materials)
+	if job.live():
+		release()
+	else:
+		job.materials.clear()
+		job = null
+	ant.resume_delivery()

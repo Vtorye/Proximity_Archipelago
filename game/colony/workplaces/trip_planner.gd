@@ -101,18 +101,23 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 	if from_node < 0:
 		return null
 	var foodless: bool = not inventory.can_consume(ticket) or not food_within_range(from_cell, speed, needs.capacity)
-	var workplaces: Array = _reachable_workplaces(from_node)
-	if not home_has_room and not workplaces.any(func(workplace: Workplace) -> bool: return workplace.uses_local_inputs()):
+	var radius: int = agent.definition.assignment_radius if agent is AntAgent else 0
+	var workplaces: Dictionary[Workplace, Array] = {}
+	for workplace: Workplace in _reachable_workplaces(from_node):
+		var entries := AntProfile.assignment_entries(workplace.entry_cells(), home_cell, radius)
+		if not entries.is_empty(): workplaces[workplace] = entries
+	if not home_has_room and not workplaces.keys().any(func(workplace: Workplace) -> bool: return workplace.uses_local_inputs()):
 		var full := WorkPlan.new()
 		full.waiting_for_slot = true
 		full.waiting_reason = WorkPlan.WaitReason.STORAGE_FULL
 		return full
 	if foodless and workplaces.is_empty():
 		return null
-	prepare_home(home)
-	var return_field: NavigationField = _home_fields[home_cell]
+	var return_field: NavigationField
 	var outward_field: NavigationField
 	if not workplaces.is_empty():
+		prepare_home(home)
+		return_field = _home_fields[home_cell]
 		# A worker can be replanned away from home after construction or wandering.
 		outward_field = _work_field(home_cell) if from_cell == home_cell else navigation.distances_from(from_cell)
 	var approach := _approach_seconds(agent.global_position, from_cell, speed)
@@ -136,7 +141,7 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 		var workers := workplace.workers
 		var already_assigned := workers.has(agent)
 		var slot_available := already_assigned or workers.size() < workplace.work_slots
-		for entry: Vector2i in workplace.entry_cells():
+		for entry: Vector2i in workplaces[workplace]:
 			var cost := outward_field.cost(entry)
 			if not is_finite(cost): continue
 			var to_work: float = approach + travel_seconds(cost, speed)

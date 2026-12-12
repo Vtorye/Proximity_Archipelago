@@ -1,10 +1,14 @@
 @tool
-extends SkillIcon
+class_name ProgressionTreeIcon
+extends ConstructionCard
 
-func display(skill: SkillDefinition, state: SkillManager.SkillState, preview: bool) -> void:
-	super.display(skill, state, preview)
-	theme_type_variation = &"CompactButton"
-	text = skill.title
+@export_range(0.0, 1.0, 0.05) var locked_opacity := 0.45
+
+func show_upgrade(upgrade: ProgressionUnlock, skill: SkillDefinition, state: SkillManager.SkillState) -> void:
+	show_option(upgrade.option, skill.icon)
+	tooltip_text = skill.title
+	_image.self_modulate.a = locked_opacity if state == SkillManager.SkillState.LOCKED else 1.0
 	if state == SkillManager.SkillState.UNLOCKED:
-		text = skill.title.get_slice("\n", 0) + "\n" + tr("ui.progression.purchased")
-	tooltip_text = text
+		set_price([], tr("ui.progression.purchased"))
+	else:
+		set_price(upgrade.cost)

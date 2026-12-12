@@ -6,7 +6,7 @@ const PRESENTATION: UiPresentation = preload("res://game/ui/ui_presentation.tres
 
 signal order_requested(task_id: StringName, variant_id: StringName)
 signal info_requested(option: BuildOption)
-signal strip_closed
+signal tab_closed
 
 var director: TaskDirector
 var _order_filter: Callable
@@ -34,8 +34,9 @@ func _ready() -> void:
 		_upgrades.show()
 		_upgrades.pressed.connect(AppSettings.play_click)
 		_upgrades.toggled.connect(_toggle_tab.bind(_category))
-		_progression_panel.configure(progression)
+		_progression_panel.configure(progression, director.world.art)
 		_progression_panel.buy_requested.connect(progression.try_buy)
+		_progression_panel.info_requested.connect(info_requested.emit)
 		_progression_panel.minimum_size_changed.connect(_layout_windows.call_deferred)
 		progression.changed.connect(_refresh_upgrades)
 	_categories.minimum_size_changed.connect(_layout_windows.call_deferred)
@@ -73,11 +74,12 @@ func _toggle_tab(pressed: bool, other: Button) -> void:
 
 func _update_strip_visibility() -> void:
 	var was_open := _strip.visible
+	var upgrades_were_open := _progression_panel.visible
 	_strip.visible = _category.button_pressed and not _pan_mode
 	_progression_panel.visible = _upgrades.button_pressed and not _pan_mode
 	_refresh_upgrades()
-	if was_open and not _strip.visible:
-		strip_closed.emit()
+	if (was_open and not _strip.visible) or (upgrades_were_open and not _progression_panel.visible):
+		tab_closed.emit()
 	_layout_windows()
 
 func _layout_windows() -> void:

@@ -48,7 +48,7 @@ func try_buy(unlock: ProgressionUnlock) -> bool:
 
 func _grant(unlock: ProgressionUnlock) -> void:
 	_purchased.append(str(unlock.id))
-	_build.unlock_option(unlock.option)
+	_build.unlock_option(unlock.option, unlock.replaces)
 
 func capture_state(travelling := false) -> Array[String]:
 	var ids: Array[String] = []
@@ -59,7 +59,9 @@ func capture_state(travelling := false) -> Array[String]:
 
 func restore_state(ids: Array) -> void:
 	for unlock in _available:
-		if str(unlock.id) in ids and not has_purchase(unlock):
+		# Older voyages may already have granted a replacement as a task reward.
+		var legacy_replacement := unlock.replaces != null and _build.options.has(unlock.option)
+		if not has_purchase(unlock) and (str(unlock.id) in ids or legacy_replacement):
 			_grant(unlock)
 	changed.emit()
 

@@ -15,7 +15,7 @@ preview_rules = ExtResource("rules")
 skill_tree = NodePath("Scroll/SkillTree")
 
 [node name="Scroll" type="ScrollContainer" parent="."]
-custom_minimum_size = Vector2(392, 212)
+custom_minimum_size = Vector2(292, 196)
 layout_mode = 2
 follow_focus = true
 
@@ -28,33 +28,40 @@ theme_type_variation = &"SkillTreeView"
 theme_override_colors/connection_color = Color(0.39, 0.30, 0.21, 1)
 theme_override_styles/panel = SubResource("tree_background")
 slot_scene = ExtResource("slot")
-slot_spacing = Vector2(24, 24)
+slot_spacing = Vector2(24, 12)
 layout_margin = Vector2(8, 8)
 
 [node name="Slot_woodcutters" parent="Scroll/SkillTree" instance=ExtResource("slot")]
 offset_left = 8.0
-offset_top = 152.0
-offset_right = 184.0
-offset_bottom = 200.0
+offset_top = 136.0
+offset_right = 84.0
+offset_bottom = 188.0
 skill_id = &"woodcutters"
 
 [node name="Slot_quarry" parent="Scroll/SkillTree" instance=ExtResource("slot")]
-offset_left = 208.0
-offset_top = 152.0
-offset_right = 384.0
-offset_bottom = 200.0
+offset_left = 108.0
+offset_top = 136.0
+offset_right = 184.0
+offset_bottom = 188.0
 skill_id = &"quarry"
+
+[node name="Slot_road_plus" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 208.0
+offset_top = 136.0
+offset_right = 284.0
+offset_bottom = 188.0
+skill_id = &"road_plus"
 
 [node name="Slot_plank_sawmill" parent="Scroll/SkillTree" instance=ExtResource("slot")]
 offset_left = 8.0
-offset_top = 80.0
-offset_right = 184.0
-offset_bottom = 128.0
+offset_top = 72.0
+offset_right = 84.0
+offset_bottom = 124.0
 skill_id = &"plank_sawmill"
 
 [node name="Slot_ship" parent="Scroll/SkillTree" instance=ExtResource("slot")]
-offset_left = 108.0
+offset_left = 58.0
 offset_top = 8.0
-offset_right = 284.0
-offset_bottom = 56.0
+offset_right = 134.0
+offset_bottom = 60.0
 skill_id = &"ship"

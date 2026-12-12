@@ -14,14 +14,16 @@ var _export_source: House
 
 func decide_pickup(foodless: bool) -> void:
 	var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
-	var processor := ant.logistics.nearest_output(cell, ant.carry_capacity, can_start_pickup)
+	var origin: Vector2i = ant.assignment_origin()
+	var radius: int = ant.definition.assignment_radius
+	var processor := ant.logistics.nearest_output(cell, ant.carry_capacity, can_start_pickup, origin, radius)
 	if processor != null:
 		pickup_source = processor
 		order_target = null
 		_order_type = null
-		ant._walk(ant.logistics.route_to(processor, cell), &"pickup")
+		ant._walk(ant.logistics.route_to(processor, cell, origin, radius), &"pickup")
 		return
-	var order: ColonyLogistics.StockOrder = ant.logistics.nearest_order(cell, ant.carry_capacity, can_start_pickup)
+	var order: ColonyLogistics.StockOrder = ant.logistics.nearest_order(cell, ant.carry_capacity, can_start_pickup, origin, radius)
 	if order != null:
 		pickup_source = order.source
 		order_target = order.target
@@ -49,8 +51,16 @@ func can_start_pickup(pickup_cost: float, delivery_cost: float, start_cell: Vect
 	return ant.needs.can_afford(energy + ant.planner.escape_energy(delivery_end, ant.speed))
 
 func load_pickup() -> void:
+	var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
+	var origin: Vector2i = ant.assignment_origin()
+	var radius: int = ant.definition.assignment_radius
+	if not AntProfile.in_assignment_radius(origin, cell, radius):
+		ant._decide()
+		return
 	if is_instance_valid(pickup_source) and pickup_source is Workplace and ant.logistics.owns(pickup_source):
-		cargo = pickup_source.take_output(ant.carry_capacity)
+		var count: int = mini(ant.carry_capacity, pickup_source.pending_output_amount())
+		if count > 0 and ant.logistics.closest_depot(cell, count, origin, radius) != null:
+			cargo = pickup_source.take_output(ant.carry_capacity)
 		pickup_source = null
 		if cargo.is_empty():
 			ant._decide()
@@ -63,6 +73,8 @@ func load_pickup() -> void:
 	pickup_source = null
 	# Other couriers may have loaded or reserved room while this one was walking.
 	var amount := mini(ant.carry_capacity, ant.logistics.transfer_amount(source, target, type))
+	if amount > 0 and not ant.logistics.route_to(target, cell, origin, radius).is_valid():
+		amount = 0
 	if amount > 0:
 		cargo = ant.planner.inventory.take_for_order(ant.logistics.store_of(source), type, amount)
 		shipment = not cargo.is_empty()
@@ -83,15 +95,20 @@ func deliver() -> void:
 	carrying = true
 	var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
 	var count: int = WorldInventory.cargo_size(cargo)
-	if shipment:
-		# Orders go to their target; if it filled up meanwhile, to the nearest nest with room.
-		delivery_nest = order_target if _order_target_accepts(count) else ant.logistics.closest_depot(cell, count)
-	elif ant.role == AntAgent.Role.WORKER:
+	var origin: Vector2i = ant.assignment_origin()
+	var radius: int = ant.definition.assignment_radius if ant.role == AntAgent.Role.CARRIER else 0
+	var route: Route = Route.invalid()
+	if shipment and _order_target_accepts(count):
+		delivery_nest = order_target
+		route = ant.logistics.route_to(delivery_nest, cell, origin, radius)
+	if not route.is_valid() and ant.role == AntAgent.Role.WORKER:
 		# Workers return only to the storage of the nest they live in.
 		delivery_nest = _home_storage(count)
-	else:
-		delivery_nest = ant.logistics.closest_depot(cell, count)
-	var route: Route = ant.logistics.route_to(delivery_nest, cell)
+		route = ant.logistics.route_to(delivery_nest, cell)
+	elif not route.is_valid():
+		# A full or unreachable receiver redirects the load to a depot in the home zone.
+		delivery_nest = ant.logistics.closest_depot(cell, count, origin, radius)
+		route = ant.logistics.route_to(delivery_nest, cell, origin, radius)
 	if route.is_valid() and _can_deliver(route, cell):
 		ant._set_waiting_reason(WorkPlan.WaitReason.NONE)
 		ant._walk(route, &"delivery")
@@ -159,6 +176,11 @@ func _set_incoming(delta: int) -> void:
 	order_target.incoming[key] = maxi(0, int(order_target.incoming.get(key, 0)) + delta)
 
 func unload() -> void:
+	if ant.role == AntAgent.Role.CARRIER:
+		var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
+		if not AntProfile.in_assignment_radius(ant.assignment_origin(), cell, ant.definition.assignment_radius):
+			deliver()
+			return
 	if shipment:
 		if not _receive_shipment():
 			# Destination lost its room while this load was en route; keep the cargo and retry.

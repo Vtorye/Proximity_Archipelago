@@ -35,9 +35,11 @@ func _check() -> void:
 	var hut := rules.upgrades[0]
 	var quarry := rules.upgrades[1]
 	var mill := rules.upgrades[2]
-	var ship := rules.upgrades[3]
+	var trail := rules.upgrades[3]
+	var ship := rules.upgrades.back() as ProgressionUnlock
 	var start_royal := inventory.quantity(royal)
 	_check_previous_ship_save(world, ship, royal)
+	_check_previous_trail_save(world, trail, royal)
 	_check_legacy_save(world, hut, ship, royal)
 	_expect(not world.progression.try_buy(mill) and inventory.quantity(royal) == start_royal, "Unmet dependency must not debit the purchase")
 	inventory.add(royal, 10)
@@ -134,6 +136,20 @@ func _check_previous_ship_save(world: World, ship: ProgressionUnlock, royal: Res
 	_expect(restored.inventory.quantity(royal) == world.inventory.quantity(royal), "Restoring a blueprint does not charge again")
 	restored.free()
 
+func _check_previous_trail_save(world: World, trail: ProgressionUnlock, royal: ResourceType) -> void:
+	var previous := SessionSave.capture(world)
+	var road_slot: int = previous.options.find(str(trail.replaces.id))
+	previous.options[road_slot] = str(trail.option.id)
+	var restored := LevelLayout.create_world(previous.layout)
+	restored.auto_start = false
+	add_child(restored)
+	_expect(SessionSave.apply(restored, previous) and restored.progression.has_purchase(trail),
+		"A fast trail unlocked in an older save is recognized without a purchase ID")
+	_expect(restored.build_controller.options[road_slot] == trail.option
+		and restored.inventory.quantity(royal) == world.inventory.quantity(royal),
+		"Restoring an existing trail keeps its palette slot and does not charge again")
+	restored.free()
+
 func _check_legacy_save(world: World, hut: ProgressionUnlock, ship: ProgressionUnlock, royal: ResourceType) -> void:
 	var legacy := SessionSave.capture(world)
 	legacy.erase("upgrades")
@@ -156,6 +172,8 @@ func _check_match_ui(endless: bool) -> void:
 	screen.world.match_controller.start(screen.world.inventory)
 	screen._select_section(&"build")
 	_expect(not screen._construction.controls.has(&"quarry"), "The first construction palette hides locked upgrades")
+	_expect(screen._construction.controls.has(&"road") and not screen._construction.controls.has(&"road_plus"),
+		"The ordinary road is available before the trail purchase")
 	var tab: Button = screen.hud.controls[&"tasks"]
 	tab.pressed.emit()
 	_expect(not screen.hud.has_node("%ProgressionTab") and screen.hud.task_panel.visible, "One toolbar button opens the progression section")
@@ -176,11 +194,27 @@ func _check_match_ui(endless: bool) -> void:
 	_expect(not panel.visible and not upgrades.button_pressed, "Switching back to requests closes upgrades")
 	upgrades.button_pressed = true
 	var quarry := tree.get_skill_icon(&"quarry")
+	var fast_trail := tree.get_skill_icon(&"road_plus") as ConstructionCard
+	_expect(fast_trail != null and fast_trail.is_visible_in_tree() and fast_trail.disabled,
+		"The fast trail is a visible purchase even without funds")
 	_expect(quarry.disabled, "The purchase button tracks funds")
 	var royal := screen.world.inventory.type_by_id(&"royal") as ResourceType
+	var details: BuildDetailsPanel = screen.hud.get_node("%TaskDetails")
+	var info: Button = fast_trail.get_node("%Info")
+	info.pressed.emit()
+	_expect(details.visible and not info.disabled and not screen.world.progression.capture_state().has("road_plus"),
+		"The construction info button works on an unavailable upgrade without buying it")
+	requests.button_pressed = true
+	_expect(not details.visible, "Leaving the upgrades tab closes its info window")
+	upgrades.button_pressed = true
 	screen.world.inventory.add(royal, 1)
 	_expect(not quarry.disabled, "The purchase button becomes available when funded")
 	quarry.pressed.emit()
+	screen.world.inventory.add(royal, 1)
+	var balance: int = screen.world.inventory.quantity(royal)
+	fast_trail.pressed.emit()
+	_expect(screen.world.progression.capture_state(true).has("road_plus") and fast_trail.disabled
+		and screen.world.inventory.quantity(royal) == balance - 1, "The fast trail is bought once and carried between islands")
 	if not endless:
 		screen.world.inventory.add(royal, 10)
 		_expect(blueprint.disabled, "A funded blueprint remains locked after buying only the quarry")
@@ -192,6 +226,8 @@ func _check_match_ui(endless: bool) -> void:
 			"Pressing the authored blueprint button buys it through progression")
 	screen._select_section(&"build")
 	_expect(screen._construction.controls.has(&"quarry"), "Reopening an existing palette shows the newly purchased upgrade")
+	_expect(screen._construction.controls.has(&"road_plus") and not screen._construction.controls.has(&"road"),
+		"The purchased trail takes the ordinary road's place in the construction palette")
 	if endless:
 		var ship: ProgressionUnlock = screen.world.progression.rules.upgrades.back()
 		screen.world.inventory.add(royal, 10)
@@ -203,5 +239,6 @@ func _check_match_ui(endless: bool) -> void:
 		restored.endless = true
 		add_child(restored)
 		_expect(SessionSave.apply(restored, snapshot) and restored.progression.has_purchase(restored.progression.rules.upgrades[1]), "Endless restores the purchased quarry")
+		_expect(restored.progression.capture_state().has("road_plus"), "Endless restores the purchased fast trail")
 		restored.free()
 	screen.free()

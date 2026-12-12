@@ -570,6 +570,8 @@ static func apply(world: World, data: Variant) -> bool:
 		var ant: AntAgent = world.population.restore_resident(home, state.role)
 		if ant != null:
 			ant.restore_state(state, buildings, sites)
+	if world.build_controller.construction != null:
+		world.build_controller.construction.reconcile_restored_supply()
 	if data.has("voyage"): world.voyage.restore_state(data.voyage)
 	if data.has("combat"):
 		world.combat.spawner.number = data.combat.number

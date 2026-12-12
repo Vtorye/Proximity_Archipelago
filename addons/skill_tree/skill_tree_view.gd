@@ -4,6 +4,8 @@ extends Control
 
 ## External state providers handle purchase requests through this signal.
 signal skill_pressed(id: StringName)
+## Allows the game to present an authored button using its own card scene.
+signal button_display_requested(button: Button, skill: SkillDefinition, state: SkillManager.SkillState)
 
 const DEFAULT_ICON = preload("res://addons/skill_tree/skill_icon.tscn")
 const DEFAULT_THEME = preload("res://addons/skill_tree/skill_tree_theme.tres")
@@ -33,7 +35,7 @@ var _manager: SkillManager
 var _state_provider: Callable
 var _display_definition: SkillTreeDefinition
 var _slots: Dictionary[StringName, SkillSlot] = {}
-var _icons: Dictionary[StringName, SkillIcon] = {}
+var _icons: Dictionary[StringName, Button] = {}
 
 
 func _ready() -> void:
@@ -68,8 +70,8 @@ func refresh() -> void:
 	if is_node_ready():
 		_refresh_view()
 
-func get_skill_icon(id: StringName) -> SkillIcon:
-	return _icons.get(id) as SkillIcon
+func get_skill_icon(id: StringName) -> Button:
+	return _icons.get(id) as Button
 
 func _get_minimum_size() -> Vector2:
 	var extent := Vector2.ZERO
@@ -221,10 +223,16 @@ func _refresh_slot(slot: SkillSlot, current: SkillTreeDefinition) -> void:
 		if not preview and not icon.pressed.is_connected(handler):
 			icon.pressed.connect(handler)
 		_icons[skill.id] = icon
-		icon.display(skill, state, preview)
+		if icon is SkillIcon:
+			icon.display(skill, state, preview)
+		else:
+			icon.disabled = state != SkillManager.SkillState.AVAILABLE
+			button_display_requested.emit(icon, skill, state)
 
 
-func _get_or_mount_icon(slot: SkillSlot) -> SkillIcon:
+func _get_or_mount_icon(slot: SkillSlot) -> Button:
+	if slot.button != null:
+		return slot.button
 	for child in slot.get_children():
 		if child is SkillIcon:
 			return child

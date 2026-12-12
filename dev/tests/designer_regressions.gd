@@ -205,7 +205,7 @@ func test_resource_facilities(test: Node) -> void:
 	draft.controller = world.build_controller
 	test.expect(draft.paint(sawmill, workplace.cell) and draft.commit(), "a facility can be planned and built on an occupied resource cell")
 	test.expect(world.registry.at(workplace.cell) == workplace and workplace.work_slots == slots_before + 2 and workplace.has_worker(worker), "installing a facility adds two slots without replacing the source or evicting its worker")
-	test.expect(workplace.remaining_supply == 5 and workplace.pending_output_amount() == 2 and world.inventory.quantity(wood) == before - sawmill_wood, "a sawmill increases the remaining timber with rounding and preserves waiting goods")
+	test.expect(workplace.remaining_supply == 6 and workplace.pending_output_amount() == 2 and world.inventory.quantity(wood) == before - sawmill_wood, "a sawmill doubles the remaining timber and preserves waiting goods")
 	test.expect(is_equal_approx(workplace.resource_rate(), timber_rate * 1.5), "a sawmill boosts the per-worker timber rate")
 	test.expect(not world.build_controller.try_build(sawmill, workplace.cell) and world.inventory.quantity(wood) == before - sawmill_wood, "a second facility cannot stack on the same resource cell")
 	var sawmill_sprite := workplace.get_node("Sprite") as Sprite2D
@@ -215,9 +215,9 @@ func test_resource_facilities(test: Node) -> void:
 	test.expect(world.build_controller.demolish_at(workplace.cell) and world.registry.at(workplace.cell) == workplace and workplace.improvement == null and workplace.work_slots == slots_before, "demolition removes the facility while preserving the source")
 	test.expect((sawmill_sprite.get_rect().size * sawmill_sprite.scale).is_equal_approx(Vector2.ONE * world.route_service.cell_size()), "removing the improvement restores the source at the same world size")
 	sawmill.added_slots = 2
-	test.expect(workplace.remaining_supply == 5 and workplace.pending_output_amount() == 2 and is_equal_approx(workplace.resource_rate(), timber_rate), "demolishing the sawmill preserves the granted stock and restores the base rate")
+	test.expect(workplace.remaining_supply == 6 and workplace.pending_output_amount() == 2 and is_equal_approx(workplace.resource_rate(), timber_rate), "demolishing the sawmill preserves the granted stock and restores the base rate")
 	test.expect(world.build_controller.try_build(sawmill, workplace.cell) and draft.demolish(workplace.cell) and draft.commit() and workplace.improvement == null, "planned demolition also removes only the facility layer")
-	test.expect(workplace.remaining_supply == 5, "rebuilding a sawmill cannot grant the stock bonus twice")
+	test.expect(workplace.remaining_supply == 6, "rebuilding a sawmill cannot grant the stock bonus twice")
 	workplace.remaining_supply = 0
 	test.expect(not world.build_controller.try_build(sawmill, workplace.cell), "an exhausted source cannot receive a new facility")
 	stone.finite_supply = true
@@ -227,7 +227,7 @@ func test_resource_facilities(test: Node) -> void:
 	var berry_rate := berries.resource_rate()
 	var berry_supply := berries.remaining_supply
 	test.expect(world.build_controller.try_build(quarry, stone.cell) and world.build_controller.try_build(farm, berries.cell), "quarries and farms build on stone and food sources")
-	test.expect(stone.remaining_supply == 270 and is_equal_approx(stone.resource_rate(), stone_rate * 1.5), "a quarry boosts its stone reserve and per-worker rate")
+	test.expect(stone.remaining_supply == 360 and is_equal_approx(stone.resource_rate(), stone_rate * 1.5), "a quarry doubles its stone reserve and boosts the per-worker rate")
 	test.expect(stone.footprint() == stone_footprint, "a quarry bonus does not expand the deposit onto adjacent cells")
 	test.expect(berries.remaining_supply == berry_supply and is_equal_approx(berries.resource_rate(), berry_rate), "farms keep their original supply and rate")
 	var stone_cell := stone.cell
@@ -239,9 +239,9 @@ func test_resource_facilities(test: Node) -> void:
 		world.auto_start = false
 		test.add_child(world)
 		var restored_quarry := world.registry.at(stone_cell) as Workplace
-		test.expect(restored_quarry.remaining_supply == 270 and is_equal_approx(restored_quarry.resource_rate(), stone_rate * 1.5), "loading a quarry restores its stock and boosted rate")
+		test.expect(restored_quarry.remaining_supply == 360 and is_equal_approx(restored_quarry.resource_rate(), stone_rate * 1.5), "loading a quarry restores its stock and boosted rate")
 		restored_quarry.remove_improvement()
-		test.expect(restored_quarry.install_improvement(quarry) and restored_quarry.remaining_supply == 270, "loading preserves the one-time stock bonus")
+		test.expect(restored_quarry.install_improvement(quarry) and restored_quarry.remaining_supply == 360, "loading preserves the one-time stock bonus")
 		world.free()
 	var layout := {"version": LevelLayout.VERSION, "tiles": [[0, 0, 3, 0, 0, 0]], "objects": [[0, 0, "Workplace", {"finite_supply": true, "remaining_supply": 0, "improvement": "sawmill"}]]}
 	world = LevelLayout.create_world(layout)

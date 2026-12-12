@@ -167,6 +167,78 @@ func allocate_build_materials(costs: Array[ResourceAmount], primary: House, sour
 			return null
 	return crates
 
+## Reserve stock for a whole batch. A flexible site can yield a crate to one with fewer suppliers.
+func allocate_build_batch(quotes: Dictionary, suppliers: Dictionary, primary: House, treasury: Dictionary) -> Variant:
+	var demand: Dictionary[ResourceType, Dictionary] = {}
+	var allocations := {}
+	for command: BuildCommand in suppliers:
+		allocations[command] = {}
+		for cost: ResourceAmount in quotes[command]:
+			if not demand.has(cost.type): demand[cost.type] = {}
+			var orders: Dictionary = demand[cost.type]
+			orders[command] = int(orders.get(command, 0)) + cost.amount
+	for type in demand:
+		var remaining_stock: Dictionary[House, int] = {}
+		var assigned: Dictionary[BuildCommand, Dictionary] = {}
+		for command: BuildCommand in demand[type]:
+			assigned[command] = {}
+			for source: House in suppliers[command]:
+				if not remaining_stock.has(source):
+					var reserved: int = treasury.get(type.id, 0) if source == primary else 0
+					remaining_stock[source] = stock_of(null if source == primary else source, type) - reserved
+			var needed: int = demand[type][command]
+			while needed > 0:
+				var moved := _assign_build_material(command, needed, suppliers, remaining_stock, assigned)
+				if moved == 0: return null
+				needed -= moved
+		for command in assigned:
+			var crates: Dictionary = allocations[command]
+			for source: House in assigned[command]:
+				var amount: int = assigned[command][source]
+				if amount <= 0: continue
+				if not crates.has(source): crates[source] = []
+				var item := ResourceAmount.new()
+				item.type = type
+				item.amount = amount
+				crates[source].append(item)
+	return allocations
+
+func _assign_build_material(order: BuildCommand, needed: int, suppliers: Dictionary, stock: Dictionary[House, int], assigned: Dictionary[BuildCommand, Dictionary]) -> int:
+	var queue: Array[BuildCommand] = [order]
+	var previous_source: Dictionary[BuildCommand, House] = {order: null}
+	var previous_order: Dictionary[House, BuildCommand] = {}
+	var available: House
+	var cursor := 0
+	while cursor < queue.size() and available == null:
+		var command := queue[cursor]
+		cursor += 1
+		for source: House in suppliers[command]:
+			if previous_order.has(source): continue
+			previous_order[source] = command
+			if stock[source] > 0:
+				available = source
+				break
+			for earlier in assigned:
+				if not previous_source.has(earlier) and int(assigned[earlier].get(source, 0)) > 0:
+					previous_source[earlier] = source
+					queue.append(earlier)
+	if available == null: return 0
+	var amount := mini(needed, stock[available])
+	var depot := available
+	while previous_order[depot] != order:
+		var earlier := previous_order[depot]
+		depot = previous_source[earlier]
+		amount = mini(amount, assigned[earlier][depot])
+	stock[available] -= amount
+	depot = available
+	while depot != null:
+		var command := previous_order[depot]
+		var crates := assigned[command]
+		crates[depot] = int(crates.get(depot, 0)) + amount
+		depot = previous_source[command]
+		if depot != null: crates[depot] -= amount
+	return amount
+
 ## Commit the allocation once all orders and their combined budget have passed preflight.
 func debit_build_materials(crates: Dictionary, primary: House) -> void:
 	for source: House in crates:

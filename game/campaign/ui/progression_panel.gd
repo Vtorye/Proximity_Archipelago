@@ -3,6 +3,7 @@ class_name ProgressionPanel
 extends PanelContainer
 
 signal buy_requested(unlock: ProgressionUnlock)
+signal info_requested(option: BuildOption)
 
 ## Rules shown when editing this scene. The running game uses its world's rules.
 @export var preview_rules: VoyageRules:
@@ -14,17 +15,20 @@ signal buy_requested(unlock: ProgressionUnlock)
 @export_tool_button("Update Layout") var _update_layout = _sync_editor_layout
 
 var _progression: Progression
+var _art: ArtCatalog
 var _upgrades: Dictionary[StringName, ProgressionUnlock] = {}
 var _locale := ""
 
 func _ready() -> void:
+	skill_tree.button_display_requested.connect(_show_card)
 	if Engine.is_editor_hint():
 		_show_rules(preview_rules)
 	else:
 		skill_tree.skill_pressed.connect(_on_skill_pressed)
 
-func configure(progression: Progression) -> void:
+func configure(progression: Progression, art: ArtCatalog) -> void:
 	_progression = progression
+	_art = art
 	_show_rules(progression.rules)
 	skill_tree.bind_state_provider(_skill_state)
 	if progression.rules != preview_rules:
@@ -60,21 +64,22 @@ func _show_rules(rules: VoyageRules) -> void:
 			var title := unlock.title
 			if unlock.option != null:
 				# Generic getters also read resource placeholders in the editor.
-				skill.icon = unlock.option.get(&"icon") as Texture2D
+				skill.icon = _art.build_icon(unlock.option) if _art != null else unlock.option.get(&"icon") as Texture2D
 				if title.is_empty():
 					title = unlock.option.get(&"display_name")
-			var price := PackedStringArray()
-			for cost in unlock.cost:
-				var type := cost.get(&"type") as ResourceType if cost != null else null
-				if type != null:
-					price.append("%s ×%d" % [_display_text(type.get(&"display_name"), preview), cost.get(&"amount")])
 			skill.title = str(skill.id) if title.is_empty() else _display_text(title, preview)
-			if not price.is_empty():
-				skill.title += "\n" + ", ".join(price)
 			for required in unlock.required_upgrades():
 				skill.prerequisites.append(required.id if required != null else &"")
 			definition.skills.append(skill)
 	skill_tree.show_definition(definition)
+
+func _show_card(button: Button, skill: SkillDefinition, state: SkillManager.SkillState) -> void:
+	var card := button as ProgressionTreeIcon
+	if card == null:
+		return
+	card.show_upgrade(_upgrades[skill.id], skill, state)
+	if not Engine.is_editor_hint() and not card.info_requested.is_connected(info_requested.emit):
+		card.info_requested.connect(info_requested.emit)
 
 func _preview_translations() -> TranslationDomain:
 	# The editor's main translation domain does not contain project messages.

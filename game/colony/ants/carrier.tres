@@ -7,3 +7,4 @@ script = ExtResource("profile")
 title = "ui.nest.carrier"
 speed = 36.0
 carry_capacity = 6
+assignment_radius = 64

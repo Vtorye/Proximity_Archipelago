@@ -41,23 +41,28 @@ func supplied() -> bool:
 func entry_cells() -> Array[Vector2i]:
 	return service.controller.construction_entries(option, cell) if service != null else super.entry_cells()
 
-func route(from_cell: Vector2i) -> Route:
+func route(from_cell: Vector2i, origin := TileGrid.NO_CELL, radius := 0) -> Route:
 	var navigation := service.controller.route_service
+	var allowed := AntProfile.assignment_entries(entry_cells(), origin, radius)
+	if allowed.is_empty(): return Route.invalid()
 	if option is TileBuildOption and _field == null:
 		# A tile has one entrance. Reuse a source field when available, with native A* as fallback.
 		return navigation.request_route(from_cell, cell)
-	return navigation.make_route(flow_field().path(from_cell))
+	return navigation.make_route(flow_field(allowed).path(from_cell))
 
 ## Admissible cost estimate used before allocating a complete site field.
-func route_lower_bound(grid: TileGrid, from_cell: Vector2i) -> float:
+func route_lower_bound(grid: TileGrid, from_cell: Vector2i, entries: Array[Vector2i]) -> float:
 	var lowest := INF
-	for entry in entry_cells(): lowest = minf(lowest, grid.path_lower_bound(from_cell, entry))
+	for entry in entries: lowest = minf(lowest, grid.path_lower_bound(from_cell, entry))
 	return lowest
 
-func flow_field() -> NavigationField:
+func flow_field(allowed: Array[Vector2i] = []) -> NavigationField:
 	var navigation: RouteService = service.controller.route_service
+	var entries := entry_cells()
+	if not allowed.is_empty() and allowed != entries:
+		return navigation.reverse_field(allowed)
 	if _field == null or _field.revision != navigation.revision:
-		_field = navigation.reverse_field(entry_cells(), _field)
+		_field = navigation.reverse_field(entries, _field)
 	return _field
 
 func display_title() -> String:

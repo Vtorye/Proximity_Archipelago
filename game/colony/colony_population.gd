@@ -18,6 +18,7 @@ var construction: ConstructionService
 var allow_warriors := false
 var _recruiting := false
 var _removing := false
+var _carrier_definitions: Dictionary[PackedScene, AntProfile] = {}
 
 func configure(root: Node2D, routes: RouteService, policy: TripPlanner, registry: BuildingRegistry, storage: ColonyLogistics) -> void:
 	units = root
@@ -47,6 +48,17 @@ func _on_building_added(building: Building) -> void:
 
 func roles() -> Array[int]:
 	return [AntAgent.Role.WORKER, AntAgent.Role.CARRIER, AntAgent.Role.WARRIOR] if allow_warriors else [AntAgent.Role.WORKER, AntAgent.Role.CARRIER]
+
+## Use the same authored profile for construction coverage and recruitment.
+func carrier_definition(house: House) -> AntProfile:
+	if house.human_scene == null:
+		return null
+	var scene := carrier_scene if carrier_scene != null else house.human_scene
+	if not _carrier_definitions.has(scene):
+		var resident := scene.instantiate()
+		_carrier_definitions[scene] = resident.definition if resident is AntAgent else null
+		resident.free()
+	return _carrier_definitions[scene]
 
 func can_recruit(house: House, role: AntAgent.Role) -> bool:
 	return (

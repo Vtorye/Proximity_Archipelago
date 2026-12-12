@@ -175,6 +175,7 @@ func run(test: Node) -> void:
 	await _test_bulk_claims(test)
 	await _test_claim_cost_tie(test)
 	await _test_weighted_claim_tie(test)
+	await _test_courier_radius(test)
 
 func _test_bulk_claims(test: Node) -> void:
 	for supplied in [false, true]:
@@ -254,6 +255,75 @@ func _test_claim_cost_tie(test: Node) -> void:
 	world.free()
 	await test.get_tree().process_frame
 
+func _test_courier_radius(test: Node) -> void:
+	var tiles: Array = []
+	for x in range(145):
+		for y in range(5): tiles.append([x, y, 3, 0, 0, 0])
+	var world := LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [
+		[0, 2, "build/base_nest"], [0, 1, "Food"], [20, 2, "Workplace"],
+	]})
+	world.auto_start = false
+	world.task_deck = null
+	test.add_child(world)
+	var controller := world.build_controller
+	var carrier: AntAgent = world.population.agents().back()
+	var worker: AntAgent = world.population.agents().front()
+	worker.needs.configure(500.0)
+	var work := world.planner.plan_work(worker, worker.home, worker.needs, worker.speed, worker.work_time, worker._meal)
+	test.expect(worker.definition.assignment_radius == 16 and (work == null or work.workplace == null), "a full worker still rejects work outside its home zone")
+	worker.profile = worker.definition.duplicate()
+	worker.profile.assignment_radius = 24
+	work = world.planner.plan_work(worker, worker.home, worker.needs, worker.speed, worker.work_time, worker._meal)
+	test.expect(work != null and work.workplace != null, "raising the worker radius makes the same reachable workplace eligible")
+	var origin := carrier.assignment_origin()
+	var edge := origin + Vector2i(64, 0)
+	var outside := edge + Vector2i.RIGHT
+	var road: TileBuildOption = load("res://game/terrain/options/road.tres")
+	var wood := world.inventory.type_by_id(&"wood")
+	var stock_before := world.inventory.quantity(wood)
+	test.expect(carrier.definition.assignment_radius == 64 and controller.check(road, edge).allowed(), "the courier's radius includes a site on the boundary")
+	test.expect(controller.check(road, outside).code == PlacementCheck.Code.NO_BUILD_COVERAGE and not controller.try_build(road, outside), "a site outside every home zone is refused before it reserves materials")
+	test.expect(world.inventory.quantity(wood) == stock_before, "the refused site leaves warehouse stock untouched")
+	var primary := world.logistics.main_nest
+	var crown: SceneBuildOption = load("res://game/colony/nests/base_nest.tres")
+	world.inventory.add(world.inventory.type_by_id(&"royal"), 1)
+	var remote := Vector2i(100, 2)
+	test.expect(controller.try_build(crown, remote), "the test can place a second home with its own courier zone")
+	var depot := world.registry.at(remote) as House
+	var remote_site := Vector2i(103, 2)
+	test.expect(controller.check(road, remote_site).code == PlacementCheck.Code.NO_BUILD_SUPPLY, "a connected warehouse cannot fund a site when no one home covers both entrances")
+	world.inventory.deposit(depot, [test.entry(wood, 10)], true)
+	test.expect(controller.check(road, remote_site).allowed(), "stock at the second home can fund its local site")
+	test.expect(world.logistics.closest_depot(remote_site, 1, origin, 64) == primary, "a depot outside the courier's zone is skipped even when it is closer")
+	var key: String = str(wood.id)
+	var remote_entry := world.planner.accessible_entry(depot)
+	depot.request(key, 1)
+	primary.set_order(key, "min", 0)
+	var accept_remote := func(_pickup: float, _delivery: float, _start: Vector2i, target: Vector2i) -> bool:
+		return target == remote_entry
+	test.expect(world.logistics.nearest_order(origin, 1, accept_remote) != null and world.logistics.nearest_order(origin, 1, accept_remote, origin, 64) == null, "stock orders reject a delivery endpoint outside the courier's zone")
+	var flexible := BuildCommand.create(edge, road)
+	var exclusive := BuildCommand.create(Vector2i(3, 2), road)
+	var quotes := {flexible: [test.entry(wood, 1)], exclusive: [test.entry(wood, 1)]}
+	var reserve := {wood.id: world.inventory.stock_of(null, wood) - 1}
+	for suppliers: Dictionary in [{flexible: [primary, depot], exclusive: [primary]}, {exclusive: [primary], flexible: [primary, depot]}]:
+		var batch: Variant = world.inventory.allocate_build_batch(quotes, suppliers, primary, reserve)
+		test.expect(batch != null and batch[flexible].has(depot) and batch[exclusive].has(primary), "a batch can reroute crates to a flexible site regardless of brush order")
+	test.expect(controller.try_build(road, remote_site), "construction can start in a second courier zone")
+	var remote_carrier: AntAgent = depot.residents.back()
+	var job := controller.construction.claim(remote_carrier)
+	if job != null:
+		# A saved carrier can still be carrying material for a now out-of-range site.
+		var site := job.site
+		var units := WorldInventory.cargo_size(job.materials)
+		job.picked_up = true
+		carrier.construction.job = job
+		test.expect(carrier.construction.resume() and site.transit[wood.id] == 0 and WorldInventory.cargo_size(carrier.transport.cargo) == units, "a legacy construction load returns to a depot without losing material or leaving a transit reservation")
+	else:
+		test.expect(false, "the second home's courier can claim its construction materials")
+	world.free()
+	await test.get_tree().process_frame
+
 func _test_weighted_claim_tie(test: Node) -> void:
 	var tiles: Array = []
 	for y in range(5):
@@ -261,6 +331,14 @@ func _test_weighted_claim_tie(test: Node) -> void:
 	var world := LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [[0, 2, "build/base_nest"], [0, 1, "Food"]]})
 	world.auto_start = false
 	world.task_deck = null
+	# This test isolates float rounding on a route much longer than the default courier radius.
+	var prototype := world.population.carrier_scene.instantiate() as AntAgent
+	prototype.profile = prototype.definition.duplicate()
+	prototype.profile.assignment_radius = 220
+	var long_range_scene := PackedScene.new()
+	long_range_scene.pack(prototype)
+	prototype.free()
+	world.population.carrier_scene = long_range_scene
 	test.add_child(world)
 	var controller := world.build_controller
 	var road: TileBuildOption = load("res://game/terrain/options/road.tres")

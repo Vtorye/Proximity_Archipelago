@@ -88,17 +88,16 @@ func accepts_home(house: House, count: int) -> bool:
 func can_remove(house: House) -> bool:
 	return house != main_nest and inventory.depot_fill(house) == 0
 
-func closest_depot(cell: Vector2i, count: int) -> House:
+func closest_depot(cell: Vector2i, count: int, origin := TileGrid.NO_CELL, radius := 0) -> House:
 	var best: House
 	var lowest := INF
-	if is_instance_valid(main_nest) and inventory.can_deposit(null, count):
-		lowest = _field(main_nest).cost(cell)
-		if is_finite(lowest):
-			best = main_nest
-	for house in _depots:
-		if not inventory.can_deposit(house, count):
+	for house in nests():
+		if not accepts_home(house, count):
 			continue
-		var cost: float = _field(house).cost(cell)
+		var field := field_to(house, origin, radius)
+		if field == null:
+			continue
+		var cost := field.cost(cell)
 		if cost < lowest:
 			lowest = cost
 			best = house
@@ -116,11 +115,21 @@ func construction_sources(entries: Array[Vector2i], removed: Array[Building] = [
 				break
 	return sources
 
-func route_to(house: Building, cell: Vector2i) -> Route:
-	return navigation.make_route(_field(house).path(cell)) if owns(house) else Route.invalid()
+func route_to(house: Building, cell: Vector2i, origin := TileGrid.NO_CELL, radius := 0) -> Route:
+	var field := field_to(house, origin, radius)
+	return navigation.make_route(field.path(cell)) if field != null else Route.invalid()
 
-func field_to(house: House) -> NavigationField:
-	return _field(house) if owns(house) else null
+func field_to(house: Building, origin := TileGrid.NO_CELL, radius := 0) -> NavigationField:
+	if not owns(house):
+		return null
+	if radius > 0:
+		var entries := house.entry_cells()
+		var allowed := AntProfile.assignment_entries(entries, origin, radius)
+		if allowed.is_empty():
+			return null
+		if allowed.size() != entries.size():
+			return navigation.reverse_field(allowed)
+	return _field(house)
 
 func deposit(house: House, cargo: Array[ResourceAmount]) -> bool:
 	return owns(house) and inventory.deposit(store_of(house), cargo)
@@ -197,10 +206,6 @@ func transfer_amount(source: House, target: Building, type: ResourceType) -> int
 		wanted = maxi(wanted, mini(exported, room))
 	return maxi(0, mini(mini(order_surplus(source, type), wanted), inventory.available(type)))
 
-## Base nests that fund construction keep their stock while a site still lacks materials.
-func construction_pending() -> bool:
-	return construction != null and construction.sites.any(func(site) -> bool: return site.active and not site.supplied())
-
 class StockOrder:
 	var source: House
 	var target: Building
@@ -218,15 +223,16 @@ class StockOrder:
 ## Best (source, target) pair for one trip. Flow fields score candidates in constant time;
 ## only the winning pickup route is reconstructed. can_collect receives pickup and delivery costs,
 ## the carrier's start cell, and the target entrance cell.
-func nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable) -> StockOrder:
-	if not TIMING.enabled: return _nearest_order(from_cell, capacity, can_collect)
+func nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, origin := TileGrid.NO_CELL, radius := 0) -> StockOrder:
+	if not TIMING.enabled: return _nearest_order(from_cell, capacity, can_collect, origin, radius)
 	TIMING.begin(&"carrier_order")
-	var result := _nearest_order(from_cell, capacity, can_collect)
+	var result := _nearest_order(from_cell, capacity, can_collect, origin, radius)
 	TIMING.end()
 	return result
 
-func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable) -> StockOrder:
+func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, origin: Vector2i, radius: int) -> StockOrder:
 	var best: StockOrder
+	var fields: Dictionary[Building, NavigationField] = {}
 	var lowest := INF
 	var houses := nests()
 	var targets: Array[Building] = []
@@ -236,12 +242,13 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable) -
 	if owns(cargo_receiver):
 		targets.append(cargo_receiver)
 	var types := _order_types()
-	var pending := construction_pending()
+	var pending: Dictionary[House, bool] = {}
+	if construction != null: pending = construction.pending_supply_sources()
 	var surplus_by_type: Dictionary[ResourceType, Dictionary] = {}
 	for type in types:
 		var sources: Dictionary[House, int] = {}
 		for house in houses:
-			if pending and house.funds_construction: continue
+			if pending.has(house): continue
 			var surplus := order_surplus(house, type)
 			if surplus > 0: sources[house] = surplus
 		if not sources.is_empty(): surplus_by_type[type] = sources
@@ -252,37 +259,45 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable) -
 				var need := mini(transfer_amount(source, target, type), capacity)
 				if need <= 0:
 					continue
-				var source_field: NavigationField = _field(source)
+				if not fields.has(source): fields[source] = field_to(source, origin, radius)
+				var source_field: NavigationField = fields[source]
+				if source_field == null:
+					continue
 				var pickup_cost: float = source_field.cost(from_cell)
 				if not is_finite(pickup_cost):
 					continue
 				var pickup_end := source_field.destination(from_cell)
-				var target_field: NavigationField = _field(target)
+				if not fields.has(target): fields[target] = field_to(target, origin, radius)
+				var target_field: NavigationField = fields[target]
+				if target_field == null:
+					continue
 				var delivery_cost: float = target_field.cost(pickup_end)
 				var cost: float = pickup_cost + delivery_cost
 				if cost < lowest and can_collect.call(pickup_cost, delivery_cost, from_cell, target_field.destination(pickup_end)):
 					lowest = cost
 					best = StockOrder.new(source, target, type, need, null)
 	if best != null:
-		best.pickup = route_to(best.source, from_cell)
+		best.pickup = navigation.make_route(fields[best.source].path(from_cell))
 	return best
 
-func nearest_output(from_cell: Vector2i, capacity: int, can_collect: Callable) -> Workplace:
+func nearest_output(from_cell: Vector2i, capacity: int, can_collect: Callable, origin := TileGrid.NO_CELL, radius := 0) -> Workplace:
 	var nearest: Workplace
 	var best_cost := INF
 	for workplace in _processors:
 		var count := mini(capacity, workplace.pending_output_amount())
 		if count == 0:
 			continue
-		var pickup_field := _field(workplace)
+		var pickup_field := field_to(workplace, origin, radius)
+		if pickup_field == null:
+			continue
 		var pickup_cost := pickup_field.cost(from_cell)
 		if not is_finite(pickup_cost):
 			continue
 		var entry := pickup_field.destination(from_cell)
-		var destination := closest_depot(entry, count)
+		var destination := closest_depot(entry, count, origin, radius)
 		if not is_instance_valid(destination):
 			continue
-		var delivery_field := _field(destination)
+		var delivery_field := field_to(destination, origin, radius)
 		var delivery_cost := delivery_field.cost(entry)
 		if pickup_cost + delivery_cost < best_cost and can_collect.call(pickup_cost, delivery_cost, from_cell, delivery_field.destination(entry)):
 			best_cost = pickup_cost + delivery_cost

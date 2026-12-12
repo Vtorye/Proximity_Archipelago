@@ -4,3 +4,4 @@
 script = ExtResource("profile")
 title = "ui.nest.worker"
 speed = 6.0
+assignment_radius = 16

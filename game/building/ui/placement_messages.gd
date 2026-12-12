@@ -25,4 +25,5 @@ static func text(code: PlacementCheck.Code) -> String:
 		PlacementCheck.Code.WATER_REQUIRED: return TranslationServer.translate("ui.placement.water_required")
 		PlacementCheck.Code.SHORE_REQUIRED: return TranslationServer.translate("ui.placement.shore_required")
 		PlacementCheck.Code.NO_BUILD_SUPPLY: return TranslationServer.translate("ui.placement.no_build_supply")
+		PlacementCheck.Code.NO_BUILD_COVERAGE: return TranslationServer.translate("ui.placement.no_build_coverage")
 	return TranslationServer.translate("ui.placement.unavailable")

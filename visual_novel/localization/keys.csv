@@ -241,7 +241,8 @@ ui.map.starting_saved,Starting map selected,Стартовая карта выб
 ui.map.starting_requires_nest,Add a nest before using this as a starting map,Добавьте муравейник на стартовую карту
 ui.placement.water_required,Build the ship on water,Корабль строится на воде
 ui.placement.shore_required,Choose water next to a walkable shore,Выберите воду рядом с проходимым берегом
-ui.placement.no_build_supply,Not enough materials at bases connected to this site,На доступных стройке базах не хватает материалов
+ui.placement.no_build_supply,Not enough materials at warehouses within courier range,На складах в зоне курьеров не хватает материалов
+ui.placement.no_build_coverage,No nest can send a courier to this site,Стройплощадка вне зоны доступных курьерам гнёзд
 ui.trap.inspect,Right-click to select and remove,ПКМ: выбрать и убрать
 ui.voyage.fertile_short,Green shore,Зелёный берег
 ui.voyage.dry_short,Dry plateau,Сухое плато

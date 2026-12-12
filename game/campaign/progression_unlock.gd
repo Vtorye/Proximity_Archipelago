@@ -6,6 +6,8 @@ extends Resource
 ## Optional translation key. Defaults to the construction option's name.
 @export var title: String
 @export var option: BuildOption
+## Optional construction option whose slot this upgrade takes.
+@export var replaces: BuildOption
 @export var cost: Array[ResourceAmount] = []
 ## Every listed upgrade must have been purchased first. Filter to this resource
 ## type in the Inspector without a self-typed export retaining its script.

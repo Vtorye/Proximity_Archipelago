@@ -58,6 +58,7 @@ func configure(session: World, routes: NavigationOverlay, camera: WorldCamera) -
 		_build_hud()
 
 func _ready() -> void:
+	_task_details.minimum_size_changed.connect(_fit_task_details.call_deferred)
 	for control: Control in [colony_summary, %Counters, %Routes, %Pause, %Build, %ColonyTab, %TasksTab,
 			%TalkTab, %ZoomOut, %Zoom, %ZoomIn]:
 		_update_tutorial_slot(control)
@@ -135,7 +136,7 @@ func _build_hud() -> void:
 		add_child(task_panel)
 		task_panel.order_requested.connect(_request_task_order)
 		task_panel.info_requested.connect(_show_task_details)
-		task_panel.strip_closed.connect(_task_details.hide)
+		task_panel.tab_closed.connect(_task_details.hide)
 		construction_bounds_changed.connect(_layout_task_panel)
 		get_viewport().size_changed.connect(_layout_task_panel)
 		_layout_task_panel.call_deferred()
@@ -336,7 +337,13 @@ func _layout_task_panel() -> void:
 
 func _show_task_details(option: BuildOption) -> void:
 	_task_details.toggle(option, world.build_controller, TileGrid.NO_CELL)
-	_task_details.reset_size()
+	if _task_details.visible:
+		_task_details.move_to_front()
+		_fit_task_details.call_deferred()
+
+func _fit_task_details() -> void:
+	if _task_details.visible:
+		_task_details.reset_size()
 
 func _request_task_order(task_id: StringName, variant_id: StringName) -> void:
 	_task_details.hide()

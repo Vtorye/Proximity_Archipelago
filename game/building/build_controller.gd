@@ -173,22 +173,23 @@ func _funding(quotes: Dictionary, removed: Array[Building]) -> Dictionary:
 				immediate.append_array(quotes[command])
 		if not inventory.can_afford_all(immediate, true, true):
 			return {"code": PlacementCheck.Code.RESOURCES}
-		var planned := {}
 		# Instant purchases still need the treasury. Reserve their share before allocating crates.
 		var treasury := {}
 		for item in immediate:
 			treasury[item.type.id] = int(treasury.get(item.type.id, 0)) + item.amount
-		if not treasury.is_empty():
-			planned[logistics.main_nest] = treasury
+		var suppliers := {}
 		for command: BuildCommand in quotes:
 			if not ConstructionService.needs_builders(command.option, quotes[command]):
 				continue
 			var entries := construction_entries(command.option, command.cell)
-			var sources: Array[House] = logistics.construction_sources(entries, removed)
-			var crates: Variant = inventory.allocate_build_materials(quotes[command], logistics.main_nest, sources, planned)
-			if crates == null:
-				return {"code": PlacementCheck.Code.NO_BUILD_SUPPLY}
-			allocations[command] = crates
+			var homes := construction.serving_homes(entries, removed)
+			if homes.is_empty():
+				return {"code": PlacementCheck.Code.NO_BUILD_COVERAGE}
+			suppliers[command] = construction.supply_sources(homes, removed)
+		var batch: Variant = inventory.allocate_build_batch(quotes, suppliers, logistics.main_nest, treasury)
+		if batch == null:
+			return {"code": PlacementCheck.Code.NO_BUILD_SUPPLY}
+		allocations = batch
 	return {"code": PlacementCheck.Code.OK, "crates": allocations, "costs": costs}
 
 func construction_entries(option: BuildOption, cell: Vector2i) -> Array[Vector2i]:

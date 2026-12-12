@@ -62,6 +62,9 @@ func tick(delta: float) -> bool:
 
 func arrive() -> void:
 	var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
+	if not AntProfile.in_assignment_radius(ant.assignment_origin(), cell, ant.definition.assignment_radius):
+		ant._seek_food()
+		return
 	if plan == null or not is_instance_valid(workplace) or not ant.planner.can_finish_work(cell, ant.home, ant.needs, ant.speed, plan.work_seconds, plan.foodless, not workplace.uses_local_inputs()) or not workplace.begin_work(ant):
 		ant._seek_food()
 		return
