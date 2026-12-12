@@ -150,12 +150,20 @@ func can_build(option: BuildOption, cell: Vector2i) -> bool:
 func funding_check(commands: Array[BuildCommand], removed: Array[Building]) -> PlacementCheck:
 	return PlacementCheck.result(_funding(_quote_orders(commands), removed).code)
 
+func plan_costs(commands: Array[BuildCommand]) -> Array[ResourceAmount]:
+	var result: Array[ResourceAmount] = []
+	for quote: Array in _quote_orders(commands).values():
+		result.append_array(quote)
+	return result
+
 func _quote_orders(commands: Array[BuildCommand]) -> Dictionary:
 	if prices != null:
 		return prices.quote_commands(commands)
 	var quotes := {}
 	for command in commands:
-		if not command.is_removal():
+		if command.is_courier_demolition():
+			quotes[command] = command.removed_building.demolition_rules.costs
+		elif not command.is_removal():
 			quotes[command] = command.option.costs
 	return quotes
 
@@ -163,13 +171,17 @@ func _funding(quotes: Dictionary, removed: Array[Building]) -> Dictionary:
 	var costs: Array[ResourceAmount] = []
 	for quote: Array in quotes.values():
 		costs.append_array(quote)
+	if construction == null:
+		for command: BuildCommand in quotes:
+			if command != null and command.is_courier_demolition():
+				return {"code": PlacementCheck.Code.NO_BUILD_COVERAGE}
 	if not inventory.can_afford_all(costs, construction == null, true):
 		return {"code": PlacementCheck.Code.RESOURCES}
 	var allocations := {}
 	if construction != null:
 		var immediate: Array[ResourceAmount] = []
 		for command: BuildCommand in quotes:
-			if not ConstructionService.needs_builders(command.option, quotes[command]):
+			if not _uses_couriers(command, quotes[command]):
 				immediate.append_array(quotes[command])
 		if not inventory.can_afford_all(immediate, true, true):
 			return {"code": PlacementCheck.Code.RESOURCES}
@@ -179,9 +191,9 @@ func _funding(quotes: Dictionary, removed: Array[Building]) -> Dictionary:
 			treasury[item.type.id] = int(treasury.get(item.type.id, 0)) + item.amount
 		var suppliers := {}
 		for command: BuildCommand in quotes:
-			if not ConstructionService.needs_builders(command.option, quotes[command]):
+			if not _uses_couriers(command, quotes[command]):
 				continue
-			var entries := construction_entries(command.option, command.cell)
+			var entries := command.removed_building.entry_cells() if command.is_courier_demolition() else construction_entries(command.option, command.cell)
 			var homes := construction.serving_homes(entries, removed)
 			if homes.is_empty():
 				return {"code": PlacementCheck.Code.NO_BUILD_COVERAGE}
@@ -191,6 +203,9 @@ func _funding(quotes: Dictionary, removed: Array[Building]) -> Dictionary:
 			return {"code": PlacementCheck.Code.NO_BUILD_SUPPLY}
 		allocations = batch
 	return {"code": PlacementCheck.Code.OK, "crates": allocations, "costs": costs}
+
+func _uses_couriers(command: BuildCommand, quote: Array[ResourceAmount]) -> bool:
+	return command.is_courier_demolition() or ConstructionService.needs_builders(command.option, quote)
 
 func construction_entries(option: BuildOption, cell: Vector2i) -> Array[Vector2i]:
 	if option is SceneBuildOption:
@@ -220,26 +235,34 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 		return true
 	var removed: Array[Building] = []
 	var removed_improvements: Array[Workplace] = []
+	var demolition_orders: Dictionary[Building, BuildCommand] = {}
 	var placements: Array[BuildCommand] = []
 	for command in commands:
 		if command == null:
 			last_result = PlacementCheck.result(PlacementCheck.Code.INVALID_OPTION)
 			return false
 		if command.is_removal():
-			if demolition_limit > 0 and removed.size() + removed_improvements.size() >= demolition_limit:
+			if demolition_limit > 0 and removed.size() + removed_improvements.size() + demolition_orders.size() >= demolition_limit:
 				last_result = PlacementCheck.result(PlacementCheck.Code.INSTANCE_LIMIT)
 				return false
 			if placement_allowed.is_valid() and not placement_allowed.call(null, command.cell, null):
 				last_result = PlacementCheck.result(PlacementCheck.Code.TUTORIAL_RESTRICTED)
 				return false
 			var building: Building = command.removed_building
-			if not is_instance_valid(building) or demolition_target(command.cell) != building or removed.has(building) or (building is Workplace and removed_improvements.has(building)):
+			if not is_instance_valid(building) or demolition_target(command.cell) != building \
+					or removed.has(building) or demolition_orders.has(building) \
+					or (building is Workplace and removed_improvements.has(building)):
 				last_result = PlacementCheck.result(PlacementCheck.Code.NO_BUILDING)
 				return false
 			if building is House and logistics != null and not logistics.can_remove(building):
 				last_result = PlacementCheck.result(PlacementCheck.Code.STOCK_DEPOT)
 				return false
-			if building is Workplace and building.improvement != null:
+			if command.is_courier_demolition():
+				last_result = _courier_demolition_check(building)
+				if not last_result.allowed():
+					return false
+				demolition_orders[building] = command
+			elif building is Workplace and building.improvement != null:
 				removed_improvements.append(building)
 			else:
 				removed.append(building)
@@ -356,6 +379,8 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 		if prices != null: prices.record(GameEvents.Kind.BUILDING_DEMOLISHED, building.option.id if building.option != null else &"initial")
 		building.free()
 	var candidate_index := 0
+	for command: BuildCommand in demolition_orders.values():
+		construction.enqueue_demolition(command.removed_building, quotes[command], allocations[command])
 	for command in placements:
 		var candidate: Building
 		if command.option is SceneBuildOption:
@@ -444,29 +469,52 @@ func demolition_check(cell: Vector2i) -> PlacementCheck:
 	if placement_allowed.is_valid() and not placement_allowed.call(null, cell, null):
 		return PlacementCheck.result(PlacementCheck.Code.TUTORIAL_RESTRICTED)
 	var building: Building = demolition_target(cell)
-	if construction != null and (construction.at(cell) != null or construction.at(cell, true) != null): return PlacementCheck.new()
+	if building is ConstructionSite: return PlacementCheck.new()
 	if building is House and logistics != null and not logistics.can_remove(building):
 		return PlacementCheck.result(PlacementCheck.Code.STOCK_DEPOT)
 	if not _safety().can_remove_food(building):
 		return PlacementCheck.result(PlacementCheck.Code.NO_ESCAPE)
+	if building != null and building.requires_courier_demolition():
+		return _courier_demolition_check(building)
 	return PlacementCheck.result(PlacementCheck.Code.OK if building != null else PlacementCheck.Code.NO_BUILDING)
 
-## Demolishes the building on the cell. No confirmation; residents die with DEMOLISHED.
-## The presentation requests confirmation; this command has no UI dependencies.
+func _courier_demolition_check(building: Building) -> PlacementCheck:
+	if construction == null: return PlacementCheck.result(PlacementCheck.Code.NO_BUILD_COVERAGE)
+	if not building.option is SceneBuildOption or building is Workplace:
+		return PlacementCheck.result(PlacementCheck.Code.INVALID_BUILDING)
+	return PlacementCheck.new()
+
+## Cancels a site, orders courier demolition, or immediately removes an ordinary building.
 func demolish_at(cell: Vector2i) -> bool:
 	last_result = demolition_check(cell)
 	if not last_result.allowed():
 		return false
-	var building: Building = registry.at(cell)
-	if construction != null:
-		var site: ConstructionSite = construction.at(cell)
-		if site == null: site = construction.at(cell, true)
-		if site != null:
-			_remove_site(site)
-			changed.emit()
-			return true
+	var building := demolition_target(cell)
+	if building is ConstructionSite:
+		_remove_site(building)
+		changed.emit()
+		return true
+	if building.requires_courier_demolition():
+		return try_build_plan([BuildCommand.remove(building)])
+	return _demolish_building(building)
+
+func finish_demolition(site: ConstructionSite) -> bool:
+	if _committing or not site.active or not site.supplied() or site.progress < site.work_seconds():
+		return false
+	var building := site.demolition_target
+	if not is_instance_valid(building) or registry.at(building.cell) != building:
+		_remove_site(site)
+		return true
+	if building is House and logistics != null and not logistics.can_remove(building): return false
+	if not _safety().can_remove_food(building): return false
+	return _demolish_building(building, site)
+
+func _demolish_building(building: Building, site: ConstructionSite = null) -> bool:
 	_committing = true
 	inventory.begin_update()
+	if site != null:
+		construction.finished(site)
+		_remove_site(site)
 	if building is Workplace and building.improvement != null:
 		var definition: WorkplaceUpgradeOption = building.improvement
 		building.remove_improvement()

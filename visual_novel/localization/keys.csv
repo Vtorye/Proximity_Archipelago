@@ -169,6 +169,8 @@ ui.building.farm,Farm,Ферма
 ui.placement.resource_site,Requires a matching unupgraded resource source with remaining supply,Нужен подходящий источник с запасом и без улучшения
 ui.task.unlocks,Unlocks: %s,Откроет: %s
 ui.site.title,Construction: %s,Стройка: %s
+ui.site.demolition_title,Demolition: %s,Демонтаж: %s
+ui.site.demolition_progress,Dismantling: %d%%,Демонтаж: %d%%
 ui.site.assembly,Assembly: %d%%,Сборка: %d%%
 ui.site.delivery,Waiting for material delivery,Ожидает доставку материалов
 ui.menu.waves,Spider waves,Волны пауков
@@ -324,7 +326,7 @@ ui.result.level,Level: %d,Уровень: %d
 ui.result.task_counts,Completed: %d · declined: %d,Выполнено: %d · пропущено: %d
 ui.building.statue_placeholder,Statue of the Queen,Статуя королевы
 ui.building.feast,Royal feast,Королевский пир
-ui.construction.description.statue,"A passive monument that blocks movement. Placeholder art.","Пассивный монумент, преграждающий проход. Графика временная."
+ui.construction.description.statue,"A monument that blocks movement. Demolition requires materials and a courier. Losing it to enemies costs time on the queen's countdown.","Монумент преграждает проход. Для демонтажа нужны материалы и курьер. Если статую разрушат враги, время королевы сократится."
 ui.construction.description.feast,"A temporary royal feast. It disappears ten seconds after construction.","Временный королевский пир. Исчезает через 10 секунд после постройки."
 ui.task.request_statue,A royal monument is requested,Королева требует установить монумент
 ui.placement.instance_limit,Building limit reached,Достигнут лимит построек
@@ -607,13 +609,13 @@ ui.zero.statues_line,"It looks a little empty. Three statues of me by that stone
 ui.zero.statues_instruction,"Open Tasks, take my order and mark all three sites.","Открой «Задачи», возьми мой заказ и отметь все три места."
 ui.zero.statues_goal,"Tasks → Build three statues. Finished %d/%d.","Задачи → Построить три статуи. Готово %d/%d."
 ui.zero.statue_order,Build three statues,Построить три статуи
-ui.zero.statue_price,"Each commissioned statue raises the next price. See the combined price before applying the plan.","С каждой заказанной статуей растёт цена следующей. Общая цена видна до применения плана."
+ui.zero.statue_price,"Each commissioned statue raises the next price. See the combined price before applying the plan. Demolition requires materials and a courier.","С каждой заказанной статуей растёт цена следующей. Общая цена видна до применения плана. Для демонтажа нужны материалы и курьер."
 ui.zero.planner_shock,"Who approved three statues in front of a working quarry? I need that stone in the stores, not on a pedestal.","Кто согласовал три статуи у действующей добычи? Мне камень нужен на складе. На постамент я его уже списала."
 ui.zero.real_stock,"The queen asked me to put the infinity sign there. Here are the real numbers. I was saving that stone for the walls.","Знак бесконечности велела поставить королева. А вот сколько у нас на самом деле. Я этот камень на починку стен откладывала."
 ui.zero.remove_wall_line,"See those three wall sections in the middle? Mark them all for demolition, then apply the plan once.","Видишь три секции стены посередине? Отметь все три на снос, потом примени план один раз."
 ui.zero.remove_wall_goal,"Build → Demolish. Mark the three highlighted wall sections.","Стройка → Снос. Отметь три подсвеченные секции стены."
-ui.zero.remove_statue_line,"I've never taken down a statue before. Let's do just one. One opening is enough.","Я ещё ни разу не сносила статуи. Давай пока одну. Одного прохода хватит."
-ui.zero.remove_statue_goal,"Mark a statue for demolition and apply.","Отметь одну статую на снос и примени план."
+ui.zero.remove_statue_line,"Let's dismantle one statue. One opening is enough. A courier will bring the materials and take it down.","Разберём одну статую. Одного прохода хватит. Курьер принесёт материалы и займётся демонтажем."
+ui.zero.remove_statue_goal,"Mark one statue for demolition, apply the plan and wait for the courier to finish.","Отметь одну статую на снос, примени план и дождись, пока курьер закончит демонтаж."
 ui.zero.caught,"Why is there one less of me? I was gone for one minute.","Почему меня стало на одну меньше? Я же на минуту отошла."
 ui.zero.blocked,"Your statues blocked every approach. That source hasn't run out of stone in living memory.","Статуи закрыли все подходы. А камень там на моей памяти ни разу не кончался."
 ui.zero.remove_source_line,"So the stone was in the way. Shu, remove it. Leave my statues where they are.","Значит, мешал камень. Шу, убери его. Остальных меня не трогай."

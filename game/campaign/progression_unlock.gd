@@ -23,7 +23,8 @@ var prerequisites: Array[Resource] = []
 func display_title() -> String:
 	if not title.is_empty():
 		return title
-	return option.get(&"display_name") if option != null else str(id)
+	var option_title: String = option.get(&"display_name") if option != null else ""
+	return str(id) if option_title.is_empty() else option_title
 
 func required_upgrades() -> Array[ProgressionUnlock]:
 	var required: Array[ProgressionUnlock] = []

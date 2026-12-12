@@ -37,10 +37,31 @@ func run(test: Node) -> void:
 	await _tower_before_chase(test)
 	await _warrior_radius(test)
 	await _traps_and_destruction(test)
+	await _statue_countdown_penalty(test)
 	await _waves_and_walls(test)
 	await _autonomous_battle(test)
 	await _base_promotion(test)
 	await _slow_terrain_replanning(test)
+
+func _statue_countdown_penalty(test: Node) -> void:
+	var world := _world(test)
+	var controller := world.build_controller
+	var statue: SceneBuildOption = load("res://game/building/options/queen_statue.tres")
+	controller.unlock_option(statue)
+	var cell := Vector2i(3, 2)
+	test.expect(controller.try_build(statue, cell), "the combat fixture builds a statue")
+	var monument := world.registry.at(cell)
+	if monument != null:
+		var rule := monument.demolition_rules as CountdownDemolitionRules
+		world.match_controller.reset_countdown(90.0)
+		world.combat.damage(monument, 1)
+		test.expect(world.match_controller.time_remaining == 90.0, "damage alone leaves the countdown intact")
+		world.combat.damage(monument, world.combat.maximum_health(monument))
+		world.combat.damage(monument, 1)
+		test.expect(world.registry.at(cell) == null and world.match_controller.time_remaining == 90.0 - rule.time_penalty,
+			"enemy destruction deducts the resource's countdown penalty exactly once")
+	world.free()
+	await test.get_tree().process_frame
 
 func _roles_and_fleeing(test: Node) -> void:
 	var world: World = _world(test)

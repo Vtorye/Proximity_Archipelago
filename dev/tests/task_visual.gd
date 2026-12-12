@@ -48,8 +48,8 @@ func _run() -> void:
 	await click(panel.get_node("%Upgrades"))
 	var upgrades: ProgressionPanel = panel.get_node("%ProgressionPanel")
 	var tree := upgrades.skill_tree
-	expect(upgrades.is_visible_in_tree() and not tree.get_skill_icon(&"ship").get_parent().visible,
-		"endless shows the production tree without the ship")
+	expect(upgrades.is_visible_in_tree() and tree.get_skill_icon(&"ship").is_visible_in_tree(),
+		"endless shows the tree with the ship blueprint")
 	_check_task_bounds()
 	await capture("04-endless-upgrades", 30)
 	await click(tree.get_skill_icon(&"woodcutters"))

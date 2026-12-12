@@ -101,8 +101,10 @@ func quote_commands(commands: Array[BuildCommand]) -> Dictionary:
 			return {null: [null]}
 	var pending := _pending_removals(commands)
 	for command in commands:
-		if command.is_removal(): continue
-		if command.option == null: return {null: [null]}
+		if command.is_removal():
+			if command.is_courier_demolition():
+				result[command] = command.removed_building.demolition_rules.costs
+			continue
 		result[command] = quote_at(command.option, command.cell, pending)
 		_count_placement(pending, command.option)
 	return result
@@ -119,10 +121,11 @@ func _pending_removals(commands: Array[BuildCommand]) -> Dictionary[String, int]
 	var pending: Dictionary[String, int] = {}
 	# Demolition commits before construction, regardless of brush insertion order.
 	for command in commands:
-		if command == null or not command.is_removal(): continue
+		if command == null or not command.is_removal() or command.is_courier_demolition(): continue
 		var building: Building = command.removed_building
 		if not is_instance_valid(building): continue
 		if building is ConstructionSite:
+			if building.demolition_target != null: continue
 			var reserved_event: GameEvents.Kind = GameEvents.Kind.TERRAIN_CHANGED if building.option is TileBuildOption else GameEvents.Kind.BUILDING_BUILT
 			for filter in [building.option.id, &""]:
 				var reserved_key: String = key(reserved_event, filter)

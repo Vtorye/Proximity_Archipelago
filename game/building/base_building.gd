@@ -22,6 +22,14 @@ var _appearance_tile_size := 0.0
 ## Optional authored one-shot child Timer. Inherits pause and world processing.
 @export var lifetime_timer: Timer
 
+@export_group("Demolition")
+## Optional courier requirements and a scripted response to enemy destruction.
+@export var demolition_rules: DemolitionRules
+
+
+func requires_courier_demolition() -> bool:
+	return demolition_rules != null and demolition_rules.work_seconds > 0.0
+
 
 func show_stock_change(resource: ResourceType, amount: int) -> void:
 	if stock_transfer_feedback != null:

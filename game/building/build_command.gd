@@ -21,3 +21,6 @@ static func remove(building: Building) -> BuildCommand:
 
 func is_removal() -> bool:
 	return option == null
+
+func is_courier_demolition() -> bool:
+	return is_removal() and is_instance_valid(removed_building) and removed_building.requires_courier_demolition()

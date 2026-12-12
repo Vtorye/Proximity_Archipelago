@@ -224,17 +224,22 @@ func _destroy(building: Building) -> void:
 		world.build_controller.changed.emit()
 		return
 	var cells: Array[Vector2i] = building.footprint()
+	var demolition_rules: DemolitionRules
 	if building is ConstructionSite:
 		world.build_controller._remove_site(building)
 	else:
 		if building is House: world.inventory.destroy_nest(building, world.logistics.main_nest)
 		var subject: StringName = building.improvement.id if building is Workplace and building.improvement != null else (building.option.id if building.option != null else &"initial")
+		demolition_rules = building.demolition_rules
 		building.demolish()
 		world.prices.record(GameEvents.Kind.BUILDING_DEMOLISHED, subject)
 		building.queue_free()
 	world.route_service.update_cells(cells, world.registry.blocked_cells())
 	world.build_controller.changed.emit()
-	if not world.registry.all().any(func(item: Building) -> bool: return item is House): world.match_controller.lose_colony()
+	if not world.registry.all().any(func(item: Building) -> bool: return item is House):
+		world.match_controller.lose_colony()
+	if demolition_rules != null:
+		demolition_rules.on_enemy_destruction(world, building)
 
 func place_trap(cell: Vector2i) -> SpiderTrap:
 	if traps.has(cell) or not world.route_service.walkable(cell):

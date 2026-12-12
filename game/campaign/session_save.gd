@@ -199,8 +199,13 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 	for index in range(buildings.size()):
 		if not _valid_building_state(data.buildings[index], buildings[index], probe): return false
 	var definitions := _definitions(probe)
+	var pending_demolitions: Dictionary[int, bool] = {}
 	for site in data.sites:
 		if not _valid_site(site, buildings, definitions): return false
+		if site.has("demolition_target"):
+			var index: int = site.demolition_target
+			if pending_demolitions.has(index) or layout.objects[index].cell != site.cell: return false
+			pending_demolitions[index] = true
 	if not data.sites.is_empty() and not probe.build_controller.physical_construction: return false
 	for ant in data.ants:
 		if not _valid_ant(ant, buildings, data.sites.size(), resource_ids): return false
@@ -210,14 +215,14 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 		if not probe.uses_progression() or not data.upgrades is Array: return false
 		var known: Array[String] = []
 		for unlock in probe.voyage_rules.upgrades:
-			if not probe.endless or not unlock.requires_voyage:
+			if probe.supports_voyage() or not unlock.requires_voyage:
 				known.append(str(unlock.id))
 		var seen: Array[String] = []
 		for id in data.upgrades:
 			if not id is String or id not in known or id in seen: return false
 			seen.append(id)
 	if data.has("voyage"):
-		if probe.voyage_rules == null or probe.task_deck == null or data.layout.get("endless", false) or not _valid_voyage(data.voyage): return false
+		if not probe.supports_voyage() or not _valid_voyage(data.voyage): return false
 	if data.has("combat"):
 		if not data.layout.get("wave_mode", false) or (probe.ready_for_play and probe.combat == null) or not _valid_combat(data.combat): return false
 	if data.has("chapter"):
@@ -272,6 +277,13 @@ static func _valid_building_state(state: Variant, building: Building, probe: Wor
 static func _valid_site(state: Variant, buildings: Array[Building], definitions: Dictionary) -> bool:
 	if not state is Dictionary or not state.get("option") is String or not definitions.has(state.option): return false
 	if not state.get("cell") is Vector2i or not LevelLayout.supports_cell(state.cell): return false
+	if state.has("demolition_target"):
+		if not _reference(state.demolition_target, buildings, true): return false
+		var target := buildings[state.demolition_target]
+		if not target.option is SceneBuildOption or target is Workplace or state.option != str(target.option.id):
+			return false
+		if not _number(state.get("demolition_duration")) or state.demolition_duration <= 0.0: return false
+		if state.has("task_id") or state.has("variant_id"): return false
 	if not _amounts(state.get("required")) or not _counts(state.get("delivered")) or not _counts(state.get("transit")) or not _number(state.get("progress")): return false
 	if not state.get("crates") is Array: return false
 	for row in state.crates:
@@ -445,6 +457,9 @@ static func capture(world: World) -> Dictionary:
 		var crates: Array = []
 		for source in site.crates: crates.append([buildings.find(source), ResourceAmount.pack(site.crates[source])])
 		var saved := {"option": str(site.option.id), "cell": site.cell, "required": ResourceAmount.pack(site.required), "delivered": site.delivered.duplicate(), "transit": site.transit.duplicate(), "progress": site.progress, "crates": crates}
+		if site.demolition_target != null:
+			saved["demolition_target"] = buildings.find(site.demolition_target)
+			saved["demolition_duration"] = site.demolition_duration
 		if site.order != null:
 			saved["task_id"] = str(site.order.task.id)
 			saved["variant_id"] = str(site.order.variant.id)
@@ -534,8 +549,11 @@ static func apply(world: World, data: Variant) -> bool:
 	var sites: Array[ConstructionSite] = []
 	for state in data.sites:
 		var option: BuildOption = definitions[state.option]
+		var target: Building = buildings[state.demolition_target] if state.has("demolition_target") else null
 		var order: TaskBuildOrder
-		if world.tasks != null and state.has("task_id"):
+		if target != null:
+			option = target.option
+		elif world.tasks != null and state.has("task_id"):
 			order = _saved_order(world.tasks, state.task_id, state.get("variant_id", ""))
 		elif legacy_order != null and legacy_order.variant.building.id == StringName(state.option):
 			order = legacy_order
@@ -546,13 +564,15 @@ static func apply(world: World, data: Variant) -> bool:
 			else:
 				order = null
 		var candidate: Building
-		if option is SceneBuildOption:
+		if option is SceneBuildOption and target == null:
 			candidate = option.scene.instantiate()
 			candidate.colony_owned = true
 			candidate.setup(state.cell, option)
 		var site: ConstructionSite = world.build_controller.construction.instantiate_site()
 		site.order = order
 		site.candidate = candidate
+		site.demolition_target = target
+		site.demolition_duration = state.get("demolition_duration", 0.0)
 		site.required = ResourceAmount.unpack(state.required, world.inventory.type_by_id)
 		site.delivered.assign(state.delivered)
 		site.transit.assign(state.transit)
@@ -560,11 +580,7 @@ static func apply(world: World, data: Variant) -> bool:
 		site.setup(state.cell, option)
 		for row in state.crates:
 			if row[0] >= 0: site.crates[buildings[row[0]]] = ResourceAmount.unpack(row[1], world.inventory.type_by_id)
-		site.position = world.buildings.to_local(world.route_service.cell_to_world(state.cell))
-		world.buildings.add_child(site)
-		world.build_controller.construction.sites.append(site)
-		if option is SceneBuildOption: world.registry.register(site)
-		world.prices.queue_order(option, 1)
+		world.build_controller.construction.register_site(site)
 		sites.append(site)
 	world.route_service.rebuild(world.registry.blocked_cells())
 	if world.chapter_rules != null:

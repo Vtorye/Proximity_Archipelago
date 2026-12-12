@@ -73,13 +73,19 @@ func start(stock: WorldInventory) -> bool:
 
 
 func _process(delta: float) -> void:
+	reduce_time(delta)
+
+
+func reduce_time(seconds: float) -> void:
 	if _finished or not _started or not countdown_enabled or countdown_suspended:
 		return
-	time_remaining = maxf(0.0, time_remaining - delta)
-	var seconds := ceili(time_remaining)
-	if seconds != _last_seconds:
-		_last_seconds = seconds
-		time_changed.emit(seconds)
+	if seconds <= 0.0 or not is_finite(seconds):
+		return
+	time_remaining = maxf(0.0, time_remaining - seconds)
+	var remaining := ceili(time_remaining)
+	if remaining != _last_seconds:
+		_last_seconds = remaining
+		time_changed.emit(remaining)
 	if time_remaining <= 0.0:
 		# Victory wins over timeout if both hold in the same frame.
 		if _targets_met():

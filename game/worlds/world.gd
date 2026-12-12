@@ -100,7 +100,7 @@ func _ready() -> void:
 	_prepare_initial_routes()
 	if uses_progression():
 		progression = Progression.new()
-		progression.configure(voyage_rules, inventory, build_controller, match_controller, not endless)
+		progression.configure(voyage_rules, inventory, build_controller, match_controller, supports_voyage())
 	if task_deck != null:
 		var errors: Array[String] = task_deck.validate(inventory)
 		if not errors.is_empty():
@@ -116,7 +116,7 @@ func _ready() -> void:
 	if waves.enabled:
 		combat = waves
 		combat.configure(self, waves.rules)
-	if not endless and tasks != null and voyage_rules != null:
+	if supports_voyage():
 		voyage = Voyage.new()
 		voyage.configure(self, voyage_rules)
 	ready_for_play = true
@@ -181,6 +181,9 @@ func get_starting_resources() -> Array[ResourceAmount]:
 
 func uses_progression() -> bool:
 	return chapter_rules == null and task_deck != null and voyage_rules != null and not voyage_rules.upgrades.is_empty()
+
+func supports_voyage() -> bool:
+	return task_deck != null and voyage_rules != null and voyage_rules.ship != null
 
 func start() -> void:
 	if not ready_for_play:

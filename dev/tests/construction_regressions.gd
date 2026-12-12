@@ -15,7 +15,49 @@ func _advance(test: Node, world: World, seconds: float) -> void:
 		for ant in world.population.agents(): ant._physics_process(1.0 / 30.0)
 		if frame % 30 == 0: await test.get_tree().process_frame
 
+func _courier_demolition(test: Node) -> void:
+	var world := _world(test)
+	var controller := world.build_controller
+	var statue: SceneBuildOption = load("res://game/building/options/queen_statue.tres")
+	var cell := Vector2i(3, 2)
+	var wood := world.inventory.type_by_id(&"wood")
+	controller.unlock_option(statue)
+	test.expect(controller.try_build(statue, cell), "the statue construction is funded")
+	await _advance(test, world, 25.0)
+	var monument := world.registry.at(cell)
+	if monument == null or monument is ConstructionSite:
+		test.expect(false, "couriers complete the test statue before demolition")
+		world.free()
+		return
+	var cost := BuildController.price_amount(monument.demolition_rules.costs, wood)
+	var before := world.inventory.quantity(wood)
+	var draft := BuildDraft.new()
+	draft.controller = controller
+	test.expect(draft.demolish(cell) and BuildController.price_amount(draft.costs(), wood) == cost
+		and draft.commit(), "the demolition brush quotes and orders courier work")
+	var site := controller.construction.at(cell)
+	test.expect(site != null and site.demolition_target == monument and world.registry.at(cell) == monument
+		and world.inventory.quantity(wood) == before - cost and not world.route_service.walkable(cell),
+		"ordering demolition reserves wood and leaves the statue blocking the tile")
+	test.expect(controller.demolish_at(cell) and world.registry.at(cell) == monument
+		and world.inventory.quantity(wood) == before, "cancelling an untouched demolition refunds its crates")
+	test.expect(controller.demolish_at(cell), "direct demolition also schedules courier work")
+	var snapshot := SessionSave.capture(world)
+	test.expect(SessionSave.is_valid_snapshot(snapshot), "pending demolition can be saved")
+	var restored := LevelLayout.create_world(snapshot.layout)
+	restored.auto_start = false
+	test.add_child(restored)
+	test.expect(SessionSave.apply(restored, snapshot), "pending demolition can be restored")
+	await _advance(test, restored, 25.0)
+	test.expect(restored.registry.at(cell) == null and restored.build_controller.construction.at(cell) == null
+		and restored.route_service.walkable(cell) and restored.inventory.quantity(wood) == before - cost,
+		"restored couriers deliver and finish the demolition once")
+	restored.free()
+	world.free()
+	await test.get_tree().process_frame
+
 func run(test: Node) -> void:
+	await _courier_demolition(test)
 	var world: World = _world(test)
 	var controller: BuildController = world.build_controller
 	var service: ConstructionService = controller.construction

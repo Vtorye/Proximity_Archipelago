@@ -14,6 +14,8 @@ extends Building
 var service: ConstructionService
 var order: TaskBuildOrder
 var candidate: Building
+var demolition_target: Building
+var demolition_duration := 0.0
 var crates: Dictionary = {}
 var delivered: Dictionary[StringName, int] = {}
 var transit: Dictionary[StringName, int] = {}
@@ -39,6 +41,8 @@ func supplied() -> bool:
 	return true
 
 func entry_cells() -> Array[Vector2i]:
+	if is_instance_valid(demolition_target):
+		return demolition_target.entry_cells()
 	return service.controller.construction_entries(option, cell) if service != null else super.entry_cells()
 
 func route(from_cell: Vector2i, origin := TileGrid.NO_CELL, radius := 0) -> Route:
@@ -66,11 +70,16 @@ func flow_field(allowed: Array[Vector2i] = []) -> NavigationField:
 	return _field
 
 func display_title() -> String:
-	return TranslationServer.translate("ui.site.title") % TranslationServer.translate(option.display_name)
+	var label := "ui.site.demolition_title" if demolition_target != null else "ui.site.title"
+	return TranslationServer.translate(label) % TranslationServer.translate(option.display_name)
+
+func work_seconds() -> float:
+	return demolition_duration if demolition_target != null else option.construction_seconds
 
 func assembly_status() -> String:
 	if supplied():
-		return TranslationServer.translate("ui.site.assembly") % roundi(progress / option.construction_seconds * 100)
+		var label := "ui.site.demolition_progress" if demolition_target != null else "ui.site.assembly"
+		return TranslationServer.translate(label) % roundi(progress / work_seconds() * 100)
 	return TranslationServer.translate("ui.site.delivery")
 
 func _on_demolish() -> void:
@@ -101,13 +110,15 @@ func _draw() -> void:
 	var center_offset := (Vector2(min_cell + max_cell) * 0.5 - Vector2(cell)) * size
 	var rect := Rect2(center_offset - footprint_size * 0.5, footprint_size)
 	var icon: Texture2D = preview_texture()
-	if icon != null: draw_texture_rect(icon, rect, false, Color(Color.WHITE, preview_opacity))
+	if icon != null and demolition_target == null:
+		draw_texture_rect(icon, rect, false, Color(Color.WHITE, preview_opacity))
+	var marker_color := ColonyStyle.color(&"danger" if demolition_target != null else &"carried_goods")
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		var point: Vector2 = rect.get_center() + corner * (footprint_size * 0.5 - Vector2.ONE * corner_inset)
-		draw_line(point, point - Vector2(corner.x * corner_length, 0), ColonyStyle.color(&"carried_goods"), 1)
-		draw_line(point, point - Vector2(0, corner.y * corner_length), ColonyStyle.color(&"carried_goods"), 1)
-	var fraction: float = progress / option.construction_seconds if supplied() else float(material_count()) / maxi(1, WorldInventory.cargo_size(required)) * delivery_progress_share
+		draw_line(point, point - Vector2(corner.x * corner_length, 0), marker_color, 1)
+		draw_line(point, point - Vector2(0, corner.y * corner_length), marker_color, 1)
+	var fraction: float = progress / work_seconds() if supplied() else float(material_count()) / maxi(1, WorldInventory.cargo_size(required)) * delivery_progress_share
 	var spacing := indicator_size.x + indicator_spacing
 	var row_width := spacing * progress_indicators - indicator_spacing
 	for index in range(progress_indicators):
-		draw_rect(Rect2(Vector2(center_offset.x - row_width * 0.5 + index * spacing, rect.end.y - indicator_bottom_inset), indicator_size), ColonyStyle.color(&"carried_goods") if fraction >= float(index + 1) / progress_indicators else ColonyStyle.color(&"construction_tick_empty"))
+		draw_rect(Rect2(Vector2(center_offset.x - row_width * 0.5 + index * spacing, rect.end.y - indicator_bottom_inset), indicator_size), marker_color if fraction >= float(index + 1) / progress_indicators else ColonyStyle.color(&"construction_tick_empty"))

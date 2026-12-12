@@ -142,8 +142,9 @@ func refresh() -> void:
 		description += "\n" + tr("ui.terrain.harvest") % roundi(building.terrain_yield_multiplier * 100)
 	if building is House and building.terrain_capacity_multiplier > 1:
 		description += "\n" + tr("ui.terrain.capacity_bonus") % roundi((building.terrain_capacity_multiplier - 1) * 100)
-	if combat != null and building != null and combat.is_spider_target(building):
-		description += "\n" + tr("ui.combat.health") % [combat.health(building), combat.maximum_health(building)]
+	var combat_target: Building = building.demolition_target if building is ConstructionSite and building.demolition_target != null else building
+	if combat != null and combat_target != null and combat.is_spider_target(combat_target):
+		description += "\n" + tr("ui.combat.health") % [combat.health(combat_target), combat.maximum_health(combat_target)]
 	if inspected_cell != null and terrain != null and map is TerrainMap:
 		var ground: TerrainType = map.ground_at(cell)
 		var surface: TerrainType = map.surface_at(cell)

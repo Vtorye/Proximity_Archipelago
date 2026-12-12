@@ -37,6 +37,10 @@ func configure(building_controller: BuildController, catalog: ArtCatalog) -> voi
 	controller.registry.removed.connect(_source_removed)
 
 func _source_removed(building: Building) -> void:
+	for site in sites.duplicate():
+		if site.demolition_target == building:
+			cancel(site)
+			site.queue_free()
 	if building is House:
 		for site in sites: site.crates.erase(building)
 	elif building is Workplace:
@@ -76,13 +80,26 @@ func enqueue(command: BuildCommand, candidate: Building, quote: Array[ResourceAm
 	site.required = _aggregate(quote)
 	site.crates = crates
 	site.setup(command.cell, command.option)
-	site.position = controller.buildings.to_local(controller.route_service.cell_to_world(command.cell))
+	register_site(site)
+	return site
+
+func enqueue_demolition(target: Building, quote: Array[ResourceAmount], crates: Dictionary) -> void:
+	var site := instantiate_site()
+	site.demolition_target = target
+	site.demolition_duration = target.demolition_rules.work_seconds
+	site.required = _aggregate(quote)
+	site.crates = crates
+	site.setup(target.cell, target.option)
+	register_site(site)
+
+func register_site(site: ConstructionSite) -> void:
+	site.position = controller.buildings.to_local(controller.route_service.cell_to_world(site.cell))
 	sites.append(site)
 	controller.buildings.add_child(site)
-	if command.option is SceneBuildOption: controller.registry.register(site)
-	if controller.prices != null: controller.prices.queue_order(command.option, 1)
+	if site.demolition_target == null:
+		if site.option is SceneBuildOption: controller.registry.register(site)
+		if controller.prices != null: controller.prices.queue_order(site.option, 1)
 	changed.emit()
-	return site
 
 func instantiate_site() -> ConstructionSite:
 	var site: ConstructionSite = site_scene.instantiate() as ConstructionSite
@@ -202,7 +219,7 @@ func _find_job(ant: AntAgent) -> ConstructionJob:
 			var field := site.flow_field(candidate.entries)
 			cost = field.cost(cell)
 			if not is_finite(cost): continue
-			var energy: float = ant.planner.travel_energy(cost, ant.speed) + (site.option.construction_seconds - site.progress) * ant.needs.rules.work_rate
+			var energy: float = ant.planner.travel_energy(cost, ant.speed) + maxf(0.0, site.work_seconds() - site.progress) * ant.needs.rules.work_rate
 			if not ant._is_foodless(): energy += ant.planner.escape_energy(field.destination(cell), ant.speed)
 			if not ant.needs.can_afford(energy): continue
 		else:
@@ -257,9 +274,9 @@ func release(job: ConstructionJob) -> void:
 func assemble(job: ConstructionJob, delta: float) -> bool:
 	if not job.live() or not job.assembly or not job.site.supplied(): return false
 	var site: ConstructionSite = job.site
-	site.progress = minf(site.option.construction_seconds, site.progress + delta)
+	site.progress = minf(site.work_seconds(), site.progress + delta)
 	site.queue_redraw()
-	if site.progress >= site.option.construction_seconds:
+	if site.progress >= site.work_seconds():
 		return controller.finish_construction(site)
 	return false
 
@@ -273,6 +290,8 @@ func complete(site: ConstructionSite) -> bool:
 
 func _complete(site: ConstructionSite) -> bool:
 	if controller._committing or not site.active: return false
+	if site.demolition_target != null:
+		return controller.finish_demolition(site)
 	var command := BuildCommand.create(site.cell, site.option)
 	var candidates: Array[Building] = []
 	if is_instance_valid(site.candidate): candidates.append(site.candidate)
@@ -326,14 +345,14 @@ func cancel(site: ConstructionSite) -> void:
 	sites.erase(site)
 	for source: House in site.crates: _refund(source, site.crates[source])
 	site.crates.clear()
-	if controller.prices != null: controller.prices.queue_order(site.option, -1)
+	if controller.prices != null and site.demolition_target == null: controller.prices.queue_order(site.option, -1)
 	if site.order != null: order_cancelled.emit()
 	changed.emit()
 
 func finished(site: ConstructionSite) -> void:
 	site.active = false
 	sites.erase(site)
-	if controller.prices != null: controller.prices.queue_order(site.option, -1)
+	if controller.prices != null and site.demolition_target == null: controller.prices.queue_order(site.option, -1)
 	changed.emit()
 
 func _replenish(site: ConstructionSite) -> void:

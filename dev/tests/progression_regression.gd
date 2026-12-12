@@ -279,7 +279,8 @@ func _check_match_ui(endless: bool) -> void:
 	_expect(upgrades.visible and panel.visible and not requests.button_pressed, "Upgrades are a subtab alongside requests")
 	var tree := panel.skill_tree
 	var blueprint := tree.get_skill_icon(&"ship")
-	_expect(blueprint != null and blueprint.get_parent().visible == not endless, "Only voyage shows the ship blueprint")
+	_expect(blueprint != null and blueprint.is_visible_in_tree() and screen.world.voyage != null,
+		"The ship blueprint and voyage are available in both modes")
 	requests.button_pressed = true
 	_expect(not panel.visible and not upgrades.button_pressed, "Switching back to requests closes upgrades")
 	upgrades.button_pressed = true
@@ -305,30 +306,42 @@ func _check_match_ui(endless: bool) -> void:
 	fast_trail.pressed.emit()
 	_expect(screen.world.progression.capture_state(true).has("road_plus") and fast_trail.disabled
 		and screen.world.inventory.quantity(royal) == balance - 1, "The fast trail is bought once and carried between islands")
-	if not endless:
-		screen.world.inventory.add(royal, 10)
-		_expect(blueprint.disabled, "A funded blueprint remains locked after buying only the quarry")
-		tree.get_skill_icon(&"woodcutters").pressed.emit()
-		tree.get_skill_icon(&"plank_sawmill").pressed.emit()
-		_expect(not blueprint.disabled, "The blueprint becomes available after both branches")
-		blueprint.pressed.emit()
-		_expect(blueprint.disabled and screen.world.progression.capture_state().has("ship"),
-			"Pressing the authored blueprint button buys it through progression")
+	screen.world.inventory.add(royal, 10)
+	_expect(blueprint.disabled, "A funded blueprint remains locked after buying only the quarry")
+	tree.get_skill_icon(&"woodcutters").pressed.emit()
+	tree.get_skill_icon(&"plank_sawmill").pressed.emit()
+	_expect(not blueprint.disabled, "The blueprint becomes available after both branches")
+	blueprint.pressed.emit()
+	_expect(blueprint.disabled and screen.world.progression.capture_state().has("ship"),
+		"Pressing the authored blueprint button buys it through progression")
 	screen._select_section(&"build")
 	_expect(screen._construction.controls.has(&"quarry"), "Reopening an existing palette shows the newly purchased upgrade")
 	_expect(screen._construction.controls.has(&"road_plus") and not screen._construction.controls.has(&"road"),
 		"The purchased trail takes the ordinary road's place in the construction palette")
 	if endless:
-		var ship: ProgressionUnlock = screen.world.progression.rules.upgrades.back()
-		screen.world.inventory.add(royal, 10)
-		_expect(not screen.world.progression.try_buy(ship), "Endless cannot buy the voyage-only blueprint")
-		var snapshot := SessionSave.capture(screen.world)
-		_expect(SessionSave.is_valid_snapshot(snapshot), "An endless snapshot accepts purchases")
-		var restored := LevelLayout.create_world(snapshot.layout)
-		restored.auto_start = false
-		restored.endless = true
-		add_child(restored)
-		_expect(SessionSave.apply(restored, snapshot) and restored.progression.has_purchase(restored.progression.rules.upgrades[1]), "Endless restores the purchased quarry")
-		_expect(restored.progression.capture_state().has("road_plus"), "Endless restores the purchased fast trail")
-		restored.free()
+		_check_endless_voyage(screen.world)
 	screen.free()
+
+func _check_endless_voyage(world: World) -> void:
+	var snapshot := SessionSave.capture(world)
+	_expect(SessionSave.is_valid_snapshot(snapshot), "Endless saves accept the blueprint and the voyage state")
+	var legacy := snapshot.duplicate(true)
+	legacy.erase("voyage")
+	legacy.upgrades.erase("ship")
+	legacy.options.erase("ship")
+	_expect(SessionSave.is_valid_snapshot(legacy), "Endless saves from before voyages remain valid")
+	var restored := LevelLayout.create_world(snapshot.layout)
+	restored.auto_start = false
+	restored.endless = true
+	add_child(restored)
+	_expect(SessionSave.apply(restored, snapshot) and restored.progression.capture_state() == world.progression.capture_state(),
+		"Endless restores the ship and production purchases")
+	restored.free()
+	world.voyage.complete_departure()
+	var departure := SessionSave.capture(world)
+	_expect(departure.voyage.departed and SessionSave.is_valid_snapshot(departure), "Endless can save after departure")
+	var next := world.voyage.travel(0)
+	_expect(next.get("endless", false) and next.get("queen_timer") == world.match_controller.countdown_enabled,
+		"Sailing preserves endless mode and its countdown setting")
+	_expect(not next.is_empty() and next.journey.upgrades == world.progression.capture_state(true),
+		"Sailing carries the permanent purchases to the next island")

@@ -65,6 +65,9 @@ func travel(index: int) -> Dictionary:
 		layout.journey["upgrades"] = world.progression.capture_state(true)
 	layout.journey["characters"] = travelling_characters.duplicate()
 	layout["wave_mode"] = world.combat != null and not requires_evacuation
+	if world.endless:
+		layout["endless"] = true
+		layout["queen_timer"] = world.match_controller.countdown_enabled
 	return layout
 
 func wealth() -> Dictionary:
