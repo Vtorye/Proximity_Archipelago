@@ -48,6 +48,7 @@ func _ready() -> void:
 	director.world.inventory.changed.connect(_refresh_prices)
 	director.world.prices.changed.connect(_refresh_prices)
 	director.world.match_controller.time_changed.connect(_on_time_changed)
+	director.world.match_controller.completed.connect(func(_summary: MatchSummary): _refresh_upgrades())
 	_refresh()
 
 func dock_above(bottom_bar_height: float) -> void:
@@ -159,7 +160,7 @@ func _refresh_plank_order() -> void:
 
 func _refresh_upgrades() -> void:
 	if _progression_panel.visible:
-		_progression_panel.refresh(director.world.progression)
+		_progression_panel.refresh()
 
 func _refresh_prices() -> void:
 	_refresh_upgrades()

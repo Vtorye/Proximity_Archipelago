@@ -23,10 +23,16 @@ func available_upgrades() -> Array[ProgressionUnlock]:
 func has_purchase(unlock: ProgressionUnlock) -> bool:
 	return str(unlock.id) in _purchased
 
+func offers(unlock: ProgressionUnlock) -> bool:
+	return _available.has(unlock)
+
 func can_buy(unlock: ProgressionUnlock) -> bool:
-	return unlock != null and _available.has(unlock) and _match.is_active() \
-		and not has_purchase(unlock) and (unlock.prerequisite == null or has_purchase(unlock.prerequisite)) \
-		and _inventory.can_afford_all(unlock.cost)
+	if unlock == null or not offers(unlock) or not _match.is_active() or has_purchase(unlock):
+		return false
+	for required in unlock.required_upgrades():
+		if required == null or not has_purchase(required):
+			return false
+	return _inventory.can_afford_all(unlock.cost)
 
 func try_buy(unlock: ProgressionUnlock) -> bool:
 	if not can_buy(unlock):

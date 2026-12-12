@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/skill_tree/skill_slot.gd" id="slot"]
+[ext_resource type="Script" path="res://game/campaign/ui/progression_tree_icon.gd" id="icon"]
+
+[node name="ProgressionTreeSlot" type="Control"]
+layout_mode = 0
+offset_right = 176.0
+offset_bottom = 48.0
+mouse_filter = 2
+script = ExtResource("slot")
+
+[node name="Purchase" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"CompactButton"
+theme_override_colors/font_disabled_color = Color(0.75, 0.69, 0.59, 1)
+theme_override_constants/icon_max_width = 28
+expand_icon = true
+alignment = 0
+autowrap_mode = 3
+script = ExtResource("icon")

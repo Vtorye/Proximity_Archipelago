@@ -5,10 +5,11 @@
 *.log
 roadmap_11-24_nov_corrected.pptx
 Регистрация и баллы.xlsx
-# Keep project-required editor plugins in Git.
+# Keep project-required addons in Git.
 /addons/*
 !/addons/dialogue_manager/
 !/addons/level_validation/
+!/addons/skill_tree/
 /dev/.local/
 visual_novel/portraits/queen/main_menu_queen_throne_sideways.png
 

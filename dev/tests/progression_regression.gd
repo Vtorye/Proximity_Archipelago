@@ -33,15 +33,20 @@ func _check() -> void:
 	var wood := inventory.type_by_id(&"wood")
 	var planks := inventory.type_by_id(&"planks")
 	var hut := rules.upgrades[0]
+	var quarry := rules.upgrades[1]
 	var mill := rules.upgrades[2]
 	var ship := rules.upgrades[3]
 	var start_royal := inventory.quantity(royal)
+	_check_previous_ship_save(world, ship, royal)
 	_check_legacy_save(world, hut, ship, royal)
 	_expect(not world.progression.try_buy(mill) and inventory.quantity(royal) == start_royal, "Unmet dependency must not debit the purchase")
-	_expect(not world.progression.try_buy(ship), "Ship must require funds")
 	inventory.add(royal, 10)
+	_expect(not world.progression.try_buy(ship) and inventory.quantity(royal) == start_royal + 10,
+		"Ship cannot be bought with neither prerequisite even when funded")
 	_expect(world.progression.try_buy(hut) and world.progression.try_buy(mill), "Buying the hut must make the mill purchasable")
 	_expect(not world.progression.try_buy(mill) and inventory.quantity(royal) == start_royal + 7, "Repeat purchases must not charge again")
+	_expect(not world.progression.try_buy(ship) and inventory.quantity(royal) == start_royal + 7,
+		"The mill alone cannot unlock the ship")
 	_expect(not world.tasks.plank_order_offered, "A purchase alone must not offer the plank order")
 
 	world.build_controller.construction = null
@@ -91,8 +96,17 @@ func _check() -> void:
 	restored.inventory.add(planks, 3)
 	_expect(restored.tasks.deliver_planks() and restored.inventory.quantity(planks) == 0 and not restored.tasks.deliver_planks(), "The plank order must pay and consume goods once")
 
+	_expect(world.progression.try_buy(quarry), "The quarry is an independent branch")
+	var ship_price := ship.cost[0].amount
+	var available := inventory.quantity(royal)
+	inventory.try_spend_all(_regalia_cost(royal, available))
+	_expect(not world.progression.try_buy(ship), "The ship still requires funds once both dependencies are purchased")
+	inventory.add(royal, ship_price)
 	_expect(not world.build_controller.options.has(ship.option) and world.progression.try_buy(ship), "The ship must unlock by purchase")
-	_expect(not world.progression.capture_state(true).has(str(ship.id)) and world.progression.capture_state(true).has(str(mill.id)), "Only production purchases must travel")
+	_expect(inventory.quantity(royal) == 0 and not world.progression.try_buy(ship), "The ship is charged exactly once")
+	var travelling := world.progression.capture_state(true)
+	_expect(not travelling.has(str(ship.id)) and travelling.has(str(mill.id)) and travelling.has(str(quarry.id)),
+		"Only production purchases must travel")
 	world.free()
 	restored.free()
 	_check_match_ui(false)
@@ -100,6 +114,25 @@ func _check() -> void:
 	await get_tree().process_frame
 	print("PROGRESSION FAILURES ", _failures)
 	get_tree().quit(0 if _failures == 0 else 1)
+
+func _regalia_cost(royal: ResourceType, quantity: int) -> Array[ResourceAmount]:
+	var amount := ResourceAmount.new()
+	amount.type = royal
+	amount.amount = quantity
+	return [amount]
+
+func _check_previous_ship_save(world: World, ship: ProgressionUnlock, royal: ResourceType) -> void:
+	var previous := SessionSave.capture(world)
+	previous.upgrades.append(str(ship.id))
+	previous.options.append(str(ship.option.id))
+	var restored := LevelLayout.create_world(previous.layout)
+	restored.auto_start = false
+	add_child(restored)
+	_expect(SessionSave.apply(restored, previous), "An existing purchased blueprint loads without the new prerequisites")
+	_expect(restored.progression.capture_state() == ["ship"] and restored.build_controller.options.has(ship.option),
+		"Restoring an existing blueprint does not grant, buy, or require its predecessors")
+	_expect(restored.inventory.quantity(royal) == world.inventory.quantity(royal), "Restoring a blueprint does not charge again")
+	restored.free()
 
 func _check_legacy_save(world: World, hut: ProgressionUnlock, ship: ProgressionUnlock, royal: ResourceType) -> void:
 	var legacy := SessionSave.capture(world)
@@ -136,22 +169,33 @@ func _check_match_ui(endless: bool) -> void:
 	upgrades.button_pressed = true
 	var panel: ProgressionPanel = screen.hud.task_panel.get_node("%ProgressionPanel")
 	_expect(upgrades.visible and panel.visible and not requests.button_pressed, "Upgrades are a subtab alongside requests")
-	_expect(panel.cards.get_child_count() == (3 if endless else 4), "Only voyage offers the ship blueprint")
+	var tree := panel.skill_tree
+	var blueprint := tree.get_skill_icon(&"ship")
+	_expect(blueprint != null and blueprint.get_parent().visible == not endless, "Only voyage shows the ship blueprint")
 	requests.button_pressed = true
 	_expect(not panel.visible and not upgrades.button_pressed, "Switching back to requests closes upgrades")
 	upgrades.button_pressed = true
-	var quarry: ProgressionCard = panel.cards.get_child(1)
-	_expect(quarry.purchase.disabled, "The purchase button tracks funds")
+	var quarry := tree.get_skill_icon(&"quarry")
+	_expect(quarry.disabled, "The purchase button tracks funds")
 	var royal := screen.world.inventory.type_by_id(&"royal") as ResourceType
 	screen.world.inventory.add(royal, 1)
-	_expect(not quarry.purchase.disabled, "The purchase button becomes available when funded")
-	quarry.purchase.pressed.emit()
+	_expect(not quarry.disabled, "The purchase button becomes available when funded")
+	quarry.pressed.emit()
+	if not endless:
+		screen.world.inventory.add(royal, 10)
+		_expect(blueprint.disabled, "A funded blueprint remains locked after buying only the quarry")
+		tree.get_skill_icon(&"woodcutters").pressed.emit()
+		tree.get_skill_icon(&"plank_sawmill").pressed.emit()
+		_expect(not blueprint.disabled, "The blueprint becomes available after both branches")
+		blueprint.pressed.emit()
+		_expect(blueprint.disabled and screen.world.progression.capture_state().has("ship"),
+			"Pressing the authored blueprint button buys it through progression")
 	screen._select_section(&"build")
 	_expect(screen._construction.controls.has(&"quarry"), "Reopening an existing palette shows the newly purchased upgrade")
 	if endless:
-		var blueprint: ProgressionUnlock = screen.world.progression.rules.upgrades.back()
+		var ship: ProgressionUnlock = screen.world.progression.rules.upgrades.back()
 		screen.world.inventory.add(royal, 10)
-		_expect(not screen.world.progression.try_buy(blueprint), "Endless cannot buy the voyage-only blueprint")
+		_expect(not screen.world.progression.try_buy(ship), "Endless cannot buy the voyage-only blueprint")
 		var snapshot := SessionSave.capture(screen.world)
 		_expect(SessionSave.is_valid_snapshot(snapshot), "An endless snapshot accepts purchases")
 		var restored := LevelLayout.create_world(snapshot.layout)

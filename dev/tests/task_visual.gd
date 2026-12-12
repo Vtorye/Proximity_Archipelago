@@ -47,11 +47,13 @@ func _run() -> void:
 	var panel: TaskPanel = screen.hud.task_panel
 	await click(panel.get_node("%Upgrades"))
 	var upgrades: ProgressionPanel = panel.get_node("%ProgressionPanel")
-	expect(upgrades.is_visible_in_tree() and upgrades.cards.get_child_count() == 3, "endless has production upgrades within progression")
+	var tree := upgrades.skill_tree
+	expect(upgrades.is_visible_in_tree() and not tree.get_skill_icon(&"ship").get_parent().visible,
+		"endless shows the production tree without the ship")
 	_check_task_bounds()
 	await capture("04-endless-upgrades", 30)
-	await click((upgrades.cards.get_child(0) as ProgressionCard).purchase)
-	await click((upgrades.cards.get_child(1) as ProgressionCard).purchase)
+	await click(tree.get_skill_icon(&"woodcutters"))
+	await click(tree.get_skill_icon(&"quarry"))
 	await key(KEY_B)
 	var editor: ConstructionMenu = screen._construction
 	expect(editor.controls.has(&"road") and editor.controls.has(&"canteen"), "ordinary construction remains available")

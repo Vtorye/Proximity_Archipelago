@@ -1,3 +1,4 @@
+@tool
 class_name ProgressionUnlock
 extends Resource
 
@@ -6,7 +7,21 @@ extends Resource
 @export var title: String
 @export var option: BuildOption
 @export var cost: Array[ResourceAmount] = []
-@export var prerequisite: ProgressionUnlock
+## Every listed upgrade must have been purchased first. Filter to this resource
+## type in the Inspector without a self-typed export retaining its script.
+@export_custom(PROPERTY_HINT_TYPE_STRING, "%d/%d:ProgressionUnlock" % [TYPE_OBJECT, PROPERTY_HINT_RESOURCE_TYPE])
+var prerequisites: Array[Resource] = []
 @export var carries_to_next_island := true
 ## Hide and block this purchase in games without an island departure.
 @export var requires_voyage := false
+
+## Reads upgrade resources authored before prerequisites became a list.
+@export_storage var prerequisite: ProgressionUnlock
+
+func required_upgrades() -> Array[ProgressionUnlock]:
+	var required: Array[ProgressionUnlock] = []
+	for resource in prerequisites:
+		required.append(resource as ProgressionUnlock)
+	if prerequisite != null and not prerequisites.has(prerequisite):
+		required.append(prerequisite)
+	return required
