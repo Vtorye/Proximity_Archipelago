@@ -3,10 +3,10 @@ extends RefCounted
 ## Authoring-only biome distribution. Saved maps are never regenerated during play.
 const OFFSETS: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]
 
-static func populate(map: TerrainMap, objects: Array[Node], rules: IslandGenerationRules, seed_value: int) -> int:
+static func populate(map: TerrainMap, objects: Array[Node], rules: IslandGenerationRules, seed_value: int, shore_from_water := false) -> int:
 	map.prepare_terrain()
 	var shore_distance := maxi(maxi(rules.wet_shore_depth, rules.dry_inland_distance), rules.dry_nest_distance)
-	var distances: Dictionary[Vector2i, int] = _water_distances(map, shore_distance)
+	var distances: Dictionary[Vector2i, int] = _water_distances(map, shore_distance, shore_from_water)
 	var protected: Dictionary[Vector2i, int] = {}
 	var stone_cells: Array[Vector2i] = []
 	for object in objects:
@@ -63,18 +63,21 @@ static func grow_wet_shore(map: TerrainMap, water: Vector2i, objects: Array[Node
 		if map.surface_at(cell).kind == TerrainType.Kind.ROAD: map.underlays[cell] = wet.tile
 		else: map.paint_tile(cell, wet.tile, true)
 
-static func _water_distances(map: TerrainMap, limit: int) -> Dictionary[Vector2i, int]:
+static func _water_distances(map: TerrainMap, limit: int, from_water: bool) -> Dictionary[Vector2i, int]:
 	var distances: Dictionary[Vector2i, int] = {}
 	var queue: Array[Vector2i] = []
 	for cell in map.get_used_cells():
 		var type: TerrainType = map.surface_at(cell)
-		if type == null or type.kind == TerrainType.Kind.WATER: continue
+		if type == null or (type.kind == TerrainType.Kind.WATER) != from_water: continue
 		for offset in OFFSETS:
-			var neighbor: TerrainType = map.surface_at(cell + offset)
-			if neighbor != null and neighbor.kind == TerrainType.Kind.WATER:
-				distances[cell] = 1
-				queue.append(cell)
-				break
+			var adjacent := cell + offset
+			var neighbor: TerrainType = map.surface_at(adjacent)
+			if neighbor == null or (neighbor.kind == TerrainType.Kind.WATER) == from_water: continue
+			var shore := adjacent if from_water else cell
+			if not distances.has(shore):
+				distances[shore] = 1
+				queue.append(shore)
+			if not from_water: break
 	var index := 0
 	while index < queue.size():
 		var cell: Vector2i = queue[index]

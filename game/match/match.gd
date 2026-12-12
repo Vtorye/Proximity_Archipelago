@@ -188,7 +188,7 @@ func _input(event: InputEvent) -> void:
 		elif camera.dragging:
 			camera.dragging = false
 			if event.button_index == MOUSE_BUTTON_LEFT and not _camera_moved:
-				_inspect_building(_cell_at(event.position))
+				_click_cell(_cell_at(event.position))
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventMouseMotion and camera.dragging:
@@ -217,7 +217,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			_inspect_building(_cell_at(event.position))
+			_click_cell(_cell_at(event.position))
 			get_viewport().set_input_as_handled()
 			return
 	if top == null:
@@ -361,6 +361,22 @@ func retry_game() -> void:
 func _cell_at(point: Vector2) -> Vector2i:
 	var map: TileMapLayer = world.map
 	return map.local_to_map(map.get_global_transform_with_canvas().affine_inverse() * point)
+
+func _click_cell(cell: Vector2i) -> void:
+	var gate := world.registry.at(cell) as Gate
+	if gate == null or not gate.colony_owned or Router.has_overlay() or campaign_panel.visible:
+		_inspect_building(cell)
+		return
+	if gate.is_open() and world.combat != null:
+		var footprint := gate.footprint()
+		for spider in world.combat.spiders:
+			if footprint.has(world.route_service.world_to_cell(spider.global_position)):
+				story.flash_warning("ui.defense.gate_blocked")
+				return
+	if world.build_controller.toggle_gate(gate):
+		AppSettings.play_click()
+	else:
+		story.flash_warning("ui.defense.gate_blocked")
 
 func _inspect_building(cell: Vector2i) -> void:
 	if _chapter_active and not chapter.nest_available():
@@ -578,5 +594,6 @@ func _toggle_navigation() -> void:
 		tr("ui.nav.entry_help") % navigation_overlay.reference_speed,
 		tr("ui.nav.routes_help") % world.planner.load_penalty_seconds,
 		tr("ui.nav.reach_help"),
+		tr("ui.nav.zones"),
 	]
 	hud.toast(messages[navigation_overlay.mode])

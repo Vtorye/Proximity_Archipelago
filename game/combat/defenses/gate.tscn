@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/combat/defenses/gate.gd" id="gate"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/defenses/gate_closed.svg" id="closed"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/defenses/gate_open.svg" id="open"]
+
+[node name="Gate" type="Node2D" node_paths=PackedStringArray("appearance_sprite")]
+script = ExtResource("gate")
+title = "ui.defense.gate"
+appearance_sprite = NodePath("Sprite")
+open_texture = ExtResource("open")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("closed")

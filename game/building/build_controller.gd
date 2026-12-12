@@ -368,7 +368,7 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 	_evacuate_ants(safety.exits)
 	var blocked: Array[Vector2i] = registry.blocked_cells()
 	for candidate in candidates:
-		if candidate.option.blocks_movement:
+		if candidate.blocks_movement():
 			blocked.append_array(candidate.footprint())
 	# New residents must see the final grid when the registry announces their home.
 	route_service.update_cells(cells, blocked)
@@ -396,6 +396,19 @@ func _evacuate_ants(exits: Dictionary[AntAgent, Vector2i]) -> void:
 	for ant in exits:
 		if is_instance_valid(ant):
 			ant.step_clear_of_construction(exits[ant])
+
+func toggle_gate(gate: Gate) -> bool:
+	if _committing or registry.at(gate.cell) != gate or not gate.colony_owned:
+		return false
+	gate.set_open(not gate.is_open())
+	if not gate.is_open():
+		var safety := _safety()
+		if safety.check([], [gate]) != PlacementCheck.Code.OK:
+			gate.set_open(true)
+			return false
+		_evacuate_ants(safety.exits)
+	route_service.update_cells(gate.footprint(), registry.blocked_cells())
+	return true
 
 func _start_lifetime(building: Building, seconds: float) -> void:
 	if not building.lifetime_expired.is_connected(_expire_building):

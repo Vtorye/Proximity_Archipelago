@@ -187,8 +187,11 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 		var id := entry.type.id
 		if not data.stock.amounts.has(id) or not data.stock.main.has(id):
 			var legacy_planks := not data.has("upgrades") and probe.uses_progression() \
-				and probe.voyage_rules.plank_delivery.type.id == id
-			if not legacy_planks: return false
+				and probe.voyage_rules.plank_delivery != null and probe.voyage_rules.plank_delivery.type.id == id
+			var new_product: bool = entry.amount == 0 and not data.stock.amounts.has(id) and not data.stock.main.has(id) \
+				and probe.uses_progression() and probe.voyage_rules.additional_products.any(func(product: ResourceType) -> bool:
+					return product != null and product.id == id)
+			if not legacy_planks and not new_product: return false
 		resource_ids.append(id)
 	if not _number(data.prices.get("multiplier")) or data.prices.multiplier <= 0.0 or not _counts(data.prices.get("counts")): return false
 	for id in data.options:
@@ -263,6 +266,7 @@ static func _valid_building_state(state: Variant, building: Building, probe: Wor
 		if not _counts(state.get("manifest", {})): return false
 	elif building is DefenseBuilding:
 		if not _number(state.get("shot_timer")): return false
+		if building is Gate and state.has("gate_open") and not state.gate_open is bool: return false
 	return true
 
 static func _valid_site(state: Variant, buildings: Array[Building], definitions: Dictionary) -> bool:
@@ -428,6 +432,7 @@ static func capture(world: World) -> Dictionary:
 		if building is Workplace:
 			state = building.capture_production()
 		if building is DefenseBuilding: state["shot_timer"] = building.shot_timer
+		if building is Gate: state["gate_open"] = building.is_open()
 		if building is CargoShip: state["manifest"] = building.manifest.duplicate()
 		if world.combat != null: state["health"] = world.combat.health(building)
 		if building.option is SceneBuildOption and building.option.lifetime_seconds > 0.0:
@@ -480,6 +485,7 @@ static func apply(world: World, data: Variant) -> bool:
 			building.restore_production(state, ResourceAmount.unpack(state.output, world.inventory.type_by_id))
 		elif building is DefenseBuilding:
 			building.shot_timer = state.shot_timer
+			if building is Gate: building.set_open(state.get("gate_open", false))
 		if state.has("health"):
 			world.combat.restore_building_health(building, int(state.health))
 		if building.option is SceneBuildOption and building.option.lifetime_seconds > 0.0:
@@ -503,6 +509,9 @@ static func apply(world: World, data: Variant) -> bool:
 	for id in data.options:
 		if catalog_ids.has(id) and definitions.has(id):
 			options.append(definitions[id])
+	# Gates are a starting option, including for voyages saved before they were added.
+	if catalog_ids.has("gate") and not data.options.has("gate"):
+		options.append(definitions["gate"])
 	if world.chapter_rules != null:
 		for option in world.chapter_rules.wishes:
 			if data.options.has(str(option.id)) and not options.has(option):

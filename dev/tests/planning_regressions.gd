@@ -9,6 +9,7 @@ func run(test: Node) -> void:
 	await _workload_ui(test)
 	await _tile_inspector(test)
 	await _worker_reach(test)
+	await _role_zones(test)
 	await _new_workplace(test)
 	await _road_updates(test)
 	await _returning_cargo(test)
@@ -19,6 +20,49 @@ func run(test: Node) -> void:
 	await _worker_refuels_for_borderline_timber(test)
 	await _replanning_progress(test)
 	await _second_nest_meal_return(test)
+
+func _role_zones(test: Node) -> void:
+	var tiles: Array = []
+	for x in range(75):
+		for y in range(5): tiles.append([x, y, 3, 0, 0, 0])
+	var world := LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [[0, 2, "build/base_nest"], [0, 1, "Food"]]})
+	world.auto_start = false
+	world.task_deck = null
+	test.add_child(world)
+	var overlay := NavigationOverlay.new()
+	overlay.configure(world)
+	test.add_child(overlay)
+	for index in NavigationOverlay.Mode.ZONES: overlay.cycle()
+	test.expect(overlay.mode == NavigationOverlay.Mode.ZONES, "the paths cycle reaches the role overlay after satiety reach")
+	var home := world.logistics.main_nest
+	var entrance := world.planner.accessible_entry(home)
+	var grid := world.route_service.snapshot()
+	var roles := NavigationOverlay.Zone
+	var zones: Array[NavigationOverlay.NestZone] = []
+	zones.assign(overlay._zones.values())
+	var green := entrance + Vector2i(16, 0)
+	var yellow := entrance + Vector2i(64, 0)
+	test.expect(overlay._zone_mask(green, grid, zones) == (roles.WORKER | roles.CARRIER), "the worker and carrier overlap includes the worker radius boundary")
+	test.expect(overlay._zone_mask(yellow, grid, zones) == roles.CARRIER and overlay._zone_mask(yellow + Vector2i.RIGHT, grid, zones) == 0, "carrier color ends after the courier radius boundary")
+	var warrior := world.population.restore_resident(home, AntAgent.Role.WARRIOR)
+	warrior.needs.satiety = 1.0
+	overlay._refresh_zones()
+	zones.assign(overlay._zones.values())
+	test.expect(overlay._zone_mask(green, grid, zones) == 7 and overlay._zone_mask(yellow, grid, zones) == (roles.CARRIER | roles.WARRIOR), "the military radius includes the same boundary as the carrier radius")
+	test.expect(warrior.needs.satiety == 1.0, "refreshing the map overlay does not consume any satiety")
+	warrior.profile = warrior.definition.duplicate()
+	warrior.profile.assignment_radius = 8
+	overlay._refresh_zones()
+	zones.assign(overlay._zones.values())
+	test.expect(overlay._zone_mask(yellow, grid, zones) == roles.CARRIER, "editing the military profile reduces its displayed zone")
+	var colors: Dictionary[Color, bool] = {}
+	for mask in range(1, 8): colors[NavigationOverlay.zone_color(mask)] = true
+	test.expect(colors.size() == 7 and NavigationOverlay.zone_color(0) == Color.TRANSPARENT, "each nonempty role combination has its own color")
+	overlay.cycle()
+	test.expect(overlay.mode == NavigationOverlay.Mode.HIDDEN and overlay._zones.is_empty(), "hiding the paths clears the coverage snapshot")
+	overlay.free()
+	world.free()
+	await test.get_tree().process_frame
 
 func _home_worker_seeks_meal_before_harvesting(test: Node) -> void:
 	var world: World = test.make_world()
@@ -193,7 +237,9 @@ func _worker_reach(test: Node) -> void:
 		test.expect(overlay.reach_canteen == TileGrid.NO_CELL and not overlay.sample_reach(target).safe_return,
 			"losing canteen access removes the safe work budget without hiding reachable terrain")
 		overlay.cycle()
-		test.expect(overlay.mode == 0, "the fourth navigation step hides the overlay")
+		test.expect(overlay.mode == NavigationOverlay.Mode.ZONES, "the fourth navigation step shows role zones")
+		overlay.cycle()
+		test.expect(overlay.mode == NavigationOverlay.Mode.HIDDEN, "the fifth navigation step hides the overlay")
 	overlay.free()
 	world.free()
 	await test.get_tree().process_frame

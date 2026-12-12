@@ -42,6 +42,7 @@ ui.hud.routes,Routes [N],Пути [N]
 ui.hud.routes_cells,Cells: ms [N],Клетки: мс [N]
 ui.hud.routes_priority,Priorities [N],Приоритеты [N]
 ui.hud.routes_reach,Reach [N],Дальность [N]
+ui.hud.routes_zones,Zones [N],Зоны [N]
 ui.hud.workload,%d+%d / %d · working + incoming,%d+%d / %d · работают + идут
 ui.hud.build,Construction [B],Строительство [B]
 ui.hud.stock,"%s: %d, available %d","%s: %d, свободно %d"
@@ -172,6 +173,8 @@ ui.site.assembly,Assembly: %d%%,Сборка: %d%%
 ui.site.delivery,Waiting for material delivery,Ожидает доставку материалов
 ui.menu.waves,Spider waves,Волны пауков
 ui.defense.wall,Wall,Стена
+ui.defense.gate,Gate,Ворота
+ui.defense.gate_blocked,The passage cannot be closed right now.,Сейчас проход нельзя закрыть.
 ui.defense.tower,Battle tower,Боевая вышка
 ui.nest.warrior,Warriors,Боевые муравьи
 ui.warrior.hint,%d HP; %d damage. Hunts spiders or staffs a tower. Eats at its nest; never gathers resources.,%d HP; %d урон. Ищет пауков или служит на вышке. Ест дома; ресурсы не добывает.
@@ -278,9 +281,12 @@ ui.construction.description.building,A general purpose colony structure.,Обы�
 ui.construction.description.apple_tree,Workers harvest food here.,Рабочие собирают здесь пищу.
 ui.construction.description.farm,Improves food production at a compatible source.,Улучшает добычу пищи на подходящем источнике.
 ui.construction.description.sawmill,Improves timber production at a compatible source.,Улучшает добычу древесины на подходящем источнике.
-ui.building.plank_sawmill,Sawmill,Лесопилка
+ui.building.plank_sawmill,Plank Workshop,Доскоделка
 ui.construction.description.plank_sawmill,Workers saw delivered timber into planks. Couriers bring timber and collect planks.,Рабочие пилят доставленную древесину на доски. Курьеры привозят древесину и забирают доски.
 ui.resource.planks,Planks,Доски
+ui.building.stonecutter,Stonecutter,Камнерезка
+ui.construction.description.stonecutter,Workers polish delivered stone. Couriers bring raw stone and collect polished blocks.,Рабочие шлифуют камень. Курьеры привозят сырьё и забирают шлифованные блоки.
+ui.resource.polished_stone,Polished Stone,Шлифованный камень
 ui.progression.title,Upgrades,Улучшения
 ui.progression.ship,Ship Blueprint,Чертёж корабля
 ui.progression.purchased,Purchased,Куплено
@@ -290,6 +296,7 @@ ui.workplace.local_input,%s in storage: %d / %d,%s на складе: %d / %d
 ui.workplace.local_output,Planks awaiting pickup: %d,Доски к вывозу: %d
 ui.construction.description.quarry,Improves stone production at a compatible source.,Улучшает добычу камня на подходящем источнике.
 ui.construction.description.wall,Blocks paths and protects the colony from spiders.,Перекрывает проход и защищает колонию от пауков.
+ui.construction.description.gate,Left-click the finished gate to open or close the passage.,"Нажмите левой кнопкой на готовые ворота, чтобы открыть или закрыть проход."
 ui.construction.description.tower,A stationed warrior fires on nearby spiders.,Воин на вышке обстреливает ближайших пауков.
 ui.construction.description.ship,Build at the water to depart for the next island.,Строится на воде для перехода на следующий остров.
 ui.window.collapse,Collapse window,Свернуть окно
@@ -346,6 +353,14 @@ ui.nav.formula,Travel + %s × (working + approaching),Путь + %s × (рабо
 ui.nav.entry,Cell entry · ms,Вход в клетку · мс
 ui.nav.priority,Priority · seconds,Приоритеты · секунды
 ui.nav.reach,Satiety available for work,Запас сытости на работу
+ui.nav.zones,Ant zones,Зоны муравьёв
+ui.nav.zones_help,Assignment ranges from nest entrances.,Радиусы назначений от входов в муравейники.
+ui.nav.zone_carrier,Carriers,Курьеры
+ui.nav.zone_warrior,Warriors,Военные
+ui.nav.zone_worker_carrier,Workers + carriers,Рабочие + курьеры
+ui.nav.zone_worker_warrior,Workers + warriors,Рабочие + военные
+ui.nav.zone_carrier_warrior,Carriers + warriors,Курьеры + военные
+ui.nav.zone_all,All three roles,Все три роли
 ui.nav.reach_source,Nest (%d / %d) · %.0f,Муравейник (%d / %d) · %.0f
 ui.nav.reach_no_entrance,No accessible nest entrance,Нет доступного входа в муравейник
 ui.nav.reach_canteen,Nearest canteen (%d / %d),Ближайшая столовая (%d / %d)
@@ -410,6 +425,7 @@ ui.construction.next_price,Next build: %s,Следующая постройка:
 ui.construction.production_resource,Resource:,Ресурс:
 ui.construction.production_slots,Work slots: %d,Рабочие места: %d
 ui.construction.production_rate,Output per second: %s,Добыча в секунду: %s
+ui.construction.supply_multiplier,Completing construction multiplies the remaining deposit supply by %s once.,При завершении строительства оставшийся запас залежи однократно умножается на %s.
 ui.construction.source_target,Hover over a compatible source to see its output and supply.,"Наведите курсор на подходящий источник, чтобы увидеть добычу и запас."
 ui.construction.speed_multiplier,Movement speed: ×%s of base,Скорость движения: ×%s от базовой
 ui.trap.clear_action,Remove trap,Убрать ловушку

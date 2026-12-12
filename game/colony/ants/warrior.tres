@@ -4,3 +4,4 @@
 script = ExtResource("profile")
 title = "ui.nest.warrior"
 health = 4
+assignment_radius = 64

@@ -2,9 +2,25 @@ class_name NavigationOverlay
 extends Node2D
 
 const PRESENTATION: UiPresentation = preload("res://game/ui/ui_presentation.tres")
-enum Mode { HIDDEN, ENTRY, PRIORITY, REACH }
+const WORKER_APPEARANCE: WorkerAppearance = preload("res://graphics/ants/worker_appearance.tres")
+enum Mode { HIDDEN, ENTRY, PRIORITY, REACH, ZONES }
+enum Zone { WORKER = 1, CARRIER = 2, WARRIOR = 4 }
+const ROLE_ZONES: Dictionary[int, int] = {
+	AntAgent.Role.WORKER: Zone.WORKER,
+	AntAgent.Role.CARRIER: Zone.CARRIER,
+	AntAgent.Role.WARRIOR: Zone.WARRIOR,
+}
+
+class NestZone:
+	var entrance: Vector2i
+	var component: int
+	var bounds: Rect2i
+	var radii: Dictionary[int, int] = {}
 
 ## Uses the colony's route fields for priorities and worker reach from a nest.
+## The zone tint draws between the terrain and the ants.
+@export var zone_z_index := 1
+@onready var _route_z_index := z_index
 var world: World
 var mode: int = Mode.HIDDEN
 var origin := Vector2i.ZERO
@@ -26,11 +42,20 @@ var _reach_walk_energy := 0.0
 var _reach_loaded_energy := 0.0
 var _reach_food_after_home := INF
 var _reach_work_seconds := 0.0
+var _zones: Dictionary[House, NestZone] = {}
 
 func cycle() -> void:
+	if mode == Mode.ZONES:
+		_zones.clear()
+		z_index = _route_z_index
+	mode = (mode + 1) % Mode.size()
+	if mode == Mode.ZONES:
+		z_index = zone_z_index
+		_refresh_zones()
+		queue_redraw()
+		return
 	var ants: Array[AntAgent] = world.population.agents()
 	if not ants.is_empty(): reference_speed = ants[0].speed
-	mode = (mode + 1) % Mode.size()
 	if mode == Mode.REACH:
 		_refresh_reach()
 		queue_redraw()
@@ -82,7 +107,7 @@ func _connect_world() -> void:
 
 func _process(delta: float) -> void:
 	if mode == Mode.HIDDEN: return
-	if mode != Mode.REACH:
+	if mode == Mode.ENTRY or mode == Mode.PRIORITY:
 		var ants: Array[AntAgent] = world.population.agents()
 		if not ants.is_empty(): reference_speed = ants[0].speed
 		if _revision != world.route_service.revision: _update_field()
@@ -90,7 +115,59 @@ func _process(delta: float) -> void:
 	if _refresh >= PRESENTATION.navigation_refresh:
 		_refresh = 0.0
 		if mode == Mode.REACH: _refresh_reach()
+		if mode == Mode.ZONES: _refresh_zones()
 		queue_redraw()
+
+func _refresh_zones() -> void:
+	var grid := world.route_service.snapshot()
+	var current: Dictionary[House, NestZone] = {}
+	for house in world.logistics.nests():
+		var entrance := world.planner.accessible_entry(house)
+		if not grid.walkable(entrance): continue
+		var zone := NestZone.new()
+		zone.entrance = entrance
+		zone.component = grid.component(entrance)
+		for resident: AntAgent in house.residents:
+			if resident.status == AntAgent.Status.DEAD: continue
+			var flag := ROLE_ZONES[resident.role]
+			var radius := resident.definition.assignment_radius
+			var current_radius: int = zone.radii.get(flag, -1)
+			if current_radius != 0:
+				zone.radii[flag] = 0 if radius == 0 else maxi(current_radius, radius)
+		if zone.radii.is_empty(): continue
+		var radii := zone.radii.values()
+		if radii.has(0):
+			zone.bounds = grid.rect()
+		else:
+			var size := grid.rect().size
+			var extent := mini(radii.max(), maxi(size.x, size.y))
+			var reach := Vector2i.ONE * extent
+			zone.bounds = Rect2i(entrance - reach, reach * 2 + Vector2i.ONE)
+		current[house] = zone
+	_zones = current
+
+static func zone_color(mask: int) -> Color:
+	match mask:
+		Zone.WORKER: return WORKER_APPEARANCE.abdomen_color
+		Zone.CARRIER: return ColonyStyle.color(&"carrier_abdomen")
+		Zone.WORKER | Zone.CARRIER: return ColonyStyle.color(&"nav_zone_worker_carrier")
+		Zone.WARRIOR: return ColonyStyle.color(&"nav_zone_warrior")
+		Zone.WORKER | Zone.WARRIOR: return ColonyStyle.color(&"nav_zone_worker_warrior")
+		Zone.CARRIER | Zone.WARRIOR: return ColonyStyle.color(&"nav_zone_carrier_warrior")
+		Zone.WORKER | Zone.CARRIER | Zone.WARRIOR: return ColonyStyle.color(&"nav_zone_all")
+	return Color.TRANSPARENT
+
+func _zone_mask(cell: Vector2i, grid: TileGrid, zones: Array[NestZone]) -> int:
+	var component := grid.component(cell)
+	if component < 0: return 0
+	var mask := 0
+	for zone in zones:
+		if zone.component != component or not zone.bounds.has_point(cell): continue
+		for flag in zone.radii:
+			if not (mask & flag) and AntProfile.in_assignment_radius(zone.entrance, cell, zone.radii[flag]):
+				mask |= flag
+		if mask == (Zone.WORKER | Zone.CARRIER | Zone.WARRIOR): break
+	return mask
 
 func select_reach_home(house: House) -> void:
 	if not world.logistics.owns(house):
@@ -208,6 +285,9 @@ func explanation(workplace: Workplace) -> String:
 	return tr("ui.nav.breakdown") % [value.seconds, world.planner.load_penalty_seconds, value.load, value.score, tr("ui.nav.no_slots") if not workplace.has_free_slot() else ""]
 
 func _draw() -> void:
+	if mode == Mode.ZONES:
+		_draw_zones()
+		return
 	if mode == Mode.HIDDEN or (mode != Mode.REACH and _field == null): return
 	var map: TileMapLayer = world.map
 	var canvas: Transform2D = map.get_global_transform_with_canvas()
@@ -263,6 +343,41 @@ func _draw() -> void:
 	if mode == Mode.REACH and reach_canteen != TileGrid.NO_CELL:
 		var entrance := (canvas * map.map_to_local(reach_canteen)).round()
 		draw_rect(Rect2(entrance - screen_size * 0.5, screen_size), ColonyStyle.color(&"nav_home"), false, 1.0)
+
+func _draw_zones() -> void:
+	if _zones.is_empty(): return
+	var map := world.map
+	var grid := world.route_service.snapshot()
+	var canvas := map.get_global_transform_with_canvas()
+	var inverse := canvas.affine_inverse()
+	var view := get_viewport_rect()
+	var first := map.local_to_map(inverse * view.position) - Vector2i.ONE
+	var last := map.local_to_map(inverse * view.end) + Vector2i.ONE
+	var cells := Rect2i(first, last - first + Vector2i.ONE).intersection(grid.rect())
+	var zones: Array[NestZone] = []
+	var coverage := Rect2i()
+	for zone: NestZone in _zones.values():
+		var intersection := zone.bounds.intersection(cells)
+		if not intersection.has_area(): continue
+		coverage = intersection if zones.is_empty() else coverage.merge(intersection)
+		zones.append(zone)
+	if zones.is_empty(): return
+	var size := Vector2(map.tile_set.tile_size) * canvas.get_scale()
+	draw_set_transform_matrix(get_global_transform_with_canvas().affine_inverse())
+	# Merge consecutive cells of one color into a single draw call.
+	for y in range(coverage.position.y, coverage.end.y):
+		var start := coverage.position.x
+		var mask := 0
+		for x in range(start, coverage.end.x + 1):
+			var next := _zone_mask(Vector2i(x, y), grid, zones) if x < coverage.end.x else 0
+			if next == mask: continue
+			if mask != 0:
+				var corner := canvas * map.map_to_local(Vector2i(start, y)) - size * 0.5
+				var color := zone_color(mask)
+				color.a = PRESENTATION.navigation_zone_opacity
+				draw_rect(Rect2(corner, Vector2(size.x * (x - start), size.y)), color)
+			start = x
+			mask = next
 
 func _draw_cell_label(font: Font, point: Vector2, text: String, color: Color) -> void:
 	draw_string(font, point + Vector2.ONE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, PRESENTATION.navigation_font_size, Color.BLACK)

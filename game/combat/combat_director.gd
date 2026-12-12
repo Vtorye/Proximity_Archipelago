@@ -133,16 +133,24 @@ func can_melee(from: Vector2, target: Node2D) -> bool:
 	var cell: Vector2i = navigation.world_to_cell(target.global_position)
 	return absi(origin.x - cell.x) + absi(origin.y - cell.y) <= 1 and from.distance_to(target.global_position) <= navigation.cell_size() * rules.melee_reach_cells
 
-func approach(target: Node2D, from: Vector2i) -> Route:
+func approach(target: Node2D, from: Vector2i, home_cell := TileGrid.NO_CELL, radius := 0) -> Route:
 	if not alive(target): return Route.invalid()
+	var navigation := world.route_service
 	if target is Building:
 		var building := target as Building
+		var entries := building.entry_cells()
+		var allowed := AntProfile.assignment_entries(entries, home_cell, radius)
+		if allowed.is_empty(): return Route.invalid()
+		if allowed.size() != entries.size():
+			return navigation.make_route(navigation.reverse_field(allowed).path(from))
 		var field: NavigationField = _fields.get(building)
-		if field == null or field.revision != world.route_service.revision:
-			field = world.route_service.reverse_field(building.entry_cells(), field)
+		if field == null or field.revision != navigation.revision:
+			field = navigation.reverse_field(entries, field)
 			_fields[building] = field
-		return world.route_service.make_route(field.path(from))
-	return world.route_service.request_route(from, world.route_service.world_to_cell(target.global_position))
+		return navigation.make_route(field.path(from))
+	var cell := navigation.world_to_cell(target.global_position)
+	if not AntProfile.in_assignment_radius(home_cell, cell, radius): return Route.invalid()
+	return navigation.request_route(from, cell)
 
 func is_spider_target(building: Variant) -> bool:
 	if not alive(building):

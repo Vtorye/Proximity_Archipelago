@@ -12,6 +12,11 @@ var inspected_cell: Variant = null
 var _trap_cell := Vector2i.ZERO
 var _elapsed := 0.0
 func _ready() -> void:
+	var role := NavigationOverlay.Zone
+	var masks: Array[int] = [role.WORKER, role.CARRIER, role.WARRIOR, role.WORKER | role.CARRIER,
+		role.WORKER | role.WARRIOR, role.CARRIER | role.WARRIOR, role.WORKER | role.CARRIER | role.WARRIOR]
+	for index in masks.size():
+		%ZoneKey.get_child(index).add_theme_color_override("font_color", NavigationOverlay.zone_color(masks[index]))
 	_clear_trap.pressed.connect(AppSettings.play_click)
 	_clear_trap.pressed.connect(func():
 		if overlay.world.combat != null:
@@ -40,9 +45,11 @@ func refresh() -> void:
 		return
 	var show_routes: bool = overlay.mode > 0
 	var show_reach := overlay.mode == NavigationOverlay.Mode.REACH
+	var show_zones := overlay.mode == NavigationOverlay.Mode.ZONES
+	var show_scores := show_routes and not show_reach and not show_zones
 	var cell: Vector2i = inspected_cell if inspected_cell != null else overlay.hovered
 	var map: TileMapLayer = overlay.world.map
-	var terrain: TileData = map.get_cell_tile_data(cell) if inspected_cell != null or overlay.hover_active or show_routes else null
+	var terrain: TileData = map.get_cell_tile_data(cell) if inspected_cell != null or overlay.hover_active or (show_routes and not show_zones) else null
 	var building: Building = overlay.world.build_controller.demolition_target(cell) if terrain != null else null
 	var combat: CombatDirector = overlay.world.combat
 	var has_trap: bool = terrain != null and combat != null and combat.traps.has(cell)
@@ -60,12 +67,16 @@ func refresh() -> void:
 		return
 	_header.set_title("ui.nav.terrain" if inspected_cell != null and terrain != null else "ui.window.navigation")
 	_legend.visible = show_routes
-	%Help.visible = not show_reach
-	%Formula.visible = not show_reach
-	%Keys.visible = not show_reach
+	%Help.visible = show_scores
+	%Formula.visible = show_scores
+	%Keys.visible = show_scores
 	%ReachKey.visible = show_reach
-	_source.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if show_reach else TextServer.AUTOWRAP_OFF
-	if show_reach:
+	%ZoneKey.visible = show_zones
+	_source.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if show_reach or show_zones else TextServer.AUTOWRAP_OFF
+	if show_zones:
+		_heading.text = "ui.nav.zones"
+		_source.text = "ui.nav.zones_help"
+	elif show_reach:
 		_heading.text = "ui.nav.reach"
 		_source.text = tr("ui.nav.reach_source") % [overlay.reach_origin.x, overlay.reach_origin.y, overlay.reach_capacity] if overlay.reach_origin != TileGrid.NO_CELL else "ui.nav.reach_no_entrance"
 		var canteen := overlay.reach_canteen
@@ -73,7 +84,7 @@ func refresh() -> void:
 	elif show_routes:
 		_heading.text = "ui.nav.entry" if overlay.mode == NavigationOverlay.Mode.ENTRY else "ui.nav.priority"
 		_source.text = tr("ui.nav.origin") % [overlay.origin.x, overlay.origin.y, overlay.reference_speed]
-	var value: Dictionary = overlay.sample(cell) if show_routes or terrain != null else {}
+	var value: Dictionary = overlay.sample(cell) if not show_zones and (show_routes or terrain != null) else {}
 	var description := ""
 	var product: ResourceType
 	if has_trap:
@@ -94,7 +105,7 @@ func refresh() -> void:
 				description += "\n" + tr("ui.workplace.local_input") % [tr(input.type.display_name), building.local_quantity(input.type), building.local_input_capacity]
 			description += "\n" + tr("ui.workplace.local_output") % building.pending_output_amount()
 			product = building.recipe.outputs[0].type
-		if show_routes and not show_reach:
+		if show_scores:
 			description += "\n" + overlay.explanation(building)
 	elif building is House:
 		description = _stock_header(building)
@@ -102,12 +113,12 @@ func refresh() -> void:
 		description = tr(building.display_title())
 		if building is DefenseBuilding and building.kind == DefenseBuilding.Kind.TOWER:
 			description += "\n" + tr("ui.tower.active" if building.staffed() else "ui.tower.inactive")
-		if show_routes and not show_reach:
+		if show_scores:
 			description += "\n" + (tr("ui.nav.no_path") if not is_finite(value.seconds) else tr("ui.nav.path") % value.seconds)
 	elif terrain != null:
 		var time: float = overlay.world.planner.travel_seconds(overlay.world.route_service.entry_cost(cell), overlay.reference_speed)
 		description = (tr("ui.terrain.entry") % roundi(time * 1000)) if is_finite(time) else tr("ui.terrain.impassable")
-	else:
+	elif not show_zones:
 		description = tr("ui.nav.reach_help" if show_reach else "ui.nav.howto")
 	if show_reach and terrain != null and overlay.reach_origin != TileGrid.NO_CELL:
 		var reach := overlay.sample_reach(cell)

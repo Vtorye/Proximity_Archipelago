@@ -15,6 +15,8 @@ extends Resource
 @export var navigation_fallback_speed: float
 @export var navigation_cell_brightness: float
 @export var navigation_cell_opacity: float
+## Map tint for the role coverage overlay.
+@export_range(0.0, 1.0, 0.01) var navigation_zone_opacity := 0.64
 @export var navigation_min_label_width: float
 ## Buildings and construction sites get labels at this camera zoom.
 @export_range(0.25, 6.0, 0.05) var navigation_point_label_zoom := 1.0

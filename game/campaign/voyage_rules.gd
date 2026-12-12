@@ -5,6 +5,8 @@ extends Resource
 @export var ship: SceneBuildOption
 @export_group("Progression")
 @export var upgrades: Array[ProgressionUnlock] = []
+## Recipe products registered with zero stock unless the level supplies a starting amount.
+@export var additional_products: Array[ResourceType] = []
 @export var plank_mill: SceneBuildOption
 @export var plank_delivery: ResourceAmount
 @export var plank_reward: ResourceAmount

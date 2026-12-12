@@ -118,6 +118,9 @@ func entry_cells() -> Array[Vector2i]:
 		return option.entries_at(cell)
 	return [cell]
 
+func blocks_movement() -> bool:
+	return option is SceneBuildOption and option.blocks_movement
+
 func configure_appearance(art: ArtCatalog, tile_size: float) -> void:
 	_appearance_tile_size = tile_size
 	var sprite: Sprite2D = appearance_sprite

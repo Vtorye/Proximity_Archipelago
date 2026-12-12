@@ -3,7 +3,7 @@ class_name ProgressionPanel
 extends PanelContainer
 
 signal buy_requested(unlock: ProgressionUnlock)
-signal info_requested(option: BuildOption)
+signal info_requested(unlock: ProgressionUnlock)
 
 ## Rules shown when editing this scene. The running game uses its world's rules.
 @export var preview_rules: VoyageRules:
@@ -61,13 +61,10 @@ func _show_rules(rules: VoyageRules) -> void:
 			_upgrades[unlock.id] = unlock
 			var skill := SkillDefinition.new()
 			skill.id = unlock.id
-			var title := unlock.title
 			if unlock.option != null:
 				# Generic getters also read resource placeholders in the editor.
 				skill.icon = _art.build_icon(unlock.option) if _art != null else unlock.option.get(&"icon") as Texture2D
-				if title.is_empty():
-					title = unlock.option.get(&"display_name")
-			skill.title = str(skill.id) if title.is_empty() else _display_text(title, preview)
+			skill.title = _display_text(unlock.display_title(), preview)
 			for required in unlock.required_upgrades():
 				skill.prerequisites.append(required.id if required != null else &"")
 			definition.skills.append(skill)
@@ -78,8 +75,13 @@ func _show_card(button: Button, skill: SkillDefinition, state: SkillManager.Skil
 	if card == null:
 		return
 	card.show_upgrade(_upgrades[skill.id], skill, state)
-	if not Engine.is_editor_hint() and not card.info_requested.is_connected(info_requested.emit):
-		card.info_requested.connect(info_requested.emit)
+	if not Engine.is_editor_hint():
+		var handler := _on_info_requested.bind(skill.id)
+		if not card.info_requested.is_connected(handler):
+			card.info_requested.connect(handler)
+
+func _on_info_requested(_option: BuildOption, id: StringName) -> void:
+	info_requested.emit(_upgrades[id])
 
 func _preview_translations() -> TranslationDomain:
 	# The editor's main translation domain does not contain project messages.

@@ -22,6 +22,7 @@ func run(test: Node) -> void:
 	test.expect(first == again and first.tiles.size() == 2500, "island generation is deterministic and respects the chosen extent")
 	test.expect(first != LevelLayout.encode(IslandGenerator.generate_data(template, 8124, 0, 0, 50)), "different seeds create different maps")
 	_test_generation_rules(test, template)
+	_test_mainland_generation(test, template)
 	template.free()
 	var world: World = LevelLayout.create_world(first)
 	test.expect(LevelValidator.validate_world(world, "generated").is_empty(), "generated starter colony has valid terrain, entrances and resources")
@@ -171,6 +172,30 @@ func run(test: Node) -> void:
 	restored.free()
 	next.free()
 	await test.get_tree().process_frame
+
+func _test_mainland_generation(test: Node, template: World) -> void:
+	var original := template.island_generation
+	var rules := original.duplicate() as IslandGenerationRules
+	rules.mainland_extents = PackedInt32Array([50, 1000])
+	template.island_generation = rules
+	var world := LevelLayout.instantiate_world(IslandGenerator.generate_data(template, 8123, 0, 0, 50))
+	template.island_generation = original
+	test.expect(world != null, "a mainland preset can be instantiated in the map editor")
+	if world != null:
+		var grid := TileGrid.new()
+		grid.setup(world.map, [])
+		var bounds := Rect2i(Vector2i(25, 25), Vector2i.ONE)
+		for cell in grid.walkable_cells(): bounds = bounds.expand(cell).expand(cell + Vector2i.ONE)
+		test.expect(grid.component_count() == 1 and bounds.size == Vector2i(50, 50), "mainland presets generate the exact requested connected land extent")
+		test.expect(world.map.get_used_rect() == Rect2i(-1, -1, 52, 52), "explicit water surrounds the mainland for shore placement")
+		world.free()
+	var records := PackedInt32Array([-1, 0, 3, 0, 0, 0, 0, 1, 3, 1, 0, 0])
+	var encoded := {"count": 2, "deflate_s32": Marshalls.raw_to_base64(records.to_byte_array().compress(FileAccess.COMPRESSION_DEFLATE))}
+	var layout := {"version": LevelLayout.VERSION, "tiles": encoded, "objects": []}
+	var data := LevelLayout.decode(layout)
+	test.expect(data != null and data.tiles == {Vector2i(-1, 0): Vector4i(3, 0, 0, 0), Vector2i(0, 1): Vector4i(3, 1, 0, 0)}, "packed tiles decode to the same coordinates and atlas records")
+	encoded.count = LevelLayout.TILE_LIMIT + 1
+	test.expect(LevelLayout.decode(layout) == null, "packed layouts enforce the tile budget before decompression")
 
 func _test_generation_rules(test: Node, template: World) -> void:
 	var original := template.island_generation

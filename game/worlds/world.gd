@@ -163,17 +163,20 @@ func _prepare_initial_routes() -> void:
 
 func get_starting_resources() -> Array[ResourceAmount]:
 	var entries := starting_resources if not starting_resources.is_empty() or starting_stock == null else starting_stock.entries
-	if not uses_progression() or voyage_rules.plank_delivery == null:
+	if not uses_progression():
 		return entries
-	var product := voyage_rules.plank_delivery.type
-	for entry in entries:
-		if entry != null and entry.type != null and entry.type.id == product.id:
-			return entries
+	var products := voyage_rules.additional_products.duplicate()
+	if voyage_rules.plank_delivery != null:
+		products.push_front(voyage_rules.plank_delivery.type)
 	entries = entries.duplicate()
-	var zero_stock := ResourceAmount.new()
-	zero_stock.type = product
-	zero_stock.amount = 0
-	entries.append(zero_stock)
+	for product in products:
+		if product == null or entries.any(func(entry: ResourceAmount) -> bool:
+			return entry != null and entry.type != null and entry.type.id == product.id):
+			continue
+		var zero_stock := ResourceAmount.new()
+		zero_stock.type = product
+		zero_stock.amount = 0
+		entries.append(zero_stock)
 	return entries
 
 func uses_progression() -> bool:

@@ -6,6 +6,7 @@ const PRESENTATION: UiPresentation = preload("res://game/ui/ui_presentation.tres
 
 signal order_requested(task_id: StringName, variant_id: StringName)
 signal info_requested(option: BuildOption)
+signal upgrade_info_requested(unlock: ProgressionUnlock)
 signal tab_closed
 
 var director: TaskDirector
@@ -36,7 +37,7 @@ func _ready() -> void:
 		_upgrades.toggled.connect(_toggle_tab.bind(_category))
 		_progression_panel.configure(progression, director.world.art)
 		_progression_panel.buy_requested.connect(progression.try_buy)
-		_progression_panel.info_requested.connect(info_requested.emit)
+		_progression_panel.info_requested.connect(upgrade_info_requested.emit)
 		_progression_panel.minimum_size_changed.connect(_layout_windows.call_deferred)
 		progression.changed.connect(_refresh_upgrades)
 	_categories.minimum_size_changed.connect(_layout_windows.call_deferred)

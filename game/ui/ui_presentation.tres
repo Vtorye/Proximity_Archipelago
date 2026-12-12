@@ -17,6 +17,7 @@ navigation_refresh = 0.25
 navigation_fallback_speed = 24.0
 navigation_cell_brightness = 0.45
 navigation_cell_opacity = 0.82
+navigation_zone_opacity = 0.64
 navigation_min_label_width = 26.0
 navigation_font_size = 8
 navigation_baseline = 3.0

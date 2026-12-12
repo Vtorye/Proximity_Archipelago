@@ -114,6 +114,40 @@ text = "ui.nav.reach_trails"
 autowrap_mode = 2
 mouse_filter = 2
 
+[node name="ZoneKey" type="VBoxContainer" parent="WindowContents/Content/Legend"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Workers" type="Label" parent="WindowContents/Content/Legend/ZoneKey"]
+theme_type_variation = &"Caption"
+text = "ui.nest.worker"
+
+[node name="Carriers" type="Label" parent="WindowContents/Content/Legend/ZoneKey"]
+theme_type_variation = &"Caption"
+text = "ui.nav.zone_carrier"
+
+[node name="Warriors" type="Label" parent="WindowContents/Content/Legend/ZoneKey"]
+theme_type_variation = &"Caption"
+text = "ui.nav.zone_warrior"
+
+[node name="WorkerCarrier" type="Label" parent="WindowContents/Content/Legend/ZoneKey"]
+theme_type_variation = &"Caption"
+text = "ui.nav.zone_worker_carrier"
+
+[node name="WorkerWarrior" type="Label" parent="WindowContents/Content/Legend/ZoneKey"]
+theme_type_variation = &"Caption"
+text = "ui.nav.zone_worker_warrior"
+
+[node name="CarrierWarrior" type="Label" parent="WindowContents/Content/Legend/ZoneKey"]
+theme_type_variation = &"Caption"
+text = "ui.nav.zone_carrier_warrior"
+
+[node name="AllRoles" type="Label" parent="WindowContents/Content/Legend/ZoneKey"]
+theme_type_variation = &"Caption"
+text = "ui.nav.zone_all"
+
 [node name="Detail" type="RichTextLabel" parent="WindowContents/Content"]
 theme_type_variation = &"DetailsRichText"
 unique_name_in_owner = true

@@ -1,11 +1,15 @@
 class_name IslandGenerationRules
 extends Resource
 ## Shared settings for new games, editor generation and voyage destinations.
+## Explicit water around large landmasses supports terrain and shore placement.
+const MAINLAND_WATER_MARGIN := 1
 
 @export_group("Map Size")
 @export var default_extent := 80
 @export var extent_limits := Vector2i(40, 160)
 @export var editor_extents := PackedInt32Array([50, 80, 120, 160])
+## These sizes describe the land bounds of one connected island. Other sizes generate an archipelago.
+@export var mainland_extents := PackedInt32Array()
 
 @export_group("Island Shape")
 @export_range(0.001, 1.0, 0.001) var coast_noise_frequency := 0.1
@@ -18,6 +22,10 @@ extends Resource
 @export_range(0.1, 3.0, 0.01) var vertical_scale := 1.12
 @export_range(2, 64) var guaranteed_land_radius := 9
 @export_range(1, 64) var canteen_distance := 3
+## Profile exponent. Higher values produce a squarer mainland.
+@export_range(2.0, 8.0, 0.1) var mainland_roundness := 4.0
+## Maximum horizontal coast variation as a fraction of the mainland half-width.
+@export_range(0.0, 0.15, 0.005) var mainland_coast_variation := 0.025
 
 @export_group("Deposits")
 ## The three budgets are wood, stone and berries, in that order.
@@ -59,6 +67,12 @@ extends Resource
 @export_range(-1.0, 1.0, 0.01) var fertile_threshold := -0.45
 
 func is_valid() -> bool:
+	for extent in mainland_extents:
+		if extent < extent_limits.x or extent > extent_limits.y:
+			return false
+		var painted_extent := extent + 2 * MAINLAND_WATER_MARGIN
+		if painted_extent * painted_extent > LevelLayout.TILE_LIMIT:
+			return false
 	return (
 		extent_limits.x > 0 and extent_limits.y >= extent_limits.x
 		and extent_limits.y <= floori(sqrt(LevelLayout.TILE_LIMIT))

@@ -79,8 +79,8 @@ func _test_starting_stock(test: Node) -> void:
 		return
 	var preset: Resource = first.get("starting_stock")
 	var amounts: Array[ResourceAmount] = first.call("get_starting_resources")
-	var expected := [["wood", 60], ["stone", 40], ["food", 20], ["royal", 0], ["planks", 0]]
-	test.expect(first.starting_resources.is_empty() and preset == second.get("starting_stock") and ResourceAmount.pack(amounts) == expected, "base scenes share the unchanged authored startup budget")
+	var expected := [["wood", 60], ["stone", 40], ["food", 20], ["royal", 0], ["planks", 0], ["polished_stone", 0]]
+	test.expect(first.starting_resources.is_empty() and preset == second.get("starting_stock") and ResourceAmount.pack(amounts) == expected, "base scenes share the authored startup budget with empty workshop stocks")
 	var editor_world: World = load("res://game/worlds/maps/world_1.tscn").instantiate()
 	test.expect(editor_world.get("starting_stock") == preset and editor_world.starting_resources.is_empty(), "the editor exemplar and gameplay template share one starting-stock preset")
 	editor_world.free()

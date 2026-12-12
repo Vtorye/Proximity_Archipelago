@@ -26,13 +26,14 @@ static func generate_data(template: World, seed_value: int, difficulty := 0, bio
 	rng.seed = seed_value
 	var center := Vector2i(extent / 2, extent / 2)
 	var layout := LevelData.new()
-	var land := _paint_land(layout, rules, rng, center, extent, soil.tile, water.tile)
+	var mainland := rules.mainland_extents.has(extent)
+	var land := _paint_mainland(layout, rules, seed_value, center, extent, soil.tile, water.tile) if mainland else _paint_land(layout, rules, rng, center, extent, soil.tile, water.tile)
 	var occupied: Dictionary[Vector2i, bool] = {}
 	if not _place_start(layout, template, rules, rng, center, land, occupied):
 		return null
 	var biome_index := clampi(biome, 0, BIOME_SOILS.size() - 1)
 	var favored: int = [rules.fertile_favored_deposit, rules.dry_favored_deposit, rules.rocky_favored_deposit][biome_index]
-	if not _place_deposits(layout, rules, rng, center, land, occupied, budgets, difficulty, favored):
+	if not _place_deposits(layout, rules, rng, center, land, occupied, budgets, difficulty, favored, mainland):
 		return null
 	var result := _apply_soils(layout, rules, rng, seed_value, biome_index, center, land, occupied)
 	if result == null:
@@ -68,6 +69,34 @@ static func _paint_land(layout: LevelData, rules: IslandGenerationRules, rng: Ra
 			layout.tiles[cell] = soil if land.has(cell) else water
 	return land
 
+static func _paint_mainland(layout: LevelData, rules: IslandGenerationRules, seed_value: int, center: Vector2i, extent: int, soil: Vector4i, water: Vector4i) -> Dictionary[Vector2i, bool]:
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_value
+	noise.frequency = rules.coast_noise_frequency
+	var half_extent := 0.5 * (extent - 1)
+	var exponent := rules.mainland_roundness
+	var margin := IslandGenerationRules.MAINLAND_WATER_MARGIN
+	var land: Dictionary[Vector2i, bool] = {}
+	for y in range(-margin, extent + margin):
+		var left := extent
+		var right := -1
+		if y == center.y:
+			left = 0
+			right = extent - 1
+		elif y >= 0 and y < extent:
+			# Every land row shares the center column, so the noisy coast stays connected.
+			var latitude := absf(y - half_extent) / half_extent
+			var half_width := half_extent * pow(1.0 - pow(latitude, exponent), 1.0 / exponent)
+			var variation := half_width * rules.mainland_coast_variation * latitude
+			left = clampi(roundi(half_extent - half_width + variation * noise.get_noise_2d(0, y)), 0, center.x)
+			right = clampi(roundi(half_extent + half_width + variation * noise.get_noise_2d(extent - 1, y)), center.x, extent - 1)
+		for x in range(-margin, extent + margin):
+			var cell := Vector2i(x, y)
+			var is_land := x >= left and x <= right
+			if is_land: land[cell] = true
+			layout.tiles[cell] = soil if is_land else water
+	return land
+
 static func _place_start(layout: LevelData, template: World, rules: IslandGenerationRules, rng: RandomNumberGenerator, center: Vector2i, land: Dictionary[Vector2i, bool], occupied: Dictionary[Vector2i, bool]) -> bool:
 	var nest: SceneBuildOption
 	for option in template.build_controller.initial_options():
@@ -89,7 +118,7 @@ static func _place_start(layout: LevelData, template: World, rules: IslandGenera
 	occupied[canteen] = true
 	return true
 
-static func _place_deposits(layout: LevelData, rules: IslandGenerationRules, rng: RandomNumberGenerator, center: Vector2i, land: Dictionary[Vector2i, bool], occupied: Dictionary[Vector2i, bool], budgets: Vector3i, difficulty: int, favored: int) -> bool:
+static func _place_deposits(layout: LevelData, rules: IslandGenerationRules, rng: RandomNumberGenerator, center: Vector2i, land: Dictionary[Vector2i, bool], occupied: Dictionary[Vector2i, bool], budgets: Vector3i, difficulty: int, favored: int, mainland: bool) -> bool:
 	var distance_difficulty := clampi(difficulty, 0, rules.max_distance_difficulty)
 	var search_radius := rules.deposit_distance.y
 	for deposit in range(rules.starter_deposits_per_resource * MATERIAL_SITES.size()):
@@ -122,7 +151,16 @@ static func _place_deposits(layout: LevelData, rules: IslandGenerationRules, rng
 			occupied[cell + Vector2i.RIGHT] = true
 	var protected_radius_squared := rules.guaranteed_land_radius * rules.guaranteed_land_radius
 	var extra_supply := maxi(rules.minimum_extra_supply, rules.extra_deposit_supply - difficulty * rules.extra_supply_loss_per_island)
-	for cell in land:
+	var cells := land.keys()
+	for index in cells.size():
+		if mainland:
+			if budgets == Vector3i.ZERO: break
+			# Sample the mainland in seeded random order, without clustering the reserve at the first shore.
+			var swap := rng.randi_range(index, cells.size() - 1)
+			var selected: Vector2i = cells[swap]
+			cells[swap] = cells[index]
+			cells[index] = selected
+		var cell: Vector2i = cells[index]
 		if (cell - center).length_squared() < protected_radius_squared or occupied.has(cell) or rng.randf() > rules.extra_deposit_chance:
 			continue
 		var kind := rng.randi_range(0, MATERIAL_SITES.size() - 1)
@@ -140,7 +178,8 @@ static func _apply_soils(layout: LevelData, rules: IslandGenerationRules, rng: R
 	var buildings := world.placed_buildings()
 	var nodes: Array[Node] = []
 	nodes.assign(buildings)
-	TerrainPainter.populate(map, nodes, rules, seed_value)
+	# Scan the smaller side of the coastline when finding the starting shore cells.
+	TerrainPainter.populate(map, nodes, rules, seed_value, 2 * land.size() > layout.tiles.size())
 	var preferred := map.catalog.by_id(BIOME_SOILS[biome])
 	if preferred != null:
 		var chance: float = [rules.fertile_bias, rules.dry_bias, rules.rocky_bias][biome]

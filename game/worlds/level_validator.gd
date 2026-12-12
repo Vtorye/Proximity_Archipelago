@@ -68,7 +68,7 @@ static func validate_world(world: World, path: String) -> Array[String]:
 				if soil != null and ((kind == BuildOption.PlacementKind.NEST and not soil.nests_allowed) or (kind == BuildOption.PlacementKind.BERRY and not soil.berries_allowed)):
 					errors.append(path + ":" + str(world.get_path_to(building)) + ": terrain forbids this building")
 			for error in building.validate_definition() + building.validate_lifetime(): errors.append(path + ":" + str(world.get_path_to(building)) + ": " + error)
-			if building.option is SceneBuildOption and building.option.blocks_movement:
+			if building.blocks_movement():
 				var changes: Dictionary[Vector2i, float] = {}
 				for cell in building.footprint(): changes[cell] = 0.0
 				grid = grid.with_costs(changes)

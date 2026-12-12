@@ -3,6 +3,7 @@ extends PanelContainer
 ## Shared details for catalog buildings and task offers.
 var _controller: BuildController
 var _option: BuildOption
+var _unlock: ProgressionUnlock
 var _cell: Vector2i
 var _source_parameters := PackedStringArray()
 var _pending: Dictionary[String, int] = {}
@@ -12,12 +13,13 @@ func _ready() -> void:
 	header.close_requested.connect(hide)
 	AppSettings.language_changed.connect(_refresh_language)
 
-func toggle(option: BuildOption, controller: BuildController, cell: Vector2i) -> void:
-	if visible and _option == option:
+func toggle(option: BuildOption, controller: BuildController, cell: Vector2i, unlock: ProgressionUnlock = null) -> void:
+	if visible and _option == option and _unlock == unlock:
 		hide()
 		return
 	_controller = controller
 	_option = option
+	_unlock = unlock
 	_cell = cell
 	_read_source_template(_option)
 	_refresh_description(_option)
@@ -37,8 +39,19 @@ func _refresh_language() -> void:
 	refresh_at(_cell, _pending)
 
 func _refresh_description(option: BuildOption) -> void:
-	header.set_title(option.display_name)
-	%Description.text = tr(option.description)
+	header.set_title(_unlock.display_title() if _unlock != null else option.display_name)
+	var description := tr(option.description)
+	if option is WorkplaceUpgradeOption and option.supply_multiplier > 1.0:
+		var multiplier := String.num(option.supply_multiplier, 2).trim_suffix(".0")
+		description += "\n" + (tr("ui.construction.supply_multiplier") % multiplier)
+	if _unlock != null:
+		var requirements := PackedStringArray()
+		for required in _unlock.required_upgrades():
+			if required != null:
+				requirements.append(tr(required.display_title()))
+		if not requirements.is_empty():
+			description += "\n" + (tr("ui.progression.requires") % ", ".join(requirements))
+	%Description.text = description
 	var price: Array[ResourceAmount] = _controller.price(option, _cell, _pending)
 	var details := PackedStringArray()
 	var size := _footprint_size(option)

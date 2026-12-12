@@ -8,7 +8,12 @@ static var DEFAULT_WORLD: PackedScene:
 const VERSION := 1
 const ZERO_ISLAND_ID := "zero_island"
 const CELL_LIMIT := 32768
-const TILE_LIMIT := 262144
+## Maximum decoded tiles, including water. Allows a 1000-cell island and its shoreline.
+const TILE_LIMIT := 1024 * 1024
+## Keep the readable version-one rows for the sizes that already used them.
+const TEXT_TILE_LIMIT := 262144
+const TILE_RECORD_INTS := 6
+const INT32_BYTES := 4
 
 static func prototypes(world: World) -> Dictionary[String, Building]:
 	var buildings: Array[Building] = world.placed_buildings()
@@ -92,9 +97,11 @@ static func decode(layout: Dictionary) -> LevelData:
 	var tiles: Variant = layout.get("tiles")
 	var objects: Variant = layout.get("objects")
 	var underlays: Variant = layout.get("underlays", [])
-	if layout.get("version") != VERSION or not tiles is Array or not objects is Array or not underlays is Array:
+	if layout.get("version") != VERSION or not objects is Array:
 		return null
-	if tiles.size() > TILE_LIMIT or objects.size() > tiles.size() or underlays.size() > tiles.size():
+	var tile_count := _tile_count(tiles)
+	var underlay_count := _tile_count(underlays)
+	if tile_count < 0 or tile_count > TILE_LIMIT or objects.size() > tile_count or underlay_count < 0 or underlay_count > tile_count:
 		return null
 	var data := LevelData.new()
 	if not _decode_tiles(tiles, data.tiles) or not _decode_tiles(underlays, data.underlays):
@@ -143,14 +150,50 @@ static func instantiate_world(data: LevelData, template: PackedScene = null) -> 
 static func supports_cell(cell: Vector2i) -> bool:
 	return cell.x >= -CELL_LIMIT and cell.y >= -CELL_LIMIT and cell.x < CELL_LIMIT and cell.y < CELL_LIMIT
 
-static func _encode_tiles(tiles: Dictionary[Vector2i, Vector4i]) -> Array:
+static func _encode_tiles(tiles: Dictionary[Vector2i, Vector4i]) -> Variant:
+	if tiles.size() > TEXT_TILE_LIMIT:
+		var records := PackedInt32Array()
+		records.resize(tiles.size() * TILE_RECORD_INTS)
+		var offset := 0
+		for cell in tiles:
+			var key: Vector4i = tiles[cell]
+			records[offset] = cell.x
+			records[offset + 1] = cell.y
+			records[offset + 2] = key.x
+			records[offset + 3] = key.y
+			records[offset + 4] = key.z
+			records[offset + 5] = key.w
+			offset += TILE_RECORD_INTS
+		var compressed := records.to_byte_array().compress(FileAccess.COMPRESSION_DEFLATE)
+		return {"count": tiles.size(), "deflate_s32": Marshalls.raw_to_base64(compressed)}
 	var rows: Array = []
 	for cell in tiles:
 		var key: Vector4i = tiles[cell]
 		rows.append([cell.x, cell.y, key.x, key.y, key.z, key.w])
 	return rows
 
-static func _decode_tiles(rows: Array, result: Dictionary[Vector2i, Vector4i]) -> bool:
+static func _tile_count(encoded: Variant) -> int:
+	if encoded is Array:
+		return encoded.size()
+	if not encoded is Dictionary or not encoded.get("deflate_s32") is String:
+		return -1
+	var count: Variant = encoded.get("count")
+	return int(count) if _integers([count], 1) and count > 0 else -1
+
+static func _decode_tiles(rows: Variant, result: Dictionary[Vector2i, Vector4i]) -> bool:
+	if rows is Dictionary:
+		var count: int = int(rows.count)
+		var size := count * TILE_RECORD_INTS * INT32_BYTES
+		var compressed := Marshalls.base64_to_raw(rows.deflate_s32)
+		if compressed.is_empty(): return false
+		var bytes := compressed.decompress(size, FileAccess.COMPRESSION_DEFLATE)
+		if bytes.size() != size: return false
+		var records := bytes.to_int32_array()
+		for offset in range(0, records.size(), TILE_RECORD_INTS):
+			var cell := Vector2i(records[offset], records[offset + 1])
+			if not supports_cell(cell) or result.has(cell): return false
+			result[cell] = Vector4i(records[offset + 2], records[offset + 3], records[offset + 4], records[offset + 5])
+		return true
 	for row in rows:
 		if not row is Array or row.size() != 6 or not _integers(row, 6):
 			return false

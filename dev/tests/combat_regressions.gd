@@ -1,8 +1,8 @@
 extends RefCounted
 ## Combat fixtures exercise actual agent execution independently of construction timing.
-func _world(test: Node) -> World:
+func _world(test: Node, width := 14) -> World:
 	var tiles: Array = []
-	for x in range(14):
+	for x in range(width):
 		for y in range(7): tiles.append([x, y, 3, 2 if y == 3 else 0, 0, 0])
 	var world: World = LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [[0, 3, "build/base_nest"], [0, 2, "Food"], [6, 2, "Workplace"], [8, 4, "AppleTree"]]})
 	world.auto_start = false
@@ -35,6 +35,7 @@ func run(test: Node) -> void:
 	await _roles_and_fleeing(test)
 	await _towers_and_meals(test)
 	await _tower_before_chase(test)
+	await _warrior_radius(test)
 	await _traps_and_destruction(test)
 	await _waves_and_walls(test)
 	await _autonomous_battle(test)
@@ -125,6 +126,41 @@ func _tower_before_chase(test: Node) -> void:
 	world.combat.spawn_spider(Vector2i(5, 3))
 	warrior.combat.physics(0.05)
 	test.expect(tower.gunner == warrior and warrior._destination == &"combat_tower", "an idle warrior claims a free tower before chasing a spider that is already on the map")
+	world.free()
+	await test.get_tree().process_frame
+
+func _warrior_radius(test: Node) -> void:
+	var world := _world(test, 75)
+	var home := world.logistics.main_nest
+	var warrior := world.population.restore_resident(home, AntAgent.Role.WARRIOR)
+	var origin := warrior.assignment_origin()
+	var edge := origin + Vector2i(64, 0)
+	var outside := edge + Vector2i.RIGHT
+	var spider := world.combat.spawn_spider(edge)
+	world.combat.spawn_spider(outside)
+	warrior.combat.decide()
+	test.expect(warrior.definition.assignment_radius == 64 and warrior._destination == &"combat_chase" and warrior.motion.route.cells.back() == edge, "a warrior can pursue to the boundary of its configured zone")
+	warrior.global_position = world.route_service.cell_to_world(edge)
+	spider.global_position = world.route_service.cell_to_world(outside)
+	var health := spider.health
+	warrior.combat.physics(0.01)
+	test.expect(warrior._destination != &"combat_chase" and spider.health == health, "a warrior drops the chase when its target leaves the zone")
+	for enemy in world.combat.spiders:
+		enemy.global_position = world.route_service.cell_to_world(Vector2i(74, 6))
+	var tower_option := preload("res://game/combat/defenses/tower.tres").duplicate() as SceneBuildOption
+	tower_option.id = &"boundary_test_tower"
+	tower_option.blocks_movement = true
+	world.build_controller.unlock_option(tower_option)
+	var distant := outside + Vector2i(3, 0)
+	test.expect(world.build_controller.try_build(tower_option, outside) and world.build_controller.try_build(tower_option, distant), "the fixture can place towers with entrances at and beyond the zone boundary")
+	var border_tower := world.registry.at(outside) as DefenseBuilding
+	var distant_tower := world.registry.at(distant) as DefenseBuilding
+	warrior.global_position = world.route_service.cell_to_world(origin)
+	warrior.combat.decide()
+	test.expect(warrior.combat.tower == border_tower and warrior.motion.route.cells.back() == edge and distant_tower.gunner == null, "tower assignments use an in-zone entrance and skip towers beyond reach")
+	warrior.combat.leave_tower()
+	warrior.combat.restore_state(0.0, distant_tower)
+	test.expect(warrior.combat.tower == null and distant_tower.gunner == null, "restoring an obsolete tower assignment does not retain an out-of-zone gunner")
 	world.free()
 	await test.get_tree().process_frame
 

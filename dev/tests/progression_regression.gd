@@ -111,6 +111,7 @@ func _check() -> void:
 		"Only production purchases must travel")
 	world.free()
 	restored.free()
+	await _check_stonecutter()
 	_check_match_ui(false)
 	_check_match_ui(true)
 	await get_tree().process_frame
@@ -122,6 +123,89 @@ func _regalia_cost(royal: ResourceType, quantity: int) -> Array[ResourceAmount]:
 	amount.type = royal
 	amount.amount = quantity
 	return [amount]
+
+func _check_stonecutter() -> void:
+	var world := LevelLayout.DEFAULT_WORLD.instantiate() as World
+	world.auto_start = false
+	add_child(world)
+	world.match_controller.start(world.inventory)
+	var inventory := world.inventory
+	var royal := inventory.type_by_id(&"royal")
+	var stone := inventory.type_by_id(&"stone")
+	var polished := inventory.type_by_id(&"polished_stone")
+	var quarry := world.voyage_rules.upgrades[1]
+	var unlock: ProgressionUnlock
+	for upgrade in world.progression.available_upgrades():
+		if upgrade.id == &"stonecutter": unlock = upgrade
+	inventory.add(royal, 10)
+	_expect(polished != null and not world.progression.try_buy(unlock), "Stonecutter needs the quarry even with enough funds")
+	_expect(world.progression.try_buy(quarry) and world.progression.try_buy(unlock), "Quarry makes the stonecutter available")
+	world.build_controller.construction = null
+	var cell := Vector2i(27, 24)
+	_expect(unlock != null and world.build_controller.try_build(unlock.option, cell), "The unlocked stonecutter can be placed")
+	var stonecutter := world.registry.at(cell) as Workplace
+	if stonecutter == null:
+		world.free()
+		return
+	var home := world.logistics.main_nest
+	var courier := home.residents.filter(func(ant: AntAgent) -> bool: return ant.role == AntAgent.Role.CARRIER)[0] as AntAgent
+	courier._decide()
+	_step_until(courier, func() -> bool: return stonecutter.can_run_recipe())
+	var raw_before := stonecutter.local_quantity(stone)
+	_expect(raw_before >= 2, "A courier supplies raw stone to the stonecutter")
+	var worker := home.residents.filter(func(ant: AntAgent) -> bool: return ant.role == AntAgent.Role.WORKER)[0] as AntAgent
+	_expect(stonecutter.reserve_worker(worker) and stonecutter.begin_work(worker) and stonecutter.complete_cycle(worker),
+		"A worker runs the stonecutter's authored recipe")
+	stonecutter.release_worker(worker)
+	_expect(stonecutter.local_quantity(stone) == raw_before - 2 and stonecutter.pending_output_amount() == 1,
+		"Each cycle turns two raw stones into one product awaiting collection")
+	courier._decide()
+	_step_until(courier, func() -> bool: return inventory.quantity(polished) == 1)
+	_expect(inventory.quantity(polished) == 1 and stonecutter.pending_output_amount() == 0,
+		"A courier delivers polished stone to the colony stock")
+	var gate_option: SceneBuildOption = load("res://game/combat/defenses/gate.tres")
+	var gate_cell := cell + Vector2i.LEFT
+	_expect(world.build_controller.try_build(gate_option, gate_cell), "Gate can be added to a progression island")
+	var gate := world.registry.at(gate_cell) as Gate
+	_expect(gate != null and world.build_controller.toggle_gate(gate), "Gate opens before saving")
+	var snapshot := SessionSave.capture(world)
+	var restored := LevelLayout.create_world(snapshot.layout)
+	restored.auto_start = false
+	add_child(restored)
+	_expect(SessionSave.apply(restored, snapshot), "The stonecutter and an open gate survive a save round trip")
+	var restored_gate := restored.registry.at(gate_cell) as Gate
+	_expect(restored_gate != null and restored_gate.is_open() and restored.route_service.walkable(gate_cell),
+		"The restored open gate preserves the route through its cell")
+	_expect(restored.progression.has_purchase(unlock) and restored.inventory.quantity(polished) == 1,
+		"The restored stock and stonecutter purchase are preserved")
+	restored.free()
+	world.free()
+	await _check_gate_input(snapshot, gate_cell)
+
+func _check_gate_input(snapshot: Dictionary, cell: Vector2i) -> void:
+	var screen := preload("res://game/match/match.tscn").instantiate()
+	screen.payload = {"snapshot": snapshot}
+	add_child(screen)
+	screen.on_focus()
+	var gate := screen.world.registry.at(cell) as Gate
+	if gate == null:
+		_expect(false, "Loaded match contains the gate to click")
+		screen.free()
+		return
+	screen.camera.global_position = gate.global_position
+	screen.camera.force_update_scroll()
+	await get_tree().process_frame
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = gate.get_global_transform_with_canvas().origin
+	for should_open in [false, true]:
+		click.pressed = true
+		get_viewport().push_input(click, true)
+		click.pressed = false
+		get_viewport().push_input(click, true)
+		_expect(gate.is_open() == should_open and screen.world.route_service.walkable(cell) == should_open,
+			"Each left click on the gate switches its appearance and passability")
+	screen.free()
 
 func _check_previous_ship_save(world: World, ship: ProgressionUnlock, royal: ResourceType) -> void:
 	var previous := SessionSave.capture(world)
@@ -155,6 +239,9 @@ func _check_legacy_save(world: World, hut: ProgressionUnlock, ship: ProgressionU
 	legacy.erase("upgrades")
 	legacy.stock.amounts.erase(&"planks")
 	legacy.stock.main.erase(&"planks")
+	legacy.stock.amounts.erase(&"polished_stone")
+	legacy.stock.main.erase(&"polished_stone")
+	legacy.options.erase("gate")
 	legacy.options.append(str(hut.option.id))
 	legacy.options.append(str(ship.option.id))
 	var restored := LevelLayout.create_world(legacy.layout)
@@ -162,6 +249,9 @@ func _check_legacy_save(world: World, hut: ProgressionUnlock, ship: ProgressionU
 	add_child(restored)
 	_expect(SessionSave.apply(restored, legacy), "Old snapshots must load without planks or purchase IDs")
 	_expect(restored.progression.has_purchase(hut) and restored.progression.has_purchase(ship), "Previously unlocked buildings must remain available")
+	_expect(restored.inventory.type_by_id(&"polished_stone") != null and restored.inventory.capture_stock().amounts[&"polished_stone"] == 0
+		and restored.build_controller.options.any(func(option: BuildOption) -> bool: return option.id == &"gate"),
+		"Old saves start with empty polished stone stock and gates in the palette")
 	_expect(restored.inventory.quantity(royal) == world.inventory.quantity(royal), "Migration must not spend any regalia")
 	restored.free()
 

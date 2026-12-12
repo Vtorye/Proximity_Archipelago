@@ -302,7 +302,7 @@ func _complete(site: ConstructionSite) -> bool:
 	site.queue_free()
 	if candidate != null:
 		var blocked: Array[Vector2i] = controller.registry.blocked_cells()
-		if candidate.option.blocks_movement: blocked.append_array(candidate.footprint())
+		if candidate.blocks_movement(): blocked.append_array(candidate.footprint())
 		controller.route_service.update_cells(cells, blocked)
 		candidate.position = controller.buildings.to_local(controller.route_service.cell_to_world(cell))
 		controller.buildings.add_child(candidate)

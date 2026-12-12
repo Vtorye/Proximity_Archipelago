@@ -5,8 +5,9 @@
 [resource]
 script = ExtResource("rules")
 default_extent = 80
-extent_limits = Vector2i(40, 160)
-editor_extents = PackedInt32Array(50, 80, 120, 160)
+extent_limits = Vector2i(40, 1000)
+editor_extents = PackedInt32Array(50, 80, 120, 160, 1000)
+mainland_extents = PackedInt32Array(1000)
 coast_noise_frequency = 0.1
 coast_noise_strength = 0.28
 central_radius_ratio = 0.24

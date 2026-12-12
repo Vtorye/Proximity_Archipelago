@@ -21,7 +21,7 @@ func check(commands: Array[BuildCommand], candidates: Array[Building], removed: 
 	for building in removed:
 		if building is Canteen:
 			needs_escape_check = true
-		if not building is ConstructionSite and building.option is SceneBuildOption and building.option.blocks_movement:
+		if not building is ConstructionSite and building.blocks_movement():
 			for cell in building.footprint():
 				values[cell] = TileGrid.terrain_cost_at(map, cell)
 	for command in commands:
@@ -35,7 +35,7 @@ func check(commands: Array[BuildCommand], candidates: Array[Building], removed: 
 			values[cell] = value
 			needs_escape_check = needs_escape_check or (grid.walkable(cell) and (value <= 0.0 or value > grid.cost(cell)))
 	for candidate in candidates:
-		if candidate.option.blocks_movement:
+		if candidate.blocks_movement():
 			for cell in candidate.footprint():
 				values[cell] = 0.0
 				needs_escape_check = needs_escape_check or grid.walkable(cell)

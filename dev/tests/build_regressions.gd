@@ -6,6 +6,7 @@ func run(test: Node) -> void:
 	await _draft_and_commit(test)
 	await _invalid_batches(test)
 	await _construction_egress(test)
+	await _gate_passage(test)
 	await _layered_plan(test)
 	await _planned_demolition(test)
 	await _colony_summary_demolition(test)
@@ -89,6 +90,32 @@ func _draft_and_commit(test: Node) -> void:
 	test.expect(updates[0] == 1 and world.route_service.revision == revision + 1 and world.route_service.last_changed.size() == 6, "road stroke updates navigation once with the complete changed footprint")
 	test.expect(notifications[0] == 1 and world.inventory.quantity(wood) == 60 - wood_due and world.registry.at(Vector2i(30, 29)) is Workplace, "batch charges once and creates its workplace")
 	test.expect(draft.size() == 0 and not draft.can_undo(), "successful commit retires the draft")
+	world.free()
+	await test.get_tree().process_frame
+
+func _gate_passage(test: Node) -> void:
+	var world: World = test.make_world()
+	var gate_option: SceneBuildOption = load("res://game/combat/defenses/gate.tres")
+	var cell := Vector2i(30, 29)
+	var adjacent := cell + Vector2i.RIGHT
+	var controller := world.build_controller
+	test.expect(controller.try_build(gate_option, cell) and controller.try_build(gate_option, adjacent),
+		"Gates can be built from the starting catalog")
+	var gate := world.registry.at(cell) as Gate
+	if gate == null:
+		world.free()
+		return
+	test.expect(not gate.is_open() and not world.route_service.walkable(cell), "A finished gate starts closed")
+	test.expect(controller.toggle_gate(gate) and gate.is_open() and world.route_service.walkable(cell)
+		and gate.preview_texture() == gate.open_texture, "Opening a gate enables routing and swaps its sprite")
+	test.expect(world.registry.at(cell) == gate and not world.route_service.walkable(adjacent),
+		"An open gate retains its occupied footprint and other gates stay closed")
+	var ant := world.population.agents()[0]
+	ant.global_position = world.route_service.cell_to_world(cell)
+	test.expect(controller.toggle_gate(gate) and not gate.is_open() and not world.route_service.walkable(cell)
+		and gate.preview_texture() == gate_option.icon, "Closing restores the obstacle and closed sprite")
+	test.expect(world.route_service.walkable(world.route_service.world_to_cell(ant.global_position)),
+		"Closing moves a crossing ant onto a walkable cell")
 	world.free()
 	await test.get_tree().process_frame
 

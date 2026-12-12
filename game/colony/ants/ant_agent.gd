@@ -220,7 +220,8 @@ func _wander() -> void:
 	var radius: int = maxi(definition.wander_radius, absi(cell.x - origin.x) + absi(cell.y - origin.y))
 	var neighbors: Array[Vector2i] = route_service.snapshot().neighbors(cell)
 	var nearby := neighbors.filter(func(next: Vector2i) -> bool:
-		return absi(next.x - origin.x) + absi(next.y - origin.y) <= radius)
+		return absi(next.x - origin.x) + absi(next.y - origin.y) <= radius and (
+			role != Role.WARRIOR or AntProfile.in_assignment_radius(origin, next, definition.assignment_radius)))
 	if not _is_foodless():
 		var approach := planner.approach_energy(global_position, cell, speed)
 		nearby = nearby.filter(func(next: Vector2i) -> bool:

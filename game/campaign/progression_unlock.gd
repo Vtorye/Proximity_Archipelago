@@ -20,6 +20,11 @@ var prerequisites: Array[Resource] = []
 ## Reads upgrade resources authored before prerequisites became a list.
 @export_storage var prerequisite: ProgressionUnlock
 
+func display_title() -> String:
+	if not title.is_empty():
+		return title
+	return option.get(&"display_name") if option != null else str(id)
+
 func required_upgrades() -> Array[ProgressionUnlock]:
 	var required: Array[ProgressionUnlock] = []
 	for resource in prerequisites:

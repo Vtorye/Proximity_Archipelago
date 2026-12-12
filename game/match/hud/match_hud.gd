@@ -136,6 +136,7 @@ func _build_hud() -> void:
 		add_child(task_panel)
 		task_panel.order_requested.connect(_request_task_order)
 		task_panel.info_requested.connect(_show_task_details)
+		task_panel.upgrade_info_requested.connect(func(unlock: ProgressionUnlock): _show_task_details(unlock.option, unlock))
 		task_panel.tab_closed.connect(_task_details.hide)
 		construction_bounds_changed.connect(_layout_task_panel)
 		get_viewport().size_changed.connect(_layout_task_panel)
@@ -335,8 +336,8 @@ func set_task_pan_mode(enabled: bool) -> void:
 func _layout_task_panel() -> void:
 	task_panel.dock_above(bottom_bar_height())
 
-func _show_task_details(option: BuildOption) -> void:
-	_task_details.toggle(option, world.build_controller, TileGrid.NO_CELL)
+func _show_task_details(option: BuildOption, unlock: ProgressionUnlock = null) -> void:
+	_task_details.toggle(option, world.build_controller, TileGrid.NO_CELL, unlock)
 	if _task_details.visible:
 		_task_details.move_to_front()
 		_fit_task_details.call_deferred()
@@ -363,7 +364,7 @@ func set_navigation_mode(mode: int) -> void:
 	_navigation_mode = mode
 	var routes: Button = controls[&"routes"]
 	routes.set_pressed_no_signal(mode > 0)
-	routes.text = ["ui.hud.routes", "ui.hud.routes_cells", "ui.hud.routes_priority", "ui.hud.routes_reach"][mode]
+	routes.text = ["ui.hud.routes", "ui.hud.routes_cells", "ui.hud.routes_priority", "ui.hud.routes_reach", "ui.hud.routes_zones"][mode]
 	if navigation_panel != null:
 		navigation_panel.refresh()
 	_refresh_navigation_theme()
