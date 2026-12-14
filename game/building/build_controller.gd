@@ -257,6 +257,9 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 			if building is House and logistics != null and not logistics.can_remove(building):
 				last_result = PlacementCheck.result(PlacementCheck.Code.STOCK_DEPOT)
 				return false
+			if building.royal_order:
+				last_result = PlacementCheck.result(PlacementCheck.Code.ROYAL_PROTECTED)
+				return false
 			if command.is_courier_demolition():
 				last_result = _courier_demolition_check(building)
 				if not last_result.allowed():
@@ -312,6 +315,7 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 				break
 			var building: Building = candidate as Building
 			building.colony_owned = true
+			building.royal_order = option is TributeBuildOption and command.order != null
 			candidates.append(building)
 			if not building.setup(cell, option):
 				last_result = PlacementCheck.result(PlacementCheck.Code.INVALID_BUILDING)
@@ -470,6 +474,8 @@ func demolition_check(cell: Vector2i) -> PlacementCheck:
 		return PlacementCheck.result(PlacementCheck.Code.TUTORIAL_RESTRICTED)
 	var building: Building = demolition_target(cell)
 	if building is ConstructionSite: return PlacementCheck.new()
+	if building != null and building.royal_order:
+		return PlacementCheck.result(PlacementCheck.Code.ROYAL_PROTECTED)
 	if building is House and logistics != null and not logistics.can_remove(building):
 		return PlacementCheck.result(PlacementCheck.Code.STOCK_DEPOT)
 	if not _safety().can_remove_food(building):

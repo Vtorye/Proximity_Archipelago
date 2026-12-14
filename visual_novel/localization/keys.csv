@@ -658,7 +658,31 @@ ui.zero.preparation_timer,Inspection in %d:%02d,До проверки %d:%02d
 ui.campaign.supply.title,Sheltered Bay,Тихая бухта
 ui.campaign.tribute.title,Island of Tributes,Остров податей
 ui.campaign.crown.title,Crown Reach,Королевский мыс
-ui.campaign.supply.objective,"Set aside 32 food for the voyage. Choose what to pack alongside the colony's basic supplies.","Приготовьте 32 еды на дорогу. Выберите груз в дополнение к базовым запасам колонии."
+ui.campaign.supply.objective,Prepare food for the voyage and choose extra cargo.,Приготовьте еду на дорогу и выберите дополнительный груз.
 ui.campaign.tribute.objective,"Fulfil the Queen's demands before the time runs out.","Выполните требования королевы до истечения срока."
 ui.campaign.crown.objective,Establish the colony near the cape.,Обустройте колонию у мыса.
 ui.campaign.load,Set sail with %d %s,Отплыть с грузом %d × %s
+ui.campaign.sail,Sail to Crown Reach,Отплыть к Королевскому мысу
+ui.campaign.refusal_price,Feast · %s,Пир · %s
+ui.campaign.refusal_detail,Build a feast to buy a replacement. It provides no time or tier progress.,Постройте пир для замены приказа. Отказ не даёт времени и не приближает повышение тира.
+ui.campaign.order_refused,The feast bought a different demand.,Пир оплатил замену заказа.
+ui.campaign.royal_protected,The Queen forbids dismantling a commissioned building.,Королева запрещает сносить заказанную постройку.
+ui.campaign.supplies,%s %d/%d,%s %d/%d
+ui.campaign.tribute.wayside_effigy,Roadside effigy,Путевое изваяние
+ui.campaign.tribute.wayside_effigy.detail,Royal commission. Timer +7%. Loss costs 20 seconds and a crown.,Королевский заказ. Таймер идёт на 7% быстрее. При уничтожении теряются 20 секунд и корона.
+ui.campaign.tribute.gilded_plinth,Gilded plinth,Позолоченный постамент
+ui.campaign.tribute.gilded_plinth.detail,Royal commission. Upkeep costs one food. Loss costs a crown.,Королевский заказ. Содержание стоит одну еду. При уничтожении теряется корона.
+ui.campaign.tribute.parade_square,Parade square,Парадная площадь
+ui.campaign.tribute.parade_square.detail,Royal commission. Four tiles. Timer +11%. Loss costs 36 seconds and a crown.,Королевский заказ. Занимает четыре клетки. Таймер идёт на 11% быстрее. При уничтожении теряются 36 секунд и корона.
+ui.campaign.tribute.banquet_pavilion,Feasting pavilion,Павильон для приёмов
+ui.campaign.tribute.banquet_pavilion.detail,Royal commission. Upkeep costs three food. Loss costs two crowns.,Королевский заказ. Содержание стоит три еды. При уничтожении теряются две короны.
+ui.campaign.tribute.royal_gallery,Portrait gallery,Галерея портретов
+ui.campaign.tribute.royal_gallery.detail,Royal commission. Timer +4% and one food per upkeep. Loss costs 25 seconds and a crown.,Королевский заказ. Таймер идёт на 4% быстрее. Содержание стоит одну еду. При уничтожении теряются 25 секунд и корона.
+ui.campaign.tribute.crown_obelisk,Crown obelisk,Обелиск короны
+ui.campaign.tribute.crown_obelisk.detail,Royal commission. Timer +15%. Loss costs a minute and two crowns.,Королевский заказ. Таймер идёт на 15% быстрее. При уничтожении теряются минута и две короны.
+ui.campaign.tribute.procession_gate,Procession arch,Триумфальная арка
+ui.campaign.tribute.procession_gate.detail,Royal commission. Three tiles. Timer +9% and two food per upkeep. Loss costs 42 seconds and two crowns.,Королевский заказ. Занимает три клетки. Таймер идёт на 9% быстрее. Содержание стоит две еды. При уничтожении теряются 42 секунды и две короны.
+ui.campaign.tribute.royal_mausoleum,Royal mausoleum,Королевский мавзолей
+ui.campaign.tribute.royal_mausoleum.detail,Royal commission. Timer +8% and two food per upkeep. Loss costs 50 seconds and three crowns.,Королевский заказ. Таймер идёт на 8% быстрее. Содержание стоит две еды. При уничтожении теряются 50 секунд и три короны.
+ui.campaign.tribute.vanity_pavilion,Hall of vanity,Зал тщеславия
+ui.campaign.tribute.vanity_pavilion.detail,Royal commission. Upkeep costs four food. Loss costs three crowns.,Королевский заказ. Содержание стоит четыре еды. При уничтожении теряются три короны.

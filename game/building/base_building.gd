@@ -25,6 +25,8 @@ var _appearance_tile_size := 0.0
 @export_group("Demolition")
 ## Optional courier requirements and a scripted response to enemy destruction.
 @export var demolition_rules: DemolitionRules
+## Authored royal relics and completed commissions carry the same protection.
+@export var royal_order := false
 
 
 func requires_courier_demolition() -> bool:

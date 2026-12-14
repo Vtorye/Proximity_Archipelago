@@ -258,6 +258,8 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 				for variant in task.variants:
 					if variant != null and variant.building is SceneBuildOption:
 						catalog["build/" + str(variant.building.id)] = variant.building
+				if task.refusal != null and task.refusal.building is SceneBuildOption:
+					catalog["build/" + str(task.refusal.building.id)] = task.refusal.building
 				for option in task.unlocks:
 					if option is WorkplaceUpgradeOption:
 						improvements[str(option.id)] = option

@@ -10,13 +10,21 @@ signal info_requested(option: BuildOption)
 const OFFER: PackedScene = preload("res://game/tasks/ui/task_offer.tscn")
 var task: TaskSpec
 var _controller: BuildController
+var _director: TaskDirector
 var _offers: Array[TaskOffer] = []
 var _placed: TaskBuildOrder
 
 func configure(director: TaskDirector, definition: TaskSpec, number: int) -> void:
 	task = definition
+	_director = director
 	_controller = director.world.build_controller
-	%Title.text = tr(task.title) if task.build_count > 1 else tr("ui.task.numbered_title") % [director.level, number]
+	%Title.text = tr(task.title) if director.world.campaign_island != null or task.build_count > 1 else tr("ui.task.numbered_title") % [director.level, number]
+	%Refusal.visible = task.refusal != null
+	if %Refusal.visible:
+		%Refusal.pressed.connect(func():
+			AppSettings.play_click()
+			order_requested.emit(task.id, task.refusal.id))
+		_refresh_refusal()
 	_placed = director.placed_order(task)
 	for variant in task.variants:
 		if variant == null or variant.building == null:
@@ -43,7 +51,20 @@ func set_selection(selection: TaskBuildOrder) -> void:
 func refresh_prices(pending: Dictionary[String, int] = {}) -> void:
 	for offer in _offers:
 		offer.refresh_price(_controller, pending)
+	_refresh_refusal()
 
 func refresh_availability(director: TaskDirector) -> void:
 	for offer in _offers:
 		offer.set_available(director.can_place(offer.order))
+	_refresh_refusal()
+
+func _refresh_refusal() -> void:
+	if task.refusal == null:
+		return
+	var costs := _controller.price(task.refusal.building)
+	var label := PackedStringArray()
+	for cost in costs:
+		label.append("%d %s" % [cost.amount, tr(cost.type.display_name)])
+	%Refusal.text = tr("ui.campaign.refusal_price") % " + ".join(label)
+	%Refusal.tooltip_text = "ui.campaign.refusal_detail"
+	%Refusal.disabled = not _director.can_place(TaskBuildOrder.new(task, task.refusal)) or not _director.world.inventory.can_afford_all(costs)

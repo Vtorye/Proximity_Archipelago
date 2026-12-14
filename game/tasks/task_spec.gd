@@ -8,8 +8,12 @@ extends Resource
 @export var rewards: Array[ResourceAmount] = []
 @export var unlocks: Array[BuildOption] = []
 @export var variants: Array[TaskVariant] = []
+## A separate building paid to close this request without fulfilling it.
+@export var refusal: TaskVariant
 
 func variant_by_id(variant_id: StringName) -> TaskVariant:
+	if refusal != null and refusal.id == variant_id:
+		return refusal
 	for variant in variants:
 		if variant != null and variant.id == variant_id:
 			return variant

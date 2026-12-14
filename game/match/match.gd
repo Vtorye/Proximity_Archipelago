@@ -92,6 +92,8 @@ func _ready() -> void:
 	world.match_controller.completed.connect(_on_completed)
 	camera.bounds = world.map_bounds()
 	camera.position = camera.bounds.get_center() + initial_camera_offset
+	if world.campaign_island != null and world.logistics.main_nest != null:
+		camera.position = world.logistics.main_nest.global_position + initial_camera_offset
 	camera.make_current()
 	navigation_overlay.configure(world)
 	selection.map = world.map

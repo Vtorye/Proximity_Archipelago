@@ -19,6 +19,16 @@ func refresh() -> void:
 	%Objective.text = tr(_island.objective)
 	%First.visible = _island.left_cargo != null
 	%Second.visible = _island.right_cargo != null
+	if _island.timed:
+		%First.visible = _island.can_depart()
+		%First.text = "ui.campaign.sail"
+		%First.disabled = false
+		return
+	var lines := PackedStringArray([tr(_island.objective)])
+	for requirement in _island.departure_requirements:
+		var stock := _island.world.inventory.available(requirement.type)
+		lines.append(tr("ui.campaign.supplies") % [tr(requirement.type.display_name), mini(stock, requirement.amount), requirement.amount])
+	%Objective.text = "\n".join(lines)
 	if %First.visible:
 		_show_cargo(%First, _island.left_cargo)
 	if %Second.visible:

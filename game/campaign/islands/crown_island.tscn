@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://game/worlds/maps/starter_island.tscn" id="world"]
 [ext_resource type="Script" path="res://game/campaign/campaign_island.gd" id="chapter"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/tribute_deck.tres" id="deck"]
 [ext_resource type="Script" path="res://game/economy/stock/resource_amount.gd" id="amount"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/wood.tres" id="wood"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/stone.tres" id="stone"]
@@ -34,6 +35,7 @@ amount = 6
 
 [node name="CrownIsland" node_paths=PackedStringArray("campaign_island", "queen") instance=ExtResource("world")]
 campaign_island = NodePath("Campaign")
+task_deck = ExtResource("deck")
 queen = NodePath("Queen")
 starting_resources = Array[ExtResource("amount")]([SubResource("wood_stock"), SubResource("stone_stock"), SubResource("food_stock"), SubResource("royal_stock")])
 

@@ -20,6 +20,9 @@ var _speed := 1.0
 var message := ""
 var _upgrade_message := ""
 var _construction_progress: Dictionary[StringName, int] = {}
+var campaign_done := false
+var _campaign_built: Array[String] = []
+var _campaign_unlocked: Array[String] = []
 
 func configure(colony: World, definitions: TaskDeck, random_seed: int = 0, opening_order: TaskSpec = null) -> void:
 	world = colony
@@ -31,7 +34,8 @@ func configure(colony: World, definitions: TaskDeck, random_seed: int = 0, openi
 	world.build_controller.order_placed.connect(changed.emit)
 	world.build_controller.order_completed.connect(_on_order_completed)
 	world.construction_service.order_cancelled.connect(changed.emit)
-	if world.progression != null:
+	world.construction_service.order_cancelled.connect(_check_campaign_stage.call_deferred)
+	if world.progression != null and world.campaign_island == null:
 		world.registry.added.connect(_check_plank_mill)
 		for building in world.registry.all():
 			_check_plank_mill(building)
@@ -43,12 +47,26 @@ func stage() -> TaskStage:
 func placed_order(task: TaskSpec) -> TaskBuildOrder:
 	return world.construction_service.active_order_for(task)
 
+func required_completions() -> int:
+	return stage().completed_to_advance if stage().completed_to_advance > 0 else stage().tasks.size()
+
+func presents_orders() -> bool:
+	return world.campaign_island == null or world.campaign_island.timed
+
 func can_place(order: TaskBuildOrder, drafted := 0) -> bool:
 	if order == null or order.task == null or not slots.has(order.task) or order.variant == null \
-		or not order.task.variants.has(order.variant) or order.variant.building == null \
+			or order.variant.building == null \
 		or pending_reward or not world.match_controller.is_active():
 		return false
 	var placed := placed_order(order.task)
+	var progress := _construction_progress.get(order.task.id, 0) as int
+	if order.is_refusal():
+		return presents_orders() and not campaign_done and placed == null and progress == 0 and drafted == 0 \
+			and closed < required_completions() and not _pool.is_empty()
+	if not order.task.variants.has(order.variant):
+		return false
+	if world.campaign_island != null and (not presents_orders() or campaign_done or (closed >= required_completions() and progress == 0)):
+		return false
 	if order.task.build_count == 1:
 		return placed == null and drafted == 0
 	if placed != null and placed.variant != order.variant:
@@ -70,8 +88,16 @@ func order_from_ids(task_id: StringName, variant_id: StringName) -> TaskBuildOrd
 	return null
 
 func _on_order_completed(order: TaskBuildOrder) -> void:
+	if order == null:
+		return
 	var index := slots.find(order.task)
 	if index < 0:
+		return
+	if order.is_refusal():
+		skipped_count += 1
+		slots[index] = _pool.pop_back() if not _pool.is_empty() else null
+		message = "ui.campaign.order_refused"
+		changed.emit()
 		return
 	var done: int = _construction_progress.get(order.task.id, 0) + 1
 	if done < order.task.build_count:
@@ -84,6 +110,13 @@ func _on_order_completed(order: TaskBuildOrder) -> void:
 	closed += 1
 	_complete_task(order.task, reward_seconds, order.resources())
 	message = "ui.task.time_reward:%d" % reward_seconds
+	if world.campaign_island != null:
+		var id := str(order.variant.building.id)
+		if not _campaign_built.has(id):
+			_campaign_built.append(id)
+		_check_campaign_stage()
+		changed.emit()
+		return
 	if closed == stage().tasks.size():
 		if world.progression != null:
 			advance()
@@ -136,6 +169,37 @@ func advance() -> void:
 		world.match_controller.complete_objective()
 	else: _next_level()
 
+func _check_campaign_stage() -> void:
+	if world.campaign_island == null or campaign_done or closed < required_completions():
+		return
+	for task in slots:
+		if task != null and (placed_order(task) != null or _construction_progress.has(task.id)):
+			return
+	for id in _campaign_built:
+		if not _campaign_unlocked.has(id):
+			_campaign_unlocked.append(id)
+	_campaign_built.clear()
+	restore_campaign_options(_campaign_unlocked)
+	if level < deck.stages.size():
+		_next_level()
+	else:
+		campaign_done = true
+		slots.clear()
+		_pool.clear()
+		changed.emit()
+
+func restore_campaign_options(ids: Array) -> void:
+	for definition in deck.requests:
+		for variant in definition.variants:
+			var id := str(variant.building.id)
+			if id in ids:
+				if not _campaign_unlocked.has(id):
+					_campaign_unlocked.append(id)
+				world.build_controller.unlock_option(variant.building)
+
+func campaign_options() -> Array[String]:
+	return _campaign_unlocked.duplicate()
+
 func reward_choices() -> Array[int]:
 	return [Reward.SATIETY if buffs.has(Reward.ROAD) else Reward.ROAD, Reward.DISCOUNT, Reward.SPEED]
 
@@ -186,16 +250,23 @@ func _next_level(opening_order: TaskSpec = null) -> void:
 	closed = 0
 	_construction_progress.clear()
 	_pool = stage().tasks.duplicate()
-	for index in range(_pool.size() - 1, 0, -1):
-		var other: int = _rng.randi_range(0, index)
-		var temporary: TaskSpec = _pool[index]
-		_pool[index] = _pool[other]
-		_pool[other] = temporary
+	if world.campaign_island != null:
+		_pool.reverse()
+	else:
+		for index in range(_pool.size() - 1, 0, -1):
+			var other: int = _rng.randi_range(0, index)
+			var temporary: TaskSpec = _pool[index]
+			_pool[index] = _pool[other]
+			_pool[other] = temporary
 	if opening_order != null and _pool.has(opening_order):
 		_pool.erase(opening_order)
 		_pool.append(opening_order)
 	slots.clear()
-	for index in range(deck.visible_order_count): slots.append(_pool.pop_back() if not _pool.is_empty() else null)
+	if not presents_orders():
+		_pool.clear()
+	else:
+		var slot_count := stage().visible_orders if stage().visible_orders > 0 else deck.visible_order_count
+		for index in range(slot_count): slots.append(_pool.pop_back() if not _pool.is_empty() else null)
 	for building in world.registry.all(): _skin(building)
 	if level > 1: world.prices.record(GameEvents.Kind.LEVEL_ADVANCED, StringName(str(level)))
 	changed.emit()
@@ -223,6 +294,8 @@ func capture_state() -> Dictionary:
 		"pool": _pool.map(func(task: TaskSpec): return str(task.id)),
 		"construction_progress": _construction_progress.duplicate(),
 		"plank_order_offered": plank_order_offered, "plank_order_completed": plank_order_completed,
+		"campaign_done": campaign_done, "campaign_built": _campaign_built.duplicate(),
+		"campaign_unlocked": campaign_options(),
 	}
 
 func restore_state(state: Dictionary) -> void:
@@ -243,7 +316,12 @@ func restore_state(state: Dictionary) -> void:
 		var task: TaskSpec = definitions.get(deck.legacy_task_ids.get(id, id))
 		if task != null:
 			_pool.append(task)
-	_restore_missing_offers()
+	if world.campaign_island == null:
+		_restore_missing_offers()
+	else:
+		campaign_done = state.get("campaign_done", false)
+		_campaign_built.assign(state.get("campaign_built", []))
+		restore_campaign_options(state.get("campaign_unlocked", []))
 	completed_count = state.completed_count
 	skipped_count = state.skipped_count
 	pending_reward = state.pending_reward

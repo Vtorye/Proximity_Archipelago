@@ -28,6 +28,8 @@ func validate(stock: WorldInventory) -> Array[String]:
 		if stage == null or stage.tasks.is_empty():
 			errors.append(resource_path + ": empty stage")
 			continue
+		if stage.completed_to_advance > stage.tasks.size():
+			errors.append(resource_path + ": more completions needed than there are orders")
 		if stage.upgrade == 0:
 			if unlocked_road == null or replaced_road == null:
 				errors.append(resource_path + ": road upgrade needs both road definitions")
@@ -51,12 +53,15 @@ func _validate_request(task: TaskSpec, stock: WorldInventory, prices: PriceServi
 		errors.append(resource_path + ": a multi-build request needs exactly one variant")
 	var variant_ids: Dictionary[StringName, bool] = {}
 	var rewards := task.rewards.duplicate()
-	for variant in task.variants:
+	var definitions: Array[TaskVariant] = task.variants.duplicate()
+	if task.refusal != null:
+		definitions.append(task.refusal)
+	for variant in definitions:
 		if variant == null or variant.id == &"" or variant_ids.has(variant.id):
 			errors.append(resource_path + ": invalid or duplicate variant ID")
 			continue
 		variant_ids[variant.id] = true
-		var option := variant.building
+		var option: BuildOption = variant.building
 		if option == null or option.id == &"" or not prices.valid(option):
 			errors.append(resource_path + ": invalid request option")
 		else:

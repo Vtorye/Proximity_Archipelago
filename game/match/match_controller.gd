@@ -20,6 +20,7 @@ signal completed(summary: MatchSummary)
 var task_mode := false
 var countdown_enabled := true
 var countdown_suspended := false
+var countdown_rate := 1.0
 var time_remaining: float = 0.0
 var _finished := false
 var _started := false
@@ -73,7 +74,7 @@ func start(stock: WorldInventory) -> bool:
 
 
 func _process(delta: float) -> void:
-	reduce_time(delta)
+	reduce_time(delta * countdown_rate)
 
 
 func reduce_time(seconds: float) -> void:

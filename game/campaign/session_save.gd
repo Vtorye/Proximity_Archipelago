@@ -359,6 +359,11 @@ static func _valid_tasks(state: Variant, deck: TaskDeck) -> bool:
 	if state.get("plank_order_completed", false) and not state.get("plank_order_offered", false): return false
 	if state.has("active_order_id") and not state.active_order_id is String: return false
 	if state.has("active_order_diversion") and not state.active_order_diversion is bool: return false
+	if not state.get("campaign_done", false) is bool: return false
+	for key in ["campaign_built", "campaign_unlocked"]:
+		if not state.get(key, []) is Array: return false
+		for id in state.get(key, []):
+			if not id is String: return false
 	return true
 
 static func _valid_voyage(state: Variant) -> bool:
@@ -464,6 +469,7 @@ static func capture(world: World) -> Dictionary:
 		if building is DefenseBuilding: state["shot_timer"] = building.shot_timer
 		if building is Gate: state["gate_open"] = building.is_open()
 		if building is CargoShip: state["manifest"] = building.manifest.duplicate()
+		if building.royal_order: state["royal_order"] = true
 		if world.combat != null: state["health"] = world.combat.health(building)
 		if building.option is SceneBuildOption and building.option.lifetime_seconds > 0.0:
 			state["lifetime_remaining"] = building.remaining_lifetime()
@@ -506,6 +512,7 @@ static func apply(world: World, data: Variant) -> bool:
 	for index in range(buildings.size()):
 		var building: Building = buildings[index]
 		var state: Dictionary = data.buildings[index]
+		building.royal_order = state.get("royal_order", building.royal_order)
 		if building is House:
 			building.restore_storage_settings(state)
 			world.inventory.restore_depot(building, state.get("stock", world.inventory.capture_depot(building)))
@@ -585,6 +592,7 @@ static func apply(world: World, data: Variant) -> bool:
 		if option is SceneBuildOption and target == null:
 			candidate = option.scene.instantiate()
 			candidate.colony_owned = true
+			candidate.royal_order = option is TributeBuildOption and order != null
 			candidate.setup(state.cell, option)
 		var site: ConstructionSite = world.build_controller.construction.instantiate_site()
 		site.order = order
@@ -616,7 +624,9 @@ static func apply(world: World, data: Variant) -> bool:
 	if world.build_controller.construction != null:
 		world.build_controller.construction.reconcile_restored_supply()
 	if data.has("voyage"): world.voyage.restore_state(data.voyage)
-	if data.has("campaign"): world.campaign_island.restore_state(data.campaign)
+	if data.has("campaign"):
+		world.campaign_island.restore_state(data.campaign)
+		world.campaign_island.refresh_tribute_effects()
 	if data.has("combat"):
 		world.combat.spawner.number = data.combat.number
 		world.combat.spawner.remaining = data.combat.remaining
@@ -654,6 +664,7 @@ static func _definitions(world: World) -> Dictionary:
 		for task in deck.requests:
 			for variant in task.variants:
 				if variant != null: options.append(variant.building)
+			if task.refusal != null: options.append(task.refusal.building)
 			options.append_array(task.unlocks)
 		for stage in deck.stages:
 			for task in stage.tasks:

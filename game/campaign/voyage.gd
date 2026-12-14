@@ -66,7 +66,7 @@ func travel(index: int) -> Dictionary:
 			return {}
 		var journey := {"island": island + 1, "seed": seed_value, "score": score,
 			"wealth": departure_manifest.duplicate(), "buffs": world.tasks.buffs.duplicate(),
-			"characters": travelling_characters.duplicate()}
+			"characters": travelling_characters.duplicate(), "royal_options": world.tasks.campaign_options()}
 		if world.progression != null:
 			journey["upgrades"] = world.progression.capture_state(true)
 		return {"campaign_island": island, "journey": journey}
@@ -113,6 +113,7 @@ func apply(data: Dictionary) -> void:
 	if world.progression != null:
 		world.progression.restore_state(data.get("upgrades", []))
 	if authored:
+		world.tasks.restore_campaign_options(data.get("royal_options", []))
 		return
 	var completed_islands := maxi(0, island - 1)
 	world.match_controller.configure_duration_reduction(completed_islands * _rules.match_time_reduction, _rules.minimum_match_time)

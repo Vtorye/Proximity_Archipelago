@@ -30,6 +30,7 @@ func _ready() -> void:
 	%StripHeader.collapsed_changed.connect(func(_collapsed: bool): _layout_windows())
 	_category.pressed.connect(AppSettings.play_click)
 	_category.toggled.connect(_toggle_tab.bind(_upgrades))
+	_category.visible = director.presents_orders()
 	var progression := director.world.progression
 	if progression != null:
 		_upgrades.show()
@@ -132,7 +133,7 @@ func _refresh() -> void:
 	for child in _requests.get_children():
 		_requests.remove_child(child)
 		child.queue_free()
-	%Heading.text = tr("ui.task.level_progress") % [director.level, director.closed, director.stage().tasks.size()]
+	%Heading.text = tr("ui.task.level_progress") % [director.level, director.closed, director.required_completions()]
 	for index in director.slots.size():
 		var task := director.slots[index]
 		if task == null:

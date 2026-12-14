@@ -50,6 +50,34 @@ func _run() -> void:
 	screen = Router._current
 	world = screen.world
 	expect(world.campaign_island.number == 2 and world.match_controller.time_remaining > 300.0, "retry restores the second island with its original deadline")
+	await click(screen.hud.get_node("%TasksTab"))
+	await click(screen.hud.task_panel.get_node("%Category"))
+	await _capture_campaign("03-royal-demand-and-feast")
+	var first := world.tasks.slots[0] as TaskSpec
+	var refused := world.tasks.start_order(first.id, &"refuse")
+	var crowns := world.inventory.type_by_id(&"royal")
+	var before := world.inventory.quantity(crowns)
+	expect(refused != null and _place(world, refused) != TileGrid.NO_CELL, "a feast can be placed for the visible demand")
+	expect(world.tasks.skipped_count == 1 and world.tasks.closed == 0 and world.tasks.completed_count == 0, "the feast replaces the demand without tier credit")
+	expect(world.inventory.quantity(crowns) == before - 1 and world.tasks.slots[0] != first, "refusal charges the displayed crowns and exposes a replacement")
+	first = world.tasks.slots[0]
+	var built := world.tasks.start_order(first.id, &"build")
+	var cell := _place(world, built)
+	expect(cell != TileGrid.NO_CELL, "the new commission begins physical construction")
+	if cell == TileGrid.NO_CELL:
+		get_tree().quit(1)
+		return
+	var scale := Engine.time_scale
+	Engine.time_scale = 8.0
+	for index in range(600):
+		if world.tasks.level == 2 or not world.match_controller.is_active():
+			break
+		await frames(1)
+	Engine.time_scale = scale
+	expect(world.tasks.level == 2 and world.tasks.slots.size() == 2, "completing a commission opens the next authored tier")
+	expect(world.build_controller.demolition_check(cell).code == PlacementCheck.Code.ROYAL_PROTECTED, "commissions are protected from player demolition")
+	expect(world.build_controller.options.has(built.variant.building), "the completed tribute becomes available for free placement after promotion")
+	await _capture_campaign("04-tribute-tier-two")
 	print("CAMPAIGN CHECKS ", assertions, " FAILURES ", failures.size())
 	get_tree().quit(0 if failures.is_empty() else 1)
 
@@ -64,3 +92,13 @@ func _navigation(key: StringName) -> void:
 func _capture_campaign(label: String) -> void:
 	if DisplayServer.get_name() != "headless":
 		await capture(label, 3)
+
+func _place(world: World, order: TaskBuildOrder) -> Vector2i:
+	if order == null:
+		return TileGrid.NO_CELL
+	var origin := world.logistics.main_nest.cell
+	for offset in [Vector2i(-3, 0), Vector2i(3, 0), Vector2i(0, -3), Vector2i(0, 3), Vector2i(3, 3)]:
+		var cell: Vector2i = origin + offset
+		if world.build_controller.try_build(order.variant.building, cell, order):
+			return cell
+	return TileGrid.NO_CELL
