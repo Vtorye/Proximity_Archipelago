@@ -14,6 +14,7 @@ class_name World
 @export var satiety_rules: SatietyRules
 @export var island_generation: IslandGenerationRules
 @export var chapter_rules: FirstChapterRules
+@export var campaign_island: CampaignIsland
 @export var queen: QueenActor
 @export var chapter_spawn_points: Array[Marker2D] = []
 var chapter: Node
@@ -119,6 +120,8 @@ func _ready() -> void:
 	if supports_voyage():
 		voyage = Voyage.new()
 		voyage.configure(self, voyage_rules)
+	if campaign_island != null:
+		campaign_island.configure(self)
 	ready_for_play = true
 	if diagnostics_enabled:
 		var observer := DebugProbe.new()

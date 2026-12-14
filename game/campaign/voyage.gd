@@ -7,6 +7,7 @@ var seed_value := 1
 var score := 0
 var offers: Array[Dictionary] = []
 var departed := false
+var authored := false
 var requires_evacuation := false
 var travelling_characters: Array[String] = []
 var departure_manifest: Dictionary = {}
@@ -16,6 +17,7 @@ var _rules: VoyageRules
 func configure(colony: World, rules: VoyageRules) -> void:
 	world = colony
 	_rules = rules
+	authored = colony.campaign_island != null
 	seed_value = randi_range(1, _rules.random_seed_max)
 	if world.progression == null:
 		world.tasks.changed.connect(refresh)
@@ -28,7 +30,7 @@ func refresh() -> void:
 
 func _built(building: Building) -> void:
 	if _rules.ship == null or building.option == null or building.option.id != _rules.ship.id or building is ConstructionSite or departed: return
-	if requires_evacuation:
+	if requires_evacuation or (authored and world.campaign_island != null):
 		return
 	complete_departure()
 
@@ -38,6 +40,9 @@ func complete_departure() -> void:
 	departed = true
 	score += world.tasks.completed_count * _rules.points_per_task + maxi(0, roundi(world.match_controller.time_remaining)) + island * _rules.points_per_island
 	offers.clear()
+	if authored:
+		world.match_controller.complete_objective()
+		return
 	# Preserve deterministic destinations for the existing three biome IDs.
 	for index in range(3):
 		offers.append({"seed": seed_value + island * 7919 + index * 1543, "difficulty": island, "biome": index})
@@ -56,6 +61,15 @@ func destination_data(index: int) -> LevelData:
 	return _destinations[index]
 
 func travel(index: int) -> Dictionary:
+	if authored:
+		if not departed or index != 0 or island > LevelLayout.CAMPAIGN_ISLAND_IDS.size():
+			return {}
+		var journey := {"island": island + 1, "seed": seed_value, "score": score,
+			"wealth": departure_manifest.duplicate(), "buffs": world.tasks.buffs.duplicate(),
+			"characters": travelling_characters.duplicate()}
+		if world.progression != null:
+			journey["upgrades"] = world.progression.capture_state(true)
+		return {"campaign_island": island, "journey": journey}
 	var layout: Dictionary = destination(index).duplicate()
 	if layout.is_empty():
 		return {}
@@ -85,7 +99,9 @@ func apply(data: Dictionary) -> void:
 	for id in data.get("wealth", {}):
 		var type: ResourceType = world.inventory.type_by_id(StringName(id))
 		if type != null:
-			var difference: int = maxi(0, int(data.wealth[id])) - world.inventory.quantity(type)
+			var difference: int = maxi(0, int(data.wealth[id]))
+			if not authored:
+				difference -= world.inventory.quantity(type)
 			if difference >= 0:
 				world.inventory.add(type, difference)
 			else:
@@ -96,6 +112,8 @@ func apply(data: Dictionary) -> void:
 	for buff in data.get("buffs", []): world.tasks.grant_buff(int(buff))
 	if world.progression != null:
 		world.progression.restore_state(data.get("upgrades", []))
+	if authored:
+		return
 	var completed_islands := maxi(0, island - 1)
 	world.match_controller.configure_duration_reduction(completed_islands * _rules.match_time_reduction, _rules.minimum_match_time)
 	if world.combat != null:
@@ -105,6 +123,7 @@ func capture_state() -> Dictionary:
 	return {
 		"island": island, "seed_value": seed_value, "score": score,
 		"departed": departed, "offers": offers.duplicate(true),
+		"authored": authored,
 		"characters": travelling_characters.duplicate(),
 		"evacuation": requires_evacuation, "manifest": departure_manifest.duplicate(),
 	}
@@ -117,5 +136,6 @@ func restore_state(state: Dictionary) -> void:
 	seed_value = state.seed_value
 	score = state.score
 	departed = state.departed
+	authored = state.get("authored", authored)
 	offers.assign(state.offers.duplicate(true))
 	_destinations.clear()

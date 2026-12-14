@@ -74,15 +74,29 @@ func _show_destinations() -> void:
 	%NextIsland.text = tr("ui.voyage.next_island") % (world.voyage.island + 1)
 	%CarryOver.text = "ui.voyage.carry_over"
 	%MainMenu.text = "ui.common.main_menu"
+	if world.voyage.authored:
+		_show_campaign_destination()
+		return
 	for index in range(_destinations.size()):
 		var layout: LevelData = world.voyage.destination_data(index)
 		var button: Button = _destinations[index]
+		button.show()
 		button.text = DESTINATION_NAMES[index]
 		button.tooltip_text = DESTINATION_DETAILS[index]
 		button.icon = MapPreview.texture(layout, world.map.tile_set)
 		button.disabled = layout == null
 	controls.assign(_destinations)
 	controls.append(%MainMenu)
+
+func _show_campaign_destination() -> void:
+	var button := _destinations[0]
+	button.text = ["ui.campaign.supply.title", "ui.campaign.tribute.title", "ui.campaign.crown.title"][world.voyage.island - 1]
+	button.tooltip_text = ""
+	button.icon = null
+	button.disabled = false
+	_destinations[1].hide()
+	_destinations[2].hide()
+	controls.assign([button, %MainMenu])
 
 func _travel(index: int) -> void:
 	var selected: Dictionary = world.voyage.travel(index)

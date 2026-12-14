@@ -25,6 +25,9 @@ static func paths() -> PackedStringArray:
 static func checkpoint_path(slot: String) -> String:
 	return FirstChapter.CHECKPOINT if slot == PATH else slot.get_basename() + ".checkpoint"
 
+static func island_checkpoint_path(slot: String, number: int) -> String:
+	return "%s.chapter-%d.checkpoint" % [slot.get_basename(), number]
+
 static func delete_slot(path: String) -> Error:
 	if not paths().has(path):
 		return ERR_FILE_NOT_FOUND
@@ -39,6 +42,8 @@ static func delete_slot(path: String) -> Error:
 		if number.is_valid_int() and int(number) >= 0:
 			files.append(path.get_base_dir().path_join(filename.trim_suffix(".tmp")))
 	files.append(checkpoint)
+	for number in range(1, LevelLayout.CAMPAIGN_ISLAND_IDS.size() + 1):
+		files.append(island_checkpoint_path(path, number))
 	files.append(path)
 	for base in files:
 		for suffix in [".tmp", ".bak", ""]:
@@ -67,7 +72,9 @@ static func island_paths(path: String) -> Dictionary[int, String]:
 	return result
 
 static func write(world: World, path := PATH, tutorial: Dictionary = {}, archive_island := false) -> Error:
-	if world == null or not world.ready_for_play or (world.match_controller.is_finished() and (world.voyage == null or not world.voyage.departed)): return ERR_UNAVAILABLE
+	if world == null or not world.ready_for_play: return ERR_UNAVAILABLE
+	var completed_chapter := world.campaign_island != null and world.campaign_island.won
+	if world.match_controller.is_finished() and not completed_chapter and (world.voyage == null or not world.voyage.departed): return ERR_UNAVAILABLE
 	return _write_snapshot(world, path, tutorial, archive_island)
 
 ## A menu preview can also show the island at the end of a finished match.
@@ -223,6 +230,11 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 			seen.append(id)
 	if data.has("voyage"):
 		if not probe.supports_voyage() or not _valid_voyage(data.voyage): return false
+	if data.has("campaign"):
+		if probe.campaign_island == null or not data.campaign is Dictionary: return false
+		if not data.campaign.get("introduction_seen") is bool or not data.campaign.get("won") is bool: return false
+		if not data.has("voyage") or not data.voyage.get("authored", false) or island_number(data) != probe.campaign_island.number: return false
+		if data.campaign.won and (probe.campaign_island.number != 3 or not data.get("finished", false) or data.voyage.departed): return false
 	if data.has("combat"):
 		if not data.layout.get("wave_mode", false) or (probe.ready_for_play and probe.combat == null) or not _valid_combat(data.combat): return false
 	if data.has("chapter"):
@@ -354,7 +366,10 @@ static func _valid_voyage(state: Variant) -> bool:
 	for key in ["island", "seed_value", "score"]:
 		if not state.get(key) is int: return false
 	if state.island < 1 or not state.get("departed") is bool or not state.get("offers") is Array: return false
-	if state.departed and state.offers.size() != 3: return false
+	if not state.get("authored", false) is bool: return false
+	if state.get("authored", false):
+		if not state.offers.is_empty() or state.island > LevelLayout.CAMPAIGN_ISLAND_IDS.size() + 1: return false
+	elif state.departed and state.offers.size() != 3: return false
 	for offer in state.offers:
 		if not offer is Dictionary: return false
 		for key in ["seed", "difficulty", "biome"]:
@@ -421,6 +436,9 @@ static func capture(world: World) -> Dictionary:
 	if world.chapter != null:
 		data["chapter"] = world.chapter.capture_state()
 		data.layout["chapter"] = world.chapter.save_layout_id()
+	if world.campaign_island != null:
+		data["campaign"] = world.campaign_island.capture_state()
+		data.layout["chapter"] = LevelLayout.CAMPAIGN_ISLAND_IDS[world.campaign_island.number - 1]
 	data.layout["wave_mode"] = world.combat != null
 	if world.endless:
 		data.layout["endless"] = true
@@ -598,6 +616,7 @@ static func apply(world: World, data: Variant) -> bool:
 	if world.build_controller.construction != null:
 		world.build_controller.construction.reconcile_restored_supply()
 	if data.has("voyage"): world.voyage.restore_state(data.voyage)
+	if data.has("campaign"): world.campaign_island.restore_state(data.campaign)
 	if data.has("combat"):
 		world.combat.spawner.number = data.combat.number
 		world.combat.spawner.remaining = data.combat.remaining

@@ -655,3 +655,10 @@ ui.zero.wait_transfer,"Follow the carrier. The next stone delivery goes to the w
 ui.zero.reserve_hint,"Stone staying in storage? Check Min at the east barracks.","Камень остаётся на складе? Проверь «Мин.» восточной казармы."
 ui.zero.housing,"If the walk is still too long, put barracks by the quarry. The crew will live there. For a bigger store and space to hire, use a base nest. A crown puts it up on the spot.","Если всё равно далеко, поставь у камня казарму. Рабочие будут жить там. Нужен большой склад и место для найма — ставь муравейник. За корону он встанет сразу."
 ui.zero.preparation_timer,Inspection in %d:%02d,До проверки %d:%02d
+ui.campaign.supply.title,Sheltered Bay,Тихая бухта
+ui.campaign.tribute.title,Island of Tributes,Остров податей
+ui.campaign.crown.title,Crown Reach,Королевский мыс
+ui.campaign.supply.objective,"Set aside 32 food for the voyage. Choose what to pack alongside the colony's basic supplies.","Приготовьте 32 еды на дорогу. Выберите груз в дополнение к базовым запасам колонии."
+ui.campaign.tribute.objective,"Fulfil the Queen's demands before the time runs out.","Выполните требования королевы до истечения срока."
+ui.campaign.crown.objective,Establish the colony near the cape.,Обустройте колонию у мыса.
+ui.campaign.load,Set sail with %d %s,Отплыть с грузом %d × %s

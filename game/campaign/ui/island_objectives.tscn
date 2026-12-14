@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/campaign/ui/island_objectives.gd" id="script"]
+[ext_resource type="StyleBox" path="res://graphics/ui/theme/dialog_panel.tres" id="paper"]
+
+[node name="IslandObjectives" type="PanelContainer"]
+visible = false
+offset_left = 8.0
+offset_top = 82.0
+offset_right = 270.0
+theme_override_styles/panel = ExtResource("paper")
+script = ExtResource("script")
+
+[node name="Content" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Content"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.8745, 0.7765, 0.5451, 1)
+
+[node name="Objective" type="Label" parent="Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+theme_type_variation = &"Caption"
+autowrap_mode = 3
+
+[node name="First" type="Button" parent="Content"]
+unique_name_in_owner = true
+theme_type_variation = &"CompactButton"
+
+[node name="Second" type="Button" parent="Content"]
+unique_name_in_owner = true
+theme_type_variation = &"CompactButton"

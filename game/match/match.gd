@@ -10,6 +10,7 @@ var world: World
 @onready var navigation_overlay: NavigationOverlay = $Navigation
 @onready var selection: TileSelection = $Selection
 @onready var campaign_panel: CampaignPanel = $Interface/Campaign
+@onready var island_objectives: IslandObjectives = $Interface/IslandObjectives
 @onready var hud: MatchHud = $Interface/Hud
 @onready var story: StoryOverlay = $StoryLayer/Story
 @onready var chapter: FirstChapter = $Chapter
@@ -48,6 +49,10 @@ func _ready() -> void:
 	_chapter_checkpoint = snapshot.get("chapter", {})
 	if layout.has("tiles"):
 		world = LevelLayout.create_world(layout)
+	elif layout.has("campaign_island"):
+		var island_scene := LevelLayout.campaign_scene(int(layout.campaign_island))
+		if island_scene != null:
+			world = island_scene.instantiate() as World
 	elif _tutorial_start:
 		world = (ZERO_ISLAND if payload.get("zero_tutorial", false) else FIRST_ISLAND).instantiate()
 	else:
@@ -70,6 +75,9 @@ func _ready() -> void:
 		zero_chapter.camera_follow_requested.connect(func(actor: Node2D): _follow_actor = actor)
 	_chapter_active = world.chapter_rules != null and (_tutorial_start or not _chapter_checkpoint.is_empty())
 	world.waves.enabled = waves or _chapter_active
+	if world.campaign_island != null:
+		world.waves.enabled = world.campaign_island.hostile
+		world.match_controller.countdown_enabled = world.campaign_island.timed
 	world.endless = layout.get("endless", false)
 	if world.endless:
 		world.match_controller.countdown_enabled = layout.get("queen_timer", false)
@@ -78,6 +86,8 @@ func _ready() -> void:
 	if _chapter_active:
 		world.opening_order = world.chapter_rules.opening_order
 	add_child(world)
+	if _tutorial_start and world.chapter_rules is ZeroChapterRules and world.voyage != null:
+		world.voyage.authored = true
 	move_child(world, 0)
 	world.match_controller.completed.connect(_on_completed)
 	camera.bounds = world.map_bounds()
@@ -101,6 +111,8 @@ func _ready() -> void:
 	campaign_panel.configure(world)
 	campaign_panel.save_requested.connect(save_game)
 	campaign_panel.travel_requested.connect(_travel)
+	if world.campaign_island != null:
+		island_objectives.configure(world.campaign_island)
 	hud.nest_selected.connect(camera.focus_nest)
 	hud.settings_requested.connect(_open_settings)
 	hud.navigation_requested.connect(_toggle_navigation)
@@ -131,9 +143,13 @@ func on_focus() -> void:
 		return
 	_active = true
 	world.start()
+	if world.campaign_island != null:
+		island_objectives.refresh()
 	if _chapter_active:
 		chapter.start(_chapter_checkpoint)
 	if payload is Dictionary and not payload.has("snapshot") and (payload.has("journey") or payload.get("save_on_start", false)):
+		if world.campaign_island != null:
+			SessionSave.write(world, SessionSave.island_checkpoint_path(_save_path, world.campaign_island.number))
 		var error := save_game()
 		if error != OK:
 			push_warning("Could not save session: %s" % error_string(error))
@@ -164,6 +180,7 @@ func _on_completed(summary: MatchSummary) -> void:
 	if not _active or Router.is_navigating():
 		return
 	selection.clear()
+	island_objectives.hide()
 	story.finish()
 	if world.voyage != null and world.voyage.departed: return
 	if Router.push_overlay(&"match_result", summary) != null:
@@ -350,6 +367,10 @@ func save_game(path := "") -> Error:
 
 func retry_game() -> void:
 	var saved := SessionSave.read(_checkpoint_path()) if _chapter_active else {}
+	if world.campaign_island != null:
+		saved = SessionSave.read(SessionSave.island_checkpoint_path(_save_path, world.campaign_island.number))
+		if not saved.is_empty() and SessionSave.island_number(saved) != world.campaign_island.number:
+			saved = {}
 	if not saved.is_empty():
 		var layout: Dictionary = saved.layout.duplicate()
 		layout["snapshot"] = saved
