@@ -35,6 +35,35 @@ func _run() -> void:
 	else:
 		expect(false, "the opening presents the Queen's name prompt")
 	await _skip_story()
+	Engine.time_scale = 1.0
+	if not _require(chapter.phase == HonourPrologue.Phase.CAMERA, "the opening gives control to the player"):
+		return
+	await _capture_milestone("01b-camera")
+	if _raw_stone:
+		await click(screen.story.get_node("%PracticeDone"))
+		await click(screen.story.get_node("%PracticeDone"))
+	else:
+		await click(screen.hud.get_node("%ZoomIn"))
+		Input.action_press(&"camera_right")
+		await frames(32)
+		Input.action_release(&"camera_right")
+		if not await _phase(chapter, HonourPrologue.Phase.RECRUIT, 60):
+			return
+		await frames(6)
+		await _capture_milestone("01c-home")
+		var home := world.logistics.main_nest
+		var residents := home.residents.size()
+		await click_at(cell_point(home.cell))
+		var nest := screen.nest_popup as NestMenu
+		if not _require(nest != null, "the marked nest opens its own menu"):
+			return
+		await click(nest.controls[&"residents"])
+		await _capture_milestone("01d-hire")
+		await click(nest.controls[&"buy_carrier"])
+		expect(home.residents.size() == residents + 1, "a real recruit completes the lesson")
+		await click(screen.hud.get_node("%ZoomOut"))
+	Engine.time_scale = 8.0
+	await _capture_milestone("01e-statue")
 	if not _require(chapter.phase == HonourPrologue.Phase.STATUE, "opening reaches free construction"):
 		return
 	var controller := world.build_controller

@@ -2,7 +2,7 @@ class_name HonourPrologue
 extends FirstChapter
 ## The prologue advances on the result of ordinary colony actions.
 
-enum Phase { INTRO, STATUE, STOCK, CLEARANCE, MIRACLE, ORDERS, FEAST, DEPARTURE, LOADING, BOARDING, AT_SEA, ARRIVED }
+enum Phase { INTRO, CAMERA, RECRUIT, STATUE, STOCK, CLEARANCE, MIRACLE, ORDERS, FEAST, DEPARTURE, LOADING, BOARDING, AT_SEA, ARRIVED }
 
 var phase := Phase.INTRO
 var _prologue: HonourPrologueRules
@@ -16,6 +16,8 @@ func configure(colony: World, dialogue: StoryOverlay) -> void:
 	story.dialogue_resource = rules.dialogue
 	story.scene_finished.connect(_finish_dialogue)
 	story.cue_reached.connect(_on_cue)
+	story.practice_done_requested.connect(_skip_practice)
+	world.population.spawned.connect(_on_spawned)
 	world.build_controller.placement_allowed = allows_placement
 	world.tasks.changed.connect(_check_orders.call_deferred)
 	world.inventory.changed.connect(_refresh_loading)
@@ -82,11 +84,17 @@ func preferred_option() -> StringName:
 	return &""
 
 func highlighted_control() -> StringName:
+	if phase == Phase.STATUE:
+		return &"tasks"
+	if phase == Phase.CLEARANCE:
+		return &"build"
 	return &""
 
 func guide_cells() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	if phase in [Phase.STATUE, Phase.CLEARANCE]:
+	if phase == Phase.RECRUIT:
+		cells.append(world.logistics.main_nest.cell)
+	elif phase in [Phase.STATUE, Phase.CLEARANCE]:
 		cells.append(rules.order_cell)
 	return cells
 
@@ -94,10 +102,31 @@ func guide_cell() -> Vector2i:
 	return rules.order_cell if phase == Phase.STATUE else TileGrid.NO_CELL
 
 func camera_zoomed(_level: int) -> void:
-	pass
+	if phase == Phase.CAMERA:
+		_zoom_tried = true
+		_check_camera()
+	elif phase in [Phase.RECRUIT, Phase.STATUE, Phase.CLEARANCE]:
+		focus_requested.emit(guide_cells().front())
 
-func camera_panned(_distance: float) -> void:
-	pass
+func camera_panned(distance: float) -> void:
+	if phase == Phase.CAMERA:
+		_camera_distance += distance
+		_check_camera()
+
+func _check_camera() -> void:
+	if _zoom_tried and _camera_distance >= rules.camera_pan_distance:
+		_enter(Phase.RECRUIT)
+
+func _skip_practice() -> void:
+	if phase == Phase.CAMERA:
+		_enter(Phase.RECRUIT)
+	elif phase == Phase.RECRUIT:
+		_enter(Phase.STATUE)
+
+func _on_spawned(ant: AntAgent) -> void:
+	if phase == Phase.RECRUIT and ant.home == world.logistics.main_nest:
+		# Save only after recruitment has settled payment and resident counts.
+		_enter.call_deferred(Phase.STATUE)
 
 func reprimand(_reason: StringName = &"action") -> void:
 	pass
@@ -129,8 +158,15 @@ func _enter(next: Phase) -> void:
 	_resume()
 
 func _resume() -> void:
+	var practice := phase in [Phase.CAMERA, Phase.RECRUIT]
+	story.set_practice_done(practice, practice, "ui.story.skip")
 	match phase:
 		Phase.INTRO: story.play("intro")
+		Phase.CAMERA:
+			story.show_hint("ui.honour.camera")
+		Phase.RECRUIT:
+			story.show_hint("ui.honour.recruit")
+			focus_requested.emit(world.logistics.main_nest.cell)
 		Phase.STATUE:
 			story.show_hint("ui.honour.statue")
 			focus_requested.emit(rules.order_cell)
@@ -151,7 +187,7 @@ func _resume() -> void:
 
 func _finish_dialogue() -> void:
 	match phase:
-		Phase.INTRO: _enter(Phase.STATUE)
+		Phase.INTRO: _enter(Phase.CAMERA)
 		Phase.STOCK: _enter(Phase.CLEARANCE)
 		Phase.MIRACLE:
 			if world.registry.at(_prologue.deposit_destination) is Workplace:
@@ -226,9 +262,16 @@ func _refresh_loading() -> void:
 		story.show_hint(_loading_hint())
 
 func capture_state() -> Dictionary:
-	return {"phase": phase, "queen_position": world.queen.position}
+	return {"version": 2, "phase": phase, "queen_position": world.queen.position,
+		"camera_distance": _camera_distance, "zoom_tried": _zoom_tried}
 
 func restore_state(saved: Dictionary) -> void:
-	phase = clampi(int(saved.get("phase", Phase.INTRO)), Phase.INTRO, Phase.ARRIVED) as Phase
+	var saved_phase := int(saved.get("phase", Phase.INTRO))
+	# Unversioned prologue saves predate the two practice steps after INTRO.
+	if not saved.has("version") and saved_phase > Phase.INTRO:
+		saved_phase += Phase.STATUE - Phase.INTRO - 1
+	phase = clampi(saved_phase, Phase.INTRO, Phase.ARRIVED) as Phase
+	_camera_distance = saved.get("camera_distance", 0.0)
+	_zoom_tried = saved.get("zoom_tried", false)
 	if saved.has("queen_position"):
 		world.queen.position = saved.queen_position

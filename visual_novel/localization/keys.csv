@@ -747,8 +747,8 @@ ui.campaign.detail.pressure,Commission timer speed +%s%%,Заказная пос
 ui.campaign.detail.upkeep,Commission upkeep %d food per cycle,Содержание по заказу · %d еды за цикл
 ui.campaign.detail.lost_time,Commission loss costs %d seconds,При потере заказной постройки теряется %d с
 ui.campaign.detail.lost_crowns,Commission loss costs %d crowns,При потере заказной постройки теряются короны (%d)
-ui.honour.statue,"Progression → Requests. Put the Queen's effigy on the marked path.","Прогрессия → Запросы. Поставь изваяние на отмеченной тропе."
-ui.honour.clearance,"Use Demolish in Construction. Try removing the effigy to clear the path.","В «Стройке» выбери «Снос». Попробуй убрать изваяние с тропы."
+ui.honour.statue,"Progression (T) → Requests. Choose the effigy, click the marked path and confirm with Enter.","Прогрессия (T) → Запросы. Выбери изваяние, нажми на отмеченную тропу и подтверди стройку клавишей Enter."
+ui.honour.clearance,"Construction (B) → Demolish. Mark the effigy. Enter applies a plan, right-click removes a mark.","Стройка (B) → Снос. Отметь изваяние. Enter применяет план, правая кнопка мыши снимает отметку."
 ui.honour.orders,"Finish the plinth and parade square. If workers stand idle, cycle N to Ant zones or Satiety available for work.","Дострой постамент и площадь. Если рабочие стоят, нажимай N до «Зон муравьёв» или «Запаса сытости на работу»."
 ui.honour.boat_wait,"The barge is moored at the quay.","Баржа стоит у причала."
 ui.honour.load,"Load the barge. Carriers collect supplies from reachable stores.","Загрузи баржу. Носильщицы берут припасы с доступных складов."
@@ -823,3 +823,5 @@ ui.honour.story.at_sea_5,"Keep it. First thing ashore, we'll decide where everyb
 ui.honour.story.at_sea_6,"Shu! Can you see that past the woods?","Шу-у! Видишь, там, за лесом?"
 ui.honour.story.at_sea_7,"I see it. A waterfall.","Вижу. Водопад."
 ui.honour.story.at_sea_8,"That's how high I want my little jug!","Вот такой высоты я и хочу кувшинчик!"
+ui.honour.camera,"Zoom in with the wheel or +. Pan with WASD, arrows or a mouse drag. Space pauses the colony.","Приблизь карту колёсиком или кнопкой +. Сдвинь камеру мышью, WASD или стрелками. Пробел ставит игру на паузу."
+ui.honour.recruit,"Click the marked nest. Under Ants, recruit a carrier for food. Carriers deliver supplies and build.",Нажми на отмеченный муравейник. Во вкладке «Муравьи» найми носильщика за еду. Носильщики возят грузы и строят.

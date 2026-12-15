@@ -297,7 +297,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_follow_actor):
 		camera.global_position = _follow_actor.global_position
 		camera.force_update_scroll()
-	story.set_covered(top != null or campaign_panel.visible)
+	story.set_covered(top != null or campaign_panel.visible or (is_instance_valid(nest_popup) and not story.is_modal))
 	var can_use_map: bool = top == null and not story.is_modal and not campaign_panel.visible
 	if is_instance_valid(_construction):
 		_construction.visible = can_use_map and (_section != &"talk" or _construction.is_picker_open())
