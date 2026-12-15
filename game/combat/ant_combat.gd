@@ -42,7 +42,7 @@ func physics(delta: float) -> bool:
 			decide()
 			return false
 	if ant.status == AntAgent.Status.FIGHTING:
-		if not _enemy_in_range(_enemy):
+		if not is_instance_valid(_enemy) or not _enemy_in_range(_enemy):
 			decide()
 			return false
 		if _within_radius(_cell()) and director.can_melee(ant.global_position, _enemy):
@@ -52,7 +52,7 @@ func physics(delta: float) -> bool:
 			return true
 		if not _chase(_enemy): decide()
 	elif ant.status == AntAgent.Status.WALKING and ant._destination == &"combat_chase":
-		if not _enemy_in_range(_enemy): decide()
+		if not is_instance_valid(_enemy) or not _enemy_in_range(_enemy): decide()
 		elif _within_radius(_cell()) and director.can_melee(ant.global_position, _enemy):
 			ant._set_status(AntAgent.Status.FIGHTING)
 			return true
