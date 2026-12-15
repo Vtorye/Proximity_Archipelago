@@ -190,7 +190,7 @@ func _run() -> void:
 	Router.goto(&"main_menu")
 	await _navigation(&"main_menu")
 	print("CAMPAIGN CHECKS ", assertions, " FAILURES ", failures.size())
-	get_tree().quit(0 if failures.is_empty() else 1)
+	AppSettings.quit_game(0 if failures.is_empty() else 1)
 
 func _navigation(key: StringName) -> void:
 	for index in range(240):
@@ -287,6 +287,24 @@ func _purchase_path(unlock: ProgressionUnlock) -> bool:
 	await key(KEY_T)
 	return screen.world.progression.has_purchase(unlock)
 
+func _hold_cape(world: World) -> bool:
+	var finale := world.campaign_island.finale
+	expect(not finale.can_plot() and not finale.can_assault(), "the guard still holds the palace")
+	var captured := false
+	Engine.time_scale = 8.0
+	for frame in range(1200):
+		if not captured and not world.combat.spiders.is_empty():
+			captured = true
+			screen.camera.position = world.combat.spiders.front().global_position
+			screen.camera.force_update_scroll()
+			await _capture_campaign("06-raid")
+		if finale.waves_remaining() == 0 or not world.match_controller.is_active():
+			break
+		await frames(1)
+	Engine.time_scale = 1.0
+	expect(captured and world.combat.spawner.number >= 2, "two real spider waves reach the cape")
+	return world.match_controller.is_active() and finale.waves_remaining() == 0
+
 func _finish_plot(world: World) -> bool:
 	var finale := world.campaign_island.finale
 	await click(screen.island_objectives.get_node("%First"))
@@ -305,6 +323,8 @@ func _finish_plot(world: World) -> bool:
 	else:
 		world.inventory.add(world.inventory.type_by_id(&"planks"), 12)
 	expect(await _purchase_path(finale.plot) and not finale.can_plot(), "plot purchase reveals a route that still needs a connection")
+	for recruit in range(3):
+		expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WARRIOR), "the colony can defend the meeting")
 	await click(screen.island_objectives.get_node("%Rendezvous"))
 	var meeting := world.route_service.world_to_cell(finale.rendezvous.global_position)
 	expect(screen.get_viewport_rect().has_point(cell_point(meeting)) and not screen.island_objectives.get_global_rect().has_point(cell_point(meeting)), "the meeting place is visible beside the objectives")
@@ -312,11 +332,11 @@ func _finish_plot(world: World) -> bool:
 	expect(world.build_controller.try_build(load("res://game/terrain/options/road.tres"), meeting), "the meeting point accepts the missing piece of road")
 	Engine.time_scale = 8.0
 	for frame in range(650):
-		if finale.can_plot():
+		if not world.queen.route_to(meeting).is_empty():
 			break
 		await frames(1)
 	Engine.time_scale = 1.0
-	if not finale.can_plot():
+	if not await _hold_cape(world) or not finale.can_plot():
 		return false
 	await click(screen.island_objectives.get_node("%Second"))
 	return await _wait_for_victory(world)
@@ -328,7 +348,7 @@ func _finish_assault(world: World) -> bool:
 	expect(await _purchase_path(finale.assault) and not finale.can_assault(), "the assault must recruit its own detachment")
 	for recruit in range(4):
 		expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WARRIOR), "a warrior enlists using the normal colony action")
-	if not finale.can_assault():
+	if not await _hold_cape(world) or not finale.can_assault():
 		return false
 	await click(screen.island_objectives.get_node("%First"))
 	screen.camera.position = world.queen.global_position

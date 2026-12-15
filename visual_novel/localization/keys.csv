@@ -673,9 +673,9 @@ ui.campaign.tribute.title,Island of Tributes,Остров податей
 ui.campaign.crown.title,Crown Reach,Королевский мыс
 ui.campaign.supply.objective,Prepare food for the voyage and choose extra cargo.,Приготовьте еду на дорогу и выберите дополнительный груз.
 ui.campaign.tribute.objective,"Fulfil the Queen's demands before the time runs out.","Выполните требования королевы до истечения срока."
-ui.campaign.crown.objective,Establish the colony near the cape.,Обустройте колонию у мыса.
+ui.campaign.crown.objective,Hold the nest against the spiders. The Courier has the ledger.,Переживите набеги пауков. У Логистки ведомость Управляющей.
 ui.campaign.reveal,Hear the Courier,Выслушать Логистку
-ui.campaign.final_routes,"Choose a route in Upgrades. For the assault recruit warriors (%d/%d). For the plot join the blue marker to the Queen's road.","Выберите путь в улучшениях. Для штурма наймите воинов (%d/%d). Для заговора соедините синюю метку с дорогой королевы."
+ui.campaign.final_routes,Progression → Upgrades. Assault needs warriors (%d/%d). Plot needs a road to the blue marker.,"Прогрессия → Улучшения. Штурм требует воинов (%d/%d), заговор — дороги к синей метке."
 ui.campaign.assault_action,Order the assault,Начать штурм
 ui.campaign.plot_action,Invite the Queen,Позвать королеву
 ui.campaign.assault_active,The warriors are marching on the Queen.,Воины идут к королеве.
@@ -697,16 +697,16 @@ ui.campaign.story.tribute_queen,"I want my likeness above the settlement. Finish
 ui.campaign.story.tribute_worker,"That's the stone we needed for our own work. If we give it up we will have to reopen the quarry.","Этот камень нужен нам для своей стройки. Если отдадим его, придётся снова идти в карьер."
 ui.campaign.story.tribute_courier,"Finish the first order and we'll be allowed to build a feast to buy a replacement. The deadline still stands.","После первого заказа нам разрешат построить пир и купить замену для одного из приказов. Срок останется прежним."
 ui.campaign.story.cape_queen,"I will choose what we build here. Send the Courier away.","Я сама решу, что мы здесь построим. Отошлите Логистку."
-ui.campaign.story.cape_courier,"Wait. I kept the Planner's ledger from the barge. Come see what the Queen asked her to hide.","Постой. Я сохранила ведомость управляющей с баржи. Посмотри, что королева велела ей скрыть."
+ui.campaign.story.cape_courier,"The spiders are back. As soon as the palace guard rushes to the shore, we’ll have our chance. I’ve got the ledger.","Пауки вернулись. Когда дворцовая стража уйдёт на берег, у нас появится шанс. Ведомость у меня."
 ui.campaign.story.records,"There was enough for everyone until she took it for the monuments. The same thing happened on the first shore.","Всем хватало, пока она не забрала запасы на памятники. На первом берегу было то же самое."
-ui.campaign.story.spider_offer,"I came for the Queen then. If the heir calls her to the blue marker now I can draw the guard away.","Тогда я пришёл за королевой. Если наследница позовёт её к синей метке, я отвлеку охрану."
-ui.campaign.story.military_offer,"Or give the order and we will take the gate. I'll need a ready company.","Или отдай приказ, и мы возьмём ворота. Мне нужен готовый отряд."
-ui.campaign.story.heir,"She made me her heir so I would obey. I will end her rule here.","Она сделала меня наследницей, чтобы я подчинялась. Здесь я положу конец её власти."
+ui.campaign.story.spider_offer,"We want our river back. When the guard leaves, invite her to the blue stone. I’ll meet her there.","Мы хотим вернуть свою реку. Когда стража уйдёт, пригласи королеву к синему камню. Я её там встречу."
+ui.campaign.story.military_offer,Or we can take the gate ourselves. I’ve left my helmet with the little ones. They sleep better in it.,А можем сами взять ворота. Каску я малышкам оставила. Они в ней лучше спят.
+ui.campaign.story.heir,She made me to build her a palace. I know every way in.,Она слепила меня строить дворцы. Я знаю в них каждый вход.
 ui.campaign.story.assault_end,"The Queen has fallen. The road to the settlement is open again.","Королева пала. Дорога в поселение снова открыта."
 ui.campaign.story.worker_end,"We can use what is left to feed and house our own colony.","Теперь на оставшиеся запасы можно накормить колонию и построить жильё."
 ui.campaign.story.plot_end,"We kept our word. The Queen is dead and the guard has left the cape.","Мы сдержали слово. Королева мертва. Охрана ушла с мыса."
 ui.campaign.story.courier_end,"For the first time I can write down what is actually in the stores.","Впервые я могу записать в ведомость то, что на самом деле лежит на складах."
-ui.campaign.story.final_word,"The next shipment is for the colony. We'll decide together what it carries.","Следующий груз будет для колонии. Вместе решим, что повезём."
+ui.campaign.story.final_word,"Put the paper hat on the water. When the river runs again, it’ll be our first boat.","Пустим бумажную шапочку по воде. Когда вернём реку, это будет наш первый кораблик."
 ui.campaign.story.queen_topic,This colony still answers to me.,Эта колония всё ещё подчиняется мне.
 ui.campaign.story.courier_topic,I can help you trace the cargo and the orders.,Я помогу разобраться с грузом и приказами.
 ui.campaign.story.worker_topic,Keep the workers supplied before opening another site.,"Снабди рабочих, прежде чем открывать новую стройку."
@@ -828,3 +828,4 @@ ui.honour.recruit,"Click the marked nest. Under Ants, recruit a carrier for food
 ui.honour.story.work,"I pick a free job near home. A fast road helps, a crowd slows me down. I need enough food in me to work, haul it back and reach a canteen.","Я сама ищу свободную работу в округе. По дороге быстрее, в толпе дольше. Сытости должно хватить на работу, путь домой с грузом и до столовой."
 ui.honour.story.stores,"We take the harvest home. Carriers move it between stores. Under Orders, Min calls for a refill, Max sets the target. A positive Once brings a single shipment.",Добычу несём домой. Между складами груз возят носильщики. В «Заказах» ниже минимума просим подвезти до максимума. Плюс в «Однократно» — разовая доставка сюда.
 ui.honour.story.last_words,"Shu, the ledger! The names on the last page are—","Шу, возьми ведомость! На последней странице имена тех, кто…"
+ui.campaign.diversion,Raids until the guard leaves  ·  %d,До ухода стражи осталось волн  ·  %d

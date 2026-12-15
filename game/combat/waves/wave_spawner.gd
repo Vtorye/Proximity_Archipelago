@@ -1,6 +1,8 @@
 class_name WaveSpawner
 extends RefCounted
 ## Shore spawns use painted terrain connectivity, so enclosing a colony cannot spawn enemies inside its walls.
+signal wave_started
+
 var director: CombatDirector
 var number := 0
 var remaining := 0.0
@@ -18,6 +20,7 @@ func tick(delta: float) -> void:
 	var count: int = mini(director.rules.maximum_spiders - director.spiders.size(), director.rules.initial_spiders + (number - 1) * director.rules.spiders_per_wave)
 	for index in range(count): director.spawn_spider(cells.pick_random())
 	remaining = interval_seconds
+	wave_started.emit()
 	director.changed.emit()
 
 func spawn_cells() -> Array[Vector2i]:

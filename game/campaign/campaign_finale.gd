@@ -14,6 +14,8 @@ enum RouteKind { UNDECIDED, ASSAULT, PLOT }
 @export var gate_marker: Marker2D
 @export var guard_posts: Array[Marker2D] = []
 @export_range(1, 20, 1) var required_warriors := 3
+## The palace guard leaves its posts at the start of this raid.
+@export_range(0, 20) var diversion_wave := 0
 
 var revealed := false
 var route := RouteKind.UNDECIDED
@@ -26,6 +28,7 @@ func configure(world: World) -> void:
 	_world.queen.died.connect(_on_queen_died)
 	_world.queen.arrived.connect(_on_queen_arrived)
 	_world.progression.changed.connect(changed.emit)
+	_world.combat.spawner.wave_started.connect(changed.emit)
 	_world.population.changed.connect(changed.emit)
 	_world.build_controller.changed.connect(changed.emit)
 
@@ -42,6 +45,9 @@ func warrior_count() -> int:
 		if ant.role == AntAgent.Role.WARRIOR and ant.status != AntAgent.Status.DEAD:
 			living += 1
 	return living
+
+func waves_remaining() -> int:
+	return maxi(0, diversion_wave - _world.combat.spawner.number)
 
 func can_assault() -> bool:
 	return _ready_for(assault) and warrior_count() >= required_warriors
@@ -69,7 +75,7 @@ func launch_plot() -> void:
 	changed.emit()
 
 func _ready_for(upgrade: ProgressionUnlock) -> bool:
-	return _world.match_controller.is_active() and revealed and route == RouteKind.UNDECIDED and _world.progression.has_purchase(upgrade)
+	return _world.match_controller.is_active() and revealed and waves_remaining() == 0 and route == RouteKind.UNDECIDED and _world.progression.has_purchase(upgrade)
 
 func _cell(marker: Marker2D) -> Vector2i:
 	return _world.route_service.world_to_cell(marker.global_position)

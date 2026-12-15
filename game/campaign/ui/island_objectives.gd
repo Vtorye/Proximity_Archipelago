@@ -84,6 +84,8 @@ func _show_finale(finale: CampaignFinale) -> void:
 			%First.disabled = false
 		_:
 			%Objective.text = tr("ui.campaign.final_routes") % [finale.warrior_count(), finale.required_warriors]
+			if finale.waves_remaining() > 0:
+				%Objective.text += "\n" + tr("ui.campaign.diversion") % finale.waves_remaining()
 			%First.text = "ui.campaign.assault_action"
 			%First.disabled = not finale.can_assault()
 			%Second.show()

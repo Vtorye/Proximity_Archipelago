@@ -134,6 +134,7 @@ finale = NodePath("Finale")
 
 [node name="Finale" type="Node" parent="Campaign" node_paths=PackedStringArray("rendezvous", "gate_marker", "guard_posts")]
 script = ExtResource("finale")
+diversion_wave = 2
 assault = ExtResource("assault")
 plot = ExtResource("plot")
 rendezvous = NodePath("../../Rendezvous")
