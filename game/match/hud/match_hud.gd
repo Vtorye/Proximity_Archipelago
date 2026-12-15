@@ -59,7 +59,7 @@ func configure(session: World, routes: NavigationOverlay, camera: WorldCamera) -
 
 func _ready() -> void:
 	_task_details.minimum_size_changed.connect(_fit_task_details.call_deferred)
-	for control: Control in [colony_summary, %Counters, %Routes, %Pause, %Build, %ColonyTab, %TasksTab,
+	for control: Control in [colony_summary, %Counters, %Routes, %Pause, %Build, %ColonyTab,
 			%TalkTab, %ZoomOut, %Zoom, %ZoomIn]:
 		_update_tutorial_slot(control)
 		control.minimum_size_changed.connect(_update_tutorial_slot.bind(control))
@@ -194,15 +194,15 @@ func _refresh_wave_timer() -> void:
 	%WaveTimer.text = tr("ui.hud.wave_timer") % [seconds / 60, seconds % 60]
 
 func _on_time_changed(seconds: int) -> void:
-	var label := "ui.zero.preparation_timer" if world.chapter_rules is ZeroChapterRules else "ui.hud.match_timer"
-	_timer.text = tr(label) % [seconds / 60, seconds % 60]
+	_timer.text = tr("ui.hud.match_timer") % [seconds / 60, seconds % 60]
 	_timer.add_theme_color_override("font_color", ColonyStyle.color(&"danger") if seconds <= PRESENTATION.timer_warning_seconds else ColonyStyle.color(&"accent"))
 
 func set_tutorial_controls(chapter: FirstChapter) -> void:
 	%Pause.visible = chapter.shows_control(&"pause")
 	%SpeedControls.visible = %Pause.visible
 	%Routes.visible = chapter.shows_control(&"routes")
-	%MatchControls.self_modulate.a = 1.0 if %Routes.visible or %Pause.visible else 0.0
+	%TasksTab.visible = chapter.shows_control(&"tasks")
+	%MatchControls.self_modulate.a = 1.0 if %Routes.visible or %Pause.visible or %TasksTab.visible else 0.0
 	%Zoom.visible = chapter.shows_control(&"zoom")
 	%ZoomIn.visible = %Zoom.visible
 	%ZoomOut.visible = %Zoom.visible
@@ -211,8 +211,7 @@ func set_tutorial_controls(chapter: FirstChapter) -> void:
 	_refresh_counters()
 	%TalkTab.visible = chapter.shows_control(&"talk")
 	%Build.visible = chapter.shows_control(&"build")
-	%TasksTab.visible = chapter.shows_control(&"tasks")
-	_bottom.visible = %Zoom.visible or %Build.visible or %ColonyTab.visible or %TalkTab.visible or %TasksTab.visible
+	_bottom.visible = %Zoom.visible or %Build.visible or %ColonyTab.visible or %TalkTab.visible
 
 func set_construction_controls_visible(enabled: bool) -> void:
 	%Undo.visible = enabled

@@ -21,8 +21,9 @@ var message := ""
 var _upgrade_message := ""
 var _construction_progress: Dictionary[StringName, int] = {}
 var campaign_done := false
-var _campaign_built: Array[String] = []
-var _campaign_unlocked: Array[String] = []
+var feast_permit := false
+var _completed_tributes: Array[String] = []
+var _unlocked_tributes: Array[String] = []
 
 func configure(colony: World, definitions: TaskDeck, random_seed: int = 0, opening_order: TaskSpec = null) -> void:
 	world = colony
@@ -35,8 +36,8 @@ func configure(colony: World, definitions: TaskDeck, random_seed: int = 0, openi
 	world.build_controller.order_placed.connect(changed.emit)
 	world.build_controller.order_completed.connect(_on_order_completed)
 	world.construction_service.order_cancelled.connect(changed.emit)
-	world.construction_service.order_cancelled.connect(_check_campaign_stage.call_deferred)
-	if world.progression != null and world.campaign_island == null:
+	world.construction_service.order_cancelled.connect(_check_tribute_stage.call_deferred)
+	if world.progression != null and not world.uses_tribute_ladder():
 		world.registry.added.connect(_check_plank_mill)
 		for building in world.registry.all():
 			_check_plank_mill(building)
@@ -52,10 +53,13 @@ func required_completions() -> int:
 	return stage().completed_to_advance if stage().completed_to_advance > 0 else stage().tasks.size()
 
 func presents_orders() -> bool:
-	return world.campaign_island == null or world.campaign_island.timed
+	return world.campaign_island == null or world.campaign_island.royal_orders_enabled
+
+func time_reward(order: TaskBuildOrder) -> float:
+	return order.time_reward() if world.match_controller.countdown_enabled else 0.0
 
 func can_build_feast() -> bool:
-	return presents_orders() and not campaign_done and level >= deck.feast_unlock_tier
+	return presents_orders() and not campaign_done and (feast_permit or level >= deck.feast_unlock_tier)
 
 func refusal_orders() -> Array[TaskBuildOrder]:
 	var orders: Array[TaskBuildOrder] = []
@@ -82,7 +86,7 @@ func can_place(order: TaskBuildOrder, drafted := 0) -> bool:
 			and closed < required_completions() and _has_replacements(1)
 	if not order.task.variants.has(order.variant):
 		return false
-	if world.campaign_island != null and (not presents_orders() or campaign_done or (closed >= required_completions() and progress == 0)):
+	if world.uses_tribute_ladder() and (not presents_orders() or campaign_done or (closed >= required_completions() and progress == 0)):
 		return false
 	if order.task.build_count == 1:
 		return placed == null and drafted == 0
@@ -122,16 +126,16 @@ func _on_order_completed(order: TaskBuildOrder) -> void:
 		changed.emit()
 		return
 	_construction_progress.erase(order.task.id)
-	var reward_seconds := order.time_reward()
+	var reward_seconds := time_reward(order)
 	slots[index] = _pool.pop_back() if not _pool.is_empty() else null
 	closed += 1
 	_complete_task(order.task, reward_seconds, order.resources())
-	message = "ui.task.time_reward:%d" % reward_seconds
-	if world.campaign_island != null:
+	message = "ui.task.time_reward:%d" % reward_seconds if reward_seconds > 0.0 else ""
+	if world.uses_tribute_ladder():
 		var id := str(order.variant.building.id)
-		if not _campaign_built.has(id):
-			_campaign_built.append(id)
-		_check_campaign_stage()
+		if not _completed_tributes.has(id):
+			_completed_tributes.append(id)
+		_check_tribute_stage()
 		changed.emit()
 		return
 	if closed == stage().tasks.size():
@@ -182,22 +186,22 @@ func deliver_planks() -> bool:
 	return true
 
 func advance() -> void:
-	if level == deck.stages.size() and not deck.loop_last_stage:
+	if level == deck.stages.size() and not deck.loop_last_stage and not world.endless:
 		world.match_controller.complete_objective()
 	else: _next_level()
 
-func _check_campaign_stage() -> void:
-	if world.campaign_island == null or campaign_done or closed < required_completions():
+func _check_tribute_stage() -> void:
+	if not world.uses_tribute_ladder() or campaign_done or closed < required_completions() or not world.match_controller.is_active():
 		return
 	for task in slots:
 		if task != null and (placed_order(task) != null or _construction_progress.has(task.id)):
 			return
-	for id in _campaign_built:
-		if not _campaign_unlocked.has(id):
-			_campaign_unlocked.append(id)
-	_campaign_built.clear()
-	restore_campaign_options(_campaign_unlocked)
-	if level < deck.stages.size():
+	for id in _completed_tributes:
+		if not _unlocked_tributes.has(id):
+			_unlocked_tributes.append(id)
+	_completed_tributes.clear()
+	restore_tribute_options(_unlocked_tributes)
+	if level < deck.stages.size() or world.endless:
 		_next_level()
 	else:
 		campaign_done = true
@@ -205,17 +209,17 @@ func _check_campaign_stage() -> void:
 		_pool.clear()
 		changed.emit()
 
-func restore_campaign_options(ids: Array) -> void:
+func restore_tribute_options(ids: Array) -> void:
 	for definition in deck.requests:
 		for variant in definition.variants:
 			var id := str(variant.building.id)
 			if id in ids:
-				if not _campaign_unlocked.has(id):
-					_campaign_unlocked.append(id)
+				if not _unlocked_tributes.has(id):
+					_unlocked_tributes.append(id)
 				world.build_controller.unlock_option(variant.building)
 
-func campaign_options() -> Array[String]:
-	return _campaign_unlocked.duplicate()
+func tribute_options() -> Array[String]:
+	return _unlocked_tributes.duplicate()
 
 func reward_choices() -> Array[int]:
 	return [Reward.SATIETY if buffs.has(Reward.ROAD) else Reward.ROAD, Reward.DISCOUNT, Reward.SPEED]
@@ -254,7 +258,9 @@ func grant_buff(kind: int) -> void:
 				ant.needs.scale_capacity(factor)
 
 func _unlock_road() -> void:
-	world.build_controller.unlock_option(deck.unlocked_road, deck.replaced_road)
+	var road_deck := deck if deck.unlocked_road != null else world.task_deck
+	if road_deck != null:
+		world.build_controller.unlock_option(road_deck.unlocked_road, road_deck.replaced_road)
 
 func _increase_speed(factor: float) -> void:
 	_speed *= factor
@@ -264,6 +270,8 @@ func _increase_speed(factor: float) -> void:
 func _next_level(opening_order: TaskSpec = null) -> void:
 	if level > 0: message = _upgrade_message
 	level += 1
+	if world.endless and world.uses_tribute_ladder() and level >= deck.feast_unlock_tier:
+		feast_permit = true
 	closed = 0
 	_construction_progress.clear()
 	_pool = stage().tasks.duplicate()
@@ -282,11 +290,15 @@ func _next_level(opening_order: TaskSpec = null) -> void:
 	if not presents_orders():
 		_pool.clear()
 	else:
-		var slot_count := stage().visible_orders if stage().visible_orders > 0 else deck.visible_order_count
-		for index in range(slot_count): slots.append(_pool.pop_back() if not _pool.is_empty() else null)
+		_fill_order_slots()
 	for building in world.registry.all(): _skin(building)
 	if level > 1: world.prices.record(GameEvents.Kind.LEVEL_ADVANCED, StringName(str(level)))
 	changed.emit()
+
+func _fill_order_slots() -> void:
+	var slot_count := stage().visible_orders if stage().visible_orders > 0 else deck.visible_order_count
+	while slots.size() < slot_count:
+		slots.append(_pool.pop_back() if not _pool.is_empty() else null)
 
 func _apply_upgrade() -> void:
 	_upgrade_message = ["ui.task.trail_upgrade", "ui.task.cheap_building", "ui.task.faster_ants"][stage().upgrade]
@@ -311,34 +323,51 @@ func capture_state() -> Dictionary:
 		"pool": _pool.map(func(task: TaskSpec): return str(task.id)),
 		"construction_progress": _construction_progress.duplicate(),
 		"plank_order_offered": plank_order_offered, "plank_order_completed": plank_order_completed,
-		"campaign_done": campaign_done, "campaign_built": _campaign_built.duplicate(),
-		"campaign_unlocked": campaign_options(),
+		"campaign_done": campaign_done, "campaign_built": _completed_tributes.duplicate(),
+		"campaign_unlocked": tribute_options(),
+		"endless_tributes": world.endless and world.uses_tribute_ladder(),
+		"feast_permit": feast_permit,
 	}
 
-func restore_state(state: Dictionary) -> void:
+func saved_task_id(id: String) -> String:
+	var original := id if world.task_deck == null else str(world.task_deck.legacy_task_ids.get(id, id))
+	return deck.legacy_task_ids.get(id, original)
+
+func restore_state(state: Dictionary, started_orders: Array[String] = []) -> void:
 	var definitions: Dictionary[String, TaskSpec] = {}
-	for task in deck.requests: definitions[str(task.id)] = task
-	for stage_definition in deck.stages:
-		for task in stage_definition.tasks:
-			definitions[str(task.id)] = task
+	for saved_deck in world.task_decks_for_save():
+		for task in saved_deck.requests: definitions[str(task.id)] = task
+		for stage_definition in saved_deck.stages:
+			for task in stage_definition.tasks:
+				definitions[str(task.id)] = task
 	_rng.state = state.rng
 	level = state.level
 	closed = state.closed
 	_construction_progress.assign(state.get("construction_progress", {}))
 	slots.clear()
 	for id: String in state.slots:
-		slots.append(definitions.get(deck.legacy_task_ids.get(id, id)))
+		slots.append(definitions.get(saved_task_id(id)))
 	_pool.clear()
 	for id: String in state.pool:
-		var task: TaskSpec = definitions.get(deck.legacy_task_ids.get(id, id))
+		var task: TaskSpec = definitions.get(saved_task_id(id))
 		if task != null:
 			_pool.append(task)
-	if world.campaign_island == null:
+	if not world.uses_tribute_ladder():
 		_restore_missing_offers()
 	else:
 		campaign_done = state.get("campaign_done", false)
-		_campaign_built.assign(state.get("campaign_built", []))
-		restore_campaign_options(state.get("campaign_unlocked", []))
+		_completed_tributes.assign(state.get("campaign_built", []))
+		restore_tribute_options(state.get("campaign_unlocked", []))
+		# Older saves from islands without requests have no slots or pool.
+		if world.campaign_island != null and presents_orders() and not campaign_done \
+				and level == 1 and closed == 0 and state.slots.is_empty() and state.pool.is_empty():
+			_pool = stage().tasks.duplicate()
+			_pool.reverse()
+			_fill_order_slots()
+	if world.endless and world.uses_tribute_ladder():
+		feast_permit = state.get("feast_permit", false) or level >= deck.feast_unlock_tier
+		if not state.get("endless_tributes", false):
+			_migrate_endless_orders(started_orders)
 	completed_count = state.completed_count
 	skipped_count = state.skipped_count
 	pending_reward = state.pending_reward
@@ -351,6 +380,18 @@ func restore_state(state: Dictionary) -> void:
 		pending_reward = false
 		advance()
 	changed.emit()
+
+func _migrate_endless_orders(started_orders: Array[String]) -> void:
+	# Keep paid construction attached to its original commission.
+	var old_slots := slots.duplicate()
+	slots.clear()
+	for task in old_slots:
+		if task != null and (str(task.id) in started_orders or _construction_progress.has(task.id)):
+			slots.append(task)
+	_pool = stage().tasks.duplicate()
+	_pool.reverse()
+	_fill_order_slots()
+	_check_tribute_stage.call_deferred()
 
 ## If a task was removed without a replacement, keep the saved progress and
 ## offer unused tasks from the current stage until the player can finish it.

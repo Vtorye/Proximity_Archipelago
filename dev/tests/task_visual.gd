@@ -6,6 +6,28 @@ func _run() -> void:
 	AppSettings.reset_defaults()
 	get_viewport().add_child(load("res://game/application/boot.tscn").instantiate())
 	await frames(40)
+	await click(Router._current.controls[&"play"])
+	await click(Router._current.get_node("%Add"))
+	var mode: OptionButton = Router._current.get_node("%Mode")
+	mode.select(1)
+	mode.item_selected.emit(1)
+	await click(Router._current.get_node("%Start"))
+	await frames(40)
+	var opened: World = Router._current.world
+	expect(opened.ready_for_play and opened.endless and opened.tasks.deck == opened.endless_task_deck,
+		"the main menu starts endless mode with the shared tribute deck")
+	var opening_task: TaskSpec = opened.tasks.slots[0]
+	var untimed_order := TaskBuildOrder.new(opening_task, opening_task.request_variants()[0])
+	expect(not opened.match_controller.countdown_enabled and opened.tasks.time_reward(untimed_order) == 0.0,
+		"endless mode without the countdown offers no time reward")
+	screen = Router._current
+	await key(KEY_B)
+	var opening_menu: ConstructionMenu = screen._construction
+	opening_menu.toggle_picker()
+	await frames(3)
+	expect(opening_menu.category_buttons[ConstructionMenu.FEAST_CATEGORY].disabled,
+		"the feast is locked in the initial construction picker")
+	await capture("00-feast-locked", 1)
 	open_fixed_match(false, true)
 	await frames(40)
 	screen = Router._current
@@ -13,14 +35,14 @@ func _run() -> void:
 	# Keep the real service attached for snapshots; bypass it only during Apply.
 	screen.world.build_controller.construction = screen.world.construction_service
 	var tasks: TaskDirector = screen.world.tasks
-	expect(tasks != null and tasks.slots.size() == 3, "three task cards replace the fixed objective")
+	expect(tasks != null and tasks.slots.size() == 1 and not tasks.can_build_feast(), "endless starts with one commission and a locked feast")
 	await _show_tasks()
 	var requests: Node = screen.hud.task_panel.get_node("%Requests")
-	expect(requests.get_child_count() == 3, "the board renders all three authored requests")
+	expect(requests.get_child_count() == 1, "the board renders the first commission")
 	for request: TaskRequest in requests.get_children():
-		expect(request._offers.size() == request.task.variants.size(), "each request exposes its authored placement variants")
+		expect(request._offers.size() == 1 and not request.has_node("%Refusal"), "the request only offers its commissioned building")
 	_check_task_bounds()
-	await capture("01-three-requests", 30)
+	await capture("01-first-endless-request", 30)
 	var stable_button: Button = requests.get_child(0)._offers[0].placement
 	screen.world.inventory.add(screen.world.inventory.type_by_id(&"wood"), 1)
 	screen.world.match_controller.time_changed.emit(179)
@@ -34,16 +56,17 @@ func _run() -> void:
 	var completed: TaskBuildOrder = await action(false)
 	screen.world.match_controller.countdown_suspended = false
 	expect(completed != null and is_equal_approx(screen.world.match_controller.time_remaining, before + completed.time_reward())
-		and tasks.closed == 1 and screen.world.inventory.quantity(royal) > quantity,
+		and tasks.level == 2 and tasks.closed == 0 and screen.world.inventory.quantity(royal) > quantity,
 		"committing the requested building grants its authored time and rare-resource rewards")
 	expect(not screen.world.build_controller.options.has(load("res://game/colony/workplaces/sawmill.tres")), "earning regalia leaves the purchase to the player")
 	await capture("02-time-and-rare-reward", 30)
-	await action(true)
-	await capture("03-cancelled-uncommitted-request", 30)
 	# Controlled progression stock only; production balance and request definitions stay unchanged.
 	for type in screen.world.inventory.registered_types(): screen.world.inventory.add(type, 1000)
 	await frames(5)
-	await _finish_stage()
+	await action(true)
+	await capture("03-cancelled-uncommitted-request", 30)
+	await _check_feast()
+	await _show_tasks()
 	var panel: TaskPanel = screen.hud.task_panel
 	await click(panel.get_node("%Upgrades"))
 	var upgrades: ProgressionPanel = panel.get_node("%ProgressionPanel")
@@ -68,6 +91,7 @@ func _run() -> void:
 	await _finish_stage()
 	await _finish_stage()
 	expect(tasks.level == 4, "orders continue as the final stage repeats")
+	await _show_tasks()
 	await capture("07-repeating-orders", 30)
 	await _check_resource_facilities()
 	await click(screen.hud.controls[&"settings"])
@@ -81,7 +105,7 @@ func _run() -> void:
 	_check_task_bounds()
 	await key(KEY_N)
 	await key(KEY_N)
-	await action(false)
+	await action(false, true)
 	expect(tasks.closed == 1, "task placement remains usable in the navigation explanation mode")
 	await _show_tasks()
 	_check_task_bounds()
@@ -153,7 +177,7 @@ func _apply_plan(menu: ConstructionMenu) -> void:
 	await click(menu.controls[&"apply"])
 	controller.construction = service
 
-func action(cancel: bool) -> TaskBuildOrder:
+func action(cancel: bool, fund_order := false) -> TaskBuildOrder:
 	await _show_tasks()
 	var offer: TaskOffer
 	for request: TaskRequest in screen.hud.task_panel.get_node("%Requests").get_children():
@@ -170,6 +194,13 @@ func action(cancel: bool) -> TaskBuildOrder:
 	var units: Node = screen.world.units
 	var previous_mode := units.process_mode
 	units.process_mode = Node.PROCESS_MODE_DISABLED
+	if fund_order:
+		# The resource exhaustion test returns stock to starting quantities.
+		var inventory: WorldInventory = screen.world.inventory
+		for cost in screen.world.build_controller.price(order.variant.building):
+			var missing: int = cost.amount - inventory.available(cost.type)
+			if missing > 0:
+				inventory.add(cost.type, missing)
 	var stock := _stock()
 	await click(offer.placement)
 	var menu: ConstructionMenu = screen._construction
@@ -220,10 +251,46 @@ func _placement_cell(order: TaskBuildOrder) -> Vector2i:
 func _finish_stage() -> void:
 	var tasks: TaskDirector = screen.world.tasks
 	var previous_level := tasks.level
-	for index in range(tasks.stage().tasks.size() - tasks.closed):
+	for index in range(tasks.required_completions() - tasks.closed):
 		await action(false)
 	expect(tasks.level == previous_level + 1 and not tasks.pending_reward and not get_tree().paused,
 		"completing the pool advances without a mandatory purchase")
+
+func _check_feast() -> void:
+	await _show_tasks()
+	var tasks: TaskDirector = screen.world.tasks
+	var offers := tasks.refusal_orders()
+	expect(offers.size() == 2, "the second tier offers two different commissions")
+	if offers.size() < 2:
+		return
+	var first := TaskBuildOrder.new(offers[0].task, offers[0].task.request_variants()[0])
+	var second := TaskBuildOrder.new(offers[1].task, offers[1].task.request_variants()[0])
+	expect(ResourceAmount.pack(first.variant.building.costs) != ResourceAmount.pack(second.variant.building.costs)
+		and first.time_reward() == second.time_reward()
+		and first.resources()[0].amount == second.resources()[0].amount, "different commissions give equal rewards")
+	await key(KEY_B)
+	var menu: ConstructionMenu = screen._construction
+	menu.toggle_picker()
+	await frames(3)
+	var category := menu.category_buttons[ConstructionMenu.FEAST_CATEGORY]
+	expect(category.visible and not category.disabled, "the feast opens in construction at the second endless tier")
+	await click(category)
+	var selector: OptionButton = menu.get_node("%FeastOrder")
+	selector.select(1)
+	selector.item_selected.emit(1)
+	var order := menu.order
+	expect(order != null and order.is_refusal(), "the construction picker targets the chosen order")
+	if order == null:
+		return
+	var cell := _placement_cell(order)
+	var crowns: ResourceType = screen.world.inventory.type_by_id(&"royal")
+	var balance: int = screen.world.inventory.quantity(crowns)
+	await click_at(cell_point(cell))
+	await capture("03b-endless-feast-construction", 1)
+	await _apply_plan(menu)
+	expect(screen.world.inventory.quantity(crowns) == balance - 2 and tasks.skipped_count == 1
+		and tasks.closed == 0 and tasks.completed_count == 1 and not tasks.slots.has(order.task),
+		"building the feast spends crowns and replaces the order without completion credit")
 
 func _check_resource_facilities() -> void:
 	var world: World = screen.world
@@ -246,11 +313,13 @@ func _check_resource_facilities() -> void:
 	for id in targets:
 		expect(menu.controls.has(id), "the available resource facility appears in construction")
 		await choose_building(menu, id)
+		_center_map_on(targets[id].cell)
 		await click_at(cell_point(targets[id].cell))
 	expect(menu.draft.size() == 3, "all three facilities can be planned on existing resource cells")
 	await capture("07a-resource-facilities-plan", 30)
 	await _apply_plan(menu)
 	expect(stone.improvement != null and stone.work_slots == slots + 2 and timber.improvement != null and berries.improvement != null, "applying the plan installs all facilities and increases their worker slots")
+	_center_map_on(stone.cell)
 	await click_at(cell_point(stone.cell))
 	await capture("07b-quarry-workplace-info", 30)
 	# Release the progression fixture's surplus: workers correctly refuse new
@@ -311,3 +380,7 @@ func _check_resource_facilities() -> void:
 	screen.hud.navigation_panel.refresh()
 	await capture("07f-depleted-resource-disappeared", 30)
 	world.units.process_mode = Node.PROCESS_MODE_INHERIT
+
+func _center_map_on(cell: Vector2i) -> void:
+	screen.camera.position = screen.world.route_service.cell_to_world(cell)
+	screen.camera.force_update_scroll()

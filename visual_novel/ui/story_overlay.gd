@@ -119,7 +119,8 @@ func show_hint(key: String) -> void:
 func set_lesson_skip(enabled: bool) -> void:
 	_lesson_skip_enabled = enabled
 
-func set_practice_done(shown: bool, enabled: bool) -> void:
+func set_practice_done(shown: bool, enabled: bool, label := "ui.story.controls.done") -> void:
+	%PracticeDone.text = label
 	%PracticeDone.visible = shown
 	%PracticeDone.disabled = not enabled
 	%HintHeader.queue_layout()

@@ -328,6 +328,9 @@ func status_text() -> String:
 func landing_cell() -> Vector2i:
 	return rules.route_cells.back()
 
+func ship_unavailable_hint() -> String:
+	return "ui.chapter.ship_not_ready"
+
 func can_evacuate() -> bool:
 	var boat := ship()
 	return stage == Stage.ATTACK and not world.match_controller.is_finished() and world.queen.health > 0 and boat != null and boat.supplied() and not world.queen.route_to(landing_cell()).is_empty()

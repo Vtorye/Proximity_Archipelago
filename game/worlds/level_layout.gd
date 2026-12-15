@@ -136,17 +136,18 @@ static func create_world(layout: Dictionary) -> World:
 			var campaign_number := CAMPAIGN_ISLAND_IDS.find(layout.get("chapter")) + 1
 			if campaign_number > 0:
 				template = campaign_scene(campaign_number)
-	return instantiate_world(data, template) if data != null else null
+	return instantiate_world(data, template, layout.get("endless", false) == true) if data != null else null
 
 static func campaign_scene(number: int) -> PackedScene:
 	if number < 1 or number > CAMPAIGN_ISLAND_IDS.size():
 		return null
 	return load("res://game/campaign/islands/%s.tscn" % CAMPAIGN_ISLAND_IDS[number - 1]) as PackedScene
 
-static func instantiate_world(data: LevelData, template: PackedScene = null) -> World:
+static func instantiate_world(data: LevelData, template: PackedScene = null, endless := false) -> World:
 	if data == null or data.tiles.size() > TILE_LIMIT or data.objects.size() > data.tiles.size():
 		return null
 	var world: World = (template if template != null else DEFAULT_WORLD).instantiate()
+	world.endless = endless
 	var map: TileMapLayer = world.map
 	if map is TerrainMap:
 		map.prepare_terrain()
@@ -250,8 +251,8 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 			for option in category.options:
 				if option is WorkplaceUpgradeOption:
 					improvements[str(option.id)] = option
-	if world.task_deck != null:
-		for stage in world.task_deck.stages:
+	for deck in world.task_decks_for_save():
+		for stage in deck.stages:
 			if stage == null: continue
 			for task in stage.tasks:
 				if task == null: continue

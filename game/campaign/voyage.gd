@@ -66,7 +66,7 @@ func travel(index: int) -> Dictionary:
 			return {}
 		var journey := {"island": island + 1, "seed": seed_value, "score": score,
 			"wealth": departure_manifest.duplicate(), "buffs": world.tasks.buffs.duplicate(),
-			"characters": travelling_characters.duplicate(), "royal_options": world.tasks.campaign_options()}
+			"characters": travelling_characters.duplicate(), "royal_options": world.tasks.tribute_options()}
 		if world.progression != null:
 			journey["upgrades"] = world.progression.capture_state(true)
 		return {"campaign_island": island, "journey": journey}
@@ -82,6 +82,8 @@ func travel(index: int) -> Dictionary:
 	if world.endless:
 		layout["endless"] = true
 		layout["queen_timer"] = world.match_controller.countdown_enabled
+		layout.journey["feast_permit"] = world.tasks.feast_permit
+		layout.journey["royal_options"] = world.tasks.tribute_options()
 	return layout
 
 func wealth() -> Dictionary:
@@ -112,8 +114,11 @@ func apply(data: Dictionary) -> void:
 	for buff in data.get("buffs", []): world.tasks.grant_buff(int(buff))
 	if world.progression != null:
 		world.progression.restore_state(data.get("upgrades", []))
+	if authored or world.endless:
+		world.tasks.restore_tribute_options(data.get("royal_options", []))
+	if world.endless and world.uses_tribute_ladder():
+		world.tasks.feast_permit = data.get("feast_permit", false)
 	if authored:
-		world.tasks.restore_campaign_options(data.get("royal_options", []))
 		return
 	var completed_islands := maxi(0, island - 1)
 	world.match_controller.configure_duration_reduction(completed_islands * _rules.match_time_reduction, _rules.minimum_match_time)

@@ -4,6 +4,7 @@ extends PanelContainer
 signal focus_requested(position: Vector2)
 
 var _island: CampaignIsland
+@onready var _header: WindowHeader = %Header
 
 func _ready() -> void:
 	%First.pressed.connect(_first)
@@ -14,13 +15,13 @@ func _ready() -> void:
 
 func configure(island: CampaignIsland) -> void:
 	_island = island
+	_header.set_title(island.title)
 	_island.changed.connect(refresh)
 	refresh()
 
 func refresh() -> void:
 	var active := _island.world.match_controller.is_active()
 	visible = active
-	%Title.text = _island.title
 	%Objective.text = tr(_island.objective)
 	if _island.finale != null:
 		_show_finale(_island.finale)

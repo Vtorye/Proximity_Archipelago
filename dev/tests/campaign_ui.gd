@@ -34,11 +34,34 @@ func _run() -> void:
 		return
 	expect(world.campaign_island.number == 1 and not world.match_controller.countdown_enabled and world.combat == null, "supply island is peaceful")
 	await _close_story()
+	var bay_tasks_tab: Button = screen.hud.get_node("%TasksTab")
+	await click(bay_tasks_tab)
+	await click(screen.hud.task_panel.get_node("%Category"))
+	var bay_requests: HBoxContainer = screen.hud.task_panel.get_node("%Requests")
+	expect(bay_requests.get_child_count() == 1, "the Queen offers an opening request in Sheltered Bay")
+	var bay_order := world.tasks.start_order(&"wayside_effigy", &"build")
+	expect(bay_order != null and world.tasks.time_reward(bay_order) == 0.0, "the Bay request can be taken without a time reward")
+	var old_bay_save := SessionSave.capture(world)
+	old_bay_save.tasks.slots = []
+	old_bay_save.tasks.pool = []
+	await _load(old_bay_save)
+	world = screen.world
+	expect(world.tasks.start_order(&"wayside_effigy", &"build") != null, "older Bay saves receive the opening request")
 	var stone_run := "--stone-cargo" in OS.get_cmdline_user_args()
 	var cargo := world.campaign_island.right_cargo if stone_run else world.campaign_island.left_cargo
 	expect(screen.hud.task_panel._progression_panel._skill_state(&"assault") == SkillManager.SkillState.UNKNOWN, "the final paths are masked on the first island")
 	expect(not world.campaign_island.can_depart(cargo), "the colony must fund the selected cargo")
 	await _capture_campaign("01-sheltered-bay")
+	var objectives: IslandObjectives = screen.island_objectives
+	var header: WindowHeader = objectives.get_node("%Header")
+	var cargo_button: Button = objectives.get_node("%Second" if stone_run else "%First")
+	var expanded_height := objectives.size.y
+	await click(header.toggle)
+	expect(not cargo_button.is_visible_in_tree() and objectives.size.y < expanded_height, "folding the island objectives frees map space")
+	objectives.refresh()
+	expect(not cargo_button.is_visible_in_tree(), "refreshing the island objectives keeps them folded")
+	await click(header.toggle)
+	expect(cargo_button.is_visible_in_tree(), "the island objectives reopen with the cargo actions")
 	if _natural:
 		Engine.time_scale = 8.0
 		for frame in range(1600):
@@ -55,7 +78,7 @@ func _run() -> void:
 		expect(false, "sheltered bay can provide the cargo")
 		get_tree().quit(1)
 		return
-	await click(screen.island_objectives.get_node("%Second" if stone_run else "%First"))
+	await click(cargo_button)
 	await frames()
 	expect(world.voyage.departure_manifest.get(str(cargo.type.id)) == 80, "the selected cargo is reserved for the next island")
 	await click(screen.campaign_panel.controls[0])
@@ -81,7 +104,14 @@ func _run() -> void:
 	world = screen.world
 	await _close_story()
 	expect(world.campaign_island.number == 2 and world.match_controller.time_remaining > 300.0, "retry restores the second island with its original deadline")
-	await click(screen.hud.get_node("%TasksTab"))
+	var tasks_tab: Button = screen.hud.get_node("%TasksTab")
+	expect(tasks_tab.get_global_rect().end.y < screen.get_viewport_rect().size.y / 2.0, "the Tasks tab is in the upper HUD")
+	await click(tasks_tab)
+	expect(screen.hud.task_panel.is_visible_in_tree(), "the upper Tasks tab opens the task panel")
+	await click(tasks_tab)
+	expect(not screen.hud.task_panel.is_visible_in_tree(), "clicking Tasks again hides the task panel")
+	await key(KEY_T)
+	expect(screen.hud.task_panel.is_visible_in_tree(), "the Tasks shortcut reopens the task panel")
 	await click(screen.hud.task_panel.get_node("%Category"))
 	await _capture_campaign("03-royal-demand")
 	var first := world.tasks.slots[0] as TaskSpec

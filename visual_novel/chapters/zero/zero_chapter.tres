@@ -18,11 +18,17 @@ cues = {
 "early_requests": "82",
 "ending_build": "49",
 "ending_diversion": "55",
+"execution": "242",
 "farewell": "186",
 "handoff": "61",
 "intro": "1",
 "mentor": "151",
 "military": "172",
+"opening": "212",
+"opening_briefing": "234",
+"opening_feast": "226",
+"opening_order": "221",
+"opening_statue": "230",
 "order": "45",
 "orders": "105",
 "planner": "131",
@@ -940,20 +946,217 @@ lines = {
 },
 "211": {
 &"id": "211",
+&"next_id": "212",
+&"type": "cue"
+},
+"212": {
+&"character": "Queen",
+&"id": "212",
+&"next_id": "213",
+&"static_id": "",
+&"text": "ui.story.tutorial.wake",
+&"type": "dialogue"
+},
+"213": {
+&"character": "Queen",
+&"id": "213",
+&"next_id": "214",
+&"static_id": "",
+&"tags": PackedStringArray("name_input", "portrait=thinking"),
+&"text": "ui.story.tutorial.ask_name",
+&"type": "dialogue"
+},
+"214": {
+&"character": "Queen",
+&"id": "214",
+&"next_id": "215",
+&"static_id": "",
+&"text": "ui.story.tutorial.never_mind",
+&"type": "dialogue"
+},
+"215": {
+&"character": "Queen",
+&"id": "215",
+&"next_id": "216",
+&"static_id": "",
+&"text": "ui.story.tutorial.given_name",
+&"type": "dialogue"
+},
+"216": {
+&"character": "Queen",
+&"id": "216",
+&"next_id": "217",
+&"static_id": "",
+&"text": "ui.story.tutorial.purpose",
+&"type": "dialogue"
+},
+"217": {
+&"character": "Courier",
+&"id": "217",
+&"next_id": "218",
+&"static_id": "",
+&"text": "ui.zero.opening_courier",
+&"type": "dialogue"
+},
+"218": {
+&"id": "218",
 &"is_snippet": false,
-&"next_id": "end",
+&"next_id": "33",
 &"next_id_after": "",
 &"type": "goto"
+},
+"219": {
+&"id": "219",
+&"next_id": "220",
+&"type": ""
 },
 "22": {
 &"id": "22",
 &"next_id": "23",
 &"type": ""
 },
+"220": {
+&"id": "220",
+&"next_id": "221",
+&"type": "cue"
+},
+"221": {
+&"character": "Queen",
+&"id": "221",
+&"next_id": "222",
+&"static_id": "",
+&"text": "ui.story.tutorial.road_done",
+&"type": "dialogue"
+},
+"222": {
+&"character": "Queen",
+&"id": "222",
+&"next_id": "223",
+&"static_id": "",
+&"tags": PackedStringArray("portrait=eating"),
+&"text": "ui.story.tutorial.choice",
+&"type": "dialogue"
+},
+"223": {
+&"id": "223",
+&"is_snippet": false,
+&"next_id": "45",
+&"next_id_after": "",
+&"type": "goto"
+},
+"224": {
+&"id": "224",
+&"next_id": "225",
+&"type": ""
+},
+"225": {
+&"id": "225",
+&"next_id": "226",
+&"type": "cue"
+},
+"226": {
+&"character": "Queen",
+&"id": "226",
+&"next_id": "227",
+&"static_id": "",
+&"tags": PackedStringArray("portrait=eating"),
+&"text": "ui.story.tutorial.feast",
+&"type": "dialogue"
+},
+"227": {
+&"id": "227",
+&"is_snippet": false,
+&"next_id": "234",
+&"next_id_after": "",
+&"type": "goto"
+},
+"228": {
+&"id": "228",
+&"next_id": "229",
+&"type": ""
+},
+"229": {
+&"id": "229",
+&"next_id": "230",
+&"type": "cue"
+},
 "23": {
 &"id": "23",
 &"next_id": "24",
 &"type": "cue"
+},
+"230": {
+&"character": "Queen",
+&"id": "230",
+&"next_id": "231",
+&"static_id": "",
+&"text": "ui.story.tutorial.statue",
+&"type": "dialogue"
+},
+"231": {
+&"id": "231",
+&"is_snippet": false,
+&"next_id": "234",
+&"next_id_after": "",
+&"type": "goto"
+},
+"232": {
+&"id": "232",
+&"next_id": "233",
+&"type": ""
+},
+"233": {
+&"id": "233",
+&"next_id": "234",
+&"type": "cue"
+},
+"234": {
+&"character": "Planner",
+&"id": "234",
+&"next_id": "235",
+&"static_id": "",
+&"text": "ui.zero.opening_stock",
+&"type": "dialogue"
+},
+"235": {
+&"character": "Planner",
+&"id": "235",
+&"next_id": "236",
+&"static_id": "",
+&"text": "ui.zero.opening_barge",
+&"type": "dialogue"
+},
+"236": {
+&"character": "Courier",
+&"id": "236",
+&"next_id": "237",
+&"static_id": "",
+&"text": "ui.zero.opening_supply",
+&"type": "dialogue"
+},
+"237": {
+&"character": "Planner",
+&"id": "237",
+&"next_id": "238",
+&"static_id": "",
+&"text": "ui.zero.opening_ready",
+&"type": "dialogue"
+},
+"238": {
+&"character": "Planner",
+&"id": "238",
+&"next_id": "239",
+&"static_id": "",
+&"tags": PackedStringArray("action=preparation"),
+&"text": "ui.zero.ship_goal",
+&"type": "dialogue"
+},
+"239": {
+&"id": "239",
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
 },
 "24": {
 &"character": "Queen",
@@ -964,6 +1167,82 @@ lines = {
 &"text": "ui.story.tutorial.colony",
 &"type": "dialogue"
 },
+"240": {
+&"id": "240",
+&"next_id": "241",
+&"type": ""
+},
+"241": {
+&"id": "241",
+&"next_id": "242",
+&"type": "cue"
+},
+"242": {
+&"character": "Planner",
+&"id": "242",
+&"next_id": "243",
+&"static_id": "",
+&"text": "ui.zero.execution_report",
+&"type": "dialogue"
+},
+"243": {
+&"character": "Queen",
+&"id": "243",
+&"next_id": "244",
+&"static_id": "",
+&"tags": PackedStringArray("portrait=angry"),
+&"text": "ui.zero.execution_accusation",
+&"type": "dialogue"
+},
+"244": {
+&"character": "Planner",
+&"id": "244",
+&"next_id": "245",
+&"static_id": "",
+&"text": "ui.zero.execution_answer",
+&"type": "dialogue"
+},
+"245": {
+&"character": "Queen",
+&"id": "245",
+&"next_id": "246",
+&"static_id": "",
+&"tags": PackedStringArray("portrait=angry"),
+&"text": "ui.chapter.execution",
+&"type": "dialogue"
+},
+"246": {
+&"character": "Courier",
+&"id": "246",
+&"next_id": "247",
+&"static_id": "",
+&"text": "ui.zero.execution_aftermath",
+&"type": "dialogue"
+},
+"247": {
+&"character": "Protagonist",
+&"id": "247",
+&"next_id": "248",
+&"static_id": "",
+&"text": "ui.zero.execution_ledger",
+&"type": "dialogue"
+},
+"248": {
+&"character": "Courier",
+&"id": "248",
+&"next_id": "249",
+&"static_id": "",
+&"tags": PackedStringArray("action=execution_complete"),
+&"text": "ui.zero.execution_ledger",
+&"type": "dialogue"
+},
+"249": {
+&"id": "249",
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
+},
 "25": {
 &"character": "Protagonist",
 &"id": "25",
@@ -971,6 +1250,18 @@ lines = {
 &"static_id": "",
 &"text": "ui.chapter.resource_question",
 &"type": "dialogue"
+},
+"250": {
+&"id": "250",
+&"next_id": "251",
+&"type": ""
+},
+"251": {
+&"id": "251",
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
 },
 "26": {
 &"character": "Queen",

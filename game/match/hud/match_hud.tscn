@@ -105,6 +105,9 @@ size_flags_vertical = 0
 [node name="TopActions" type="HBoxContainer" parent="Top/MatchControls"]
 theme_override_constants/separation = 4
 
+[node name="TasksTab" parent="Top/MatchControls/TopActions" instance=ExtResource("tasks_tab")]
+unique_name_in_owner = true
+
 [node name="RoutesSlot" type="MarginContainer" parent="Top/MatchControls/TopActions"]
 mouse_filter = 2
 
@@ -226,12 +229,6 @@ unique_name_in_owner = true
 mouse_filter = 2
 
 [node name="ColonyTab" parent="Footer/Bottom/Actions/ColonyTabSlot" instance=ExtResource("colony_tab")]
-unique_name_in_owner = true
-
-[node name="TasksTabSlot" type="MarginContainer" parent="Footer/Bottom/Actions"]
-mouse_filter = 2
-
-[node name="TasksTab" parent="Footer/Bottom/Actions/TasksTabSlot" instance=ExtResource("tasks_tab")]
 unique_name_in_owner = true
 
 [node name="TalkTabSlot" type="MarginContainer" parent="Footer/Bottom/Actions"]

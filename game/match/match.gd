@@ -449,7 +449,7 @@ func _inspect_building(cell: Vector2i) -> void:
 		if chapter.can_evacuate():
 			chapter.evacuate()
 		else:
-			story.flash_warning("ui.chapter.ship_not_ready")
+			story.flash_warning(chapter.ship_unavailable_hint())
 		return
 	hud.navigation_panel.inspect_cell(cell)
 	if (building is House or building is Canteen) and world.logistics.owns(building):
@@ -556,7 +556,7 @@ func _activate_build_catalog() -> void:
 func _create_construction_panel() -> void:
 	var context := ConstructionContext.new()
 	context.controller = world.build_controller
-	if world.campaign_island != null and world.campaign_island.timed:
+	if world.tasks != null and world.uses_tribute_ladder() and world.tasks.presents_orders():
 		context.tasks = world.tasks
 	context.art = world.art
 	context.camera = camera

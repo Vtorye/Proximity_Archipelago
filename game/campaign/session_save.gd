@@ -163,6 +163,7 @@ static func is_valid_snapshot(data: Variant, probe: World = null) -> bool:
 	if not data.get("stock") is Dictionary or not data.get("prices") is Dictionary: return false
 	if not data.layout.get("objects") is Array or data.buildings.size() != data.layout.objects.size() or data.ants.size() > 10000: return false
 	if not _number(data.get("time")) or not data.get("finished", false) is bool: return false
+	if data.has("tribute_upkeep") and not _number(data.tribute_upkeep): return false
 	var owned_probe := probe == null
 	if owned_probe: probe = LevelLayout.create_world(data.layout)
 	if probe == null: return false
@@ -217,7 +218,7 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 	for ant in data.ants:
 		if not _valid_ant(ant, buildings, data.sites.size(), resource_ids): return false
 		if not probe.build_controller.physical_construction and (ant.has("job") or ant.status == AntAgent.Status.CONSTRUCTING or ant._destination in [&"site_pickup", &"site_delivery", &"site_assembly"]): return false
-	if data.has("tasks") and not _valid_tasks(data.tasks, probe.task_deck): return false
+	if data.has("tasks") and not _valid_tasks(data.tasks, probe.active_task_deck()): return false
 	if data.has("upgrades"):
 		if not probe.uses_progression() or not data.upgrades is Array: return false
 		var known: Array[String] = []
@@ -368,6 +369,8 @@ static func _valid_tasks(state: Variant, deck: TaskDeck) -> bool:
 	if state.has("active_order_id") and not state.active_order_id is String: return false
 	if state.has("active_order_diversion") and not state.active_order_diversion is bool: return false
 	if not state.get("campaign_done", false) is bool: return false
+	for flag in ["endless_tributes", "feast_permit"]:
+		if not state.get(flag, false) is bool: return false
 	for key in ["campaign_built", "campaign_unlocked"]:
 		if not state.get(key, []) is Array: return false
 		for id in state.get(key, []):
@@ -452,6 +455,8 @@ static func capture(world: World) -> Dictionary:
 	if world.campaign_island != null:
 		data["campaign"] = world.campaign_island.capture_state()
 		data.layout["chapter"] = LevelLayout.CAMPAIGN_ISLAND_IDS[world.campaign_island.number - 1]
+	if world.tribute_effects != null and world.tribute_effects.world != null:
+		data["tribute_upkeep"] = world.tribute_effects.time_left
 	data.layout["wave_mode"] = world.combat != null
 	if world.endless:
 		data.layout["endless"] = true
@@ -575,8 +580,14 @@ static func apply(world: World, data: Variant) -> bool:
 	world.prices.restore_state(data.prices)
 	var legacy_order: TaskBuildOrder
 	if data.has("tasks") and world.tasks != null:
-		world.tasks.restore_state(data.tasks)
 		var legacy_id: String = data.tasks.get("active_order_id", "")
+		var started_orders: Array[String] = []
+		if not legacy_id.is_empty():
+			started_orders.append(world.tasks.saved_task_id(legacy_id))
+		for saved_site in data.sites:
+			if saved_site.has("task_id"):
+				started_orders.append(world.tasks.saved_task_id(saved_site.task_id))
+		world.tasks.restore_state(data.tasks, started_orders)
 		if not legacy_id.is_empty():
 			legacy_order = _saved_order(world.tasks, legacy_id, &"diversion" if data.tasks.get("active_order_diversion", false) else &"build")
 	var sites: Array[ConstructionSite] = []
@@ -634,7 +645,12 @@ static func apply(world: World, data: Variant) -> bool:
 	if data.has("voyage"): world.voyage.restore_state(data.voyage)
 	if data.has("campaign"):
 		world.campaign_island.restore_state(data.campaign)
-		world.campaign_island.refresh_tribute_effects()
+	if world.tribute_effects != null and world.tribute_effects.world != null:
+		world.tribute_effects.refresh()
+		if data.has("tribute_upkeep"):
+			world.tribute_effects.restore_remaining(data.tribute_upkeep)
+		elif data.get("campaign", {}).has("upkeep_remaining"):
+			world.tribute_effects.restore_remaining(data.campaign.upkeep_remaining)
 	if data.has("combat"):
 		world.combat.spawner.number = data.combat.number
 		world.combat.spawner.remaining = data.combat.remaining
@@ -656,7 +672,7 @@ static func apply(world: World, data: Variant) -> bool:
 	return true
 
 static func _saved_order(director: TaskDirector, task_id: String, variant_id: StringName) -> TaskBuildOrder:
-	return director.order_from_ids(director.deck.legacy_task_ids.get(task_id, task_id), variant_id)
+	return director.order_from_ids(director.saved_task_id(task_id), variant_id)
 
 static func _definitions(world: World) -> Dictionary:
 	var result := {}
@@ -670,8 +686,7 @@ static func _definitions(world: World) -> Dictionary:
 		options.append(world.voyage_rules.ship)
 		for unlock in world.voyage_rules.upgrades:
 			options.append(unlock.option)
-	var deck := world.task_deck
-	if deck != null:
+	for deck in world.task_decks_for_save():
 		options.append(deck.unlocked_road)
 		for task in deck.requests:
 			for variant in task.variants:

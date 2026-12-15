@@ -18,8 +18,7 @@ extends FirstChapterRules
 @export var depot_minimum := 4
 @export var depot_maximum := 8
 
-@export_group("Timed Objective")
-@export_range(60, 1800, 1, "suffix:s") var preparation_seconds := 720
+@export_group("Evacuation Preparation")
 @export var preparation_stock: Array[ResourceAmount] = []
 @export var protected_walls: Rect2i
 @export var quarry_depot_cell: Vector2i

@@ -244,8 +244,8 @@ func _destroy(building: Building) -> void:
 		world.match_controller.lose_colony()
 	if demolition_rules != null:
 		demolition_rules.on_enemy_destruction(world, building)
-	if world.campaign_island != null:
-		world.campaign_island.tribute_destroyed(building)
+	if world.tribute_effects != null and world.tribute_effects.world != null:
+		world.tribute_effects.destroyed(building)
 
 func place_trap(cell: Vector2i) -> SpiderTrap:
 	if traps.has(cell) or not world.route_service.walkable(cell):

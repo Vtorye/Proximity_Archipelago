@@ -110,20 +110,15 @@ position = Vector2(216, 120)
 [node name="MatchController" parent="." index="11"]
 match_duration = 340.0
 
-[node name="Campaign" type="Node" parent="." node_paths=PackedStringArray("upkeep_clock")]
+[node name="Campaign" type="Node" parent="."]
 script = ExtResource("chapter")
 dialogue = ExtResource("dialogue")
 number = 2
 title = "ui.campaign.tribute.title"
 objective = "ui.campaign.tribute.objective"
 timed = true
+royal_orders_enabled = true
 departure_limits = Array[ExtResource("amount")]([SubResource("carry_planks"), SubResource("carry_polished"), SubResource("carry_royal")])
-upkeep_clock = NodePath("Upkeep")
-
-[node name="Upkeep" type="Timer" parent="Campaign"]
-wait_time = 24.0
-one_shot = true
-autostart = true
 
 [node name="SawMill" parent="." instance=ExtResource("sawmill")]
 position = Vector2(168, 104)

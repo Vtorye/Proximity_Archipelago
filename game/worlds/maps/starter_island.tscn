@@ -2,6 +2,8 @@
 
 [ext_resource type="Resource" uid="uid://d2kl5l2u8nls1" path="res://graphics/catalog/colony_art.tres" id="art"]
 [ext_resource type="Resource" path="res://game/campaign/default_voyage.tres" id="voyage"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/tribute_deck.tres" id="endless_tasks"]
+[ext_resource type="Script" path="res://game/campaign/tribute_effects.gd" id="tribute_effects"]
 [ext_resource type="Resource" path="res://game/colony/ants/default_satiety.tres" id="satiety"]
 [ext_resource type="Resource" path="res://game/worlds/generation/default_island_generation.tres" id="islands"]
 [ext_resource type="Texture2D" uid="uid://cs2d7s20em84t" path="res://graphics/terrain/tiles/fertile.svg" id="19_mvcoq"]
@@ -152,7 +154,7 @@ sources/7 = SubResource("TileSetAtlasSource_m71r1")
 sources/8 = SubResource("TileSetAtlasSource_exf6b")
 sources/9 = SubResource("TileSetAtlasSource_r1qei")
 
-[node name="World" type="Node2D" unique_id=1653711899 node_paths=PackedStringArray("map", "waves", "prices", "construction_service", "terrain_rules", "inventory", "logistics", "build_controller", "route_service", "registry", "population", "planner", "match_controller", "units", "buildings", "preview_mount")]
+[node name="World" type="Node2D" unique_id=1653711899 node_paths=PackedStringArray("map", "tribute_effects", "waves", "prices", "construction_service", "terrain_rules", "inventory", "logistics", "build_controller", "route_service", "registry", "population", "planner", "match_controller", "units", "buildings", "preview_mount")]
 process_mode = 4
 script = ExtResource("world")
 art = ExtResource("art")
@@ -160,6 +162,8 @@ auto_start = false
 map = NodePath("Map")
 starting_stock = ExtResource("starting_stock")
 task_deck = ExtResource("tasks")
+endless_task_deck = ExtResource("endless_tasks")
+tribute_effects = NodePath("TributeEffects")
 voyage_rules = ExtResource("voyage")
 satiety_rules = ExtResource("satiety")
 island_generation = ExtResource("islands")
@@ -284,3 +288,8 @@ z_index = 2
 
 [node name="BuildPreviewLayer" type="Node2D" parent="."]
 z_index = 3
+
+[node name="TributeEffects" type="Timer" parent="."]
+wait_time = 24.0
+one_shot = true
+script = ExtResource("tribute_effects")

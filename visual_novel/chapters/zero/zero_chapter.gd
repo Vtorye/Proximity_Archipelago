@@ -10,7 +10,7 @@ const ORIGINAL_QUARRY_ROADS: Array[Vector2i] = [
 	Vector2i(32, 21), Vector2i(32, 20), Vector2i(31, 20), ORIGINAL_QUARRY_CELL]
 
 enum Phase { INTRO, ORDERS = 2, WALL, STATUES, REMOVE_WALL, REMOVE_STATUE, REMOVE_SOURCE,
-	QUARRY, BRIEFING, PREPARATION, MILITARY, BREACH, DEMAND, EVACUATION, ESCORT, FAREWELL, COMPLETE }
+	QUARRY, BRIEFING, PREPARATION, MILITARY, BREACH, DEMAND, EVACUATION, ESCORT, FAREWELL, COMPLETE, EXECUTION }
 
 var phase := Phase.INTRO
 var skip_lessons := false
@@ -21,6 +21,9 @@ var _quarry_roads: Array[Vector2i] = []
 var _saw_priority := false
 var _quarry_mined := 0
 var _wall_ordered := false
+var _legacy_lessons := false
+var _preparation_ready := false
+var _execution_seen := false
 var _breach_running := false
 var _runner: Node2D
 var _spider: SpiderAgent
@@ -28,6 +31,7 @@ var _spider: SpiderAgent
 func configure(colony: World, dialogue: StoryOverlay) -> void:
 	super.configure(colony, dialogue)
 	_zero = colony.chapter_rules as ZeroChapterRules
+	colony.match_controller.countdown_enabled = false
 	_stone = colony.inventory.type_by_id(&"stone")
 	_quarry_cell = _zero.finite_stone_cell
 	_quarry_roads = _zero.quarry_roads
@@ -61,13 +65,10 @@ func start(saved: Dictionary = {}) -> void:
 		_skip_lessons()
 	else:
 		world.inventory.quantities_known = false
-		story.play("intro")
+		story.play("opening")
 
 func save_layout_id() -> String:
 	return LevelLayout.ZERO_ISLAND_ID
-
-func countdown_visible() -> bool:
-	return phase == Phase.PREPARATION
 
 func shows_control(control: StringName) -> bool:
 	if phase == Phase.INTRO and stage != Stage.ROAD:
@@ -235,7 +236,7 @@ func navigation_changed(mode: int) -> void:
 func status_text() -> String:
 	if phase == Phase.INTRO:
 		if stage == Stage.ROAD:
-			return tr("ui.zero.road_order_goal")
+			return tr("ui.zero.road_order_goal") if _legacy_lessons else tr("ui.zero.opening_road_hint")
 		if stage == Stage.FREE_BUILD:
 			if _lesson_has_sawmill():
 				return tr("ui.zero.quarry_upgrade_goal")
@@ -267,6 +268,8 @@ func status_text() -> String:
 		Phase.QUARRY:
 			return tr("ui.zero.quarry_goal") % [_quarry_mined, _zero.quarry_target]
 		Phase.PREPARATION:
+			if _preparation_ready:
+				return tr("ui.zero.preparation_ready")
 			var boat := ship()
 			var lines := PackedStringArray([
 				tr("ui.zero.ship_done" if boat != null else "ui.zero.ship_goal"),
@@ -315,7 +318,7 @@ func _on_action(action: StringName) -> void:
 		&"road":
 			super._on_action(action)
 			if _is_road(_zero.road_cell):
-				story.play.call_deferred("after_road")
+				story.play.call_deferred(_road_finished_scene())
 		&"orders": _enter(Phase.ORDERS)
 		&"wall":
 			_wall_ordered = true
@@ -327,6 +330,13 @@ func _on_action(action: StringName) -> void:
 		&"remove_source": _enter(Phase.REMOVE_SOURCE)
 		&"quarry": _enter(Phase.QUARRY)
 		&"preparation": _begin_preparation()
+		&"execution_complete":
+			_execution_seen = true
+			if phase == Phase.EXECUTION:
+				_enter(Phase.MILITARY, false)
+				_run_military()
+			else:
+				_resume()
 		&"free":
 			super._on_action(action)
 			focus_requested.emit(_zero.timber_cell)
@@ -342,6 +352,8 @@ func _on_action(action: StringName) -> void:
 
 func _enter(next: Phase, focus := true) -> void:
 	phase = next
+	if phase == Phase.PREPARATION:
+		_preparation_ready = _loaded_ship_connected()
 	world.build_controller.demolition_limit = 1 if phase == Phase.REMOVE_STATUE else 0
 	# Saved phase IDs predate the current lesson order. The courier now follows the planner.
 	world.inventory.quantities_known = phase not in [Phase.INTRO, Phase.WALL, Phase.STATUES]
@@ -383,10 +395,10 @@ func _process(_delta: float) -> void:
 		Phase.QUARRY:
 			if _quarry_mined >= _zero.quarry_target: _complete_lesson(Phase.ORDERS, "orders")
 		Phase.PREPARATION:
-			if ship() != null and ship().supplied() and _queen_route_ready():
-				world.match_controller.countdown_suspended = true
-				_enter(Phase.MILITARY, false)
-				_run_military()
+			var ready := _loaded_ship_connected()
+			if ready != _preparation_ready:
+				_preparation_ready = ready
+				_resume_hint()
 		Phase.BREACH:
 			if not _breach_running: _run_breach()
 
@@ -403,7 +415,9 @@ func _on_stock_transferred(source: House, target: Building, type: ResourceType, 
 
 func _on_built(option: BuildOption, _cell: Vector2i) -> void:
 	if phase == Phase.INTRO:
-		if stage == Stage.FREE_BUILD:
+		if stage == Stage.ROAD and option == _zero.road and _cell == _zero.road_cell:
+			story.play.call_deferred(_road_finished_scene())
+		elif stage == Stage.FREE_BUILD:
 			_resume_hint()
 		else:
 			super._on_built(option, _cell)
@@ -411,6 +425,35 @@ func _on_built(option: BuildOption, _cell: Vector2i) -> void:
 	if option == _zero.ship:
 		_configure_ship()
 	_resume_hint()
+
+func _road_finished_scene() -> String:
+	return "after_road" if _legacy_lessons else "opening_order"
+
+func _on_order_completed(order: TaskBuildOrder) -> void:
+	if not _legacy_lessons and phase == Phase.INTRO and stage == Stage.ROYAL_ORDER and order.task == _zero.opening_order:
+		_first_choice = order.variant.building.id
+		_play_opening_reaction()
+	else:
+		super._on_order_completed(order)
+
+func _play_opening_reaction() -> void:
+	story.play("opening_feast" if _first_choice == &"feast" else "opening_statue")
+
+func _loaded_ship_connected() -> bool:
+	var boat := ship()
+	return boat != null and boat.supplied() and _queen_route_ready()
+
+func _refresh_practice_button() -> void:
+	if phase == Phase.PREPARATION:
+		story.set_practice_done(_preparation_ready, _preparation_ready, "ui.zero.call_planner")
+	else:
+		super._refresh_practice_button()
+
+func _on_practice_done() -> void:
+	if phase != Phase.PREPARATION:
+		super._on_practice_done()
+	elif not story.is_modal and _loaded_ship_connected():
+		_complete_lesson(Phase.EXECUTION, "execution")
 
 func _on_shipment_delivered(_target: Building, _type: ResourceType, _amount: int) -> void:
 	if phase == Phase.PREPARATION:
@@ -437,15 +480,16 @@ func _configure_ship() -> void:
 		boat.accepting_cargo = phase == Phase.PREPARATION
 
 func _begin_preparation() -> void:
-	_balance_preparation_stock()
+	_scripted = true
+	_demolish_old_source()
+	_scripted = false
+	_supply_preparation_stock()
 	var depot := _quarry_depot()
 	if depot != null:
 		depot.set_order(str(_stone.id), "max", _zero.quarry_depot_reserve)
 		depot.set_order(str(_stone.id), "min", _zero.quarry_depot_reserve)
 	for option in [_zero.ship, _zero.wishes[1], _zero.wishes[2]]:
 		world.build_controller.unlock_option(option)
-	world.match_controller.reset_countdown(_zero.preparation_seconds)
-	world.match_controller.countdown_suspended = false
 	_enter(Phase.PREPARATION)
 	_configure_ship()
 	checkpoint_requested.emit(CHECKPOINT)
@@ -453,16 +497,11 @@ func _begin_preparation() -> void:
 func _quarry_depot() -> House:
 	return world.registry.at(_zero.quarry_depot_cell) as House
 
-func _balance_preparation_stock() -> void:
+func _supply_preparation_stock() -> void:
 	for budget in _zero.preparation_stock:
 		var difference := budget.amount - world.inventory.available(budget.type)
-		if difference >= 0:
+		if difference > 0:
 			world.inventory.add(budget.type, difference)
-		else:
-			var excess := ResourceAmount.new()
-			excess.type = budget.type
-			excess.amount = -difference
-			world.inventory.try_spend_all([excess])
 
 func _skip_lessons() -> void:
 	if phase >= Phase.PREPARATION:
@@ -474,7 +513,6 @@ func _skip_lessons() -> void:
 	for site in world.construction_service.sites:
 		pending.append(BuildCommand.remove(site))
 	world.build_controller.try_build_plan(pending)
-	_demolish_old_source()
 	for cell in _zero.demolition_wall_cells:
 		if _complete_building(cell, _zero.wall):
 			world.build_controller.demolish_at(cell)
@@ -528,6 +566,11 @@ func _run_breach() -> void:
 	_enter(Phase.DEMAND, false)
 	story.play("spider")
 
+func ship_unavailable_hint() -> String:
+	if phase == Phase.PREPARATION:
+		return "ui.zero.preparation_ready" if _loaded_ship_connected() else "ui.zero.preparation_ship_hint"
+	return super.ship_unavailable_hint()
+
 func can_evacuate() -> bool:
 	var boat := ship()
 	return phase == Phase.EVACUATION and boat != null and boat.supplied() and _queen_route_ready()
@@ -548,21 +591,25 @@ func travellers() -> Array[String]:
 func capture_state() -> Dictionary:
 	var state := super.capture_state()
 	state.merge({"phase": phase, "seen_priority": _saw_priority,
-		"quarry_mined": _quarry_mined, "wall_ordered": _wall_ordered})
-	state["version"] = 4
+		"quarry_mined": _quarry_mined, "wall_ordered": _wall_ordered,
+		"legacy_lessons": _legacy_lessons, "execution_seen": _execution_seen})
+	state["version"] = 5
 	return state
 
 func restore_state(saved: Dictionary) -> void:
 	super.restore_state(saved)
-	phase = clampi(int(saved.get("phase", Phase.INTRO)), Phase.INTRO, Phase.COMPLETE) as Phase
+	phase = clampi(int(saved.get("phase", Phase.INTRO)), Phase.INTRO, Phase.EXECUTION) as Phase
+	var version: int = saved.get("version", 2)
+	_legacy_lessons = saved.get("legacy_lessons", version < 5)
+	_execution_seen = saved.get("execution_seen", false)
 	_saw_priority = saved.get("seen_priority", false)
 	_quarry_mined = clampi(int(saved.get("quarry_mined", 0)), 0, _zero.quarry_target)
 	_wall_ordered = saved.get("wall_ordered", false)
-	if int(saved.get("version", 2)) == 2 and (
+	if version == 2 and (
 			int(phase) == 1 or phase == Phase.ORDERS and world.registry.at(_zero.stone_cell) != null):
 		phase = Phase.INTRO
 		stage = Stage.WORKER_ADVICE if not _first_choice.is_empty() else Stage.INTRO
-	if int(saved.get("version", 2)) < 4:
+	if version < 4:
 		_restore_legacy_orders()
 
 func _restore_legacy_orders() -> void:
@@ -600,16 +647,25 @@ func _restore_legacy_order(task: TaskSpec, cells: Array[Vector2i], completed: in
 		world.build_controller.order_completed.emit(order)
 
 func _resume() -> void:
-	world.match_controller.countdown_suspended = phase != Phase.PREPARATION
+	world.match_controller.countdown_enabled = false
+	world.match_controller.countdown_suspended = true
 	_spider = world.combat.spiders.front() if not world.combat.spiders.is_empty() else null
 	_enter(phase, false)
 	_configure_ship()
+	# Pre-execution snapshots can already be in the evacuation sequence.
+	if not _execution_seen and phase > Phase.PREPARATION and not world.voyage.departed:
+		story.play("execution")
+		return
 	match phase:
 		Phase.INTRO:
 			if stage == Stage.FREE_BUILD and _lesson_has_sawmill() and _lesson_has_quarry():
 				_complete_lesson(Phase.STATUES, "statues")
 			elif stage == Stage.ROAD and _is_road(_zero.road_cell):
-				story.play("early_requests" if _wall_ordered else "after_road")
+				story.play("early_requests" if _wall_ordered else _road_finished_scene())
+			elif not _legacy_lessons and stage == Stage.INTRO:
+				story.play("opening")
+			elif not _legacy_lessons and stage == Stage.ROYAL_ORDER and not _first_choice.is_empty():
+				_play_opening_reaction()
 			else:
 				super._resume()
 		Phase.BRIEFING: story.play("briefing")
@@ -623,4 +679,5 @@ func _resume() -> void:
 			camera_follow_requested.emit(world.queen)
 		Phase.FAREWELL: story.play("farewell")
 		Phase.COMPLETE:
-			if not world.voyage.departed: _depart()
+			if not world.voyage.departed:
+				_depart()

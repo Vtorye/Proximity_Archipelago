@@ -16,14 +16,15 @@ var _placed: TaskBuildOrder
 func configure(director: TaskDirector, definition: TaskSpec, number: int) -> void:
 	task = definition
 	_controller = director.world.build_controller
-	%Title.text = tr(task.title) if director.world.campaign_island != null or task.build_count > 1 else tr("ui.task.numbered_title") % [director.level, number]
+	%Title.text = tr(task.title) if director.world.uses_tribute_ladder() or task.build_count > 1 else tr("ui.task.numbered_title") % [director.level, number]
 	_placed = director.placed_order(task)
 	for variant in task.request_variants():
 		if variant.building == null:
 			continue
 		var offer: TaskOffer = OFFER.instantiate()
 		%Offers.add_child(offer)
-		offer.configure(TaskBuildOrder.new(task, variant), director.world.art)
+		var order := TaskBuildOrder.new(task, variant)
+		offer.configure(order, director.world.art, director.time_reward(order))
 		offer.refresh_price(_controller)
 		offer.set_available(director.can_place(offer.order))
 		if _placed != null:

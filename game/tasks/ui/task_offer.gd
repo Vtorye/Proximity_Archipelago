@@ -14,7 +14,7 @@ func _ready() -> void:
 	placement.pressed.connect(_request_order)
 	placement.info_requested.connect(info_requested.emit)
 
-func configure(offer: TaskBuildOrder, art: ArtCatalog) -> void:
+func configure(offer: TaskBuildOrder, art: ArtCatalog, reward_seconds: float) -> void:
 	order = offer
 	var variant := order.variant
 	var title := variant.label if not variant.label.is_empty() else variant.building.display_name
@@ -25,7 +25,7 @@ func configure(offer: TaskBuildOrder, art: ArtCatalog) -> void:
 			icon = appearance_variants.textures.pick_random()
 	placement.configure(variant.building, art, icon)
 	placement.tooltip_text = title
-	BuildCostText.show_reward(reward, order.resources(), order.time_reward())
+	BuildCostText.show_reward(reward, order.resources(), reward_seconds)
 
 func refresh_price(controller: BuildController, pending: Dictionary[String, int] = {}) -> void:
 	placement.set_price(controller.price(order.variant.building, TileGrid.NO_CELL, pending))

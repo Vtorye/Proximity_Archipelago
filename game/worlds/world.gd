@@ -10,6 +10,8 @@ class_name World
 ## Nonempty scene-local entries override the shared preset.
 @export var starting_resources: Array[ResourceAmount] = []
 @export var task_deck: TaskDeck
+@export var endless_task_deck: TaskDeck
+@export var tribute_effects: TributeEffects
 @export var voyage_rules: VoyageRules
 @export var satiety_rules: SatietyRules
 @export var island_generation: IslandGenerationRules
@@ -102,14 +104,15 @@ func _ready() -> void:
 	if uses_progression():
 		progression = Progression.new()
 		progression.configure(voyage_rules, inventory, build_controller, match_controller, supports_voyage(), campaign_island, prices)
-	if task_deck != null:
-		var errors: Array[String] = task_deck.validate(inventory)
+	var orders := active_task_deck()
+	if orders != null:
+		var errors: Array[String] = orders.validate(inventory)
 		if not errors.is_empty():
 			for error in errors: push_error(error)
 			return
 		match_controller.task_mode = true
 		tasks = TaskDirector.new()
-		tasks.configure(self, task_deck, randi(), opening_order)
+		tasks.configure(self, orders, randi(), opening_order)
 		match_controller.completed.connect(func(summary: MatchSummary):
 			summary.development_level = tasks.level
 			summary.tasks_completed = tasks.completed_count
@@ -120,6 +123,8 @@ func _ready() -> void:
 	if supports_voyage():
 		voyage = Voyage.new()
 		voyage.configure(self, voyage_rules)
+	if tribute_effects != null and uses_tribute_ladder():
+		tribute_effects.configure(self)
 	if campaign_island != null:
 		campaign_island.configure(self)
 	ready_for_play = true
@@ -183,10 +188,24 @@ func get_starting_resources() -> Array[ResourceAmount]:
 	return entries
 
 func uses_progression() -> bool:
-	return chapter_rules == null and task_deck != null and voyage_rules != null and not voyage_rules.upgrades.is_empty()
+	return chapter_rules == null and active_task_deck() != null and voyage_rules != null and not voyage_rules.upgrades.is_empty()
+
+func active_task_deck() -> TaskDeck:
+	return endless_task_deck if endless and endless_task_deck != null else task_deck
+
+func uses_tribute_ladder() -> bool:
+	return campaign_island != null or (endless and endless_task_deck != null)
+
+func task_decks_for_save() -> Array[TaskDeck]:
+	var decks: Array[TaskDeck] = []
+	if task_deck != null:
+		decks.append(task_deck)
+	if endless and endless_task_deck != null and endless_task_deck != task_deck:
+		decks.append(endless_task_deck)
+	return decks
 
 func supports_voyage() -> bool:
-	return task_deck != null and voyage_rules != null and voyage_rules.ship != null
+	return active_task_deck() != null and voyage_rules != null and voyage_rules.ship != null
 
 func start() -> void:
 	if not ready_for_play:

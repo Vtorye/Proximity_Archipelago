@@ -208,3 +208,43 @@ Worker: ui.chapter.worker_info
 ~ planner_topic
 Planner: ui.zero.plan
 => END
+
+~ opening
+Queen: ui.story.tutorial.wake
+Queen: ui.story.tutorial.ask_name [#name_input, portrait=thinking]
+Queen: ui.story.tutorial.never_mind
+Queen: ui.story.tutorial.given_name
+Queen: ui.story.tutorial.purpose
+Courier: ui.zero.opening_courier
+=> road
+
+~ opening_order
+Queen: ui.story.tutorial.road_done
+Queen: ui.story.tutorial.choice [#portrait=eating]
+=> order
+
+~ opening_feast
+Queen: ui.story.tutorial.feast [#portrait=eating]
+=> opening_briefing
+
+~ opening_statue
+Queen: ui.story.tutorial.statue
+=> opening_briefing
+
+~ opening_briefing
+Planner: ui.zero.opening_stock
+Planner: ui.zero.opening_barge
+Courier: ui.zero.opening_supply
+Planner: ui.zero.opening_ready
+Planner: ui.zero.ship_goal [#action=preparation]
+=> END
+
+~ execution
+Planner: ui.zero.execution_report
+Queen: ui.zero.execution_accusation [#portrait=angry]
+Planner: ui.zero.execution_answer
+Queen: ui.chapter.execution [#portrait=angry]
+Courier: ui.zero.execution_aftermath
+Protagonist: ui.zero.execution_ledger
+Courier: ui.zero.execution_ledger [#action=execution_complete]
+=> END

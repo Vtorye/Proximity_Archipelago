@@ -356,7 +356,7 @@ func _refresh_feast_orders() -> void:
 	if context.tasks != null and category_buttons.has(FEAST_CATEGORY):
 		var category := category_buttons[FEAST_CATEGORY]
 		category.disabled = not context.tasks.can_build_feast()
-		category.tooltip_text = tr("ui.construction.feast_unlock") % context.tasks.deck.feast_unlock_tier if context.tasks.level < context.tasks.deck.feast_unlock_tier else tr("ui.campaign.refusal_detail")
+		category.tooltip_text = tr("ui.construction.feast_unlock") % context.tasks.deck.feast_unlock_tier if not context.tasks.feast_permit and context.tasks.level < context.tasks.deck.feast_unlock_tier else tr("ui.campaign.refusal_detail")
 	if not _feast_order.visible:
 		return
 	_feast_orders = context.tasks.refusal_orders()
@@ -500,7 +500,7 @@ func _refresh() -> void:
 		var seconds := 0.0
 		for task_order in orders:
 			rewards.append_array(task_order.resources())
-			seconds += task_order.time_reward()
+			seconds += context.tasks.time_reward(task_order) if context.tasks != null else task_order.time_reward()
 		BuildCostText.show_reward(_reward, rewards, seconds, tr("ui.construction.plan_reward"))
 	_cost.add_theme_color_override("default_color", ColonyStyle.color(&"text") if budget.allowed() else ColonyStyle.color(&"danger"))
 	%Demolish.visible = _tool_available(null)

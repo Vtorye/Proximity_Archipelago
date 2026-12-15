@@ -323,6 +323,11 @@ func _check_match_ui(endless: bool) -> void:
 	screen.free()
 
 func _check_endless_voyage(world: World) -> void:
+	_expect(world.tasks.deck == world.endless_task_deck and not world.tasks.can_build_feast(),
+		"Endless starts with the tribute deck and a locked feast")
+	_check_legacy_endless_orders(world)
+	world.tasks.advance()
+	_expect(world.tasks.can_build_feast(), "Endless unlocks feast construction at tier two")
 	var snapshot := SessionSave.capture(world)
 	_expect(SessionSave.is_valid_snapshot(snapshot), "Endless saves accept the blueprint and the voyage state")
 	var legacy := snapshot.duplicate(true)
@@ -336,6 +341,8 @@ func _check_endless_voyage(world: World) -> void:
 	add_child(restored)
 	_expect(SessionSave.apply(restored, snapshot) and restored.progression.capture_state() == world.progression.capture_state(),
 		"Endless restores the ship and production purchases")
+	_expect(restored.tasks.can_build_feast() and restored.tasks.refusal_orders().size() == 2,
+		"An endless save keeps the feast and its available replacements")
 	restored.free()
 	world.voyage.complete_departure()
 	var departure := SessionSave.capture(world)
@@ -345,3 +352,35 @@ func _check_endless_voyage(world: World) -> void:
 		"Sailing preserves endless mode and its countdown setting")
 	_expect(not next.is_empty() and next.journey.upgrades == world.progression.capture_state(true),
 		"Sailing carries the permanent purchases to the next island")
+	_expect(next.journey.feast_permit, "The feast permit survives sailing to another endless island")
+
+func _check_legacy_endless_orders(world: World) -> void:
+	var layout: Dictionary = SessionSave.capture(world).layout
+	layout.erase("endless")
+	var old := LevelLayout.create_world(layout)
+	add_child(old)
+	old.start()
+	var task := old.tasks.slots[0] as TaskSpec
+	var order := old.tasks.start_order(task.id, task.request_variants()[0].id)
+	var origin := old.logistics.main_nest.cell
+	for offset in [Vector2i(-3, 0), Vector2i(3, 0), Vector2i(0, -3), Vector2i(0, 3)]:
+		if old.build_controller.try_build(order.variant.building, origin + offset, order):
+			break
+	var snapshot := SessionSave.capture(old)
+	snapshot.layout["endless"] = true
+	snapshot.tasks.erase("endless_tributes")
+	snapshot.tasks.erase("feast_permit")
+	old.free()
+	_expect(snapshot.sites.size() == 1, "Legacy fixture has one paid statue order")
+	var migrated := LevelLayout.create_world(snapshot.layout)
+	if migrated == null:
+		_expect(false, "Legacy endless terrain loads")
+		return
+	add_child(migrated)
+	var loaded := SessionSave.apply(migrated, snapshot)
+	var sites := migrated.construction_service.sites
+	_expect(loaded and sites.size() == 1 and sites[0].order != null and sites[0].order.task.id == task.id,
+		"An older endless save keeps its active statue commission")
+	_expect(migrated.tasks.deck == world.endless_task_deck and migrated.tasks.slots.size() == 1,
+		"An older endless save discards unstarted legacy offers")
+	migrated.free()

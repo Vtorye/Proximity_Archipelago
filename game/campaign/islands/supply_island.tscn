@@ -101,6 +101,7 @@ dialogue = ExtResource("dialogue")
 number = 1
 title = "ui.campaign.supply.title"
 objective = "ui.campaign.supply.objective"
+royal_orders_enabled = true
 left_cargo = SubResource("timber_cargo")
 right_cargo = SubResource("stone_cargo")
 departure_requirements = Array[ExtResource("amount")]([SubResource("sailing_supplies")])
