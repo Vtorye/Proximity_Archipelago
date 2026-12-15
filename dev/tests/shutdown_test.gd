@@ -10,6 +10,8 @@ func _ready() -> void:
 	_voice.play()
 	_playback = weakref(_voice.get_stream_playback())
 	AppSettings.play_click()
+	AppSettings.play_hover()
+	AppSettings.play_popup_open()
 	_voice.stop()
 	AppSettings.quit_game(EXIT_CODE)
 

@@ -121,9 +121,10 @@ func _bind_hover_feedback(node: Node) -> void:
 var quitting := false
 
 func stop_audio() -> void:
-	if is_instance_valid(_click):
-		_click.stop()
-		_click.stream = null
+	for player: AudioStreamPlayer in [_click, _hover, _popup]:
+		if is_instance_valid(player):
+			player.stop()
+			player.stream = null
 
 func quit_game(exit_code: int = 0) -> void:
 	if quitting:
