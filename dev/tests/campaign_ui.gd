@@ -96,7 +96,9 @@ func _run() -> void:
 	await frames()
 	expect(world.match_controller.is_finished(), "time expiry ends the current attempt")
 	await _capture_campaign("02-timeout")
-	screen.retry_game()
+	var result := Router.top_overlay()
+	expect(get_viewport().get_visible_rect().encloses(result.get_node("%Dialog").get_global_rect()), "the result and both actions fit inside the viewport")
+	await click(result.get_node("%Again"))
 	await _navigation(&"match")
 	screen = Router._current
 	world = screen.world

@@ -53,7 +53,7 @@ theme_override_constants/margin_bottom = 6
 
 [node name="Content" type="VBoxContainer" parent="Center/Dialog/WindowContents/Margin"]
 unique_name_in_owner = true
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
 [node name="Heading" type="Label" parent="Center/Dialog/WindowContents/Margin/Content"]
 theme_type_variation = &"Heading"
@@ -67,9 +67,11 @@ unique_name_in_owner = true
 mouse_filter = 2
 text = "ui.result.goal_reached"
 
-[node name="Resources" type="VBoxContainer" parent="Center/Dialog/WindowContents/Margin/Content"]
+[node name="Resources" type="GridContainer" parent="Center/Dialog/WindowContents/Margin/Content"]
 unique_name_in_owner = true
-theme_override_constants/separation = 8
+columns = 3
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 2
 
 [node name="TimeLeft" type="Label" parent="Center/Dialog/WindowContents/Margin/Content"]
 unique_name_in_owner = true
