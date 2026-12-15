@@ -567,6 +567,9 @@ func test_canteen_delivery(test: Node) -> void:
 	test.expect(feedback.get_child_count() == 1 and feedback.get_child(0).get_node("Content/Amount").text == "+%d" % load_size, "canteens show the delivered quantity")
 	var main_food := stock.stock_of(null, food)
 	var worker := world.population.agents()[0]
+	# The trip to this canteen takes longer than the default hunger window.
+	worker.profile = worker.definition.duplicate()
+	worker.profile.meal_fraction = 0.5
 	worker.needs.satiety = worker.needs.capacity * worker.meal_fraction()
 	worker._seek_food()
 	_step_until(worker, func() -> bool: return stock.quantity(food) < total)

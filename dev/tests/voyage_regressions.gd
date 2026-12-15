@@ -39,6 +39,7 @@ func run(test: Node) -> void:
 	var warrior: AntAgent = world.population._create_resident(home, AntAgent.Role.WARRIOR)
 	warrior.profile = warrior.profile.duplicate()
 	warrior.profile.satiety_capacity = 60
+	warrior.profile.meal_fraction = 0.5
 	warrior.apply_profile()
 	world.population._add_resident(home, warrior)
 	test.expect(warrior.needs.capacity == 60 and warrior.max_health == 4, "warrior profile sets an individual energy capacity and combat stats")

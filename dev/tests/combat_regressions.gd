@@ -118,7 +118,7 @@ func _towers_and_meals(test: Node) -> void:
 	test.expect(tower.staffed() and warrior.status == AntAgent.Status.GUARDING, "a warrior occupies one tower instead of patrolling")
 	world.combat._physics_process(1)
 	test.expect(spider.health == 5, "a staffed tower fires within its configured radius")
-	warrior.needs.satiety = 59
+	warrior.needs.satiety = warrior.needs.capacity * warrior.meal_fraction()
 	warrior._physics_process(0.05)
 	test.expect(tower.gunner == null and not tower.staffed() and warrior._destination == &"combat_meal", "a hungry gunner leaves its station to eat at its own nest")
 	world.combat._physics_process(1)

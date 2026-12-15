@@ -70,7 +70,8 @@ func _home_worker_seeks_meal_before_harvesting(test: Node) -> void:
 	var cell := world.route_service.world_to_cell(worker.global_position)
 	worker.needs.satiety = world.planner.escape_energy(cell, worker.speed) + worker.needs.safety_margin + world.satiety_rules.travel_reserve
 	worker._decide()
-	test.expect(worker.status == AntAgent.Status.WALKING and worker._destination == &"food",
+	test.expect(worker.status == AntAgent.Status.WALKING and worker._destination == &"work_meal"
+		and world.planner.canteen_at_entry(worker.motion.route.cells.back()) != null,
 		"a worker who can eat but cannot harvest one unit leaves home for the canteen")
 	world.free()
 	await test.get_tree().process_frame
@@ -134,6 +135,8 @@ func _second_nest_meal_return(test: Node) -> void:
 	var unloaded := world.planner.travel_energy(return_route.cost, worker.speed) + escape
 	var loaded := world.planner.travel_energy(return_route.cost, worker.speed * world.planner.carry_speed_ratio) + escape
 	test.expect(worker.needs.can_afford(unloaded) and not worker.needs.can_afford(loaded), "only the empty-handed return fits a full worker's energy budget")
+	worker.profile = worker.definition.duplicate()
+	worker.profile.meal_fraction = 0.5
 	worker.needs.satiety = escape + worker.needs.safety_margin + 0.25
 	worker._decide()
 	test.expect(worker._destination == &"food", "the hungry worker leaves the new nest to eat")
@@ -381,6 +384,8 @@ func _hungry_retarget(test: Node) -> void:
 	_stone_only(world, ant)
 	for step in range(30): ant._physics_process(1.0 / 60.0)
 	var cell: Vector2i = world.route_service.world_to_cell(ant.global_position)
+	ant.profile = ant.definition.duplicate()
+	ant.profile.meal_fraction = 0.5
 	ant.needs.satiety = world.planner.escape_energy(cell, ant.speed) + ant.needs.safety_margin + 1.0
 	test.expect(_plant_berry(world, Vector2i(25, 24)), "new nearby work can appear beside a hungry walking ant")
 	await test.get_tree().process_frame
