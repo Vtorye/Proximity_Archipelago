@@ -168,6 +168,18 @@ func _run() -> void:
 			return
 	if not await _phase(chapter, HonourPrologue.Phase.FEAST, 2200):
 		return
+	if not _raw_stone:
+		Engine.time_scale = 1.0
+		await frames(6)
+		for press in range(30):
+			if screen.story.get_node("%Dialogue").text == tr("ui.honour.story.last_words"):
+				break
+			await key(KEY_ENTER)
+		expect(screen.story.get_node("%Dialogue").text == tr("ui.honour.story.last_words"), "the Planner speaks on screen after the sentence")
+		await frames(40)
+		await _capture_milestone("04a-last-words")
+		await frames(65)
+		await _capture_milestone("04b-paper-hat")
 	await _skip_story()
 	await _skip_story()
 	if not _require(chapter.phase == HonourPrologue.Phase.LOADING and chapter.ship().accepting_cargo, "the story opens cargo loading"):

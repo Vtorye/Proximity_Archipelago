@@ -12,6 +12,9 @@ const DIALOGUES := {
 func _initialize() -> void:
 	var write := "--write" in OS.get_cmdline_user_args()
 	var failed := false
+	var prologue := load("res://visual_novel/chapters/honour/honour_rules.tres") as FirstChapterRules
+	if prologue == null or prologue.dialogue == null or not _check_portrait_tags("honour", prologue.dialogue, prologue):
+		failed = true
 	for base: String in DIALOGUES:
 		var imported := load(base + ".dialogue") as DialogueResource
 		if imported == null:

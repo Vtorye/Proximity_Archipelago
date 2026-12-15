@@ -5,12 +5,9 @@ Queen: ui.story.tutorial.ask_name [#name_input, portrait=thinking]
 Queen: ui.story.tutorial.never_mind
 Queen: ui.story.tutorial.given_name
 Queen: ui.honour.story.intro_3
-Protagonist: ui.honour.story.intro_4
-Queen: ui.honour.story.intro_5
-Protagonist: ui.honour.story.intro_6
 Queen: ui.honour.story.intro_7
-Protagonist: ui.honour.story.intro_8
-Queen: ui.story.tutorial.colony
+Worker: ui.honour.story.work
+Courier: ui.honour.story.stores
 Queen: ui.honour.story.intro_9
 Queen: ui.honour.story.intro_10
 => END
@@ -34,14 +31,9 @@ Protagonist: ui.honour.story.miracle_5
 Queen: ui.honour.story.miracle_6 [#cue=move_deposit]
 Protagonist: ui.honour.story.miracle_7
 Queen: ui.honour.story.miracle_8
-Planner: ui.honour.story.miracle_9
-Protagonist: ui.honour.story.miracle_10
-Courier: ui.honour.story.miracle_11
+Worker: ui.honour.story.miracle_11
 Courier: ui.honour.story.miracle_12
-Worker: ui.chapter.coffee
-Courier: ui.chapter.no_coffee
-Worker: ui.chapter.berry
-Protagonist: ui.honour.story.miracle_13
+Planner: ui.honour.story.miracle_9
 => END
 
 ~ feast
@@ -53,18 +45,13 @@ Queen: ui.honour.story.feast_5
 Planner: ui.honour.story.feast_6
 Queen: ui.honour.story.feast_7
 Planner: ui.honour.story.feast_8
-Queen: ui.honour.story.feast_9
+Queen: ui.honour.story.feast_9 [#portrait=angry]
+Planner: ui.honour.story.last_words [#portrait=execution]
 Protagonist: ui.honour.story.feast_10
 Queen: ui.honour.story.feast_11
-Protagonist: ui.honour.story.feast_12
-Courier: ui.honour.story.feast_13
-Protagonist: ui.honour.story.feast_14
 Courier: ui.honour.story.feast_15
-Protagonist: ui.honour.story.feast_16
 Courier: ui.honour.story.feast_17
-Protagonist: ui.honour.story.feast_18
 Courier: ui.honour.story.feast_19
-Protagonist: ui.honour.story.feast_20
 Courier: ui.honour.story.feast_21
 Military: ui.honour.story.feast_22
 Courier: ui.honour.story.feast_23
