@@ -184,6 +184,9 @@ func _run() -> void:
 	await _skip_story()
 	if not _require(chapter.phase == HonourPrologue.Phase.LOADING and chapter.ship().accepting_cargo, "the story opens cargo loading"):
 		return
+	await frames(5)
+	expect(chapter.guide_cells().has(Vector2i(14, 17)), "departure highlights the blocking wall")
+	await _capture_milestone("04c-quay")
 	east.request("wood", 15)
 	var first_dispatch := world.logistics.nearest_order(world.planner.accessible_entry(west), 6,
 		func(_pickup: float, _delivery: float, _start: Vector2i, _finish: Vector2i) -> bool: return true)
@@ -195,6 +198,7 @@ func _run() -> void:
 	if not await _until(chapter.can_evacuate, 3600):
 		print("HONOUR CARGO ", chapter.ship().manifest, " STOCK ", world.inventory.capture_stock())
 		return
+	expect(chapter.guide_cells() == [chapter.ship().cell], "a connected quay highlights only the barge")
 	expect(chapter.ship().supplied(), "normal carriers physically load the barge")
 	expect(SessionSave.is_valid_snapshot(SessionSave.capture(world)), "the loaded barge can be saved")
 	await _capture_milestone("05-loading")

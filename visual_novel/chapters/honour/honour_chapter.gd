@@ -96,6 +96,15 @@ func guide_cells() -> Array[Vector2i]:
 		cells.append(world.logistics.main_nest.cell)
 	elif phase in [Phase.STATUE, Phase.CLEARANCE]:
 		cells.append(rules.order_cell)
+	elif phase == Phase.LOADING:
+		if not world.queen.route_to(landing_cell()).is_empty():
+			cells.append(ship().cell)
+		else:
+			var terrain := world.map as TerrainMap
+			for cell in _prologue.quay_repairs:
+				var surface := terrain.surface_at(cell)
+				if surface == null or surface.kind != TerrainType.Kind.ROAD or not world.route_service.walkable(cell):
+					cells.append(cell)
 	return cells
 
 func guide_cell() -> Vector2i:
@@ -198,7 +207,8 @@ func _finish_dialogue() -> void:
 		Phase.FEAST: _enter(Phase.DEPARTURE)
 		Phase.DEPARTURE:
 			_enter(Phase.LOADING)
-			focus_requested.emit(landing_cell())
+			var repairs := guide_cells()
+			focus_requested.emit(repairs.front() if not repairs.is_empty() else landing_cell())
 		Phase.AT_SEA:
 			phase = Phase.ARRIVED
 			var boat := ship()

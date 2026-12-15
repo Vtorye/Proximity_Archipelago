@@ -43,4 +43,5 @@ minimum_cargo = Array[ExtResource("amount")]([SubResource("food_cargo"), SubReso
 cargo_capacity = 50
 deposit_origin = Vector2i(22, 2)
 deposit_destination = Vector2i(35, 5)
+quay_repairs = Array[Vector2i]([Vector2i(14, 17), Vector2i(33, 17), Vector2i(33, 18), Vector2i(34, 18), Vector2i(34, 19)])
 landing = Vector2i(34, 19)
