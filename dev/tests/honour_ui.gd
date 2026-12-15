@@ -220,7 +220,7 @@ func _run() -> void:
 	if not await _until(func(): return Router.current_screen_key() == &"main_menu" and not Router.is_navigating()):
 		return
 	print("HONOUR PLAYTEST ", assertions, " checks, failures: ", failures)
-	get_tree().quit(0 if failures.is_empty() else 1)
+	AppSettings.quit_game(0 if failures.is_empty() else 1)
 
 func _option(world: World, id: StringName) -> BuildOption:
 	for option in world.build_controller.options:

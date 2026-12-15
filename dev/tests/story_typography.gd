@@ -9,7 +9,10 @@ func _run() -> void:
 	_check_editor_portrait_preview()
 	await _check_static_portrait_alignment()
 	await _check_portrait_scenes()
-	for rules: FirstChapterRules in [preload("res://visual_novel/chapters/zero/zero_chapter_rules.tres"), preload("res://visual_novel/chapters/first/first_chapter_rules.tres")]:
+	story.characters = preload("res://visual_novel/chapters/zero/zero_chapter_rules.tres").characters
+	story.dialogue_resource = preload("res://visual_novel/chapters/campaign/campaign.tres")
+	await _measure_dialogue("campaign")
+	for rules: FirstChapterRules in [preload("res://visual_novel/chapters/honour/honour_rules.tres"), preload("res://visual_novel/chapters/zero/zero_chapter_rules.tres"), preload("res://visual_novel/chapters/first/first_chapter_rules.tres")]:
 		story.characters = rules.characters
 		story.dialogue_resource = rules.dialogue
 		story.set_lesson_skip(rules is ZeroChapterRules)
@@ -39,7 +42,7 @@ func _run() -> void:
 	story.queue_free()
 	await frames(8)
 	print("STORY TYPOGRAPHY ", assertions, " assertions, ", failures.size(), " failures")
-	get_tree().quit.call_deferred(0 if failures.is_empty() else 1)
+	AppSettings.quit_game(0 if failures.is_empty() else 1)
 
 func _check_editor_portrait_preview() -> void:
 	var authored_overlay := load(story.scene_file_path) as PackedScene
