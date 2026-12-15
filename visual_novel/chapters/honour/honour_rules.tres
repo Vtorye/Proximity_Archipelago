@@ -40,6 +40,7 @@ order_cell = Vector2i(18, 7)
 camera_focus_ratio = Vector2(0.58, 0.5)
 ship = ExtResource("ship")
 minimum_cargo = Array[ExtResource("amount")]([SubResource("food_cargo"), SubResource("wood_cargo"), SubResource("stone_cargo")])
+cargo_capacity = 50
 deposit_origin = Vector2i(22, 2)
 deposit_destination = Vector2i(35, 5)
 landing = Vector2i(34, 19)
