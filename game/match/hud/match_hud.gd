@@ -59,7 +59,7 @@ func configure(session: World, routes: NavigationOverlay, camera: WorldCamera) -
 
 func _ready() -> void:
 	_task_details.minimum_size_changed.connect(_fit_task_details.call_deferred)
-	for control: Control in [colony_summary, %Counters, %Routes, %Pause, %Build, %ColonyTab,
+	for control: Control in [colony_summary, %Counters, %Routes, %Pause, %Build, %ColonyTab, %TasksTab,
 			%TalkTab, %ZoomOut, %Zoom, %ZoomIn]:
 		_update_tutorial_slot(control)
 		control.minimum_size_changed.connect(_update_tutorial_slot.bind(control))
@@ -202,7 +202,7 @@ func set_tutorial_controls(chapter: FirstChapter) -> void:
 	%SpeedControls.visible = %Pause.visible
 	%Routes.visible = chapter.shows_control(&"routes")
 	%TasksTab.visible = chapter.shows_control(&"tasks")
-	%MatchControls.self_modulate.a = 1.0 if %Routes.visible or %Pause.visible or %TasksTab.visible else 0.0
+	%MatchControls.self_modulate.a = 1.0 if %Routes.visible or %Pause.visible else 0.0
 	%Zoom.visible = chapter.shows_control(&"zoom")
 	%ZoomIn.visible = %Zoom.visible
 	%ZoomOut.visible = %Zoom.visible
@@ -211,7 +211,7 @@ func set_tutorial_controls(chapter: FirstChapter) -> void:
 	_refresh_counters()
 	%TalkTab.visible = chapter.shows_control(&"talk")
 	%Build.visible = chapter.shows_control(&"build")
-	_bottom.visible = %Zoom.visible or %Build.visible or %ColonyTab.visible or %TalkTab.visible
+	_bottom.visible = %Zoom.visible or %Build.visible or %ColonyTab.visible or %TasksTab.visible or %TalkTab.visible
 
 func set_construction_controls_visible(enabled: bool) -> void:
 	%Undo.visible = enabled
