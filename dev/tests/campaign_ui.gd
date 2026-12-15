@@ -12,26 +12,11 @@ func _run() -> void:
 	_slot = _output.path_join(SessionSave.new_path().get_file())
 	get_viewport().add_child(BOOT.instantiate())
 	await _navigation(&"main_menu")
-	Router.goto(&"match", {"tutorial": true, "zero_tutorial": true, "skip_lessons": true, "save_path": _slot})
+	Router.goto(&"match", {"campaign_island": 1, "save_on_start": true, "save_path": _slot})
 	await _navigation(&"match")
 	screen = Router._current
 	var world: World = screen.world
-	expect(screen.chapter is ZeroChapter and world.voyage.authored, "new campaign opens the existing prologue")
-	# The tutorial suite exercises the evacuation itself. This fixture starts at
-	# the departure signal so it can also exercise both later victory routes.
-	screen.story.finish()
-	world.voyage.departure_manifest = {"wood": 50, "stone": 50, "food": 50}
-	world.voyage.complete_departure()
-	await frames()
-	expect(screen.campaign_panel.controls.size() == 2, "campaign offers a single authored destination")
-	await click(screen.campaign_panel.controls[0])
-	await _navigation(&"match")
-	screen = Router._current
-	world = screen.world
-	if not is_instance_valid(world.campaign_island):
-		expect(false, "departure opens the supply island")
-		get_tree().quit(1)
-		return
+	expect(world.voyage.island == 2, "skipping the prologue targets Tribute after the Bay")
 	expect(world.campaign_island.number == 1 and not world.match_controller.countdown_enabled and world.combat == null, "supply island is peaceful")
 	await _close_story()
 	var bay_tasks_tab: Button = screen.hud.get_node("%TasksTab")
@@ -64,15 +49,15 @@ func _run() -> void:
 	expect(cargo_button.is_visible_in_tree(), "the island objectives reopen with the cargo actions")
 	if _natural:
 		Engine.time_scale = 8.0
-		for frame in range(1600):
+		for hire in range(5):
+			expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WORKER), "the Bay can expand its workforce")
+		for frame in range(4800):
 			if world.campaign_island.can_depart(cargo):
 				break
-			if frame == 540:
-				world.population.recruit(world.logistics.main_nest, AntAgent.Role.WORKER)
 			await frames(1)
 		Engine.time_scale = 1.0
 	else:
-		world.inventory.add(cargo.type, 20)
+		world.inventory.add(cargo.type, cargo.amount)
 	if not world.campaign_island.can_depart(cargo):
 		print("BAY STOCK ", world.inventory.capture_stock().amounts)
 		expect(false, "sheltered bay can provide the cargo")

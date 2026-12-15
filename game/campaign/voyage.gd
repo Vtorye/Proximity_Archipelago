@@ -18,6 +18,9 @@ func configure(colony: World, rules: VoyageRules) -> void:
 	world = colony
 	_rules = rules
 	authored = colony.campaign_island != null
+	# The prologue is voyage stop one. Direct starts skip that stop.
+	if authored:
+		island = colony.campaign_island.number + 1
 	seed_value = randi_range(1, _rules.random_seed_max)
 	if world.progression == null:
 		world.tasks.changed.connect(refresh)
