@@ -8,10 +8,13 @@ func _run() -> void:
 	get_viewport().add_child(BOOT.instantiate())
 	if not await _until(func(): return Router.current_screen_key() == &"main_menu" and not Router.is_navigating()):
 		return
-	Router.goto(&"match", {"tutorial": true, "honour_prologue": true, "save_path": _output.path_join("honour-playtest.save")})
+	await click(Router._current.controls[&"play"])
+	await click(Router._current.get_node("%Add"))
+	await click(Router._current.get_node("%Start"))
 	if not await _until(func(): return Router.current_screen_key() == &"match" and not Router.is_navigating()):
 		return
 	screen = Router._current
+	screen._save_path = _output.path_join("honour-playtest.save")
 	var world: World = screen.world
 	var chapter := world.chapter as HonourPrologue
 	if not _require(chapter != null, "normal Match starts the new prologue"):

@@ -12,11 +12,23 @@ func _run() -> void:
 	_slot = _output.path_join(SessionSave.new_path().get_file())
 	get_viewport().add_child(BOOT.instantiate())
 	await _navigation(&"main_menu")
-	Router.goto(&"match", {"campaign_island": 1, "save_on_start": true, "save_path": _slot})
+	if "--from-prologue" in OS.get_cmdline_user_args():
+		var landing := SessionSave.read(_output.path_join("honour-playtest.save"))
+		if landing.is_empty():
+			push_error("Run honour_ui with the same COLONY_CAPTURE_DIR first.")
+			get_tree().quit(1)
+			return
+		Router.goto(&"match", {"snapshot": landing, "save_path": _slot})
+	else:
+		await click(Router._current.controls[&"play"])
+		await click(Router._current.get_node("%Add"))
+		await click(Router._current.get_node("%SkipLessons"))
+		await click(Router._current.get_node("%Start"))
 	await _navigation(&"match")
 	screen = Router._current
+	screen._save_path = _slot
 	var world: World = screen.world
-	expect(world.voyage.island == 2, "skipping the prologue targets Tribute after the Bay")
+	expect(world.voyage.island == 2, "the voyage targets Tribute after the Bay")
 	expect(world.campaign_island.number == 1 and not world.match_controller.countdown_enabled and world.combat == null, "supply island is peaceful")
 	await _close_story()
 	var bay_tasks_tab: Button = screen.hud.get_node("%TasksTab")
@@ -83,6 +95,7 @@ func _run() -> void:
 	world.match_controller.reduce_time(world.match_controller.time_remaining + 1.0)
 	await frames()
 	expect(world.match_controller.is_finished(), "time expiry ends the current attempt")
+	await _capture_campaign("02-timeout")
 	screen.retry_game()
 	await _navigation(&"match")
 	screen = Router._current
@@ -271,6 +284,7 @@ func _finish_tributes(world: World) -> bool:
 			expect(false, "late tribute finishes before the deadline")
 			return false
 	expect(world.tasks.campaign_done and not world.match_controller.is_finished(), "last tier unlocks departure rather than ending the campaign")
+	await _capture_campaign("04-fulfilled")
 	var earned := world.match_controller.time_remaining
 	world.match_controller.reduce_time(earned + 1.0)
 	expect(world.match_controller.is_active() and not screen.hud.get_node("%Timer").visible, "the last tribute lifts the sentence before sailing")
