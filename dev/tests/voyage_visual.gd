@@ -68,7 +68,8 @@ func _run() -> void:
 	for step in range(5):
 		var index := 0
 		while world.tasks.slots[index] == null: index += 1
-		var order := world.tasks.start_order(world.tasks.slots[index].id, &"build")
+		var task := world.tasks.slots[index]
+		var order := world.tasks.start_order(task.id, task.request_variants()[0].id)
 		world.build_controller.order_completed.emit(order)
 	await frames(5)
 	expect(get_tree().paused and screen.campaign_panel.visible, "three reward choices pause the simulation")
@@ -79,7 +80,8 @@ func _run() -> void:
 		for step in range(5):
 			var index := 0
 			while world.tasks.slots[index] == null: index += 1
-			var order := world.tasks.start_order(world.tasks.slots[index].id, &"build")
+			var task := world.tasks.slots[index]
+			var order := world.tasks.start_order(task.id, task.request_variants()[0].id)
 			world.build_controller.order_completed.emit(order)
 		await frames(4)
 		await click(screen.campaign_panel.controls[stage % 3])

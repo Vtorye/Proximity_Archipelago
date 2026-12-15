@@ -11,6 +11,10 @@ extends Resource
 ## A separate building paid to close this request without fulfilling it.
 @export var refusal: TaskVariant
 
+func request_variants() -> Array[TaskVariant]:
+	return variants.filter(func(variant: TaskVariant) -> bool:
+		return variant != null and not variant.legacy_only)
+
 func variant_by_id(variant_id: StringName) -> TaskVariant:
 	if refusal != null and refusal.id == variant_id:
 		return refusal

@@ -452,15 +452,16 @@ func _on_order_completed(order: TaskBuildOrder) -> void:
 		_first_choice = order.variant.building.id
 		created.append({"id": str(order.variant.building.id), "cell": rules.order_cell})
 		story.play("ending_" + str(order.variant.id))
-	elif stage == Stage.SECOND_ORDER and order.variant.building == _other_choice():
+	elif stage == Stage.SECOND_ORDER and (order.variant.building == _other_choice() or order.variant.legacy_only):
 		created.append({"id": str(order.variant.building.id), "cell": rules.followup_cell})
 		story.play("second_" + str(order.variant.building.id))
 
 func _other_choice() -> BuildOption:
-	for variant in rules.followup_order.variants:
+	var choices := rules.followup_order.request_variants()
+	for variant in choices:
 		if variant.building.id != _first_choice:
 			return variant.building
-	return null
+	return choices[0].building if not choices.is_empty() else null
 
 func _on_delivery_requested(resource_id: String, amount: int) -> void:
 	if stage == Stage.TRANSPORT and resource_id == str(rules.delivery.type.id) and amount <= -rules.delivery.amount:

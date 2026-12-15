@@ -1,6 +1,7 @@
 class_name ConstructionContext
 extends RefCounted
 var controller: BuildController
+var tasks: TaskDirector
 var art: ArtCatalog
 var camera: WorldCamera
 ## The composition root owns this world-space layer and assigns it explicitly.

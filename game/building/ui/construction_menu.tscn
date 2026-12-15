@@ -121,6 +121,11 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 button_group = SubResource("tools")
 
+[node name="FeastOrder" type="OptionButton" parent="BuildingsPanel/Buildings/Choices"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"CompactButton"
+
 [node name="DescriptionPanel" parent="." instance=ExtResource("details")]
 unique_name_in_owner = true
 

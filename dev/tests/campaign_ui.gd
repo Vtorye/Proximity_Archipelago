@@ -83,15 +83,13 @@ func _run() -> void:
 	expect(world.campaign_island.number == 2 and world.match_controller.time_remaining > 300.0, "retry restores the second island with its original deadline")
 	await click(screen.hud.get_node("%TasksTab"))
 	await click(screen.hud.task_panel.get_node("%Category"))
-	await _capture_campaign("03-royal-demand-and-feast")
+	await _capture_campaign("03-royal-demand")
 	var first := world.tasks.slots[0] as TaskSpec
-	var refused := world.tasks.start_order(first.id, &"refuse")
-	var crowns := world.inventory.type_by_id(&"royal")
-	var before := world.inventory.quantity(crowns)
-	expect(refused != null and _place(world, refused) != TileGrid.NO_CELL, "a feast can be placed for the visible demand")
-	expect(world.tasks.skipped_count == 1 and world.tasks.closed == 0 and world.tasks.completed_count == 0, "the feast replaces the demand without tier credit")
-	expect(world.inventory.quantity(crowns) == before - 1 and world.tasks.slots[0] != first, "refusal charges the displayed crowns and exposes a replacement")
-	first = world.tasks.slots[0]
+	var request: TaskRequest = screen.hud.task_panel.get_node("%Requests").get_child(0)
+	expect(request.get_node("%Offers").get_child_count() == 1 and not request.has_node("%Refusal"), "the first request only offers its commission")
+	await key(KEY_B)
+	var menu: ConstructionMenu = screen._construction
+	expect(menu.category_buttons[ConstructionMenu.FEAST_CATEGORY].disabled and world.tasks.start_order(first.id, &"refuse") == null, "feast is locked in the catalog and build rules before the first commission")
 	var built := world.tasks.start_order(first.id, &"build")
 	var cell := _place(world, built)
 	expect(cell != TileGrid.NO_CELL, "the new commission begins physical construction")
@@ -108,7 +106,31 @@ func _run() -> void:
 	expect(world.tasks.level == 2 and world.tasks.slots.size() == 2, "completing a commission opens the next authored tier")
 	expect(world.build_controller.demolition_check(cell).code == PlacementCheck.Code.ROYAL_PROTECTED, "commissions are protected from player demolition")
 	expect(world.build_controller.options.has(built.variant.building), "the completed tribute becomes available for free placement after promotion")
-	await _capture_campaign("04-tribute-tier-two")
+	var refused_task := world.tasks.slots[0] as TaskSpec
+	var treasury_type := world.inventory.type_by_id(&"royal")
+	var before := world.inventory.quantity(treasury_type)
+	if not menu.is_picker_open():
+		menu.toggle_picker()
+	await frames()
+	var feast_category := menu.category_buttons[ConstructionMenu.FEAST_CATEGORY]
+	expect(not feast_category.disabled, "promotion unlocks the feast category")
+	await click(feast_category)
+	var selector: OptionButton = menu.get_node("%FeastOrder")
+	expect(selector.is_visible_in_tree() and selector.item_count == 3, "the construction selector lists both eligible orders")
+	selector.select(1)
+	selector.item_selected.emit(1)
+	var refusal := menu.order
+	expect(refusal != null and refusal.is_refusal() and refusal.task == refused_task, "the construction selector chooses which order to replace")
+	if refusal == null:
+		get_tree().quit(1)
+		return
+	var feast_cell := world.logistics.main_nest.cell + Vector2i(3, 0)
+	await click_at(cell_point(feast_cell))
+	expect(menu.draft.size() == 1, "the feast is drawn as a construction plan")
+	await _capture_campaign("04-feast-in-construction")
+	await click(menu.controls[&"apply"])
+	expect(world.tasks.skipped_count == 1 and world.tasks.closed == 0 and world.tasks.completed_count == 1, "the feast replaces the demand without tier credit")
+	expect(world.inventory.quantity(treasury_type) == before - 2 and world.tasks.slots[0] != refused_task, "refusal charges the displayed crowns and exposes a replacement")
 	if not await _finish_tributes(world):
 		get_tree().quit(1)
 		return
@@ -194,7 +216,11 @@ func _load(snapshot: Dictionary) -> void:
 func _finish_tributes(world: World) -> bool:
 	for index in range(4):
 		var before := world.tasks.completed_count
-		var task := world.tasks.slots[0] as TaskSpec
+		var offered := world.tasks.slots.filter(func(task: TaskSpec) -> bool: return task != null)
+		if offered.is_empty():
+			expect(false, "at least one commission remains until the final tier is complete")
+			return false
+		var task := offered[0] as TaskSpec
 		if _natural and world.tasks.level == 3:
 			if "--stone-cargo" not in OS.get_cmdline_user_args():
 				# Use the arch, then the hall which replaces it in this slot.

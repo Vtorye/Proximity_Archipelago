@@ -67,7 +67,8 @@ func run(test: Node) -> void:
 		for step in range(5):
 			var index := 0
 			while world.tasks.slots[index] == null: index += 1
-			var order := world.tasks.start_order(world.tasks.slots[index].id, &"build")
+			var task := world.tasks.slots[index]
+			var order := world.tasks.start_order(task.id, task.request_variants()[0].id)
 			world.build_controller.order_completed.emit(order)
 		test.expect(not world.tasks.pending_reward and world.tasks.level == level + 2, "a completed stage advances without a mandatory purchase")
 	test.expect(world.tasks.level == 5 and not world.build_controller.options.has(world.voyage_rules.ship), "reaching level five does not unlock the ship")

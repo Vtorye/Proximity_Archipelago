@@ -31,6 +31,7 @@ func configure(colony: World, definitions: TaskDeck, random_seed: int = 0, openi
 	world.population.spawned.connect(func(ant: AntAgent): apply_ant_buffs(ant))
 	world.registry.added.connect(func(building: Building): _skin(building))
 	world.build_controller.can_place_order = can_place
+	world.build_controller.can_place_refusals = _has_replacements
 	world.build_controller.order_placed.connect(changed.emit)
 	world.build_controller.order_completed.connect(_on_order_completed)
 	world.construction_service.order_cancelled.connect(changed.emit)
@@ -53,6 +54,22 @@ func required_completions() -> int:
 func presents_orders() -> bool:
 	return world.campaign_island == null or world.campaign_island.timed
 
+func can_build_feast() -> bool:
+	return presents_orders() and not campaign_done and level >= deck.feast_unlock_tier
+
+func refusal_orders() -> Array[TaskBuildOrder]:
+	var orders: Array[TaskBuildOrder] = []
+	for task in slots:
+		if task == null or task.refusal == null:
+			continue
+		var order := TaskBuildOrder.new(task, task.refusal)
+		if can_place(order):
+			orders.append(order)
+	return orders
+
+func _has_replacements(count: int) -> bool:
+	return _pool.size() >= count
+
 func can_place(order: TaskBuildOrder, drafted := 0) -> bool:
 	if order == null or order.task == null or not slots.has(order.task) or order.variant == null \
 			or order.variant.building == null \
@@ -61,8 +78,8 @@ func can_place(order: TaskBuildOrder, drafted := 0) -> bool:
 	var placed := placed_order(order.task)
 	var progress := _construction_progress.get(order.task.id, 0) as int
 	if order.is_refusal():
-		return presents_orders() and not campaign_done and placed == null and progress == 0 and drafted == 0 \
-			and closed < required_completions() and not _pool.is_empty()
+		return can_build_feast() and placed == null and progress == 0 and drafted == 0 \
+			and closed < required_completions() and _has_replacements(1)
 	if not order.task.variants.has(order.variant):
 		return false
 	if world.campaign_island != null and (not presents_orders() or campaign_done or (closed >= required_completions() and progress == 0)):
@@ -77,7 +94,7 @@ func can_place(order: TaskBuildOrder, drafted := 0) -> bool:
 ## Selecting an offer only prepares placement. A committed site locks its task.
 func start_order(task_id: StringName, variant_id: StringName) -> TaskBuildOrder:
 	var order := order_from_ids(task_id, variant_id)
-	return order if can_place(order) else null
+	return order if can_place(order) and not order.variant.legacy_only else null
 
 func order_from_ids(task_id: StringName, variant_id: StringName) -> TaskBuildOrder:
 	for task in slots:

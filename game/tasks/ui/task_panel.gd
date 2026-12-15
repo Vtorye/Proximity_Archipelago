@@ -138,7 +138,7 @@ func _refresh() -> void:
 		var task := director.slots[index]
 		if task == null:
 			continue
-		if _order_filter.is_valid() and not task.variants.any(
+		if _order_filter.is_valid() and not task.request_variants().any(
 				func(variant: TaskVariant): return variant != null and _order_filter.call(task.id, variant.id)):
 			continue
 		var request: TaskRequest = REQUEST.instantiate()

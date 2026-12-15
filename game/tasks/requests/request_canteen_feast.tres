@@ -18,6 +18,7 @@ script = ExtResource("variant")
 id = &"build"
 label = "ui.building.feast"
 building = ExtResource("feast")
+legacy_only = true
 
 [sub_resource type="Resource" id="variant_diversion"]
 script = ExtResource("variant")
@@ -29,7 +30,7 @@ reward_seconds = 15.0
 [resource]
 script = ExtResource("task")
 id = &"canteen_feast"
-title = "ui.task.request_feast"
+title = "ui.task.request_statue"
 reward_seconds = 25.0
 rewards = Array[ExtResource("amount")]([SubResource("reward")])
 unlocks = Array[ExtResource("build_option")]([ExtResource("unlock")])

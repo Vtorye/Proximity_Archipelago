@@ -3,6 +3,8 @@ extends Resource
 @export var requests: Array[TaskSpec] = []
 @export var stages: Array[TaskStage] = []
 @export_range(1, 24) var visible_order_count := 3
+## Earliest tier at which an authored refusal can be built.
+@export_range(1, 24) var feast_unlock_tier := 1
 @export var choose_upgrades := false
 @export var loop_last_stage := true
 @export var unlocked_road: TileBuildOption

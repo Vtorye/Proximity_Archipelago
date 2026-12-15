@@ -440,9 +440,9 @@ ui.story.tutorial.colony,"The nest has residents. There's a canteen, wood, stone
 ui.story.tutorial.delivery,"I'll draw the road and apply the plan. The ants will deliver the materials and build it. Then they'll get to the canteen faster.","Я проложу дорогу на плане и применю его. Муравьи доставят материалы и построят её. Тогда до столовой они будут добираться быстрее."
 ui.story.tutorial.road_hint,"Build (B) → Road. Place it on the gold tile by the nest, then start construction.","Стройка (B) → Дорога. Поставь её на золотую клетку у муравейника и начни строительство."
 ui.story.tutorial.road_done,"We have a road! Now I can stop telling everyone the shortcut is a secret.","У нас есть дорога! Теперь можно перестать всем врать, что короткий путь засекречен."
-ui.story.tutorial.choice,"First royal order. A feast, because I'm hungry. Or a statue, because I'm vain. Pick whichever makes you think of me more fondly.","Первый королевский заказ. Пир, потому что я голодная. Или статуя, потому что я тщеславная. Выбирай то, от чего я тебе больше нравлюсь."
-ui.story.tutorial.choice_cost,"A feast takes food and wood. A statue takes stone and wood. I'll pick one in Tasks and apply the plan.","На пир уйдут еда и древесина, на статую — камень и древесина. Выберу один вариант в «Задачах» и применю план."
-ui.story.tutorial.order_hint,"Tasks → Requests → first order. Place a feast or statue on the gold tile, then start construction.","Задачи → Запросы → первый заказ. Поставь пир или статую на золотую клетку и начни строительство."
+ui.story.tutorial.choice,"First royal order. I want a statue of myself where the whole colony can see it.","Первый королевский заказ. Поставь мою статую там, где её увидит вся колония."
+ui.story.tutorial.choice_cost,"A statue takes stone and wood. I'll select the order in Tasks and apply the plan.","На статую уйдут камень и древесина. Выберу заказ в «Задачах» и применю план."
+ui.story.tutorial.order_hint,"Tasks → Requests → first order. Place the statue on the gold tile, then start construction.","Задачи → Запросы → первый заказ. Поставь статую на золотую клетку и начни строительство."
 ui.story.tutorial.feast,"I saved you a seat next to me. And the last berry. The seat's still free.","Я приберегла тебе место рядом с собой. И последнюю ягоду. Место всё ещё свободно."
 ui.story.tutorial.statue,"You even made me taller. Now I'll have to stand on tiptoe whenever you look at me.","Ты даже сделала меня выше. Теперь мне придётся вставать на цыпочки, когда ты на меня смотришь."
 ui.story.tutorial.more_time,"The timer starts now. Finishing orders adds time. I'll check Tasks for the next one.","Теперь пойдёт отсчёт. За выполненные заказы дают время. Следующий посмотрю в «Задачах»."
@@ -450,7 +450,7 @@ ui.story.tutorial.farewell,"If you pull this off, it was my brilliant plan. If y
 ui.story.guided.wait,"The ants are delivering materials. Let them finish.","Муравьи несут материалы. Дай им закончить стройку."
 ui.story.guided.impatient,"Queen: Let them finish! Shouting only works when I do it.","Королева: Дай им достроить! Кричать на рабочих можно только мне."
 ui.story.guided.road_only,"Queen: Excuse me, who ordered that? I asked for a road to the canteen.","Королева: И кто это заказал? Я просила дорогу к столовой."
-ui.story.guided.order_only,"Queen: Other orders can wait. I want the feast or my statue. The first request!","Королева: Остальные дела подождут. Пир или моя статуя. Первый запрос!"
+ui.story.guided.order_only,"The other orders can wait. I want my statue first!","Остальные дела подождут. Сначала моя статуя!"
 ui.story.guided.cell,"Queen: The gold tile. I even pointed it out for you!","Королева: На золотую клетку. Я же тебе её подсветила!"
 ui.story.tutorial.first_reprimand,"Hey, eyes on the lesson! I go to all the trouble of creating a genius, and she gets distracted just like me. Come on, try again.","Эй, не отвлекайся! Столько сил потратила, чтобы создать гения, а ты отвлекаешься точь-в-точь как я. Ну-ка, попробуй ещё раз."
 ui.story.name.title,"Your name","Твоё имя"
@@ -555,7 +555,7 @@ ui.chapter.board_ready,"Cargo loaded. Click the ship to start the evacuation.","
 "ui.chapter.statue_whatever","Of course not. It is a monument, not a doorway. Walk around. What can you do?","Разумеется. Это памятник, а не дверной проём. Обойдёте. А чёж поделаешь?"
 "ui.chapter.feast_expires","A feast disappears after a while. Then she asks for another one.","А пир через некоторое время пропадает. Потом она просит новый."
 "ui.chapter.distraction","They keep me entertained. You would not want a bored queen, would you?","Это просто то, на что я могу отвлечься. Ты же не хочешь, чтобы королева заскучала?"
-"ui.chapter.other_request","Now give me whichever you did not choose. I require variety. Open Tasks again.","А теперь сделай то, что не выбрала в первый раз. Мне нужно разнообразие. Снова открой «Задачи»."
+"ui.chapter.other_request","Now build another statue. Open Tasks again.","А теперь поставь ещё одну статую. Снова открой «Задачи»."
 "ui.chapter.second_order","Build %s on the gold tile.","Построй «%s» на золотой клетке."
 "ui.chapter.upgrade_request","Worker! Come explain what to do with the timber grove.","Рабочая! Подойди, объясни ей, что делать с лесом."
 "ui.chapter.worker_where","I should ask the Worker what this improvement is for.","Спрошу у Рабочей, зачем это улучшение."
@@ -643,7 +643,7 @@ ui.zero.on_board,"All aboard. I checked.","Все на борту. Я прове
 ui.zero.leave,"Well. At least I had you build the road.","Ну. Главное, что я велела тебе построить дорогу."
 ui.zero.check_goal,"Check the current objective.","Сверься с текущей задачей."
 ui.zero.work_topic,"I pick a job I can reach, do the work, then take the haul to my nest. If our store's full, I look for space nearby.","Выбираю работу, до которой могу дойти. Добычу несу в свой муравейник. Если там всё забито, ищу место поблизости."
-ui.zero.order_question,"Will the feast or the statue cost us much?","А пир или статуя нам дорого обойдутся?"
+ui.zero.order_question,Will the statue cost us much?,А статуя нам дорого обойдётся?
 ui.zero.stone_question,"Why are they still bringing berries? Where are we getting stone now?","Почему все так и носят ягоды? Откуда теперь брать камень?"
 ui.zero.worker_upgrades,"Sure. See that wood and stone? Mark a woodcutting hut and a quarry in the same plan.","Бывают. Видишь дерево и камень? Отметь хижину дровосеков и каменоломню одним планом."
 ui.zero.upgrades_goal,"Mark a woodcutting hut and quarry on the highlighted sources, then apply the plan.","Отметь хижину дровосеков и каменоломню на подсвеченных источниках и примени план."
@@ -682,7 +682,7 @@ ui.campaign.story.bay_worker,"Let the colony eat first. I'll work where the road
 ui.campaign.story.bay_queen,"Rest while you can. The next shore will remember who brought you there.","Отдыхайте, пока можете. На следующем берегу должны помнить, кто вас туда привёл."
 ui.campaign.story.tribute_queen,"I want my likeness above the settlement. Every finished commission buys you more time.","Хочу чтобы моё изваяние стояло над поселением. Каждый выполненный заказ купит вам немного времени."
 ui.campaign.story.tribute_worker,"That's the stone we needed for our own work. If we give it up we will have to reopen the quarry.","Этот камень нужен нам для своей стройки. Если отдадим его, придётся снова идти в карьер."
-ui.campaign.story.tribute_courier,"We can pay for a feast and ask her to change the order. The deadline still stands.","Можно оплатить пир и попросить её сменить приказ. Срок останется прежним."
+ui.campaign.story.tribute_courier,"Finish the first order and we'll be allowed to build a feast to buy a replacement. The deadline still stands.","После первого заказа нам разрешат построить пир и купить замену для одного из приказов. Срок останется прежним."
 ui.campaign.story.cape_queen,"I will choose what we build here. Send the Courier away.","Я сама решу, что мы здесь построим. Отошлите Логистку."
 ui.campaign.story.cape_courier,"Wait. I found the previous inventories. Come see what she asked us to hide.","Постой. Я нашла старые ведомости. Посмотри, что она велела от всех скрыть."
 ui.campaign.story.records,"There was enough for everyone until she took it for the monuments. The same thing happened on the first shore.","Всем хватало, пока она не забрала запасы на памятники. На первом берегу было то же самое."
@@ -704,7 +704,10 @@ ui.campaign.ready_to_sail,Ready to sail,Готовы к отплытию
 ui.campaign.next_chapter,Next chapter · Island %d,Следующая глава · Остров %d
 ui.campaign.carry_over,The cargo and permanent upgrades travel with the colony.,Груз и постоянные улучшения перейдут на следующий остров.
 ui.campaign.sail,Sail to Crown Reach,Отплыть к Королевскому мысу
-ui.campaign.refusal_price,Feast · %s,Пир · %s
+ui.construction.category.feast,Feast,Пир
+ui.construction.feast_unlock,Feast unlocks at royal tier %d,Пир открывается на %d-м тире королевы
+ui.construction.feast_select,Choose the order to replace,Выбрать заказ для замены
+ui.construction.feast_no_orders,No orders can be replaced now,Сейчас заменять нечего
 ui.campaign.refusal_detail,Build a feast to buy a replacement. It provides no time or tier progress.,Постройте пир для замены приказа. Отказ не даёт времени и не приближает повышение тира.
 ui.campaign.order_refused,The feast bought a different demand.,Пир оплатил замену заказа.
 ui.campaign.royal_protected,The Queen forbids dismantling a commissioned building.,Королева запрещает сносить заказанную постройку.

@@ -556,6 +556,8 @@ func _activate_build_catalog() -> void:
 func _create_construction_panel() -> void:
 	var context := ConstructionContext.new()
 	context.controller = world.build_controller
+	if world.campaign_island != null and world.campaign_island.timed:
+		context.tasks = world.tasks
 	context.art = world.art
 	context.camera = camera
 	context.preview_mount = world.preview_mount

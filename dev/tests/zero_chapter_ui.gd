@@ -104,7 +104,7 @@ func _run_lessons() -> void:
 	await _dialogue()
 	await _order(_rules.wall_order, &"wall", _rules.wall_cell)
 	await _until_stage(FirstChapter.Stage.ROYAL_ORDER)
-	await _order(_rules.opening_order, &"feast", _rules.order_cell)
+	await _order(_rules.opening_order, &"statue", _rules.order_cell)
 	await _until_stage(FirstChapter.Stage.SECOND_ORDER)
 	var statue_task: TaskSpec
 	for task: TaskSpec in screen.world.tasks.slots:

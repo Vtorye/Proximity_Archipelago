@@ -53,29 +53,27 @@ func _run() -> void:
 		await click(category)
 	var first_request: TaskRequest = screen.hud.task_panel.get_node("%Requests").get_child(0)
 	expect(first_request.task == _chapter.rules.opening_order, "the same real task cards contain the opening order")
-	var first_id: StringName = &"feast" if "--opening=feast" in OS.get_cmdline_user_args() else &"statue"
-	var first_offer: TaskOffer = first_request.get_node("%Offers").get_child(0 if first_id == &"feast" else 1)
+	var first_offer: TaskOffer = first_request.get_node("%Offers").get_child(0)
+	expect(first_request.get_node("%Offers").get_child_count() == 1 and first_offer.order.variant.building.id == &"statue", "the task offers only a statue")
 	await _capture("00-first-order")
 	await click(first_offer.placement)
 	await click_at(cell_point(_chapter.rules.order_cell))
 	expect(screen._construction.draft.size() == 1, "the first task has a drawn construction plan")
 	await click(screen._construction.controls[&"apply"])
 	await _until_stage(FirstChapter.Stage.SECOND_ORDER)
-	expect(_saw_line("ui.story.tutorial.feast") == (first_id == &"feast") and _saw_line("ui.story.tutorial.statue") == (first_id == &"statue"), "the original reaction matches the first completed building")
-	expect(_saw_line("ui.chapter.feast_expires") == (first_id == &"feast") and _saw_line("ui.chapter.statue_blocks") == (first_id == &"statue"), "the first explanation only discusses the building just completed")
-	expect(screen.save_game("user://second-order.save") == OK, "the first royal choice saves")
+	expect(_saw_line("ui.story.tutorial.statue") and _saw_line("ui.chapter.statue_blocks"), "the Queen explains the first statue")
+	expect(screen.save_game("user://second-order.save") == OK, "the first royal order saves")
 	await _reload("user://second-order.save")
-	var second_id: StringName = &"statue" if first_id == &"feast" else &"feast"
-	expect(_chapter._first_choice == first_id, "the second order remembers the first choice after loading")
+	expect(_chapter._first_choice == &"statue", "the first statue is remembered after loading")
 	for task in screen.world.tasks.slots:
 		if task == null:
 			continue
 		for variant in task.variants:
-			expect(_chapter.allows_order(task.id, variant.id) == (variant.building.id == second_id), "the opposite building is accepted from every current task card")
-	var second_task: TaskSpec = screen.world.tasks.slots[2 if first_id == &"feast" else 1]
-	await _order(second_task, second_id, _chapter.rules.followup_cell)
+			expect(_chapter.allows_order(task.id, variant.id) == (variant.building.id == &"statue"), "only the statue is accepted from each current task card")
+	var second_task: TaskSpec = _chapter.rules.followup_order
+	await _order(second_task, &"statue", _chapter.rules.followup_cell)
 	await _until_stage(FirstChapter.Stage.WORKER_ADVICE)
-	expect(_saw_line("ui.story.tutorial.feast") and _saw_line("ui.story.tutorial.statue"), "both original building reactions survive the two orders")
+	expect(_saw_line("ui.story.tutorial.statue") and not _saw_line("ui.story.tutorial.feast"), "the follow-up reacts to the second statue")
 	await frames(30)
 	expect(_chapter.stage == FirstChapter.Stage.WORKER_ADVICE, "the player must speak to the worker before improving buildings")
 	await _talk_to(&"Worker")

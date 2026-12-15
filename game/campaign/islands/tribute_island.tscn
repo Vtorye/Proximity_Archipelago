@@ -41,7 +41,7 @@ amount = 7
 [sub_resource type="Resource" id="planks_stock"]
 script = ExtResource("amount")
 type = ExtResource("planks")
-amount = 14
+amount = 24
 
 [sub_resource type="Resource" id="polished_stock"]
 script = ExtResource("amount")
