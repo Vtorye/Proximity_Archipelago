@@ -273,6 +273,20 @@ func _finish_tributes(world: World) -> bool:
 	expect(world.tasks.campaign_done and not world.match_controller.is_finished(), "last tier unlocks departure rather than ending the campaign")
 	return world.tasks.campaign_done
 
+func _purchase_path(unlock: ProgressionUnlock) -> bool:
+	await key(KEY_T)
+	var panel := screen.hud.task_panel as TaskPanel
+	await click(panel.get_node("%Upgrades"))
+	expect(not screen.island_objectives.visible, "objectives leave the upgrade tree accessible")
+	var tree := panel._progression_panel.skill_tree
+	for slot in tree.get_children():
+		if slot is SkillSlot and slot.skill_id == unlock.id:
+			await click(slot.button)
+			await _capture_campaign("06-" + str(unlock.id))
+			break
+	await key(KEY_T)
+	return screen.world.progression.has_purchase(unlock)
+
 func _finish_plot(world: World) -> bool:
 	var finale := world.campaign_island.finale
 	await click(screen.island_objectives.get_node("%First"))
@@ -290,8 +304,11 @@ func _finish_plot(world: World) -> bool:
 		Engine.time_scale = 1.0
 	else:
 		world.inventory.add(world.inventory.type_by_id(&"planks"), 12)
-	expect(world.progression.try_buy(finale.plot) and not finale.can_plot(), "plot purchase reveals a route that still needs a connection")
+	expect(await _purchase_path(finale.plot) and not finale.can_plot(), "plot purchase reveals a route that still needs a connection")
+	await click(screen.island_objectives.get_node("%Rendezvous"))
 	var meeting := world.route_service.world_to_cell(finale.rendezvous.global_position)
+	expect(screen.get_viewport_rect().has_point(cell_point(meeting)) and not screen.island_objectives.get_global_rect().has_point(cell_point(meeting)), "the meeting place is visible beside the objectives")
+	await _capture_campaign("06-meeting")
 	expect(world.build_controller.try_build(load("res://game/terrain/options/road.tres"), meeting), "the meeting point accepts the missing piece of road")
 	Engine.time_scale = 8.0
 	for frame in range(650):
@@ -308,7 +325,7 @@ func _finish_assault(world: World) -> bool:
 	var finale := world.campaign_island.finale
 	await click(screen.island_objectives.get_node("%First"))
 	await _close_story()
-	expect(world.progression.try_buy(finale.assault) and not finale.can_assault(), "the assault must recruit its own detachment")
+	expect(await _purchase_path(finale.assault) and not finale.can_assault(), "the assault must recruit its own detachment")
 	for recruit in range(4):
 		expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WARRIOR), "a warrior enlists using the normal colony action")
 	if not finale.can_assault():

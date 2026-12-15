@@ -20,8 +20,6 @@ func configure(island: CampaignIsland) -> void:
 	refresh()
 
 func refresh() -> void:
-	var active := _island.world.match_controller.is_active()
-	visible = active
 	%Objective.text = tr(_island.objective)
 	if _island.finale != null:
 		_show_finale(_island.finale)

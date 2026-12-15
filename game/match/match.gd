@@ -299,6 +299,8 @@ func _process(_delta: float) -> void:
 		camera.force_update_scroll()
 	story.set_covered(top != null or campaign_panel.visible or (is_instance_valid(nest_popup) and not story.is_modal))
 	var can_use_map: bool = top == null and not story.is_modal and not campaign_panel.visible
+	if world.campaign_island != null:
+		island_objectives.visible = can_use_map and world.match_controller.is_active() and _section == &"" and not hud.colony_summary.is_expanded()
 	if is_instance_valid(_construction):
 		_construction.visible = can_use_map and (_section != &"talk" or _construction.is_picker_open())
 	hud.set_construction_controls_visible(_building_active())
@@ -357,7 +359,8 @@ func _focus_chapter_cell(cell: Vector2i) -> void:
 	# Let native containers settle before choosing a clear map point between windows.
 	await get_tree().process_frame
 	var viewport_size := get_viewport_rect().size
-	var preferred := viewport_size * chapter.rules.camera_focus_ratio
+	camera.clear_nest_focus()
+	var preferred := viewport_size * chapter.rules.camera_focus_ratio if _chapter_active else viewport_size * 0.5
 	var bounds := _construction_obstacles()
 	if is_instance_valid(_construction):
 		bounds.append_array(_construction.visible_bounds())
@@ -653,6 +656,8 @@ func _update_construction_dock() -> void:
 
 func _construction_obstacles() -> Array[Rect2]:
 	var obstacles: Array[Rect2] = hud.build_obstacles()
+	if island_objectives.is_visible_in_tree():
+		obstacles.append(island_objectives.get_global_rect())
 	if conversations.is_visible_in_tree():
 		obstacles.append(conversations.panel_bounds())
 	var hint_bounds := story.hint_bounds()
