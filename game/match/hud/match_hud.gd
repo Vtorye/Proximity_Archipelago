@@ -129,6 +129,8 @@ func _build_hud() -> void:
 	world.inventory.changed.connect(refresh)
 	world.population.changed.connect(refresh)
 	world.match_controller.time_changed.connect(_on_time_changed)
+	if world.campaign_island != null and world.campaign_island.timed:
+		world.tasks.changed.connect(func(): set_countdown_visible(not world.tasks.campaign_done))
 	if world.tasks != null:
 		_objectives.hide()
 		task_panel = preload("res://game/tasks/ui/task_panel.tscn").instantiate()

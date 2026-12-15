@@ -27,11 +27,16 @@ func configure(colony: World) -> void:
 	world = colony
 	world.inventory.changed.connect(changed.emit)
 	if world.tasks != null:
-		world.tasks.changed.connect(changed.emit)
+		world.tasks.changed.connect(_orders_changed)
 	if finale != null:
 		finale.configure(world)
 		finale.changed.connect(changed.emit)
 		finale.queen_defeated.connect(_finish_campaign)
+
+func _orders_changed() -> void:
+	if timed:
+		world.match_controller.countdown_suspended = world.tasks.campaign_done
+	changed.emit()
 
 func _finish_campaign() -> void:
 	won = true

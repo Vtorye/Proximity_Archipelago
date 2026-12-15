@@ -271,6 +271,9 @@ func _finish_tributes(world: World) -> bool:
 			expect(false, "late tribute finishes before the deadline")
 			return false
 	expect(world.tasks.campaign_done and not world.match_controller.is_finished(), "last tier unlocks departure rather than ending the campaign")
+	var earned := world.match_controller.time_remaining
+	world.match_controller.reduce_time(earned + 1.0)
+	expect(world.match_controller.is_active() and not screen.hud.get_node("%Timer").visible, "the last tribute lifts the sentence before sailing")
 	return world.tasks.campaign_done
 
 func _purchase_path(unlock: ProgressionUnlock) -> bool:

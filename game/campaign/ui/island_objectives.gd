@@ -27,6 +27,12 @@ func refresh() -> void:
 	%First.visible = _island.left_cargo != null
 	%Second.visible = _island.right_cargo != null
 	if _island.timed:
+		var orders := _island.world.tasks
+		if orders.campaign_done:
+			%Objective.text = "ui.campaign.tribute.fulfilled"
+		else:
+			%Objective.text += "\n" + tr("ui.campaign.tribute.stage") % [
+				orders.level, orders.deck.stages.size(), orders.closed, orders.required_completions()]
 		%First.visible = _island.can_depart()
 		%First.text = "ui.campaign.sail"
 		%First.disabled = false

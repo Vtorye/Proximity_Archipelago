@@ -16,6 +16,8 @@ func _ready() -> void:
 	else:
 		%Reason.text = "ui.result.goal_reached" if won else "ui.result.time_up"
 	if summary != null and summary.campaign_island > 0:
+		if summary.reason == &"time_up":
+			%Reason.text = "ui.campaign.execution"
 		%Again.text = "ui.campaign.retry_finale" if summary.campaign_island == 3 else "ui.campaign.retry_island"
 	%Resources.visible = summary == null or summary.reason != &"queen_defeated"
 	if summary != null and summary.reason != &"queen_defeated":

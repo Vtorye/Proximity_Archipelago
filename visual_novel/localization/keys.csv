@@ -692,10 +692,10 @@ ui.campaign.retry_finale,Replay the finale,Переиграть финал
 ui.campaign.retry_island,Retry the island,Переиграть остров
 ui.campaign.story.bay_courier,"We reached a quiet shore. I'll mark the timber and the stone. What we pack here will shape the next landing.","Добрались до тихого берега. Я отмечу лес и камень. От нашего груза зависит, с чего начнём на следующем острове."
 ui.campaign.story.bay_worker,"Let the colony eat first. I'll work where the roads end.","Сначала накормим колонию. Я начну работать там, где заканчиваются дороги."
-ui.campaign.story.bay_queen,"Rest while you can. The next shore will remember who brought you there.","Отдыхайте, пока можете. На следующем берегу должны помнить, кто вас туда привёл."
-ui.campaign.story.tribute_queen,"I want my likeness above the settlement. Finish my orders and I'll give you more time. You've seen what happens when I run out of patience.","Хочу, чтобы моё изваяние стояло над поселением. Выполняй заказы, и я дам тебе больше времени. Ты видела, что бывает, когда у меня кончается терпение."
+ui.campaign.story.bay_queen,I’m taking a nap. Wake me when you’ve found a shore worthy of my palace.,"Пойду вздремну. Разбудите, когда найдёте берег, достойный моего дворца."
+ui.campaign.story.tribute_queen,"See the sand, Jesty? Each monument earns a little more. When the last grain falls, you’ll join your predecessor.","Видишь песок, Шути? За каждый памятник досыплю ещё немного. Упадёт последняя песчинка — отправишься вслед за Управляющей."
 ui.campaign.story.tribute_worker,"That's the stone we needed for our own work. If we give it up we will have to reopen the quarry.","Этот камень нужен нам для своей стройки. Если отдадим его, придётся снова идти в карьер."
-ui.campaign.story.tribute_courier,"Finish the first order and we'll be allowed to build a feast to buy a replacement. The deadline still stands.","После первого заказа нам разрешат построить пир и купить замену для одного из приказов. Срок останется прежним."
+ui.campaign.story.tribute_courier,Her Majesty gets fickle after her first present. A feast might change her mind about an order. It won’t slow the sand.,После первого подарка Её Величество капризничает. За пиром она может передумать и сменить заказ. Только песок всё равно сыплется.
 ui.campaign.story.cape_queen,"I will choose what we build here. Send the Courier away.","Я сама решу, что мы здесь построим. Отошлите Логистку."
 ui.campaign.story.cape_courier,"The spiders are back. As soon as the palace guard rushes to the shore, we’ll have our chance. I’ve got the ledger.","Пауки вернулись. Когда дворцовая стража уйдёт на берег, у нас появится шанс. Ведомость у меня."
 ui.campaign.story.records,"There was enough for everyone until she took it for the monuments. The same thing happened on the first shore.","Всем хватало, пока она не забрала запасы на памятники. На первом берегу было то же самое."
@@ -829,3 +829,6 @@ ui.honour.story.work,"I pick a free job near home. A fast road helps, a crowd sl
 ui.honour.story.stores,"We take the harvest home. Carriers move it between stores. Under Orders, Min calls for a refill, Max sets the target. A positive Once brings a single shipment.",Добычу несём домой. Между складами груз возят носильщики. В «Заказах» ниже минимума просим подвезти до максимума. Плюс в «Однократно» — разовая доставка сюда.
 ui.honour.story.last_words,"Shu, the ledger! The names on the last page are—","Шу, возьми ведомость! На последней странице имена тех, кто…"
 ui.campaign.diversion,Raids until the guard leaves  ·  %d,До ухода стражи осталось волн  ·  %d
+ui.campaign.tribute.stage,Tier %d/%d  ·  Requests %d/%d,Уровень %d/%d  ·  Запросы %d/%d
+ui.campaign.tribute.fulfilled,The palace is complete. The Queen has put away the hourglass.,Дворец достроен. Королева убрала часы.
+ui.campaign.execution,The last grain fell. The Queen executed Jesty.,Упала последняя песчинка. Королева казнила Шути.
