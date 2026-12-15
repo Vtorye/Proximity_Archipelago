@@ -134,6 +134,11 @@ func _refresh() -> void:
 		_requests.remove_child(child)
 		child.queue_free()
 	%Heading.text = tr("ui.task.level_progress") % [director.level, director.closed, director.required_completions()]
+	var next_blueprints := PackedStringArray()
+	if director.world.endless and director.level < director.deck.stages.size():
+		for option in director.deck.stages[director.level].endless_blueprints:
+			next_blueprints.append(tr(option.display_name))
+	%Heading.tooltip_text = tr("ui.task.unlocks") % ", ".join(next_blueprints) if not next_blueprints.is_empty() else ""
 	for index in director.slots.size():
 		var task := director.slots[index]
 		if task == null:

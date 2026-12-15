@@ -18,6 +18,9 @@
 [ext_resource type="Resource" path="res://game/campaign/tributes/procession_gate.tres" id="procession_gate"]
 [ext_resource type="Resource" path="res://game/campaign/tributes/royal_mausoleum.tres" id="royal_mausoleum"]
 [ext_resource type="Resource" path="res://game/campaign/tributes/vanity_pavilion.tres" id="vanity_pavilion"]
+[ext_resource type="Script" path="res://game/building/build_option.gd" id="build_option"]
+[ext_resource type="Resource" path="res://game/colony/workplaces/plank_sawmill.tres" id="plank_sawmill"]
+[ext_resource type="Resource" path="res://game/colony/workplaces/stonecutter.tres" id="stonecutter"]
 
 [sub_resource type="Resource" id="reward"]
 script = ExtResource("amount")
@@ -257,6 +260,7 @@ script = ExtResource("stage")
 upgrade = 1
 visible_orders = 3
 completed_to_advance = 2
+endless_blueprints = Array[ExtResource("build_option")]([ExtResource("plank_sawmill"), ExtResource("stonecutter")])
 tasks = Array[ExtResource("task")]([SubResource("order_crown_obelisk"), SubResource("order_procession_gate"), SubResource("order_royal_mausoleum"), SubResource("order_vanity_pavilion")])
 
 [resource]

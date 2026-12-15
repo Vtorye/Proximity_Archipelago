@@ -270,8 +270,11 @@ func _increase_speed(factor: float) -> void:
 func _next_level(opening_order: TaskSpec = null) -> void:
 	if level > 0: message = _upgrade_message
 	level += 1
-	if world.endless and world.uses_tribute_ladder() and level >= deck.feast_unlock_tier:
-		feast_permit = true
+	if world.endless and world.uses_tribute_ladder():
+		if level >= deck.feast_unlock_tier:
+			feast_permit = true
+		if world.progression != null:
+			world.progression.grant_blueprints(stage().endless_blueprints)
 	closed = 0
 	_construction_progress.clear()
 	_pool = stage().tasks.duplicate()
@@ -366,6 +369,9 @@ func restore_state(state: Dictionary, started_orders: Array[String] = []) -> voi
 			_fill_order_slots()
 	if world.endless and world.uses_tribute_ladder():
 		feast_permit = state.get("feast_permit", false) or level >= deck.feast_unlock_tier
+		if world.progression != null:
+			for tier in range(mini(level, deck.stages.size())):
+				world.progression.grant_blueprints(deck.stages[tier].endless_blueprints)
 		if not state.get("endless_tributes", false):
 			_migrate_endless_orders(started_orders)
 	completed_count = state.completed_count
@@ -376,6 +382,8 @@ func restore_state(state: Dictionary, started_orders: Array[String] = []) -> voi
 	message = state.message
 	plank_order_offered = state.get("plank_order_offered", plank_order_offered)
 	plank_order_completed = state.get("plank_order_completed", false)
+	if world.uses_tribute_ladder() and not plank_order_completed:
+		plank_order_offered = false
 	if pending_reward and world.progression != null:
 		pending_reward = false
 		advance()

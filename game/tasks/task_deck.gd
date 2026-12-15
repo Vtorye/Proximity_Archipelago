@@ -32,6 +32,9 @@ func validate(stock: WorldInventory) -> Array[String]:
 			continue
 		if stage.completed_to_advance > stage.tasks.size():
 			errors.append(resource_path + ": more completions needed than there are orders")
+		for option in stage.endless_blueprints:
+			if option == null or option.id == &"" or not prices.valid(option):
+				errors.append(resource_path + ": invalid endless blueprint")
 		if stage.upgrade == 0:
 			if unlocked_road == null or replaced_road == null:
 				errors.append(resource_path + ": road upgrade needs both road definitions")

@@ -68,6 +68,7 @@ func _run() -> void:
 	await _check_feast()
 	await _show_tasks()
 	var panel: TaskPanel = screen.hud.task_panel
+	expect(not panel.get_node("%Heading").tooltip_text.is_empty(), "the tier heading previews the production blueprints")
 	await click(panel.get_node("%Upgrades"))
 	var upgrades: ProgressionPanel = panel.get_node("%ProgressionPanel")
 	var tree := upgrades.skill_tree
@@ -88,7 +89,15 @@ func _run() -> void:
 	await capture("05-reward-buildings-in-plan", 30)
 	await _apply_plan(editor)
 	expect(screen.world.registry.at(Vector2i(28, 24)) is Canteen, "rare resources buy another working feeding point")
+	var mill: BuildOption = load("res://game/colony/workplaces/plank_sawmill.tres")
+	var stonecutter: BuildOption = load("res://game/colony/workplaces/stonecutter.tres")
+	var controller: BuildController = screen.world.build_controller
+	expect(not controller.options.has(mill) and not controller.options.has(stonecutter), "processing blueprints can be purchased early")
+	var before_tier_three: int = screen.world.inventory.quantity(royal)
 	await _finish_stage()
+	expect(controller.options.has(mill) and controller.options.has(stonecutter)
+		and screen.world.inventory.quantity(royal) == before_tier_three + 4,
+		"tier three grants both processing blueprints without spending crowns")
 	await _finish_stage()
 	expect(tasks.level == 4, "orders continue as the final stage repeats")
 	await _show_tasks()

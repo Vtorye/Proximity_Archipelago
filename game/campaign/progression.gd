@@ -84,4 +84,12 @@ func restore_legacy_options(ids: Array) -> void:
 	for unlock in _available:
 		if unlock.option != null and str(unlock.option.id) in ids and not has_purchase(unlock):
 			_grant(unlock)
+
+func grant_blueprints(options: Array[BuildOption]) -> void:
+	if options.is_empty():
+		return
+	for unlock in _available:
+		if unlock.option != null and unlock.option in options and not has_purchase(unlock):
+			_grant(unlock)
+	changed.emit()
 	changed.emit()
