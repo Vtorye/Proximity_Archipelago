@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="TaskDeck" format=3]
+
+[ext_resource type="Script" path="res://game/tasks/task_spec.gd" id="task"]
+[ext_resource type="Script" path="res://game/tasks/task_variant.gd" id="variant"]
+[ext_resource type="Script" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
+[ext_resource type="Script" path="res://game/tasks/task_deck.gd" id="deck"]
+[ext_resource type="Script" path="res://game/tasks/task_stage.gd" id="stage"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/honour/effigy_order.tres" id="first"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/gilded_plinth.tres" id="option_1"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/parade_square.tres" id="option_2"]
+
+[sub_resource type="Resource" id="reward"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 2
+
+[sub_resource type="Resource" id="build_1"]
+script = ExtResource("variant")
+id = &"build"
+building = ExtResource("option_1")
+
+[sub_resource type="Resource" id="order_1"]
+script = ExtResource("task")
+id = &"gilded_plinth"
+title = "ui.campaign.tribute.gilded_plinth"
+rewards = Array[ExtResource("amount")]([SubResource("reward")])
+variants = Array[ExtResource("variant")]([SubResource("build_1")])
+
+[sub_resource type="Resource" id="build_2"]
+script = ExtResource("variant")
+id = &"build"
+building = ExtResource("option_2")
+
+[sub_resource type="Resource" id="order_2"]
+script = ExtResource("task")
+id = &"parade_square"
+title = "ui.campaign.tribute.parade_square"
+rewards = Array[ExtResource("amount")]([SubResource("reward")])
+variants = Array[ExtResource("variant")]([SubResource("build_2")])
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("stage")
+tasks = Array[ExtResource("task")]([ExtResource("first")])
+visible_orders = 1
+upgrade = 1
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("stage")
+tasks = Array[ExtResource("task")]([SubResource("order_1"), SubResource("order_2")])
+visible_orders = 2
+upgrade = 1
+
+[resource]
+script = ExtResource("deck")
+requests = Array[ExtResource("task")]([ExtResource("first"), SubResource("order_1"), SubResource("order_2")])
+stages = Array[ExtResource("stage")]([SubResource("stage_1"), SubResource("stage_2")])

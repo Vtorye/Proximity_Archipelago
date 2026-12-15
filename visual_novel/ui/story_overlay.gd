@@ -5,6 +5,7 @@ class_name StoryOverlay
 signal modal_changed(is_modal: bool)
 signal scene_finished
 signal action_requested(action: StringName)
+signal cue_reached(cue: StringName)
 signal practice_done_requested
 signal lesson_skip_requested
 const PAUSE_REASON := &"tutorial_dialogue"
@@ -162,6 +163,7 @@ func _request_line(id: String, skip := false) -> void:
 	_loading = true
 	var next := await dialogue_resource.get_next_dialogue_line(id)
 	while skip and next != null and next.get_tag_value("action").is_empty():
+		_emit_cue(next)
 		next = await dialogue_resource.get_next_dialogue_line(next.next_id)
 	_loading = false
 	if not _active or not is_inside_tree():
@@ -201,6 +203,12 @@ func _request_line(id: String, skip := false) -> void:
 		portrait_scene = character.default_portrait
 	_set_portrait(portrait_scene)
 	_set_modal(true)
+	_emit_cue(next)
+
+func _emit_cue(line: DialogueLine) -> void:
+	var cue := StringName(line.get_tag_value("cue"))
+	if cue != &"":
+		cue_reached.emit(cue)
 
 func _skip() -> void:
 	if not is_modal or _line == null or _loading:

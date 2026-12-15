@@ -242,7 +242,9 @@ func preview_work_route(cell: Vector2i) -> Array[Vector2i]:
 		if workplace_reach_issue(workplace, budget).is_empty():
 			nearest = entry
 			shortest = cost
-	return _reach_field.path(nearest) if nearest != TileGrid.NO_CELL else []
+	if nearest == TileGrid.NO_CELL:
+		return []
+	return _reach_field.path(nearest)
 
 func _reach_label(cell: Vector2i) -> Dictionary:
 	var reach := sample_reach(cell)

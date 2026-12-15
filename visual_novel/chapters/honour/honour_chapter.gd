@@ -1,0 +1,234 @@
+class_name HonourPrologue
+extends FirstChapter
+## The prologue advances on the result of ordinary colony actions.
+
+enum Phase { INTRO, STATUE, STOCK, CLEARANCE, MIRACLE, ORDERS, FEAST, DEPARTURE, LOADING, BOARDING, AT_SEA, ARRIVED }
+
+var phase := Phase.INTRO
+var _prologue: HonourPrologueRules
+
+func configure(colony: World, dialogue: StoryOverlay) -> void:
+	world = colony
+	world.chapter = self
+	story = dialogue
+	rules = world.chapter_rules
+	_prologue = rules as HonourPrologueRules
+	story.dialogue_resource = rules.dialogue
+	story.scene_finished.connect(_finish_dialogue)
+	story.cue_reached.connect(_on_cue)
+	world.build_controller.placement_allowed = allows_placement
+	world.tasks.changed.connect(_check_orders.call_deferred)
+	world.inventory.changed.connect(_refresh_loading)
+	world.build_controller.changed.connect(_refresh_loading.call_deferred)
+	world.queen.navigation = world.route_service
+	world.queen.map = world.map as TerrainMap
+	world.queen.arrived.connect(_on_queen_arrived)
+	world.voyage.requires_evacuation = true
+	world.voyage.authored = true
+	set_process(false)
+
+func start(saved: Dictionary = {}) -> void:
+	restore_state(saved)
+	world.inventory.quantities_known = phase >= Phase.STOCK
+	_configure_ship()
+	_resume()
+	_check_orders()
+
+func save_layout_id() -> String:
+	return LevelLayout.HONOUR_ISLAND_ID
+
+func countdown_visible() -> bool:
+	return false
+
+func economy_visible() -> bool:
+	return true
+
+func nest_available() -> bool:
+	return true
+
+func shows_control(control: StringName) -> bool:
+	return control != &"talk"
+
+func allows_section(section: StringName) -> bool:
+	return shows_control(section)
+
+func topic_available(_character: StoryCharacter) -> bool:
+	return false
+
+func allows_order(task_id: StringName, variant_id: StringName) -> bool:
+	if variant_id != &"build":
+		return false
+	return (phase == Phase.STATUE and task_id == rules.opening_order.id) or phase == Phase.ORDERS
+
+func allows_tool(_option: BuildOption, order: TaskBuildOrder = null) -> bool:
+	return order == null or allows_order(order.task.id, order.variant.id)
+
+func allows_placement(option: BuildOption, cell: Vector2i, order: TaskBuildOrder = null) -> bool:
+	if order != null and not allows_order(order.task.id, order.variant.id):
+		return false
+	if order != null and order.task == rules.opening_order:
+		return cell == rules.order_cell
+	var footprint: Array[Vector2i] = [cell]
+	if option != null:
+		footprint = world.build_controller.footprint_at(option, cell)
+	for tile in footprint:
+		if phase <= Phase.STATUE and tile == rules.order_cell and option != null:
+			return false
+		if phase < Phase.ORDERS and tile in [_prologue.deposit_origin, _prologue.deposit_destination]:
+			return false
+	return true
+
+func preferred_option() -> StringName:
+	return &""
+
+func highlighted_control() -> StringName:
+	return &""
+
+func guide_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if phase in [Phase.STATUE, Phase.CLEARANCE]:
+		cells.append(rules.order_cell)
+	return cells
+
+func guide_cell() -> Vector2i:
+	return rules.order_cell if phase == Phase.STATUE else TileGrid.NO_CELL
+
+func camera_zoomed(_level: int) -> void:
+	pass
+
+func camera_panned(_distance: float) -> void:
+	pass
+
+func reprimand(_reason: StringName = &"action") -> void:
+	pass
+
+func demolition_rejected(cell: Vector2i, code: PlacementCheck.Code) -> void:
+	if phase == Phase.CLEARANCE and cell == rules.order_cell and code == PlacementCheck.Code.ROYAL_PROTECTED:
+		_enter.call_deferred(Phase.MIRACLE)
+
+func keeps_construction_draft() -> bool:
+	return phase in [Phase.MIRACLE, Phase.ORDERS]
+
+func _check_orders() -> void:
+	if phase == Phase.STATUE and world.tasks.level >= 2:
+		_enter(Phase.STOCK)
+	elif phase == Phase.ORDERS and world.tasks.campaign_done:
+		_enter(Phase.FEAST)
+
+func _enter(next: Phase) -> void:
+	if next <= phase:
+		return
+	phase = next
+	if phase == Phase.STOCK:
+		world.inventory.quantities_known = true
+	if phase == Phase.LOADING:
+		_configure_ship()
+	if phase in [Phase.STATUE, Phase.CLEARANCE, Phase.ORDERS, Phase.LOADING]:
+		checkpoint_requested.emit(CHECKPOINT)
+	presentation_changed.emit()
+	_resume()
+
+func _resume() -> void:
+	match phase:
+		Phase.INTRO: story.play("intro")
+		Phase.STATUE:
+			story.show_hint("ui.honour.statue")
+			focus_requested.emit(rules.order_cell)
+		Phase.STOCK: story.play("stocks")
+		Phase.CLEARANCE:
+			story.show_hint("ui.honour.clearance")
+			focus_requested.emit(rules.order_cell)
+		Phase.MIRACLE: story.play("miracle")
+		Phase.ORDERS: story.show_hint("ui.honour.orders")
+		Phase.FEAST: story.play("feast")
+		Phase.DEPARTURE: story.play("boarding")
+		Phase.LOADING: _refresh_loading()
+		Phase.BOARDING:
+			if not world.queen.depart(landing_cell()):
+				phase = Phase.LOADING
+				_refresh_loading()
+		Phase.AT_SEA: story.play("at_sea")
+
+func _finish_dialogue() -> void:
+	match phase:
+		Phase.INTRO: _enter(Phase.STATUE)
+		Phase.STOCK: _enter(Phase.CLEARANCE)
+		Phase.MIRACLE:
+			if world.registry.at(_prologue.deposit_destination) is Workplace:
+				_enter(Phase.ORDERS)
+				focus_requested.emit(_prologue.deposit_destination)
+			else:
+				push_error("Prologue deposit could not be moved to its authored location.")
+		Phase.FEAST: _enter(Phase.DEPARTURE)
+		Phase.DEPARTURE:
+			_enter(Phase.LOADING)
+			focus_requested.emit(landing_cell())
+		Phase.AT_SEA:
+			phase = Phase.ARRIVED
+			var boat := ship()
+			world.voyage.departure_manifest = boat.manifest.duplicate()
+			world.voyage.travelling_characters = travellers()
+			world.voyage.complete_departure()
+
+func _on_cue(cue: StringName) -> void:
+	if phase == Phase.MIRACLE and cue == &"move_deposit":
+		var source := world.registry.at(_prologue.deposit_origin) as Workplace
+		if source != null and world.move_resource_source(source, _prologue.deposit_destination):
+			focus_requested.emit(_prologue.deposit_destination)
+
+func _configure_ship() -> void:
+	var boat := ship()
+	if boat == null:
+		return
+	boat.requirements = rules.minimum_cargo
+	boat.capacity_per_resource = rules.cargo_capacity
+	boat.accepting_cargo = phase == Phase.LOADING
+	world.logistics.cargo_receiver = boat
+
+func landing_cell() -> Vector2i:
+	return _prologue.landing
+
+func can_evacuate() -> bool:
+	var boat := ship()
+	return phase == Phase.LOADING and boat != null and boat.supplied() and not world.queen.route_to(landing_cell()).is_empty()
+
+func evacuate() -> void:
+	if can_evacuate():
+		_enter(Phase.BOARDING)
+		_configure_ship()
+		story.show_hint("ui.honour.boarding")
+
+func _on_queen_arrived() -> void:
+	_enter(Phase.AT_SEA)
+
+func travellers() -> Array[String]:
+	return ["Queen", "Protagonist", "Courier", "Worker", "Military"]
+
+func ship_unavailable_hint() -> String:
+	if phase < Phase.LOADING:
+		return "ui.honour.boat_wait"
+	return _loading_hint()
+
+func _loading_hint() -> String:
+	var boat := ship()
+	if boat == null:
+		return ""
+	var rows: PackedStringArray = []
+	for cargo in boat.requirements:
+		rows.append("%s %d/%d" % [tr(cargo.type.display_name), boat.manifest.get(str(cargo.type.id), 0), cargo.amount])
+	var prompt := "ui.honour.load"
+	if boat.supplied():
+		prompt = "ui.honour.sail" if can_evacuate() else "ui.honour.road"
+	return "%s\n%s" % [tr(prompt), " · ".join(rows)]
+
+func _refresh_loading() -> void:
+	if phase == Phase.LOADING and not story.is_modal:
+		story.show_hint(_loading_hint())
+
+func capture_state() -> Dictionary:
+	return {"phase": phase, "queen_position": world.queen.position}
+
+func restore_state(saved: Dictionary) -> void:
+	phase = clampi(int(saved.get("phase", Phase.INTRO)), Phase.INTRO, Phase.ARRIVED) as Phase
+	if saved.has("queen_position"):
+		world.queen.position = saved.queen_position

@@ -7,6 +7,7 @@ static var DEFAULT_WORLD: PackedScene:
 		return load("res://game/worlds/maps/starter_island.tscn") as PackedScene
 const VERSION := 1
 const ZERO_ISLAND_ID := "zero_island"
+const HONOUR_ISLAND_ID := "honour_island"
 const CAMPAIGN_ISLAND_IDS := ["supply_island", "tribute_island", "crown_island"]
 const CELL_LIMIT := 32768
 ## Maximum decoded tiles, including water. Allows a 1000-cell island and its shoreline.
@@ -132,6 +133,7 @@ static func create_world(layout: Dictionary) -> World:
 	match layout.get("chapter"):
 		"first_island": template = load("res://visual_novel/chapters/first/first_island.tscn")
 		ZERO_ISLAND_ID: template = load("res://visual_novel/chapters/zero/zero_island.tscn")
+		HONOUR_ISLAND_ID: template = load("res://visual_novel/chapters/honour/honour_island.tscn")
 		_:
 			var campaign_number := CAMPAIGN_ISLAND_IDS.find(layout.get("chapter")) + 1
 			if campaign_number > 0:

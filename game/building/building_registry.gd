@@ -36,6 +36,16 @@ func _unregister(building: Building) -> void:
 func all() -> Array[Building]:
 	return _buildings.duplicate()
 
+func relocate_single_cell(building: Building, target: Vector2i) -> bool:
+	if not _footprints.has(building) or _footprints[building].size() != 1 or _occupied.has(target):
+		return false
+	_occupied.erase(_footprints[building][0])
+	building.cell = target
+	_footprints[building] = [target]
+	_occupied[target] = building
+	changed.emit()
+	return true
+
 func workplaces() -> Array[Workplace]:
 	var result: Array[Workplace] = []
 	for building in _buildings:

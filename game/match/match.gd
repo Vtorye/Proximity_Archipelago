@@ -14,11 +14,13 @@ var world: World
 @onready var hud: MatchHud = $Interface/Hud
 @onready var story: StoryOverlay = $StoryLayer/Story
 @onready var chapter: FirstChapter = $Chapter
+@onready var prologue: HonourPrologue = $Prologue
 @onready var conversations: ConversationsMenu = $Interface/Conversations
 const CONSTRUCTION_PANEL := preload("res://game/building/ui/construction_menu.tscn")
 const NEST_POPUP := preload("res://game/colony/nests/ui/nest_menu.tscn")
 const FIRST_ISLAND := preload("res://visual_novel/chapters/first/first_island.tscn")
 const ZERO_ISLAND := preload("res://visual_novel/chapters/zero/zero_island.tscn")
+const HONOUR_ISLAND := preload("res://visual_novel/chapters/honour/honour_island.tscn")
 
 var nest_popup: NestMenu
 var _construction: ConstructionMenu
@@ -54,7 +56,10 @@ func _ready() -> void:
 		if island_scene != null:
 			world = island_scene.instantiate() as World
 	elif _tutorial_start:
-		world = (ZERO_ISLAND if payload.get("zero_tutorial", false) else FIRST_ISLAND).instantiate()
+		if payload.get("honour_prologue", false):
+			world = HONOUR_ISLAND.instantiate()
+		else:
+			world = (ZERO_ISLAND if payload.get("zero_tutorial", false) else FIRST_ISLAND).instantiate()
 	else:
 		var seed_generator := RandomNumberGenerator.new()
 		seed_generator.randomize()
@@ -74,7 +79,14 @@ func _ready() -> void:
 		zero_chapter.skip_lessons = payload.get("skip_lessons", false)
 		zero_chapter.camera_follow_requested.connect(func(actor: Node2D): _follow_actor = actor)
 	_chapter_active = world.chapter_rules != null and (_tutorial_start or not _chapter_checkpoint.is_empty())
+	if world.chapter_rules is HonourPrologueRules:
+		chapter = prologue
+	else:
+		prologue.set_process(false)
 	world.waves.enabled = waves or _chapter_active
+	if chapter == prologue:
+		world.waves.enabled = false
+		world.match_controller.countdown_enabled = false
 	if world.campaign_island != null:
 		world.waves.enabled = world.campaign_island.hostile
 		world.match_controller.countdown_enabled = world.campaign_island.timed
@@ -92,6 +104,8 @@ func _ready() -> void:
 	world.match_controller.completed.connect(_on_completed)
 	camera.bounds = world.map_bounds()
 	camera.position = camera.bounds.get_center() + initial_camera_offset
+	if chapter == prologue:
+		camera.set_level((world.chapter_rules as HonourPrologueRules).initial_zoom_level)
 	if world.campaign_island != null and world.logistics.main_nest != null:
 		camera.set_level(world.campaign_island.initial_zoom_level)
 		camera.position = world.logistics.main_nest.global_position + initial_camera_offset
@@ -296,10 +310,15 @@ func _process(_delta: float) -> void:
 		$PopupLayer.layer = 8
 	hud.lock_zoom(top != null or story.is_modal)
 	hud.highlight_control(chapter.highlighted_control() if _chapter_active and not story.is_modal else &"")
+	var guides: Array[Vector2i] = []
 	if _chapter_active:
+		guides = chapter.guide_cells()
+	if _chapter_active and (chapter != prologue or not guides.is_empty()):
 		if can_use_map:
 			var map_area := world.map.get_used_rect()
-			selection.show_guides(chapter.guide_cells().filter(func(cell: Vector2i): return map_area.has_point(cell)))
+			var visible_guides: Array[Vector2i] = []
+			visible_guides.assign(guides.filter(func(cell: Vector2i): return map_area.has_point(cell)))
+			selection.show_guides(visible_guides)
 		elif selection.selected:
 			selection.clear()
 	elif navigation_overlay.mode == NavigationOverlay.Mode.PRIORITY and _navigation_available():
@@ -319,13 +338,16 @@ func _process(_delta: float) -> void:
 
 func _refresh_chapter_ui() -> void:
 	hud.set_tutorial_controls(chapter)
-	if chapter is ZeroChapter and hud.task_panel != null:
+	if (chapter is ZeroChapter or chapter == prologue) and hud.task_panel != null:
 		hud.task_panel.set_order_filter(chapter.allows_order)
 	_close_nest_popup()
 	hud.navigation_panel.inspect_cell(null)
 	hud.set_countdown_visible(chapter.countdown_visible())
 	hud.set_economy_visible(true)
 	hud.get_node("%WaveTimer").hide()
+	if chapter == prologue and prologue.keeps_construction_draft() and is_instance_valid(_construction):
+		if _construction.draft.size() > 0:
+			return
 	if is_instance_valid(_construction):
 		_close_construction_panel(_construction)
 	hud.set_section(&"")
@@ -579,6 +601,8 @@ func _create_construction_panel() -> void:
 	_construction.pan_mode_changed.connect(hud.set_task_pan_mode)
 	if _chapter_active:
 		_construction.restricted_action.connect(chapter.reprimand)
+	if _chapter_active and chapter == prologue:
+		_construction.demolition_rejected.connect(prologue.demolition_rejected)
 	_construction.placement_drafted.connect(story.clear_reprimand)
 	_construction.draft_pricing_changed.connect(hud.set_draft_prices)
 	_construction.close_requested.connect(_close_construction_panel)
@@ -600,7 +624,7 @@ func _begin_royal_order(task_id: StringName, variant_id: StringName) -> void:
 	hud.set_section(_section)
 	_construction.select_order(order)
 	hud.set_task_selection(order)
-	if _chapter_active:
+	if _chapter_active and chapter.guide_cell() != TileGrid.NO_CELL:
 		_focus_chapter_cell(chapter.guide_cell())
 	camera.dragging = false
 	camera.enabled_input = false

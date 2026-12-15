@@ -188,13 +188,13 @@ func get_starting_resources() -> Array[ResourceAmount]:
 	return entries
 
 func uses_progression() -> bool:
-	return chapter_rules == null and active_task_deck() != null and voyage_rules != null and not voyage_rules.upgrades.is_empty()
+	return (chapter_rules == null or chapter_rules is HonourPrologueRules) and active_task_deck() != null and voyage_rules != null and not voyage_rules.upgrades.is_empty()
 
 func active_task_deck() -> TaskDeck:
 	return endless_task_deck if endless and endless_task_deck != null else task_deck
 
 func uses_tribute_ladder() -> bool:
-	return campaign_island != null or (endless and endless_task_deck != null)
+	return campaign_island != null or chapter_rules is HonourPrologueRules or (endless and endless_task_deck != null)
 
 func task_decks_for_save() -> Array[TaskDeck]:
 	var decks: Array[TaskDeck] = []
@@ -233,6 +233,15 @@ func _configure_building(building: Building) -> void:
 
 func _on_workplace_produced(type: ResourceType, amount: int) -> void:
 	prices.record(GameEvents.Kind.RESOURCE_PRODUCED, type.id, amount)
+
+func move_resource_source(source: Workplace, target: Vector2i) -> bool:
+	if not is_instance_valid(source) or source.option != null or not map.get_used_rect().has_point(target):
+		return false
+	if not route_service.walkable(target) or not registry.relocate_single_cell(source, target):
+		return false
+	source.global_position = route_service.cell_to_world(target)
+	planner.queue_workplace_refresh()
+	return true
 
 func _queue_navigation_update() -> void:
 	if ready_for_play and not _navigation_update_queued:

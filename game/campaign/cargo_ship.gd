@@ -8,6 +8,15 @@ var manifest: Dictionary[String, int] = {}
 var incoming: Dictionary[String, int] = {}
 var requirements: Array[ResourceAmount] = []
 
+func required_need(type: ResourceType) -> int:
+	if not accepting_cargo:
+		return 0
+	for item in requirements:
+		if item.type == type:
+			var id := str(type.id)
+			return maxi(0, item.amount - manifest.get(id, 0) - incoming.get(id, 0))
+	return 0
+
 func need(type: ResourceType) -> int:
 	if not accepting_cargo or not requirements.any(func(item: ResourceAmount): return item.type == type):
 		return 0

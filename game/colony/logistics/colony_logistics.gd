@@ -232,6 +232,7 @@ func nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, or
 
 func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, origin: Vector2i, radius: int) -> StockOrder:
 	var best: StockOrder
+	var best_priority := false
 	var fields: Dictionary[Building, NavigationField] = {}
 	var lowest := INF
 	var houses := nests()
@@ -248,14 +249,16 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, o
 	for type in types:
 		var sources: Dictionary[House, int] = {}
 		for house in houses:
-			if pending.has(house): continue
 			var surplus := order_surplus(house, type)
 			if surplus > 0: sources[house] = surplus
 		if not sources.is_empty(): surplus_by_type[type] = sources
 	for target in targets:
 		for type in surplus_by_type:
 			var sources: Dictionary[House, int] = surplus_by_type[type]
+			var priority: bool = target is CargoShip and target.required_need(type) > 0
 			for source in sources:
+				if not priority and (best_priority or pending.has(source)):
+					continue
 				var need := mini(transfer_amount(source, target, type), capacity)
 				if need <= 0:
 					continue
@@ -273,8 +276,9 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, o
 					continue
 				var delivery_cost: float = target_field.cost(pickup_end)
 				var cost: float = pickup_cost + delivery_cost
-				if cost < lowest and can_collect.call(pickup_cost, delivery_cost, from_cell, target_field.destination(pickup_end)):
+				if (cost < lowest or (priority and not best_priority)) and can_collect.call(pickup_cost, delivery_cost, from_cell, target_field.destination(pickup_end)):
 					lowest = cost
+					best_priority = priority
 					best = StockOrder.new(source, target, type, need, null)
 	if best != null:
 		best.pickup = navigation.make_route(fields[best.source].path(from_cell))

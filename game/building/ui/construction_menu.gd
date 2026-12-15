@@ -11,6 +11,7 @@ signal map_inspection_requested(cell: Vector2i)
 signal pan_mode_changed(enabled: bool)
 signal restricted_action(reason: StringName)
 signal placement_drafted
+signal demolition_rejected(cell: Vector2i, code: PlacementCheck.Code)
 signal draft_pricing_changed(pending: Dictionary[String, int])
 signal catalog_chosen
 signal category_chosen(category: String)
@@ -689,7 +690,9 @@ func _paint_to(point: Vector2) -> void:
 	_refresh()
 
 func _paint_cell(cell: Vector2i) -> void:
-	if _tool == &"demolish": draft.demolish(cell)
+	if _tool == &"demolish":
+		if not draft.demolish(cell):
+			demolition_rejected.emit(cell, draft.last_result.code)
 	elif _tool == &"build" and _selected != null:
 		if draft.paint(_selected, cell, order):
 			placement_drafted.emit()
