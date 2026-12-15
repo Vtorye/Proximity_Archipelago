@@ -4,6 +4,7 @@ extends Node2D
 signal changed
 var world: World
 var priority_target: QueenActor
+var assault_target: QueenActor
 var automatic_waves := true
 @export var enabled := false
 @export var rules: WaveRules
@@ -63,6 +64,9 @@ func configure_wave_interval_reduction(reduction: float, minimum: float) -> void
 
 func running() -> bool:
 	return world != null and not get_tree().paused and world.ready_for_play and world.match_controller != null and world.match_controller.is_active()
+
+func active_assault_target() -> QueenActor:
+	return assault_target if alive(assault_target) else null
 
 func _configure_ant(ant: AntAgent) -> void:
 	ant.combat = AntCombat.new()

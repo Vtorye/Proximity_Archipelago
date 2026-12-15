@@ -279,7 +279,7 @@ lines = {
 &"next_id": "128",
 &"static_id": "",
 &"tags": PackedStringArray("action=statues"),
-&"text": "ui.zero.statues_goal",
+&"text": "ui.zero.statues_instruction",
 &"type": "dialogue"
 },
 "128": {
@@ -1036,7 +1036,7 @@ lines = {
 &"next_id": "34",
 &"static_id": "",
 &"tags": PackedStringArray("action=road"),
-&"text": "ui.story.tutorial.road_hint",
+&"text": "ui.zero.road_order_goal",
 &"type": "dialogue"
 },
 "34": {

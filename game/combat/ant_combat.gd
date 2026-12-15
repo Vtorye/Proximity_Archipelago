@@ -20,6 +20,17 @@ func physics(delta: float) -> bool:
 	if _meal_due():
 		if ant.status != AntAgent.Status.WAITING_FOR_FOOD: seek_meal()
 		return false
+	var queen := director.active_assault_target()
+	if queen != null:
+		var guard := director.nearest_spider(ant.global_position, director.rules.melee_reach_cells)
+		if guard != null and director.can_melee(ant.global_position, guard):
+			return _strike(guard)
+		if director.can_melee(ant.global_position, queen):
+			return _strike(queen)
+		if ant.status == AntAgent.Status.WALKING and ant._destination == &"assault" and _rethink > 0:
+			return false
+		if _march_on_queen(queen):
+			return false
 	if ant.status == AntAgent.Status.GUARDING:
 		if not is_instance_valid(tower) or tower.gunner != ant or not _within_radius(_cell()):
 			leave_tower()
@@ -88,6 +99,13 @@ func decide() -> void:
 	if _meal_due():
 		seek_meal()
 		return
+	var queen := director.active_assault_target()
+	if queen != null:
+		if director.can_melee(ant.global_position, queen):
+			ant._set_status(AntAgent.Status.FIGHTING)
+			return
+		if _march_on_queen(queen):
+			return
 	if is_instance_valid(tower):
 		var route := _duty_route(tower)
 		if route.is_valid():
@@ -101,6 +119,29 @@ func decide() -> void:
 	if not _patrol_next():
 		if _within_radius(_cell()): ant._wander()
 		else: ant._go_home()
+
+func _strike(target: Node2D) -> bool:
+	leave_tower()
+	ant._set_status(AntAgent.Status.FIGHTING)
+	if _attack <= 0.0:
+		director.damage(target, ant.attack_damage)
+		_attack = director.rules.attack_seconds
+	return true
+
+func _march_on_queen(queen: QueenActor) -> bool:
+	var route := director.approach(queen, _cell())
+	if not route.is_valid() or route.cost < 0.01:
+		return false
+	var energy := ant.planner.travel_energy(route.cost, ant.speed) + _home_energy(route.cells.back())
+	if energy + ant.needs.rules.combat_reserve + ant.needs.safety_margin > ant.needs.capacity:
+		return false
+	if not ant.needs.can_afford(energy + ant.needs.rules.combat_reserve):
+		seek_meal()
+		return true
+	leave_tower()
+	_rethink = director.rules.warrior_rethink_seconds
+	ant._walk(route, &"assault")
+	return true
 
 # An unstaffed tower reserves this warrior before any chase, even while spiders are on the map.
 func _claim_tower() -> bool:

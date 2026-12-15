@@ -5,6 +5,7 @@ const DIALOGUES := {
 	"res://visual_novel/chapters/first/first_chapter": FIRST_RULES,
 	"res://visual_novel/chapters/tutorial/tutorial": FIRST_RULES,
 	"res://visual_novel/chapters/zero/zero_chapter": "res://visual_novel/chapters/zero/zero_chapter_rules.tres",
+	"res://visual_novel/chapters/campaign/campaign": "res://visual_novel/chapters/zero/zero_chapter_rules.tres",
 }
 
 

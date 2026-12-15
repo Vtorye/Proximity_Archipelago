@@ -6,6 +6,9 @@ var _rules: ZeroChapterRules
 
 func _run() -> void:
 	Engine.time_scale = 6.0
+	if _output.is_empty():
+		_output = "user://campaign-validation"
+		DirAccess.make_dir_recursive_absolute(_output)
 	seed(20261118)
 	get_viewport().add_child(load("res://game/application/boot.tscn").instantiate())
 	await _navigation()
@@ -19,6 +22,7 @@ func _run() -> void:
 	await click(Router._current.get_node("%Start"))
 	await _navigation()
 	screen = Router._current
+	screen._save_path = _output.path_join(SessionSave.new_path().get_file())
 	_chapter = screen.chapter
 	_zero_chapter = _chapter as ZeroChapter
 	if _zero_chapter == null:
@@ -145,8 +149,9 @@ func _run_lessons() -> void:
 	expect(screen.world.tasks.completed_count == 4 and screen.world.tasks.level == 1,
 		"four royal orders precede the three-statue assignment")
 	await _order_plan(_rules.statue_order, &"statue", _rules.statue_cells)
-	expect(screen.save_game("user://zero-statues.save") == OK, "the batch can be saved while its materials are in transit")
-	await _reload("user://zero-statues.save")
+	var statues_save := _output.path_join("zero-statues.save")
+	expect(screen.save_game(statues_save) == OK, "the batch can be saved while its materials are in transit")
+	await _reload(statues_save)
 	_zero_chapter = screen.chapter
 	old_source = screen.world.registry.at(_rules.stone_cell) as Workplace
 	if not await _until_phase(ZeroChapter.Phase.REMOVE_WALL): return
@@ -191,8 +196,9 @@ func _run_lessons() -> void:
 	await _dialogue()
 	var totals: RichTextLabel = screen.hud.colony_summary.get_node("%Totals")
 	expect(not totals.get_parsed_text().contains("∞"), "real stocks remain visible during the courier lesson after meeting the planner")
-	expect(screen.save_game("user://zero-orders.save") == OK, "the courier order lesson saves")
-	await _reload("user://zero-orders.save")
+	var orders_save := _output.path_join("zero-orders.save")
+	expect(screen.save_game(orders_save) == OK, "the courier order lesson saves")
+	await _reload(orders_save)
 	_zero_chapter = screen.chapter
 	quarry = screen.world.registry.at(_rules.finite_stone_cell) as Workplace
 	totals = screen.hud.colony_summary.get_node("%Totals")
@@ -232,8 +238,9 @@ func _play_preparation() -> void:
 	await _paint_plan(&"road", route)
 	await _paint_plan(&"ship", [_rules.ship_cell])
 	var time_before: float = screen.world.match_controller.time_remaining
-	expect(screen.save_game("user://zero-preparation.save") == OK, "the active timed task can be saved")
-	await _reload("user://zero-preparation.save")
+	var preparation_save := _output.path_join("zero-preparation.save")
+	expect(screen.save_game(preparation_save) == OK, "the active timed task can be saved")
+	await _reload(preparation_save)
 	_zero_chapter = screen.chapter
 	expect(screen.world.match_controller.time_remaining <= time_before and screen.world.match_controller.time_remaining > time_before - 15.0, "loading restores the remaining time")
 	if not await _until_phase(ZeroChapter.Phase.MILITARY, 8400): return
@@ -249,6 +256,11 @@ func _play_preparation() -> void:
 	await _dialogue()
 	await frames(60)
 	expect(screen.world.voyage.departed and screen.world.voyage.travelling_characters.has("Military"), "the scout and loaded ship depart")
+	if screen.world.voyage.departed:
+		await click(screen.campaign_panel.controls[0])
+		await _navigation()
+		screen = Router._current
+		expect(screen.world.campaign_island != null and screen.world.campaign_island.number == 1, "the real evacuation reaches the authored supply island")
 
 func _order_plan(task: TaskSpec, id: StringName, cells: Array[Vector2i]) -> void:
 	await click(screen.hud.get_node("%TasksTab"))

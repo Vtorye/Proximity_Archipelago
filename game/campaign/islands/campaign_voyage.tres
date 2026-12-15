@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="VoyageRules" format=3]
+
+[ext_resource type="Script" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Script" path="res://game/campaign/progression_unlock.gd" id="unlock"]
+[ext_resource type="Script" path="res://game/economy/stock/resource_type.gd" id="type"]
+[ext_resource type="Script" path="res://game/campaign/voyage_rules.gd" id="rules"]
+[ext_resource type="Resource" path="res://game/colony/workplaces/sawmill.tres" id="hut"]
+[ext_resource type="Resource" path="res://game/colony/workplaces/quarry.tres" id="quarry"]
+[ext_resource type="Resource" path="res://game/colony/workplaces/plank_sawmill.tres" id="mill"]
+[ext_resource type="Resource" path="res://game/colony/workplaces/stonecutter.tres" id="stonecutter"]
+[ext_resource type="Resource" path="res://game/terrain/options/road.tres" id="road"]
+[ext_resource type="Resource" path="res://game/terrain/options/road_plus.tres" id="road_plus"]
+[ext_resource type="Resource" path="res://game/campaign/ship.tres" id="ship"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/wood.tres" id="wood"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/stone.tres" id="stone"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/planks.tres" id="planks"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/polished_stone.tres" id="polished_stone"]
+[ext_resource type="Resource" path="res://game/campaign/islands/assault_unlock.tres" id="assault"]
+[ext_resource type="Resource" path="res://game/campaign/islands/plot_unlock.tres" id="plot"]
+
+[sub_resource type="Resource" id="cost_woodcutters_royal"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 1
+
+[sub_resource type="Resource" id="woodcutters"]
+script = ExtResource("unlock")
+id = &"woodcutters"
+option = ExtResource("hut")
+minimum_island = 1
+cost = Array[ExtResource("amount")]([SubResource("cost_woodcutters_royal")])
+
+[sub_resource type="Resource" id="cost_quarry_royal"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 1
+
+[sub_resource type="Resource" id="quarry"]
+script = ExtResource("unlock")
+id = &"quarry"
+option = ExtResource("quarry")
+minimum_island = 1
+cost = Array[ExtResource("amount")]([SubResource("cost_quarry_royal")])
+
+[sub_resource type="Resource" id="cost_road_plus_royal"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 2
+
+[sub_resource type="Resource" id="cost_road_plus_wood"]
+script = ExtResource("amount")
+type = ExtResource("wood")
+amount = 20
+
+[sub_resource type="Resource" id="road_plus"]
+script = ExtResource("unlock")
+id = &"road_plus"
+option = ExtResource("road_plus")
+replaces = ExtResource("road")
+minimum_island = 2
+required_construction = ExtResource("road")
+required_construction_count = 4
+cost = Array[ExtResource("amount")]([SubResource("cost_road_plus_royal"), SubResource("cost_road_plus_wood")])
+
+[sub_resource type="Resource" id="cost_plank_sawmill_royal"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 3
+
+[sub_resource type="Resource" id="cost_plank_sawmill_wood"]
+script = ExtResource("amount")
+type = ExtResource("wood")
+amount = 28
+
+[sub_resource type="Resource" id="plank_sawmill"]
+script = ExtResource("unlock")
+id = &"plank_sawmill"
+option = ExtResource("mill")
+minimum_island = 2
+required_construction = ExtResource("road")
+required_construction_count = 2
+prerequisites = Array[Resource]([SubResource("woodcutters")])
+cost = Array[ExtResource("amount")]([SubResource("cost_plank_sawmill_royal"), SubResource("cost_plank_sawmill_wood")])
+
+[sub_resource type="Resource" id="cost_stonecutter_royal"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 4
+
+[sub_resource type="Resource" id="cost_stonecutter_stone"]
+script = ExtResource("amount")
+type = ExtResource("stone")
+amount = 36
+
+[sub_resource type="Resource" id="stonecutter"]
+script = ExtResource("unlock")
+id = &"stonecutter"
+option = ExtResource("stonecutter")
+minimum_island = 2
+required_construction = ExtResource("road")
+required_construction_count = 3
+prerequisites = Array[Resource]([SubResource("quarry")])
+cost = Array[ExtResource("amount")]([SubResource("cost_stonecutter_royal"), SubResource("cost_stonecutter_stone")])
+
+[resource]
+script = ExtResource("rules")
+ship = ExtResource("ship")
+upgrades = Array[ExtResource("unlock")]([SubResource("woodcutters"), SubResource("quarry"), SubResource("road_plus"), SubResource("plank_sawmill"), SubResource("stonecutter"), ExtResource("assault"), ExtResource("plot")])
+additional_products = Array[ExtResource("type")]([ExtResource("planks"), ExtResource("polished_stone")])

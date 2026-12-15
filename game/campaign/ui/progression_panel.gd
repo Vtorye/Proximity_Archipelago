@@ -64,6 +64,8 @@ func _show_rules(rules: VoyageRules) -> void:
 			if unlock.option != null:
 				# Generic getters also read resource placeholders in the editor.
 				skill.icon = _art.build_icon(unlock.option) if _art != null else unlock.option.get(&"icon") as Texture2D
+			else:
+				skill.icon = unlock.icon
 			skill.title = _display_text(unlock.display_title(), preview)
 			for required in unlock.required_upgrades():
 				skill.prerequisites.append(required.id if required != null else &"")
@@ -100,6 +102,8 @@ func _skill_state(id: StringName) -> SkillManager.SkillState:
 	var unlock := _upgrades.get(id) as ProgressionUnlock
 	if unlock == null or not _progression.offers(unlock):
 		return SkillManager.SkillState.HIDDEN
+	if _progression.is_mysterious(unlock):
+		return SkillManager.SkillState.UNKNOWN
 	if _progression.has_purchase(unlock):
 		return SkillManager.SkillState.UNLOCKED
 	return SkillManager.SkillState.AVAILABLE if _progression.can_buy(unlock) else SkillManager.SkillState.LOCKED

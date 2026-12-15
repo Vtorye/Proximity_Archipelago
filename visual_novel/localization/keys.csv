@@ -661,7 +661,48 @@ ui.campaign.crown.title,Crown Reach,Королевский мыс
 ui.campaign.supply.objective,Prepare food for the voyage and choose extra cargo.,Приготовьте еду на дорогу и выберите дополнительный груз.
 ui.campaign.tribute.objective,"Fulfil the Queen's demands before the time runs out.","Выполните требования королевы до истечения срока."
 ui.campaign.crown.objective,Establish the colony near the cape.,Обустройте колонию у мыса.
-ui.campaign.load,Set sail with %d %s,Отплыть с грузом %d × %s
+ui.campaign.reveal,Hear the Courier,Выслушать Логистку
+ui.campaign.final_routes,"Choose a route in Upgrades. For the assault recruit warriors (%d/%d). For the plot join the blue marker to the Queen's road.","Выберите путь в улучшениях. Для штурма наймите воинов (%d/%d). Для заговора соедините синюю метку с дорогой королевы."
+ui.campaign.assault_action,Order the assault,Начать штурм
+ui.campaign.plot_action,Invite the Queen,Позвать королеву
+ui.campaign.assault_active,The warriors are marching on the Queen.,Воины идут к королеве.
+ui.campaign.plot_active,The Queen is walking to the meeting.,Королева идёт к месту встречи.
+ui.campaign.regroup,Call off the meeting,Отменить встречу
+ui.campaign.rendezvous,Show the meeting place,Показать место встречи
+ui.campaign.upgrade.assault,Storm the royal residence,Штурм резиденции
+ui.campaign.upgrade.plot,Conspire with the Spider,Сговор с Пауком
+ui.campaign.unlock_island,Island %d,Остров %d
+ui.campaign.unlock_build,Build %d × %s on this island,Постройте на этом острове %d × %s
+ui.campaign.victory,Campaign victory,Кампания пройдена
+ui.campaign.victory_detail,The Queen is dead. The colony is free.,Королева мертва. Колония свободна.
+ui.campaign.retry_finale,Replay the finale,Переиграть финал
+ui.campaign.retry_island,Retry the island,Переиграть остров
+ui.campaign.story.bay_courier,"We reached a quiet shore. I'll mark the timber and the stone. What we pack here will shape the next landing.","Добрались до тихого берега. Я отмечу лес и камень. От нашего груза зависит, с чего начнём на следующем острове."
+ui.campaign.story.bay_worker,"Let the colony eat first. I'll work where the roads end.","Сначала накормим колонию. Я начну работать там, где заканчиваются дороги."
+ui.campaign.story.bay_queen,"Rest while you can. The next shore will remember who brought you there.","Отдыхайте, пока можете. На следующем берегу должны помнить, кто вас туда привёл."
+ui.campaign.story.tribute_queen,"I want my likeness above the settlement. Every finished commission buys you more time.","Хочу чтобы моё изваяние стояло над поселением. Каждый выполненный заказ купит вам немного времени."
+ui.campaign.story.tribute_worker,"That's the stone we needed for our own work. If we give it up we will have to reopen the quarry.","Этот камень нужен нам для своей стройки. Если отдадим его, придётся снова идти в карьер."
+ui.campaign.story.tribute_courier,"We can pay for a feast and ask her to change the order. The deadline still stands.","Можно оплатить пир и попросить её сменить приказ. Срок останется прежним."
+ui.campaign.story.cape_queen,"I will choose what we build here. Send the Courier away.","Я сама решу, что мы здесь построим. Отошлите Логистку."
+ui.campaign.story.cape_courier,"Wait. I found the previous inventories. Come see what she asked us to hide.","Постой. Я нашла старые ведомости. Посмотри, что она велела от всех скрыть."
+ui.campaign.story.records,"There was enough for everyone until she took it for the monuments. The same thing happened on the first shore.","Всем хватало, пока она не забрала запасы на памятники. На первом берегу было то же самое."
+ui.campaign.story.spider_offer,"I came for the Queen then. If the heir calls her to the blue marker now I can draw the guard away.","Тогда я пришёл за королевой. Если наследница позовёт её к синей метке, я отвлеку охрану."
+ui.campaign.story.military_offer,"Or give the order and we will take the gate. I'll need a ready company.","Или отдай приказ, и мы возьмём ворота. Мне нужен готовый отряд."
+ui.campaign.story.heir,"She made me her heir so I would obey. I will end her rule here.","Она сделала меня наследницей, чтобы я подчинялась. Здесь я положу конец её власти."
+ui.campaign.story.assault_end,"The Queen has fallen. The road to the settlement is open again.","Королева пала. Дорога в поселение снова открыта."
+ui.campaign.story.worker_end,"We can use what is left to feed and house our own colony.","Теперь на оставшиеся запасы можно накормить колонию и построить жильё."
+ui.campaign.story.plot_end,"We kept our word. The Queen is dead and the guard has left the cape.","Мы сдержали слово. Королева мертва. Охрана ушла с мыса."
+ui.campaign.story.courier_end,"For the first time I can write down what is actually in the stores.","Впервые я могу записать в ведомость то, что на самом деле лежит на складах."
+ui.campaign.story.final_word,"The next shipment is for the colony. We'll decide together what it carries.","Следующий груз будет для колонии. Вместе решим, что повезём."
+ui.campaign.story.queen_topic,This colony still answers to me.,Эта колония всё ещё подчиняется мне.
+ui.campaign.story.courier_topic,I can help you trace the cargo and the orders.,Я помогу разобраться с грузом и приказами.
+ui.campaign.story.worker_topic,Keep the workers supplied before opening another site.,"Снабди рабочих, прежде чем открывать новую стройку."
+ui.campaign.story.military_topic,Warriors need food and an open route to their target.,Воинам нужна еда и открытая дорога к цели.
+ui.campaign.story.spider_topic,Join the blue marker to her road and I'll handle the guard.,"Соедини синюю метку с её дорогой, и я отвлеку охрану."
+ui.campaign.load,Load %s %d/%d,Погрузить %s %d/%d
+ui.campaign.ready_to_sail,Ready to sail,Готовы к отплытию
+ui.campaign.next_chapter,Next chapter · Island %d,Следующая глава · Остров %d
+ui.campaign.carry_over,The cargo and permanent upgrades travel with the colony.,Груз и постоянные улучшения перейдут на следующий остров.
 ui.campaign.sail,Sail to Crown Reach,Отплыть к Королевскому мысу
 ui.campaign.refusal_price,Feast · %s,Пир · %s
 ui.campaign.refusal_detail,Build a feast to buy a replacement. It provides no time or tier progress.,Постройте пир для замены приказа. Отказ не даёт времени и не приближает повышение тира.
@@ -669,20 +710,24 @@ ui.campaign.order_refused,The feast bought a different demand.,Пир оплат
 ui.campaign.royal_protected,The Queen forbids dismantling a commissioned building.,Королева запрещает сносить заказанную постройку.
 ui.campaign.supplies,%s %d/%d,%s %d/%d
 ui.campaign.tribute.wayside_effigy,Roadside effigy,Путевое изваяние
-ui.campaign.tribute.wayside_effigy.detail,Royal commission. Timer +7%. Loss costs 20 seconds and a crown.,Королевский заказ. Таймер идёт на 7% быстрее. При уничтожении теряются 20 секунд и корона.
+ui.campaign.tribute.wayside_effigy.detail,An effigy to greet the Queen on every walk.,Изваяние приветствует королеву на каждой прогулке.
 ui.campaign.tribute.gilded_plinth,Gilded plinth,Позолоченный постамент
-ui.campaign.tribute.gilded_plinth.detail,Royal commission. Upkeep costs one food. Loss costs a crown.,Королевский заказ. Содержание стоит одну еду. При уничтожении теряется корона.
+ui.campaign.tribute.gilded_plinth.detail,The Queen expects offerings at the plinth.,У постамента ждут подношений для королевы.
 ui.campaign.tribute.parade_square,Parade square,Парадная площадь
-ui.campaign.tribute.parade_square.detail,Royal commission. Four tiles. Timer +11%. Loss costs 36 seconds and a crown.,Королевский заказ. Занимает четыре клетки. Таймер идёт на 11% быстрее. При уничтожении теряются 36 секунд и корона.
+ui.campaign.tribute.parade_square.detail,Room for a parade and the Queen's inspection.,Здесь будут проходить парады и королевские смотры.
 ui.campaign.tribute.banquet_pavilion,Feasting pavilion,Павильон для приёмов
-ui.campaign.tribute.banquet_pavilion.detail,Royal commission. Upkeep costs three food. Loss costs two crowns.,Королевский заказ. Содержание стоит три еды. При уничтожении теряются две короны.
+ui.campaign.tribute.banquet_pavilion.detail,A private pavilion for royal guests.,Павильон для гостей королевы.
 ui.campaign.tribute.royal_gallery,Portrait gallery,Галерея портретов
-ui.campaign.tribute.royal_gallery.detail,Royal commission. Timer +4% and one food per upkeep. Loss costs 25 seconds and a crown.,Королевский заказ. Таймер идёт на 4% быстрее. Содержание стоит одну еду. При уничтожении теряются 25 секунд и корона.
+ui.campaign.tribute.royal_gallery.detail,A gallery of portraits of the same monarch.,Галерея портретов одной и той же королевы.
 ui.campaign.tribute.crown_obelisk,Crown obelisk,Обелиск короны
-ui.campaign.tribute.crown_obelisk.detail,Royal commission. Timer +15%. Loss costs a minute and two crowns.,Королевский заказ. Таймер идёт на 15% быстрее. При уничтожении теряются минута и две короны.
+ui.campaign.tribute.crown_obelisk.detail,The polished crown is meant to be seen from offshore.,Полированную корону должно быть видно с воды.
 ui.campaign.tribute.procession_gate,Procession arch,Триумфальная арка
-ui.campaign.tribute.procession_gate.detail,Royal commission. Three tiles. Timer +9% and two food per upkeep. Loss costs 42 seconds and two crowns.,Королевский заказ. Занимает три клетки. Таймер идёт на 9% быстрее. Содержание стоит две еды. При уничтожении теряются 42 секунды и две короны.
+ui.campaign.tribute.procession_gate.detail,The arch gives royal processions a place to start.,От этой арки начинаются королевские шествия.
 ui.campaign.tribute.royal_mausoleum,Royal mausoleum,Королевский мавзолей
-ui.campaign.tribute.royal_mausoleum.detail,Royal commission. Timer +8% and two food per upkeep. Loss costs 50 seconds and three crowns.,Королевский заказ. Таймер идёт на 8% быстрее. Содержание стоит две еды. При уничтожении теряются 50 секунд и три короны.
+ui.campaign.tribute.royal_mausoleum.detail,A mausoleum the Queen expects to inspect herself.,Королева желает лично осмотреть свой будущий мавзолей.
 ui.campaign.tribute.vanity_pavilion,Hall of vanity,Зал тщеславия
-ui.campaign.tribute.vanity_pavilion.detail,Royal commission. Upkeep costs four food. Loss costs three crowns.,Королевский заказ. Содержание стоит четыре еды. При уничтожении теряются три короны.
+ui.campaign.tribute.vanity_pavilion.detail,A hall dedicated to the Queen's titles.,Зал посвящён титулам королевы.
+ui.campaign.detail.pressure,Commission timer speed +%s%%,Заказная постройка ускоряет таймер на %s%%
+ui.campaign.detail.upkeep,Commission upkeep %d food per cycle,Содержание по заказу · %d еды за цикл
+ui.campaign.detail.lost_time,Commission loss costs %d seconds,При потере заказной постройки теряется %d с
+ui.campaign.detail.lost_crowns,Commission loss costs %d crowns,При потере заказной постройки теряются короны (%d)

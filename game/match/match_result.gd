@@ -10,9 +10,15 @@ func _ready() -> void:
 	%Heading.text = "ui.result.victory" if won else "ui.result.defeat"
 	if summary != null and summary.reason == &"colony_destroyed":
 		%Reason.text = "ui.result.colony_destroyed"
+	elif summary != null and summary.reason == &"queen_defeated":
+		%Heading.text = "ui.campaign.victory"
+		%Reason.text = "ui.campaign.victory_detail"
 	else:
 		%Reason.text = "ui.result.goal_reached" if won else "ui.result.time_up"
-	if summary != null:
+	if summary != null and summary.campaign_island > 0:
+		%Again.text = "ui.campaign.retry_finale" if summary.campaign_island == 3 else "ui.campaign.retry_island"
+	%Resources.visible = summary == null or summary.reason != &"queen_defeated"
+	if summary != null and summary.reason != &"queen_defeated":
 		for entry in summary.resources:
 			var line: ResourceChip = preload("res://game/match/hud/hud_resource_chip.tscn").instantiate()
 			line.configure(entry.type)

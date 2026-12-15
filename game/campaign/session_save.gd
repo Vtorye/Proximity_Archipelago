@@ -233,8 +233,16 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 	if data.has("campaign"):
 		if probe.campaign_island == null or not data.campaign is Dictionary: return false
 		if not data.campaign.get("introduction_seen") is bool or not data.campaign.get("won") is bool: return false
+		if data.campaign.has("upkeep_remaining") and not _number(data.campaign.upkeep_remaining): return false
 		if not data.has("voyage") or not data.voyage.get("authored", false) or island_number(data) != probe.campaign_island.number: return false
 		if data.campaign.won and (probe.campaign_island.number != 3 or not data.get("finished", false) or data.voyage.departed): return false
+		if data.campaign.has("finale"):
+			var finale: Variant = data.campaign.finale
+			if probe.campaign_island.finale == null or not finale is Dictionary: return false
+			if not finale.get("revealed") is bool or not finale.get("route") is int or finale.route not in [0, 1, 2]: return false
+			if not finale.get("health") is int or finale.health < 0 or finale.health > probe.queen.maximum_health: return false
+			if not _vector(finale.get("position")): return false
+			if data.campaign.won and (finale.health > 0 or finale.route == 0): return false
 	if data.has("combat"):
 		if not data.layout.get("wave_mode", false) or (probe.ready_for_play and probe.combat == null) or not _valid_combat(data.combat): return false
 	if data.has("chapter"):
@@ -640,7 +648,11 @@ static func apply(world: World, data: Variant) -> bool:
 	world.match_controller.time_remaining = data.time
 	world.inventory.changed.emit()
 	world.population.changed.emit()
-	if data.get("finished", false): world.match_controller.complete_objective()
+	if data.get("finished", false):
+		if world.campaign_island != null and world.campaign_island.won:
+			world.match_controller.complete_campaign()
+		else:
+			world.match_controller.complete_objective()
 	return true
 
 static func _saved_order(director: TaskDirector, task_id: String, variant_id: StringName) -> TaskBuildOrder:

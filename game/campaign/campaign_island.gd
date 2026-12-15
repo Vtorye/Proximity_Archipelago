@@ -10,14 +10,19 @@ signal changed
 @export var left_cargo: ResourceAmount
 @export var right_cargo: ResourceAmount
 @export var departure_requirements: Array[ResourceAmount] = []
+## Maximum surplus carried for each type when the tribute chapter ends.
+@export var departure_limits: Array[ResourceAmount] = []
 @export var dialogue: DialogueResource
 @export var timed := false
 @export var hostile := false
+@export var initial_zoom_level := 1
 @export var upkeep_clock: Timer
+@export var finale: CampaignFinale
 
 var world: World
 var introduction_seen := false
 var won := false
+var _upkeep_interval := 0.0
 
 func configure(colony: World) -> void:
 	world = colony
@@ -25,9 +30,18 @@ func configure(colony: World) -> void:
 	if world.tasks != null:
 		world.tasks.changed.connect(changed.emit)
 	if upkeep_clock != null:
+		_upkeep_interval = upkeep_clock.wait_time
 		upkeep_clock.timeout.connect(_collect_upkeep)
 	world.registry.changed.connect(refresh_tribute_effects)
 	refresh_tribute_effects()
+	if finale != null:
+		finale.configure(world)
+		finale.changed.connect(changed.emit)
+		finale.queen_defeated.connect(_finish_campaign)
+
+func _finish_campaign() -> void:
+	won = true
+	world.match_controller.complete_campaign()
 
 func refresh_tribute_effects() -> void:
 	var pressure := 0.0
@@ -37,6 +51,7 @@ func refresh_tribute_effects() -> void:
 	world.match_controller.countdown_rate = 1.0 + pressure
 
 func _collect_upkeep() -> void:
+	upkeep_clock.start(_upkeep_interval)
 	if not world.match_controller.is_active():
 		return
 	var food := 0
@@ -77,6 +92,10 @@ func depart(cargo: ResourceAmount = null) -> void:
 	if not can_depart(cargo):
 		return
 	if timed:
+		for limit in departure_limits:
+			var carried := mini(limit.amount, world.inventory.available(limit.type))
+			if carried > 0:
+				world.voyage.departure_manifest[str(limit.type.id)] = carried
 		world.voyage.complete_departure()
 		return
 	var requirements := departure_requirements.duplicate()
@@ -86,8 +105,17 @@ func depart(cargo: ResourceAmount = null) -> void:
 		world.voyage.complete_departure()
 
 func capture_state() -> Dictionary:
-	return {"introduction_seen": introduction_seen, "won": won}
+	var state := {"introduction_seen": introduction_seen, "won": won}
+	if finale != null:
+		state["finale"] = finale.capture_state()
+	if upkeep_clock != null:
+		state["upkeep_remaining"] = upkeep_clock.time_left
+	return state
 
 func restore_state(state: Dictionary) -> void:
 	introduction_seen = state.get("introduction_seen", false)
 	won = state.get("won", false)
+	if finale != null:
+		finale.restore_state(state.get("finale", {}))
+	if upkeep_clock != null:
+		upkeep_clock.start(maxf(0.01, float(state.get("upkeep_remaining", _upkeep_interval))))

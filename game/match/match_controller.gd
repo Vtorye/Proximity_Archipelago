@@ -7,7 +7,7 @@ extends Node
 ## Only one result is ever produced per match.
 
 enum Result { WIN, LOSS }
-enum Reason { TARGET_REACHED, TIME_UP, COLONY_DESTROYED }
+enum Reason { TARGET_REACHED, TIME_UP, COLONY_DESTROYED, QUEEN_DEFEATED }
 
 ## Emitted once per whole second left (and once at start).
 signal time_changed(seconds_left: int)
@@ -127,6 +127,8 @@ func _finish(result: Result, reason: Reason) -> void:
 	_started = false
 	set_process(false)
 	var cause: StringName = &"colony_destroyed" if reason == Reason.COLONY_DESTROYED else (&"target_reached" if reason == Reason.TARGET_REACHED else &"time_up")
+	if reason == Reason.QUEEN_DEFEATED:
+		cause = &"queen_defeated"
 	var summary: MatchSummary = MatchSummary.capture(result == Result.WIN, cause, time_remaining, _inventory)
 	completed.emit(summary)
 
@@ -146,6 +148,9 @@ func reset_countdown(seconds: float) -> void:
 
 func complete_objective() -> void:
 	if _started and not _finished: _finish(Result.WIN, Reason.TARGET_REACHED)
+
+func complete_campaign() -> void:
+	if _started and not _finished: _finish(Result.WIN, Reason.QUEEN_DEFEATED)
 
 func is_active() -> bool:
 	return _started and not _finished

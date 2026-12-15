@@ -93,6 +93,7 @@ func _ready() -> void:
 	camera.bounds = world.map_bounds()
 	camera.position = camera.bounds.get_center() + initial_camera_offset
 	if world.campaign_island != null and world.logistics.main_nest != null:
+		camera.set_level(world.campaign_island.initial_zoom_level)
 		camera.position = world.logistics.main_nest.global_position + initial_camera_offset
 	camera.make_current()
 	navigation_overlay.configure(world)
@@ -115,6 +116,7 @@ func _ready() -> void:
 	campaign_panel.travel_requested.connect(_travel)
 	if world.campaign_island != null:
 		island_objectives.configure(world.campaign_island)
+		island_objectives.focus_requested.connect(func(point: Vector2): _focus_chapter_cell(world.route_service.world_to_cell(point)))
 	hud.nest_selected.connect(camera.focus_nest)
 	hud.settings_requested.connect(_open_settings)
 	hud.navigation_requested.connect(_toggle_navigation)
@@ -132,7 +134,17 @@ func _ready() -> void:
 	story.characters = definitions.characters
 	if not _chapter_active and story.dialogue_resource == null:
 		story.dialogue_resource = definitions.dialogue
-	conversations.configure(definitions.characters, chapter.topic_available if _chapter_active else Callable())
+	var topic_filter := chapter.topic_available if _chapter_active else Callable()
+	if world.campaign_island != null:
+		var campaign_characters := load("res://visual_novel/chapters/zero/zero_chapter_rules.tres") as FirstChapterRules
+		definitions = campaign_characters
+		story.characters = definitions.characters
+		story.dialogue_resource = world.campaign_island.dialogue
+		story.modal_changed.connect(_on_story_modal_changed)
+		topic_filter = _campaign_topic_available
+		if world.campaign_island.finale != null:
+			world.campaign_island.finale.revelation_requested.connect(story.play.bind("revelation"))
+	conversations.configure(definitions.characters, topic_filter)
 	conversations.character_selected.connect(_talk_character)
 	if _chapter_active:
 		camera.zoom_changed.connect(chapter.camera_zoomed)
@@ -147,6 +159,9 @@ func on_focus() -> void:
 	world.start()
 	if world.campaign_island != null:
 		island_objectives.refresh()
+		if world.campaign_island.won:
+			_show_result(MatchSummary.capture(true, &"queen_defeated", world.match_controller.time_remaining, world.inventory))
+			return
 	if _chapter_active:
 		chapter.start(_chapter_checkpoint)
 	if payload is Dictionary and not payload.has("snapshot") and (payload.has("journey") or payload.get("save_on_start", false)):
@@ -156,6 +171,9 @@ func on_focus() -> void:
 		if error != OK:
 			push_warning("Could not save session: %s" % error_string(error))
 	_remember_played()
+	if world.campaign_island != null and not world.campaign_island.introduction_seen and world.match_controller.is_active():
+		world.campaign_island.introduction_seen = true
+		story.play("island_%d" % world.campaign_island.number)
 	if debug_show_result:
 		_on_completed(MatchSummary.capture(true, &"target_reached", debug_result_time_left, world.inventory))
 
@@ -185,6 +203,18 @@ func _on_completed(summary: MatchSummary) -> void:
 	island_objectives.hide()
 	story.finish()
 	if world.voyage != null and world.voyage.departed: return
+	if summary.reason == &"queen_defeated":
+		var error := save_game()
+		if error != OK:
+			push_warning("Could not save campaign victory: %s" % error_string(error))
+		story.scene_finished.connect(_show_result.bind(summary), CONNECT_ONE_SHOT)
+		story.play("epilogue_assault" if world.campaign_island.finale.route == CampaignFinale.RouteKind.ASSAULT else "epilogue_plot")
+		return
+	_show_result(summary)
+
+func _show_result(summary: MatchSummary) -> void:
+	if world.campaign_island != null:
+		summary.campaign_island = world.campaign_island.number
 	if Router.push_overlay(&"match_result", summary) != null:
 		PauseController.acquire(&"result")
 
@@ -340,8 +370,17 @@ func _talk_character(character: StoryCharacter) -> void:
 	hud.set_section(&"")
 	if _chapter_active:
 		chapter.talk(character)
+	elif world.campaign_island != null:
+		story.play("%s_topic" % str(character.id).to_lower())
 	else:
 		story.play(str(character.topic))
+
+func _campaign_topic_available(character: StoryCharacter) -> bool:
+	if character.id == &"Spider":
+		return world.campaign_island.finale != null and world.campaign_island.finale.revealed
+	if character.id == &"Military":
+		return world.campaign_island.finale != null
+	return character.id in [&"Queen", &"Courier", &"Worker"]
 
 func _on_story_modal_changed(modal: bool) -> void:
 	if modal:

@@ -89,10 +89,14 @@ func _show_destinations() -> void:
 	controls.append(%MainMenu)
 
 func _show_campaign_destination() -> void:
+	%DepartureHeading.text = "ui.campaign.ready_to_sail"
+	%NextIsland.text = tr("ui.campaign.next_chapter") % world.voyage.island
+	%CarryOver.text = "ui.campaign.carry_over"
 	var button := _destinations[0]
 	button.text = ["ui.campaign.supply.title", "ui.campaign.tribute.title", "ui.campaign.crown.title"][world.voyage.island - 1]
 	button.tooltip_text = ""
 	button.icon = null
+	button.custom_minimum_size.y = 34.0
 	button.disabled = false
 	_destinations[1].hide()
 	_destinations[2].hide()

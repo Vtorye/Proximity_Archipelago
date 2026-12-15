@@ -101,7 +101,7 @@ func _ready() -> void:
 	_prepare_initial_routes()
 	if uses_progression():
 		progression = Progression.new()
-		progression.configure(voyage_rules, inventory, build_controller, match_controller, supports_voyage())
+		progression.configure(voyage_rules, inventory, build_controller, match_controller, supports_voyage(), campaign_island, prices)
 	if task_deck != null:
 		var errors: Array[String] = task_deck.validate(inventory)
 		if not errors.is_empty():

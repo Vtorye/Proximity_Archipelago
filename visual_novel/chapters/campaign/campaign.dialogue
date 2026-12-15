@@ -1,0 +1,55 @@
+~ island_1
+Courier: ui.campaign.story.bay_courier
+Worker: ui.campaign.story.bay_worker
+Queen: ui.campaign.story.bay_queen
+=> END
+
+~ island_2
+Queen: ui.campaign.story.tribute_queen
+Worker: ui.campaign.story.tribute_worker
+Courier: ui.campaign.story.tribute_courier
+=> END
+
+~ island_3
+Queen: ui.campaign.story.cape_queen
+Courier: ui.campaign.story.cape_courier
+=> END
+
+~ revelation
+Courier: ui.campaign.story.records
+Spider: ui.campaign.story.spider_offer
+Military: ui.campaign.story.military_offer
+Protagonist: ui.campaign.story.heir
+=> END
+
+~ epilogue_assault
+Military: ui.campaign.story.assault_end
+Worker: ui.campaign.story.worker_end
+Protagonist: ui.campaign.story.final_word
+=> END
+
+~ epilogue_plot
+Spider: ui.campaign.story.plot_end
+Courier: ui.campaign.story.courier_end
+Protagonist: ui.campaign.story.final_word
+=> END
+
+~ queen_topic
+Queen: ui.campaign.story.queen_topic
+=> END
+
+~ courier_topic
+Courier: ui.campaign.story.courier_topic
+=> END
+
+~ worker_topic
+Worker: ui.campaign.story.worker_topic
+=> END
+
+~ military_topic
+Military: ui.campaign.story.military_topic
+=> END
+
+~ spider_topic
+Spider: ui.campaign.story.spider_topic
+=> END

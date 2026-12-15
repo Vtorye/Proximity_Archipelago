@@ -9,12 +9,16 @@ var _build: BuildController
 var _match: MatchController
 var _purchased: Array[String] = []
 var _available: Array[ProgressionUnlock] = []
+var _campaign: CampaignIsland
+var _prices: PriceService
 
-func configure(definitions: VoyageRules, inventory: WorldInventory, build: BuildController, match_controller: MatchController, has_voyage: bool) -> void:
+func configure(definitions: VoyageRules, inventory: WorldInventory, build: BuildController, match_controller: MatchController, has_voyage: bool, campaign: CampaignIsland = null, prices: PriceService = null) -> void:
 	rules = definitions
 	_inventory = inventory
 	_build = build
 	_match = match_controller
+	_campaign = campaign
+	_prices = prices
 	_available = rules.upgrades.filter(func(upgrade: ProgressionUnlock) -> bool: return has_voyage or not upgrade.requires_voyage)
 
 func available_upgrades() -> Array[ProgressionUnlock]:
@@ -26,9 +30,19 @@ func has_purchase(unlock: ProgressionUnlock) -> bool:
 func offers(unlock: ProgressionUnlock) -> bool:
 	return _available.has(unlock)
 
+func is_mysterious(unlock: ProgressionUnlock) -> bool:
+	return unlock.mystery and (_campaign == null or _campaign.finale == null or not _campaign.finale.revealed)
+
 func can_buy(unlock: ProgressionUnlock) -> bool:
 	if unlock == null or not offers(unlock) or not _match.is_active() or has_purchase(unlock):
 		return false
+	if is_mysterious(unlock) or (unlock.minimum_island > 0 and (_campaign == null or _campaign.number < unlock.minimum_island)):
+		return false
+	var construction := unlock.required_construction
+	if construction != null:
+		var event := GameEvents.Kind.TERRAIN_CHANGED if construction is TileBuildOption else GameEvents.Kind.BUILDING_BUILT
+		if _prices == null or _prices.event_count(event, construction.id) < unlock.required_construction_count:
+			return false
 	for required in unlock.required_upgrades():
 		if required == null or not has_purchase(required):
 			return false
@@ -48,7 +62,8 @@ func try_buy(unlock: ProgressionUnlock) -> bool:
 
 func _grant(unlock: ProgressionUnlock) -> void:
 	_purchased.append(str(unlock.id))
-	_build.unlock_option(unlock.option, unlock.replaces)
+	if unlock.option != null:
+		_build.unlock_option(unlock.option, unlock.replaces)
 
 func capture_state(travelling := false) -> Array[String]:
 	var ids: Array[String] = []
@@ -67,6 +82,6 @@ func restore_state(ids: Array) -> void:
 
 func restore_legacy_options(ids: Array) -> void:
 	for unlock in _available:
-		if str(unlock.option.id) in ids and not has_purchase(unlock):
+		if unlock.option != null and str(unlock.option.id) in ids and not has_purchase(unlock):
 			_grant(unlock)
 	changed.emit()

@@ -45,10 +45,7 @@ func _refresh_description(option: BuildOption) -> void:
 		var multiplier := String.num(option.supply_multiplier, 2).trim_suffix(".0")
 		description += "\n" + (tr("ui.construction.supply_multiplier") % multiplier)
 	if _unlock != null:
-		var requirements := PackedStringArray()
-		for required in _unlock.required_upgrades():
-			if required != null:
-				requirements.append(tr(required.display_title()))
+		var requirements := _unlock.requirement_labels()
 		if not requirements.is_empty():
 			description += "\n" + (tr("ui.progression.requires") % ", ".join(requirements))
 	%Description.text = description
@@ -66,6 +63,15 @@ func _refresh_description(option: BuildOption) -> void:
 	if option is SceneBuildOption:
 		if option.requires_water: details.append(tr("ui.construction.water"))
 		details.append_array(_source_parameters)
+		if option is TributeBuildOption:
+			if option.countdown_pressure > 0.0:
+				details.append(tr("ui.campaign.detail.pressure") % String.num(option.countdown_pressure * 100.0, 1))
+			if option.upkeep_food > 0:
+				details.append(tr("ui.campaign.detail.upkeep") % option.upkeep_food)
+			if option.lost_time > 0.0:
+				details.append(tr("ui.campaign.detail.lost_time") % roundi(option.lost_time))
+			if option.lost_crowns > 0:
+				details.append(tr("ui.campaign.detail.lost_crowns") % option.lost_crowns)
 	elif option is WorkplaceUpgradeOption:
 		details.append(tr("ui.construction.slots") % option.added_slots)
 		var source := _controller.registry.at(_cell) as Workplace

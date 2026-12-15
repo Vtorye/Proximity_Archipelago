@@ -6,6 +6,7 @@ extends Resource
 ## Optional translation key. Defaults to the construction option's name.
 @export var title: String
 @export var option: BuildOption
+@export var icon: Texture2D
 ## Optional construction option whose slot this upgrade takes.
 @export var replaces: BuildOption
 @export var cost: Array[ResourceAmount] = []
@@ -16,6 +17,11 @@ var prerequisites: Array[Resource] = []
 @export var carries_to_next_island := true
 ## Hide and block this purchase in games without an island departure.
 @export var requires_voyage := false
+@export_group("Campaign Conditions")
+@export_range(0, 3) var minimum_island := 0
+@export var mystery := false
+@export var required_construction: BuildOption
+@export_range(1, 100, 1, "or_greater") var required_construction_count := 1
 
 ## Reads upgrade resources authored before prerequisites became a list.
 @export_storage var prerequisite: ProgressionUnlock
@@ -33,3 +39,14 @@ func required_upgrades() -> Array[ProgressionUnlock]:
 	if prerequisite != null and not prerequisites.has(prerequisite):
 		required.append(prerequisite)
 	return required
+
+func requirement_labels() -> PackedStringArray:
+	var labels := PackedStringArray()
+	for required in required_upgrades():
+		if required != null:
+			labels.append(tr(required.display_title()))
+	if minimum_island > 0 and not mystery:
+		labels.append(tr("ui.campaign.unlock_island") % minimum_island)
+	if required_construction != null:
+		labels.append(tr("ui.campaign.unlock_build") % [required_construction_count, tr(required_construction.display_name)])
+	return labels
