@@ -14,6 +14,7 @@ var world: World
 @onready var hud: MatchHud = $Interface/Hud
 @onready var story: StoryOverlay = $StoryLayer/Story
 @onready var chapter: FirstChapter = $Chapter
+@onready var zero_chapter: ZeroChapter = $ZeroChapter
 @onready var prologue: HonourPrologue = $Prologue
 @onready var conversations: ConversationsMenu = $Interface/Conversations
 const CONSTRUCTION_PANEL := preload("res://game/building/ui/construction_menu.tscn")
@@ -74,10 +75,11 @@ func _ready() -> void:
 	if world == null:
 		world = LevelLayout.DEFAULT_WORLD.instantiate()
 	if world.chapter_rules is ZeroChapterRules:
-		chapter.set_script(ZeroChapter)
-		var zero_chapter := chapter as ZeroChapter
+		chapter = zero_chapter
 		zero_chapter.skip_lessons = payload.get("skip_lessons", false)
 		zero_chapter.camera_follow_requested.connect(func(actor: Node2D): _follow_actor = actor)
+	else:
+		zero_chapter.set_process(false)
 	_chapter_active = world.chapter_rules != null and (_tutorial_start or not _chapter_checkpoint.is_empty())
 	if world.chapter_rules is HonourPrologueRules:
 		chapter = prologue
