@@ -28,6 +28,9 @@ var _wall_ordered := false
 # Short introductions already in progress keep their original sequence.
 var _full_lessons := true
 var _preparation_ready := false
+var _held_depot: House
+var _held_type: ResourceType
+var _held_minimum := 0
 var _execution_seen := false
 var _breach_running := false
 var _runner: Node2D
@@ -243,6 +246,9 @@ func guide_cell() -> Vector2i:
 func guide_cells() -> Array[Vector2i]:
 	match phase:
 		Phase.ORDERS: return _delivery_guides()
+		Phase.PREPARATION:
+			if is_instance_valid(_held_depot):
+				return [_held_depot.cell, guide_cell()]
 		Phase.INTRO:
 			if stage == Stage.ROYAL_ORDER:
 				var choices: Array[Vector2i] = [_zero.order_cell, _zero.followup_cell]
@@ -318,39 +324,61 @@ func status_text() -> String:
 				return tr("ui.zero.preparation_ready")
 			var boat := ship()
 			var lines := PackedStringArray([
-				tr("ui.zero.ship_done" if boat != null else "ui.zero.ship_goal"),
+				_ship_status(boat),
 				tr("ui.zero.road_done" if _queen_route_ready() else "ui.zero.escape_road_goal")])
 			var cargo := PackedStringArray()
 			for item in _zero.minimum_cargo:
 				cargo.append("%s %d/%d" % [tr(item.type.display_name),
 					boat.manifest.get(str(item.type.id), 0) if boat != null else 0, item.amount])
 			lines.append(" · ".join(cargo))
-			var depot := _quarry_depot()
-			if boat != null and boat.required_need(_stone) > 0 and is_instance_valid(depot) \
-					and world.inventory.stock_of(depot, _stone) > 0 and world.logistics.order_surplus(depot, _stone) == 0:
-				lines.append(tr("ui.zero.reserve_hint"))
+			if is_instance_valid(_held_depot) and _held_type != null:
+				lines.append(tr("ui.zero.cargo_reserve") % [tr(_held_type.display_name), tr(_held_depot.display_title()),
+					_held_minimum])
 			return "\n".join(lines)
 		Phase.EVACUATION: return tr("ui.zero.board_goal")
 		Phase.ESCORT: return tr("ui.chapter.escort_hint")
 	return ""
 
+func _ship_status(boat: CargoShip) -> String:
+	if boat != null:
+		return tr("ui.zero.ship_done")
+	return tr("ui.zero.ship_building" if _construction_pending(_zero.ship_cell, _zero.ship) else "ui.zero.ship_goal")
+
 func _order_set(depot: House) -> bool:
 	var order := depot.order_of(str(_stone.id))
 	return int(order.min) == _zero.depot_minimum and int(order.max) == _zero.depot_maximum
 
-func _stone_stock(depot: House) -> int:
-	return world.inventory.stock_of(world.logistics.store_of(depot), _stone)
+func _stock(depot: House, type: ResourceType) -> int:
+	return world.inventory.stock_of(world.logistics.store_of(depot), type)
 
-func _reserved_source(depot: House) -> House:
+func _reserved_source(type: ResourceType, depot: House = null) -> House:
 	var reserved: House
 	for source in world.logistics.nests():
-		if source == depot or _stone_stock(source) == 0:
+		if source == depot or _stock(source, type) == 0:
 			continue
-		if world.logistics.order_surplus(source, _stone) > 0:
+		if world.logistics.order_surplus(source, type) > 0:
 			return null
-		if reserved == null or _stone_stock(source) > _stone_stock(reserved):
+		if reserved == null or _stock(source, type) > _stock(reserved, type):
 			reserved = source
 	return reserved
+
+func _update_cargo_reserve() -> bool:
+	var previous := _held_depot
+	var previous_type := _held_type
+	var previous_minimum := _held_minimum
+	_held_depot = null
+	_held_type = null
+	var boat := ship()
+	if boat != null and not boat.supplied():
+		for item in _zero.minimum_cargo:
+			if boat.required_need(item.type) == 0:
+				continue
+			_held_depot = _reserved_source(item.type)
+			if _held_depot != null:
+				_held_type = item.type
+				_held_minimum = int(_held_depot.order_of(str(item.type.id)).min)
+				break
+	return previous != _held_depot or previous_type != _held_type or previous_minimum != _held_minimum
 
 func _transfer_hint() -> String:
 	var depot := _demonstration_depot()
@@ -369,11 +397,11 @@ func _transfer_hint() -> String:
 		return tr("ui.zero.cancel_export")
 	if world.inventory.free_space(world.logistics.store_of(depot)) <= 0:
 		return tr("ui.zero.no_space")
-	if _stone_stock(depot) >= int(order.min) and int(depot.requests.get(id, 0)) == 0:
+	if _stock(depot, _stone) >= int(order.min) and int(depot.requests.get(id, 0)) == 0:
 		return tr("ui.zero.stocked")
-	var source := _reserved_source(depot)
+	var source := _reserved_source(_stone, depot)
 	if source != null:
-		return tr("ui.zero.lower_reserve") % [_stone_stock(source), int(source.order_of(id).min)]
+		return tr("ui.zero.lower_reserve") % [_stock(source, _stone), int(source.order_of(id).min)]
 	if world.inventory.available(_stone) <= 0:
 		return tr("ui.zero.no_stone")
 	if not world.population.agents().any(func(ant: AntAgent): return ant.role == AntAgent.Role.CARRIER):
@@ -391,7 +419,7 @@ func _delivery_guides() -> Array[Vector2i]:
 			if transport.shipment and transport.delivery_nest == depot and not transport.cargo.is_empty() and transport.cargo.front().type == _stone:
 				cells.append(world.route_service.world_to_cell(ant.global_position))
 	elif world.logistics.order_need(depot, _stone) > 0:
-		var source := _reserved_source(depot)
+		var source := _reserved_source(_stone, depot)
 		if source != null:
 			return [source.cell]
 	return cells
@@ -480,6 +508,7 @@ func _enter(next: Phase, focus := true) -> void:
 		miracle.show()
 	if phase == Phase.PREPARATION:
 		_preparation_ready = _loaded_ship_connected()
+		_update_cargo_reserve()
 	world.build_controller.demolition_limit = 1 if phase == Phase.REMOVE_STATUE else 0
 	# Saved phase IDs predate the current lesson order. The courier now follows the planner.
 	world.inventory.quantities_known = phase not in [Phase.INTRO, Phase.WALL, Phase.STATUES]
@@ -536,7 +565,7 @@ func _process(_delta: float) -> void:
 				story.play("quarry_ready")
 		Phase.PREPARATION:
 			var ready := _loaded_ship_connected()
-			if ready != _preparation_ready:
+			if _update_cargo_reserve() or ready != _preparation_ready:
 				_preparation_ready = ready
 				_resume_hint()
 		Phase.BREACH:

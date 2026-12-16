@@ -255,7 +255,7 @@ func _play_preparation() -> void:
 	_zero_chapter = screen.chapter
 	expect(is_equal_approx(screen.world.match_controller.time_remaining, time_before)
 		and not screen.hud.get_node("%Timer").visible, "loading keeps preparation untimed")
-	expect(not _zero_chapter.status_text().contains(tr("ui.zero.reserve_hint")), "no reserve warning with a zero minimum")
+	expect(_zero_chapter._held_depot != _zero_chapter._quarry_depot(), "the east store with no minimum is not flagged")
 	var ready: Button = screen.story.get_node("%PracticeDone")
 	for frame in range(8400):
 		if ready.is_visible_in_tree() or screen.world.match_controller.is_finished():

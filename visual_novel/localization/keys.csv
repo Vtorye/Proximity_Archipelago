@@ -858,3 +858,5 @@ ui.zero.no_stone,No free stone yet. Check the quarry and the workers bringing st
 ui.zero.no_carrier,No carriers. Open a nest → Ants and hire a carrier.,Нет носильщиков. Открой муравейник → «Муравьи» и найми носильщика.
 ui.zero.crack,The path by the nest… My first one. It split right across the middle.,Тропинка у муравейника… Моя первая. Треснула прямо посередине.
 ui.zero.repair,Click the crack in the marked path to mend it.,"Нажми на трещину на отмеченной тропинке, чтобы заделать её."
+ui.zero.cargo_reserve,%s held in the marked store (%s). Lower Min from %d in Orders.,%s в резерве. Выделен склад «%s». В «Заказах» снизь «Мин.» с %d.
+ui.zero.ship_building,Barge under construction,Баржа строится
