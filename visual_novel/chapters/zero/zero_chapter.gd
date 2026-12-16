@@ -171,6 +171,16 @@ func _can_remove_lesson_upgrade(cell: Vector2i) -> bool:
 	return (target is ConstructionSite and target.option is WorkplaceUpgradeOption) or (
 		target is Workplace and target.improvement != null)
 
+func _construction_pending(cell: Vector2i, option: BuildOption) -> bool:
+	var site := world.construction_service.at(cell)
+	return site != null and site.option == option
+
+func _needs_sawmill() -> bool:
+	return not _lesson_has_sawmill() and not _construction_pending(_zero.timber_cell, _zero.wishes[1])
+
+func _needs_quarry() -> bool:
+	return not _lesson_has_quarry() and not _construction_pending(_zero.stone_cell, _zero.wishes[2]) and not _construction_pending(_quarry_cell, _zero.wishes[2])
+
 func _lesson_has_sawmill() -> bool:
 	var source := world.registry.at(_zero.timber_cell) as Workplace
 	return source != null and source.improvement == _zero.wishes[1]
@@ -185,7 +195,7 @@ func _lesson_has_quarry() -> bool:
 func preferred_option() -> StringName:
 	if phase == Phase.INTRO:
 		if stage == Stage.FREE_BUILD:
-			return _zero.wishes[2 if _lesson_has_sawmill() else 1].id
+			return _zero.wishes[1 if _needs_sawmill() else 2].id
 		return super.preferred_option()
 	match phase:
 		Phase.REMOVE_WALL, Phase.REMOVE_STATUE, Phase.REMOVE_SOURCE: return &"demolish"
@@ -231,9 +241,9 @@ func guide_cells() -> Array[Vector2i]:
 				return [_zero.order_cell, _zero.followup_cell]
 			if stage == Stage.FREE_BUILD:
 				var targets: Array[Vector2i] = []
-				if not _lesson_has_sawmill():
+				if _needs_sawmill():
 					targets.append(_zero.timber_cell)
-				if not _lesson_has_quarry():
+				if _needs_quarry():
 					targets.append(_zero.stone_cell)
 				return targets
 		Phase.QUARRY:
@@ -269,11 +279,11 @@ func status_text() -> String:
 		if stage == Stage.ROAD:
 			return tr("ui.zero.road_order_goal") if _full_lessons else tr("ui.zero.opening_road_hint")
 		if stage == Stage.FREE_BUILD:
-			if _lesson_has_sawmill():
+			if _needs_sawmill():
+				return tr("ui.zero.upgrades_goal" if _needs_quarry() else "ui.zero.sawmill_upgrade_goal")
+			if _needs_quarry():
 				return tr("ui.zero.quarry_upgrade_goal")
-			if _lesson_has_quarry():
-				return tr("ui.zero.sawmill_upgrade_goal")
-			return tr("ui.zero.upgrades_goal")
+			return tr("ui.zero.upgrades_building") % (int(_lesson_has_sawmill()) + int(_lesson_has_quarry()))
 		return super.status_text()
 	match phase:
 		Phase.ORDERS:
@@ -292,6 +302,8 @@ func status_text() -> String:
 			for cell in _zero.statue_cells:
 				if _complete_building(cell, _zero.statue):
 					finished += 1
+			if _zero.statue_cells.all(func(cell: Vector2i): return _complete_building(cell, _zero.statue) or _construction_pending(cell, _zero.statue)):
+				return tr("ui.zero.statues_building") % [finished, _zero.statue_cells.size()]
 			return tr("ui.zero.statues_goal") % [finished, _zero.statue_cells.size()]
 		Phase.REMOVE_WALL: return tr("ui.zero.remove_wall_goal")
 		Phase.REMOVE_STATUE: return tr("ui.zero.remove_statue_goal")

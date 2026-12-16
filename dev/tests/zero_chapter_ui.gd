@@ -137,6 +137,7 @@ func _run_lessons() -> void:
 	await click_at(cell_point(_rules.timber_cell))
 	expect(menu.draft.size() == 2 and not menu.controls[&"apply"].disabled, "sawmill and northern quarry share a funded plan")
 	await click(menu.controls[&"apply"])
+	expect(_zero_chapter.guide_cells().is_empty(), "accepted improvements no longer ask for placement")
 	if not await _until_phase(ZeroChapter.Phase.STATUES): return
 	await _dialogue()
 	expect(not screen.world.inventory.quantities_known, "the three-statue commission still shows infinite resources")
