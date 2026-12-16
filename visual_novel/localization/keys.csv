@@ -651,7 +651,7 @@ ui.zero.sawmill_upgrade_goal,"Upgrade the highlighted timber source with a woodc
 ui.zero.quarry_upgrade_goal,"Upgrade the highlighted stone source with a quarry.","Поставь каменоломню на подсвеченном камне."
 ui.zero.set_max,"West barracks → Orders → Stone. Set Max to %d first, then Min to %d.","Западная казарма → Заказы → Камень. Сначала поставь «Макс.» %d, затем «Мин.» %d."
 ui.zero.set_min,"Now try Min %d. Below that, it's time for a delivery.","Теперь попробуй «Мин.» %d. Меньше этого — пора везти."
-ui.zero.wait_transfer,"Follow the carrier. The next stone delivery goes to the west barracks.","Проследи за носильщиком. Камень везут в западную казарму."
+ui.zero.wait_transfer,Order placed. Waiting for pickup. Check the route and carrier range if it takes too long.,"Заказ принят. Камень ещё не забрали. Если долго ждёшь, проверь путь и зону работы носильщиков."
 ui.zero.reserve_hint,"Stone staying in storage? Check Min at the east barracks.","Камень остаётся на складе? Проверь «Мин.» восточной казармы."
 ui.zero.housing,"If the walk is still too long, put barracks by the quarry. The crew will live there. For a bigger store and space to hire, use a base nest. A crown puts it up on the spot.","Если всё равно далеко, поставь у камня казарму. Рабочие будут жить там. Нужен большой склад и место для найма — ставь муравейник. За корону он встанет сразу."
 ui.zero.opening_courier,"While Her Majesty was deciding on a name, I marked the gap in the road to the canteen. Confirm the plan and we'll build it.","Пока Её Величество выбирала имя, я отметила разрыв на дороге к столовой. Утверди план, а мы построим."
@@ -849,3 +849,10 @@ ui.zero.camera_goal,"%s Pan with the mouse, WASD or arrows. %s Zoom with the whe
 ui.zero.upgrades_building,Plan accepted. Carriers are supplying the sites. Upgrades ready %d/2.,План принят. Носильщики снабжают стройки. Готово улучшений %d/2.
 ui.zero.statues_building,Plan accepted. Statues built %d/%d. Watch the paths to the stone.,"План принят. Статуй готово %d/%d. Посмотри, что происходит с проходами к камню."
 ui.zero.order_example,Below Min we restock up to Max. We leave the other store its own Min.,"Если камня меньше «Мин.», несём до «Макс.». На складе, откуда берём, оставляем его «Мин.» про запас."
+ui.zero.in_transit,Stone in transit to the west barracks (%d). The moving square marks the carrier.,В западную казарму везут камень (%d). Движущаяся рамка отмечает носильщика.
+ui.zero.lower_reserve,"The marked store has %d stone, Min %d. Open it and set Orders → Stone → Min to 0.","На отмеченном складе камня %d, «Мин.» %d. Открой его и поставь в «Заказах» камню «Мин.» 0."
+ui.zero.no_space,West barracks full. Send some stock away with a negative one-time order.,Западная казарма заполнена. Освободи место отрицательным разовым заказом на вывоз запасов.
+ui.zero.stocked,The west barracks already has enough. Set a one-time order for 1 stone there to see a delivery.,"В западной казарме уже есть запас. Поставь там камню «Однократно» 1, чтобы увидеть доставку."
+ui.zero.cancel_export,Cancel the stone export at the west barracks. Set One-time to 0.,Отмени вывоз камня из западной казармы. В поле «Однократно» поставь 0.
+ui.zero.no_stone,No free stone yet. Check the quarry and the workers bringing stone home.,"Свободного камня пока нет. Проверь залежь и рабочих, которые несут добычу домой."
+ui.zero.no_carrier,No carriers. Open a nest → Ants and hire a carrier.,Нет носильщиков. Открой муравейник → «Муравьи» и найми носильщика.

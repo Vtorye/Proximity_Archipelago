@@ -237,6 +237,7 @@ func guide_cell() -> Vector2i:
 
 func guide_cells() -> Array[Vector2i]:
 	match phase:
+		Phase.ORDERS: return _delivery_guides()
 		Phase.INTRO:
 			if stage == Stage.ROYAL_ORDER:
 				return [_zero.order_cell, _zero.followup_cell]
@@ -287,16 +288,7 @@ func status_text() -> String:
 			return tr("ui.zero.upgrades_building") % (int(_lesson_has_sawmill()) + int(_lesson_has_quarry()))
 		return super.status_text()
 	match phase:
-		Phase.ORDERS:
-			var depot := _demonstration_depot()
-			if depot == null:
-				return ""
-			var order := depot.order_of(str(_stone.id))
-			if not depot.orders.has(str(_stone.id)) or int(order.max) <= _zero.depot_minimum:
-				return tr("ui.zero.set_max") % [_zero.depot_maximum, _zero.depot_minimum]
-			if int(order.min) == 0 or int(order.min) == int(order.max):
-				return tr("ui.zero.set_min") % _zero.depot_minimum
-			return tr("ui.zero.wait_transfer")
+		Phase.ORDERS: return _transfer_hint()
 		Phase.WALL: return tr("ui.zero.wall_goal")
 		Phase.STATUES:
 			var finished := 0
@@ -332,6 +324,68 @@ func status_text() -> String:
 		Phase.EVACUATION: return tr("ui.zero.board_goal")
 		Phase.ESCORT: return tr("ui.chapter.escort_hint")
 	return ""
+
+func _order_set(depot: House) -> bool:
+	var order := depot.order_of(str(_stone.id))
+	return int(order.min) == _zero.depot_minimum and int(order.max) == _zero.depot_maximum
+
+func _stone_stock(depot: House) -> int:
+	return world.inventory.stock_of(world.logistics.store_of(depot), _stone)
+
+func _reserved_source(depot: House) -> House:
+	var reserved: House
+	for source in world.logistics.nests():
+		if source == depot or _stone_stock(source) == 0:
+			continue
+		if world.logistics.order_surplus(source, _stone) > 0:
+			return null
+		if reserved == null or _stone_stock(source) > _stone_stock(reserved):
+			reserved = source
+	return reserved
+
+func _transfer_hint() -> String:
+	var depot := _demonstration_depot()
+	if depot == null:
+		return ""
+	var id := str(_stone.id)
+	var order := depot.order_of(id)
+	if int(order.max) != _zero.depot_maximum:
+		return tr("ui.zero.set_max") % [_zero.depot_maximum, _zero.depot_minimum]
+	if int(order.min) != _zero.depot_minimum:
+		return tr("ui.zero.set_min") % _zero.depot_minimum
+	var incoming := int(depot.incoming.get(id, 0))
+	if incoming > 0:
+		return tr("ui.zero.in_transit") % incoming
+	if int(depot.requests.get(id, 0)) < 0:
+		return tr("ui.zero.cancel_export")
+	if world.inventory.free_space(world.logistics.store_of(depot)) <= 0:
+		return tr("ui.zero.no_space")
+	if _stone_stock(depot) >= int(order.min) and int(depot.requests.get(id, 0)) == 0:
+		return tr("ui.zero.stocked")
+	var source := _reserved_source(depot)
+	if source != null:
+		return tr("ui.zero.lower_reserve") % [_stone_stock(source), int(source.order_of(id).min)]
+	if world.inventory.available(_stone) <= 0:
+		return tr("ui.zero.no_stone")
+	if not world.population.agents().any(func(ant: AntAgent): return ant.role == AntAgent.Role.CARRIER):
+		return tr("ui.zero.no_carrier")
+	return tr("ui.zero.wait_transfer")
+
+func _delivery_guides() -> Array[Vector2i]:
+	var depot := _demonstration_depot()
+	if depot == null or not _order_set(depot):
+		return [_zero.delivery_cell]
+	var cells: Array[Vector2i] = [_zero.delivery_cell]
+	if int(depot.incoming.get(str(_stone.id), 0)) > 0:
+		for ant in world.population.agents():
+			var transport := ant.transport
+			if transport.shipment and transport.delivery_nest == depot and not transport.cargo.is_empty() and transport.cargo.front().type == _stone:
+				cells.append(world.route_service.world_to_cell(ant.global_position))
+	elif world.logistics.order_need(depot, _stone) > 0:
+		var source := _reserved_source(depot)
+		if source != null:
+			return [source.cell]
+	return cells
 
 func _complete_building(cell: Vector2i, option: BuildOption) -> bool:
 	var building := world.registry.at(cell)
@@ -423,7 +477,13 @@ func _process(_delta: float) -> void:
 			if stage == Stage.FREE_BUILD and _lesson_has_sawmill() and _lesson_has_quarry():
 				_complete_lesson(Phase.STATUES, "statues")
 		Phase.ORDERS:
-			if _transport_delivered > 0: _complete_lesson(Phase.BRIEFING, "briefing")
+			var depot := _demonstration_depot()
+			if depot != null and _transport_delivered > 0 and _order_set(depot):
+				_complete_lesson(Phase.BRIEFING, "briefing")
+			else:
+				var hint := _transfer_hint()
+				if hint != story.lesson_hint():
+					story.show_hint(hint)
 		Phase.WALL:
 			if _complete_building(_zero.wall_cell, _zero.wall): _complete_lesson(Phase.INTRO, "early_requests")
 		Phase.STATUES:
@@ -462,9 +522,8 @@ func _on_quarry_produced(type: ResourceType, amount: int) -> void:
 
 func _on_stock_transferred(source: House, target: Building, type: ResourceType, amount: int) -> void:
 	if phase == Phase.ORDERS and source != target and target == _demonstration_depot() and type == _stone:
-		var order := (target as House).order_of(str(type.id))
-		if int(order.min) > 0 and int(order.max) > int(order.min):
-			_transport_delivered += amount
+		# A carrier may arrive while the player is still editing the second field.
+		_transport_delivered += amount
 
 func _on_built(option: BuildOption, _cell: Vector2i) -> void:
 	if phase == Phase.INTRO:
