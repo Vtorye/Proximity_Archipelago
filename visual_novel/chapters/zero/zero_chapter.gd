@@ -138,6 +138,8 @@ func allows_placement(option: BuildOption, cell: Vector2i, order: TaskBuildOrder
 	if _scripted:
 		return true
 	if phase == Phase.INTRO:
+		if stage == Stage.ROYAL_ORDER:
+			return allows_tool(option, order) and cell in [_zero.order_cell, _zero.followup_cell]
 		if stage == Stage.FREE_BUILD and option == null:
 			return not story.is_modal and _can_remove_lesson_upgrade(cell)
 		return super.allows_placement(option, cell, order)
@@ -225,6 +227,8 @@ func guide_cell() -> Vector2i:
 func guide_cells() -> Array[Vector2i]:
 	match phase:
 		Phase.INTRO:
+			if stage == Stage.ROYAL_ORDER:
+				return [_zero.order_cell, _zero.followup_cell]
 			if stage == Stage.FREE_BUILD:
 				var targets: Array[Vector2i] = []
 				if not _lesson_has_sawmill():
@@ -459,9 +463,12 @@ func _road_finished_scene() -> String:
 	return "after_road" if _full_lessons else "opening_order"
 
 func _on_order_completed(order: TaskBuildOrder) -> void:
-	if not _full_lessons and phase == Phase.INTRO and stage == Stage.ROYAL_ORDER and order.task == _zero.opening_order:
+	if phase == Phase.INTRO and stage == Stage.ROYAL_ORDER and order.task == _zero.opening_order:
 		_first_choice = order.variant.building.id
-		_play_opening_reaction()
+		if _full_lessons:
+			story.play("ending_" + str(order.variant.id))
+		else:
+			_play_opening_reaction()
 	else:
 		super._on_order_completed(order)
 
@@ -638,7 +645,7 @@ func capture_state() -> Dictionary:
 	state.merge({"phase": phase, "seen_priority": _saw_priority,
 		"quarry_mined": _quarry_mined, "wall_ordered": _wall_ordered,
 		"legacy_lessons": _full_lessons, "execution_seen": _execution_seen})
-	state["version"] = 5
+	state["version"] = 6
 	return state
 
 func restore_state(saved: Dictionary) -> void:
@@ -656,13 +663,32 @@ func restore_state(saved: Dictionary) -> void:
 		stage = Stage.WORKER_ADVICE if not _first_choice.is_empty() else Stage.INTRO
 	if version < 4:
 		_restore_legacy_orders()
+	if version < 6 and world.tasks.level == 1:
+		_trim_old_requests()
+
+func _trim_old_requests() -> void:
+	# Keep a wall or a second gift already being played, including unfinished sites.
+	var director := world.tasks
+	var remaining: Array[String] = []
+	for task in director.slots:
+		if task == null:
+			continue
+		if task == _zero.wall_order and phase != Phase.WALL:
+			continue
+		if task == _zero.followup_order and stage != Stage.SECOND_ORDER:
+			continue
+		remaining.append(str(task.id))
+	var state := director.capture_state()
+	state.slots = remaining
+	state.closed = director.stage().tasks.size() - remaining.size()
+	director.restore_state(state)
 
 func _restore_legacy_orders() -> void:
 	var director := world.tasks
 	if director.level != 1:
 		return
 	var state := director.capture_state()
-	var pending: Array[TaskSpec] = director.stage().tasks.duplicate()
+	var pending: Array[TaskSpec] = director.deck.requests.duplicate()
 	# Older decks allowed either of two cards for the second order.
 	if director.completed_count >= 1:
 		pending.erase(_zero.opening_order)

@@ -836,7 +836,7 @@ ui.zero.gifts,A gift for the Queen,Подарок королеве
 ui.zero.road_advice,The Queen put in a request for a path. Open Progression and pick it under Requests. Mark the gap by the nest and confirm. We'll bring the materials.,Королева уже заказала тропинку. Открой «Прогрессию» и найди её в «Запросах». Отметь разрыв у муравейника и подтверди план. Материалы принесём мы.
 ui.zero.choice,"A feast, because I'm hungry. Or a statue, because I'm vain. Pick whichever makes you think of me more fondly.","Пир, потому что я голодная. Или статуя, потому что я тщеславная. Выбирай то, от чего я тебе больше нравлюсь."
 ui.zero.gift_cost,Food and wood for a feast. Stone and wood for a statue. The price is on the card.,"На пир нужны еда и дерево, на статую — камень и дерево. Цену увидишь на карточке."
-ui.zero.gift_goal,Progression (T) → Requests. Choose a feast or a statue. Click the gold tile and press Enter.,Прогрессия (T) → Запросы. Выбери пир или статую. Нажми на золотую клетку и подтверди план клавишей Enter.
+ui.zero.gift_goal,Progression (T) → Requests. Pick a feast or a statue. Choose either gold tile and press Enter.,Прогрессия (T) → Запросы. Выбери пир или статую. Нажми на любую из двух золотых клеток и подтверди план клавишей Enter.
 ui.zero.other_request,Now give me whichever you didn't choose. I require variety.,"А теперь сделай то, что не выбрала в первый раз. Мне нужно разнообразие."
 ui.zero.next_goal,Progression (T) → Requests. Place “%s” on the gold tile and press Enter.,Прогрессия (T) → Запросы. Поставь «%s» на золотую клетку и нажми Enter.
 ui.zero.plan_accepted,Plan confirmed. Watch the carriers bring materials and finish construction.,План принят. Проследи за носильщиками. Они доставят материалы и закончат стройку.

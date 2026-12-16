@@ -47,13 +47,13 @@ Queen: ui.zero.gift_goal [#action=order]
 Queen: ui.story.tutorial.feast [#portrait=eating]
 Courier: ui.chapter.feast_expires
 Queen: ui.chapter.distraction
-=> handoff
+=> after_both
 
 ~ ending_diversion
 Queen: ui.story.tutorial.statue
 Protagonist: ui.chapter.statue_blocks
 Queen: ui.chapter.statue_whatever
-=> handoff
+=> after_both
 
 ~ handoff
 Queen: ui.zero.other_request
@@ -74,7 +74,7 @@ Queen: ui.chapter.statue_whatever
 
 ~ after_road
 Queen: ui.story.tutorial.road_done
-=> wall
+=> early_requests
 
 ~ early_requests
 Queen: ui.zero.choice [#portrait=eating]

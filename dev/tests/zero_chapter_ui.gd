@@ -110,15 +110,11 @@ func _run_lessons() -> void:
 	await _capture("01-road")
 	expect(not screen.world.inventory.quantities_known, "the original courier lesson still shows infinite resources")
 	await _order(_rules.road_order, &"road", _rules.road_cell)
-	if not await _until_phase(ZeroChapter.Phase.WALL): return
-	await _dialogue()
-	await _order(_rules.wall_order, &"wall", _rules.wall_cell)
 	await _until_stage(FirstChapter.Stage.ROYAL_ORDER)
 	var feast_first := "--statue-first" not in OS.get_cmdline_user_args()
 	await _capture("02-choice")
-	await _order(_rules.opening_order, &"feast" if feast_first else &"statue", _rules.order_cell)
-	await _until_stage(FirstChapter.Stage.SECOND_ORDER)
-	await _order(_rules.followup_order, &"statue" if feast_first else &"feast", _rules.followup_cell)
+	expect(_zero_chapter.guide_cells() == [_rules.order_cell, _rules.followup_cell], "both gift sites are available")
+	await _order(_rules.opening_order, &"feast" if feast_first else &"statue", _rules.order_cell if feast_first else _rules.followup_cell)
 	await _until_stage(FirstChapter.Stage.WORKER_ADVICE)
 	await _talk_to(&"Worker")
 	await _dialogue()
@@ -152,23 +148,23 @@ func _run_lessons() -> void:
 	expect(old_source.entry_cells().all(func(cell: Vector2i): return screen.world.route_service.request_route(
 		screen.world.planner.accessible_entry(screen.world.logistics.main_nest), cell).is_valid()),
 		"all approaches to the old stone are reachable before the commission")
-	expect(screen.world.tasks.completed_count == 4 and screen.world.tasks.level == 1,
-		"four royal orders precede the three-statue assignment")
+	expect(screen.world.tasks.completed_count == 2 and screen.world.tasks.level == 1,
+		"the path and one gift precede the three-statue assignment")
 	await _order_plan(_rules.statue_order, &"statue", _rules.statue_cells)
 	expect(screen.save_game("user://zero-statues.save") == OK, "the batch can be saved while its materials are in transit")
 	await _reload("user://zero-statues.save")
 	_zero_chapter = screen.chapter
 	old_source = screen.world.registry.at(_rules.stone_cell) as Workplace
 	if not await _until_phase(ZeroChapter.Phase.REMOVE_WALL): return
-	expect(screen.world.tasks.completed_count == 5 and screen.world.tasks.level == 2,
-		"the three statues complete the fifth order and advance the normal task level")
+	expect(screen.world.tasks.completed_count == 3 and screen.world.tasks.level == 2,
+		"the three statues complete the third order and advance the normal task level")
 	await _dialogue()
 	expect(_saw_line("ui.chapter.infinite_question") and _saw_line("ui.zero.real_stock") and screen.world.inventory.quantities_known,
 		"the planner explains the queen's infinity sign and reveals the real stock")
 	expect(old_source.entry_cells().all(func(cell: Vector2i): return not screen.world.route_service.walkable(cell)),
 		"completed statues close all approaches to the old stone")
-	expect(screen.world.prices.event_count(GameEvents.Kind.BUILDING_BUILT, &"statue") == 4,
-		"all three statues completed in addition to the original request")
+	expect(screen.world.prices.event_count(GameEvents.Kind.BUILDING_BUILT, &"statue") == (3 if feast_first else 4),
+		"the original gift only adds a statue when chosen")
 	expect(not _zero_chapter.allows_placement(null, _rules.statue_cells[0]), "the wall must come down first")
 	await _capture("03-wall")
 	await _paint_plan(&"demolish", _rules.demolition_wall_cells)
