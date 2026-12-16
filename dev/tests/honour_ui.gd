@@ -8,16 +8,18 @@ func _run() -> void:
 	get_viewport().add_child(BOOT.instantiate())
 	if not await _until(func(): return Router.current_screen_key() == &"main_menu" and not Router.is_navigating()):
 		return
-	await click(Router._current.controls[&"play"])
-	await click(Router._current.get_node("%Add"))
-	await click(Router._current.get_node("%Start"))
+	# Existing Honour saves still use the authored prologue and its own rules.
+	Router.goto(&"match", {"tutorial": true, "honour_prologue": true})
+	if not await _until(func(): return Router.current_screen_key() == &"match" and not Router.is_navigating()):
+		return
+	var snapshot := SessionSave.capture(Router._current.world)
+	Router.goto(&"match", {"snapshot": snapshot, "save_path": _output.path_join("honour-playtest.save")})
 	if not await _until(func(): return Router.current_screen_key() == &"match" and not Router.is_navigating()):
 		return
 	screen = Router._current
-	screen._save_path = _output.path_join("honour-playtest.save")
 	var world: World = screen.world
 	var chapter := world.chapter as HonourPrologue
-	if not _require(chapter != null, "normal Match starts the new prologue"):
+	if not _require(chapter != null, "Match still supports the Honour prologue"):
 		return
 	expect(chapter.ship() != null and not chapter.ship().accepting_cargo, "the empty barge is already on the authored map")
 	expect(not world.inventory.quantities_known, "material totals are hidden in the opening")
