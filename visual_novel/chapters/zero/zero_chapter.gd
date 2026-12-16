@@ -21,7 +21,8 @@ var _quarry_roads: Array[Vector2i] = []
 var _saw_priority := false
 var _quarry_mined := 0
 var _wall_ordered := false
-var _legacy_lessons := false
+# Short introductions already in progress keep their original sequence.
+var _full_lessons := true
 var _preparation_ready := false
 var _execution_seen := false
 var _breach_running := false
@@ -52,7 +53,7 @@ func configure(colony: World, dialogue: StoryOverlay) -> void:
 	if depot != null:
 		depot.stock_order_changed.connect(_resume_hint)
 	colony.population.allow_warriors = false
-	story.set_lesson_skip(true)
+	story.set_lesson_skip(false)
 	story.lesson_skip_requested.connect(_skip_lessons)
 
 func start(saved: Dictionary = {}) -> void:
@@ -65,7 +66,7 @@ func start(saved: Dictionary = {}) -> void:
 		_skip_lessons()
 	else:
 		world.inventory.quantities_known = false
-		story.play("opening")
+		story.play("intro")
 
 func save_layout_id() -> String:
 	return LevelLayout.ZERO_ISLAND_ID
@@ -183,6 +184,7 @@ func preferred_option() -> StringName:
 			return _zero.wishes[2 if _lesson_has_sawmill() else 1].id
 		return super.preferred_option()
 	match phase:
+		Phase.REMOVE_WALL, Phase.REMOVE_STATUE, Phase.REMOVE_SOURCE: return &"demolish"
 		Phase.QUARRY: return _zero.road.id
 		Phase.PREPARATION: return _zero.ship.id if ship() == null else _zero.road.id
 	return &""
@@ -212,6 +214,10 @@ func guide_cell() -> Vector2i:
 		Phase.PREPARATION, Phase.EVACUATION:
 			if ship() == null or phase == Phase.EVACUATION:
 				return _zero.ship_cell
+			for cell in _zero.route_cells:
+				if not _is_road(cell):
+					return cell
+			return TileGrid.NO_CELL
 	return super.guide_cell()
 
 func guide_cells() -> Array[Vector2i]:
@@ -224,6 +230,10 @@ func guide_cells() -> Array[Vector2i]:
 				if not _lesson_has_quarry():
 					targets.append(_zero.stone_cell)
 				return targets
+		Phase.QUARRY:
+			var route := _quarry_roads.filter(func(cell: Vector2i): return cell != _quarry_cell and not _is_road(cell))
+			if not route.is_empty():
+				return route
 		Phase.STATUES: return _zero.statue_cells.filter(func(cell: Vector2i): return not _complete_building(cell, _zero.statue))
 		Phase.REMOVE_WALL: return _zero.demolition_wall_cells.filter(func(cell: Vector2i): return world.registry.at(cell) != null)
 	return super.guide_cells()
@@ -234,9 +244,21 @@ func navigation_changed(mode: int) -> void:
 		_resume_hint()
 
 func status_text() -> String:
+	var request := _lesson_order()
 	if phase == Phase.INTRO:
+		if stage == Stage.ROYAL_ORDER:
+			request = _zero.opening_order
+		elif stage == Stage.SECOND_ORDER:
+			request = _zero.followup_order
+	if request != null and world.tasks.placed_order(request) != null and phase != Phase.STATUES:
+		return tr("ui.zero.plan_accepted")
+	if phase == Phase.INTRO:
+		if stage == Stage.ROYAL_ORDER:
+			return tr("ui.zero.gift_goal")
+		if stage == Stage.SECOND_ORDER:
+			return tr("ui.zero.next_goal") % tr(_other_choice().display_name)
 		if stage == Stage.ROAD:
-			return tr("ui.zero.road_order_goal") if _legacy_lessons else tr("ui.zero.opening_road_hint")
+			return tr("ui.zero.road_order_goal") if _full_lessons else tr("ui.zero.opening_road_hint")
 		if stage == Stage.FREE_BUILD:
 			if _lesson_has_sawmill():
 				return tr("ui.zero.quarry_upgrade_goal")
@@ -251,7 +273,7 @@ func status_text() -> String:
 				return ""
 			var order := depot.order_of(str(_stone.id))
 			if not depot.orders.has(str(_stone.id)) or int(order.max) <= _zero.depot_minimum:
-				return tr("ui.zero.set_max") % _zero.depot_maximum
+				return tr("ui.zero.set_max") % [_zero.depot_maximum, _zero.depot_minimum]
 			if int(order.min) == 0 or int(order.min) == int(order.max):
 				return tr("ui.zero.set_min") % _zero.depot_minimum
 			return tr("ui.zero.wait_transfer")
@@ -266,7 +288,8 @@ func status_text() -> String:
 		Phase.REMOVE_STATUE: return tr("ui.zero.remove_statue_goal")
 		Phase.REMOVE_SOURCE: return tr("ui.zero.remove_source_goal")
 		Phase.QUARRY:
-			return tr("ui.zero.quarry_goal") % [_quarry_mined, _zero.quarry_target]
+			var paved := _quarry_roads.all(func(cell: Vector2i): return cell == _quarry_cell or _is_road(cell))
+			return tr("ui.zero.quarry_wait" if paved else "ui.zero.quarry_goal") % [_quarry_mined, _zero.quarry_target]
 		Phase.PREPARATION:
 			if _preparation_ready:
 				return tr("ui.zero.preparation_ready")
@@ -280,7 +303,8 @@ func status_text() -> String:
 					boat.manifest.get(str(item.type.id), 0) if boat != null else 0, item.amount])
 			lines.append(" · ".join(cargo))
 			var depot := _quarry_depot()
-			if boat != null and is_instance_valid(depot) and world.logistics.order_surplus(depot, _stone) == 0:
+			if boat != null and boat.required_need(_stone) > 0 and is_instance_valid(depot) \
+					and world.inventory.stock_of(depot, _stone) > 0 and world.logistics.order_surplus(depot, _stone) == 0:
 				lines.append(tr("ui.zero.reserve_hint"))
 			return "\n".join(lines)
 		Phase.EVACUATION: return tr("ui.zero.board_goal")
@@ -357,7 +381,7 @@ func _enter(next: Phase, focus := true) -> void:
 	world.build_controller.demolition_limit = 1 if phase == Phase.REMOVE_STATUE else 0
 	# Saved phase IDs predate the current lesson order. The courier now follows the planner.
 	world.inventory.quantities_known = phase not in [Phase.INTRO, Phase.WALL, Phase.STATUES]
-	story.set_lesson_skip(phase < Phase.PREPARATION)
+	story.set_lesson_skip(not _full_lessons and phase < Phase.PREPARATION)
 	presentation_changed.emit()
 	_resume_hint()
 	var target := guide_cell()
@@ -427,10 +451,10 @@ func _on_built(option: BuildOption, _cell: Vector2i) -> void:
 	_resume_hint()
 
 func _road_finished_scene() -> String:
-	return "after_road" if _legacy_lessons else "opening_order"
+	return "after_road" if _full_lessons else "opening_order"
 
 func _on_order_completed(order: TaskBuildOrder) -> void:
-	if not _legacy_lessons and phase == Phase.INTRO and stage == Stage.ROYAL_ORDER and order.task == _zero.opening_order:
+	if not _full_lessons and phase == Phase.INTRO and stage == Stage.ROYAL_ORDER and order.task == _zero.opening_order:
 		_first_choice = order.variant.building.id
 		_play_opening_reaction()
 	else:
@@ -592,7 +616,7 @@ func capture_state() -> Dictionary:
 	var state := super.capture_state()
 	state.merge({"phase": phase, "seen_priority": _saw_priority,
 		"quarry_mined": _quarry_mined, "wall_ordered": _wall_ordered,
-		"legacy_lessons": _legacy_lessons, "execution_seen": _execution_seen})
+		"legacy_lessons": _full_lessons, "execution_seen": _execution_seen})
 	state["version"] = 5
 	return state
 
@@ -600,7 +624,7 @@ func restore_state(saved: Dictionary) -> void:
 	super.restore_state(saved)
 	phase = clampi(int(saved.get("phase", Phase.INTRO)), Phase.INTRO, Phase.EXECUTION) as Phase
 	var version: int = saved.get("version", 2)
-	_legacy_lessons = saved.get("legacy_lessons", version < 5)
+	_full_lessons = saved.get("legacy_lessons", version < 5)
 	_execution_seen = saved.get("execution_seen", false)
 	_saw_priority = saved.get("seen_priority", false)
 	_quarry_mined = clampi(int(saved.get("quarry_mined", 0)), 0, _zero.quarry_target)
@@ -662,9 +686,9 @@ func _resume() -> void:
 				_complete_lesson(Phase.STATUES, "statues")
 			elif stage == Stage.ROAD and _is_road(_zero.road_cell):
 				story.play("early_requests" if _wall_ordered else _road_finished_scene())
-			elif not _legacy_lessons and stage == Stage.INTRO:
+			elif not _full_lessons and stage == Stage.INTRO:
 				story.play("opening")
-			elif not _legacy_lessons and stage == Stage.ROYAL_ORDER and not _first_choice.is_empty():
+			elif not _full_lessons and stage == Stage.ROYAL_ORDER and not _first_choice.is_empty():
 				_play_opening_reaction()
 			else:
 				super._resume()
