@@ -351,14 +351,14 @@ func _order_set(depot: House) -> bool:
 func _stock(depot: House, type: ResourceType) -> int:
 	return world.inventory.stock_of(world.logistics.store_of(depot), type)
 
-func _reserved_source(type: ResourceType, depot: House = null) -> House:
+func _reserved_source(type: ResourceType, depot: House = null, preferred: House = null) -> House:
 	var reserved: House
 	for source in world.logistics.nests():
 		if source == depot or _stock(source, type) == 0:
 			continue
 		if world.logistics.order_surplus(source, type) > 0:
 			return null
-		if reserved == null or _stock(source, type) > _stock(reserved, type):
+		if reserved == null or source == preferred or (reserved != preferred and _stock(source, type) > _stock(reserved, type)):
 			reserved = source
 	return reserved
 
@@ -373,11 +373,16 @@ func _update_cargo_reserve() -> bool:
 		for item in _zero.minimum_cargo:
 			if boat.required_need(item.type) == 0:
 				continue
-			_held_depot = _reserved_source(item.type)
-			if _held_depot != null:
+			# Retain a still relevant hint while the player edits its order.
+			if _held_depot != null and item.type != previous_type:
+				continue
+			var source := _reserved_source(item.type, null, previous)
+			if source != null:
+				_held_depot = source
 				_held_type = item.type
-				_held_minimum = int(_held_depot.order_of(str(item.type.id)).min)
-				break
+				_held_minimum = int(source.order_of(str(item.type.id)).min)
+				if item.type == previous_type:
+					break
 	return previous != _held_depot or previous_type != _held_type or previous_minimum != _held_minimum
 
 func _transfer_hint() -> String:
