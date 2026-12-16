@@ -314,7 +314,11 @@ func _order(task: TaskSpec, building_id: StringName, cell: Vector2i) -> void:
 	for request: TaskRequest in screen.hud.task_panel.get_node("%Requests").get_children():
 		if request.task != task:
 			continue
-		for offer: TaskOffer in request.get_node("%Offers").get_children():
+		var offers := request.get_node("%Offers").get_children()
+		for offer: TaskOffer in offers:
+			expect(_chapter.allows_order(task.id, offer.order.variant.id), "every visible offer is selectable")
+		await _capture("order-" + str(task.id))
+		for offer: TaskOffer in offers:
 			if offer.order.variant.building.id == building_id:
 				await click(offer.placement)
 				screen._focus_chapter_cell(cell)
@@ -367,6 +371,7 @@ func _dialogue() -> void:
 		var entry: LineEdit = screen.story.get_node("%NameInput")
 		if screen.story.get_node("%NameWindow").visible:
 			if entry.text.is_empty():
+				await _capture("00-name")
 				var beat: Timer = screen.story.get_node("%NameBeat")
 				expect(beat.is_stopped(), "the name gag waits until typing begins")
 				entry.text = "A"

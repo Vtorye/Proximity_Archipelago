@@ -13,9 +13,9 @@ func _run() -> void:
 	get_viewport().add_child(BOOT.instantiate())
 	await _navigation(&"main_menu")
 	if "--from-prologue" in OS.get_cmdline_user_args():
-		var landing := SessionSave.read(_output.path_join("honour-playtest.save"))
+		var landing := SessionSave.read(_output.path_join("zero-playtest.save"))
 		if landing.is_empty():
-			push_error("Run honour_ui with the same COLONY_CAPTURE_DIR first.")
+			push_error("Run zero_chapter_ui with the same COLONY_CAPTURE_DIR first.")
 			get_tree().quit(1)
 			return
 		Router.goto(&"match", {"snapshot": landing, "save_path": _slot})
