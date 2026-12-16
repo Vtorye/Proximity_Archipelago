@@ -13,13 +13,13 @@ var _controller: BuildController
 var _offers: Array[TaskOffer] = []
 var _placed: TaskBuildOrder
 
-func configure(director: TaskDirector, definition: TaskSpec, number: int) -> void:
+func configure(director: TaskDirector, definition: TaskSpec, number: int, order_filter := Callable()) -> void:
 	task = definition
 	_controller = director.world.build_controller
 	%Title.text = tr(task.title) if director.world.uses_tribute_ladder() or task.build_count > 1 else tr("ui.task.numbered_title") % [director.level, number]
 	_placed = director.placed_order(task)
 	for variant in task.request_variants():
-		if variant.building == null:
+		if variant.building == null or (order_filter.is_valid() and not order_filter.call(task.id, variant.id)):
 			continue
 		var offer: TaskOffer = OFFER.instantiate()
 		%Offers.add_child(offer)

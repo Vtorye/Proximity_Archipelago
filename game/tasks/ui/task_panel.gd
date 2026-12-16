@@ -148,7 +148,7 @@ func _refresh() -> void:
 			continue
 		var request: TaskRequest = REQUEST.instantiate()
 		_requests.add_child(request)
-		request.configure(director, task, index + 1)
+		request.configure(director, task, index + 1, _order_filter)
 		request.refresh_prices(_pending_prices)
 		request.set_selection(_selection)
 		request.order_requested.connect(order_requested.emit)
