@@ -21,6 +21,12 @@ theme_override_constants/margin_bottom = 0
 [node name="Image" parent="Placement/Margin/Content/Artwork" index="1"]
 custom_minimum_size = Vector2(16, 16)
 
+[node name="Caption" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 12
+
 [node name="Reward" type="RichTextLabel" parent="."]
 unique_name_in_owner = true
 mouse_filter = 2
