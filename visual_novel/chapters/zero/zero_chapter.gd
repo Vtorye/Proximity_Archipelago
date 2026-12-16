@@ -10,8 +10,9 @@ const ORIGINAL_QUARRY_ROADS: Array[Vector2i] = [
 	Vector2i(32, 21), Vector2i(32, 20), Vector2i(31, 20), ORIGINAL_QUARRY_CELL]
 
 enum Phase { INTRO, ORDERS = 2, WALL, STATUES, REMOVE_WALL, REMOVE_STATUE, REMOVE_SOURCE,
-	QUARRY, BRIEFING, PREPARATION, MILITARY, BREACH, DEMAND, EVACUATION, ESCORT, FAREWELL, COMPLETE, EXECUTION }
+	QUARRY, BRIEFING, PREPARATION, MILITARY, BREACH, DEMAND, EVACUATION, ESCORT, FAREWELL, COMPLETE, EXECUTION, MIRACLE }
 
+@onready var miracle: RoadMiracle = $RoadMiracle
 var phase := Phase.INTRO
 var skip_lessons := false
 var _zero: ZeroChapterRules
@@ -33,6 +34,7 @@ var _spider: SpiderAgent
 func configure(colony: World, dialogue: StoryOverlay) -> void:
 	super.configure(colony, dialogue)
 	_zero = colony.chapter_rules as ZeroChapterRules
+	miracle.healed.connect(func(): story.play("healed"))
 	colony.match_controller.countdown_enabled = false
 	_stone = colony.inventory.type_by_id(&"stone")
 	_quarry_cell = _zero.finite_stone_cell
@@ -213,6 +215,7 @@ func highlighted_control() -> StringName:
 
 func guide_cell() -> Vector2i:
 	match phase:
+		Phase.MIRACLE: return TileGrid.NO_CELL if miracle.healing else _zero.road_cell
 		Phase.QUARRY: return _quarry_cell
 		Phase.ORDERS: return _zero.delivery_cell
 		Phase.WALL: return _zero.wall_cell
@@ -288,6 +291,7 @@ func status_text() -> String:
 			return tr("ui.zero.upgrades_building") % (int(_lesson_has_sawmill()) + int(_lesson_has_quarry()))
 		return super.status_text()
 	match phase:
+		Phase.MIRACLE: return "" if miracle.healing else tr("ui.zero.repair")
 		Phase.ORDERS: return _transfer_hint()
 		Phase.WALL: return tr("ui.zero.wall_goal")
 		Phase.STATUES:
@@ -430,9 +434,16 @@ func _on_action(action: StringName) -> void:
 		&"remove_source": _enter(Phase.REMOVE_SOURCE)
 		&"quarry": _enter(Phase.QUARRY)
 		&"preparation": _begin_preparation()
+		&"miracle":
+			if phase == Phase.EXECUTION:
+				_execution_seen = true
+				_enter(Phase.MIRACLE)
+			else:
+				# Older evacuation saves already have a departure in progress.
+				story.play.call_deferred("healed")
 		&"execution_complete":
 			_execution_seen = true
-			if phase == Phase.EXECUTION:
+			if phase == Phase.MIRACLE:
 				_enter(Phase.MILITARY, false)
 				_run_military()
 			else:
@@ -450,8 +461,18 @@ func _on_action(action: StringName) -> void:
 			_depart()
 		_: super._on_action(action)
 
+func try_repair(cell: Vector2i) -> bool:
+	if phase != Phase.MIRACLE or cell != _zero.road_cell:
+		return false
+	miracle.heal()
+	_resume_hint()
+	return true
+
 func _enter(next: Phase, focus := true) -> void:
 	phase = next
+	if phase == Phase.MIRACLE:
+		miracle.global_position = world.route_service.cell_to_world(_zero.road_cell)
+		miracle.show()
 	if phase == Phase.PREPARATION:
 		_preparation_ready = _loaded_ship_connected()
 	world.build_controller.demolition_limit = 1 if phase == Phase.REMOVE_STATUE else 0
@@ -729,7 +750,7 @@ func capture_state() -> Dictionary:
 
 func restore_state(saved: Dictionary) -> void:
 	super.restore_state(saved)
-	phase = clampi(int(saved.get("phase", Phase.INTRO)), Phase.INTRO, Phase.EXECUTION) as Phase
+	phase = clampi(int(saved.get("phase", Phase.INTRO)), Phase.INTRO, Phase.MIRACLE) as Phase
 	var version: int = saved.get("version", 2)
 	_full_lessons = saved.get("legacy_lessons", version < 5)
 	_execution_seen = saved.get("execution_seen", false)
@@ -801,7 +822,7 @@ func _resume() -> void:
 	world.match_controller.countdown_enabled = false
 	world.match_controller.countdown_suspended = true
 	_spider = world.combat.spiders.front() if not world.combat.spiders.is_empty() else null
-	_enter(phase, false)
+	_enter(phase, phase == Phase.MIRACLE)
 	_configure_ship()
 	# Pre-execution snapshots can already be in the evacuation sequence.
 	if not _execution_seen and phase > Phase.PREPARATION and not world.voyage.departed:

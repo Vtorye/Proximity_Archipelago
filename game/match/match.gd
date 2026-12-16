@@ -461,6 +461,8 @@ func _cell_at(point: Vector2) -> Vector2i:
 	return map.local_to_map(map.get_global_transform_with_canvas().affine_inverse() * point)
 
 func _click_cell(cell: Vector2i) -> void:
+	if chapter == zero_chapter and zero_chapter.try_repair(cell):
+		return
 	var gate := world.registry.at(cell) as Gate
 	if gate == null or not gate.colony_owned or Router.has_overlay() or campaign_panel.visible:
 		_inspect_building(cell)

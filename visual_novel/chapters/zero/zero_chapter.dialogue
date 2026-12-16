@@ -251,6 +251,11 @@ Planner: ui.honour.story.last_words [#portrait=execution]
 Protagonist: ui.honour.story.feast_10
 Queen: ui.honour.story.feast_11
 Courier: ui.honour.story.feast_15
+Protagonist: ui.zero.crack
+Protagonist: ui.zero.repair [#action=miracle]
+=> END
+
+~ healed
 Courier: ui.honour.story.feast_17
 Protagonist: ui.honour.story.feast_18
 Courier: ui.honour.story.feast_19

@@ -856,3 +856,5 @@ ui.zero.stocked,The west barracks already has enough. Set a one-time order for 1
 ui.zero.cancel_export,Cancel the stone export at the west barracks. Set One-time to 0.,Отмени вывоз камня из западной казармы. В поле «Однократно» поставь 0.
 ui.zero.no_stone,No free stone yet. Check the quarry and the workers bringing stone home.,"Свободного камня пока нет. Проверь залежь и рабочих, которые несут добычу домой."
 ui.zero.no_carrier,No carriers. Open a nest → Ants and hire a carrier.,Нет носильщиков. Открой муравейник → «Муравьи» и найми носильщика.
+ui.zero.crack,The path by the nest… My first one. It split right across the middle.,Тропинка у муравейника… Моя первая. Треснула прямо посередине.
+ui.zero.repair,Click the crack in the marked path to mend it.,"Нажми на трещину на отмеченной тропинке, чтобы заделать её."

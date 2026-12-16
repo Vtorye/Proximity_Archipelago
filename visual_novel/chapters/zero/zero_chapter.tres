@@ -21,6 +21,7 @@ cues = {
 "execution": "241",
 "farewell": "183",
 "handoff": "58",
+"healed": "258",
 "intro": "1",
 "mentor": "145",
 "military": "167",
@@ -1269,11 +1270,11 @@ lines = {
 &"type": "dialogue"
 },
 "253": {
-&"character": "Courier",
+&"character": "Protagonist",
 &"id": "253",
 &"next_id": "254",
 &"static_id": "",
-&"text": "ui.honour.story.feast_17",
+&"text": "ui.zero.crack",
 &"type": "dialogue"
 },
 "254": {
@@ -1281,45 +1282,42 @@ lines = {
 &"id": "254",
 &"next_id": "255",
 &"static_id": "",
-&"text": "ui.honour.story.feast_18",
+&"tags": PackedStringArray("action=miracle"),
+&"text": "ui.zero.repair",
 &"type": "dialogue"
 },
 "255": {
-&"character": "Courier",
 &"id": "255",
-&"next_id": "256",
-&"static_id": "",
-&"text": "ui.honour.story.feast_19",
-&"type": "dialogue"
-},
-"256": {
-&"character": "Courier",
-&"id": "256",
-&"next_id": "257",
-&"static_id": "",
-&"text": "ui.honour.story.feast_21",
-&"type": "dialogue"
-},
-"257": {
-&"character": "Courier",
-&"id": "257",
-&"next_id": "258",
-&"static_id": "",
-&"tags": PackedStringArray("action=execution_complete"),
-&"text": "ui.honour.story.feast_21",
-&"type": "dialogue"
-},
-"258": {
-&"id": "258",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
+"256": {
+&"id": "256",
+&"next_id": "257",
+&"type": ""
+},
+"257": {
+&"id": "257",
+&"next_id": "258",
+&"type": "cue"
+},
+"258": {
+&"character": "Courier",
+&"id": "258",
+&"next_id": "259",
+&"static_id": "",
+&"text": "ui.honour.story.feast_17",
+&"type": "dialogue"
+},
 "259": {
+&"character": "Protagonist",
 &"id": "259",
 &"next_id": "260",
-&"type": ""
+&"static_id": "",
+&"text": "ui.honour.story.feast_18",
+&"type": "dialogue"
 },
 "26": {
 &"character": "Queen",
@@ -1331,7 +1329,44 @@ lines = {
 &"type": "dialogue"
 },
 "260": {
+&"character": "Courier",
 &"id": "260",
+&"next_id": "261",
+&"static_id": "",
+&"text": "ui.honour.story.feast_19",
+&"type": "dialogue"
+},
+"261": {
+&"character": "Courier",
+&"id": "261",
+&"next_id": "262",
+&"static_id": "",
+&"text": "ui.honour.story.feast_21",
+&"type": "dialogue"
+},
+"262": {
+&"character": "Courier",
+&"id": "262",
+&"next_id": "263",
+&"static_id": "",
+&"tags": PackedStringArray("action=execution_complete"),
+&"text": "ui.honour.story.feast_21",
+&"type": "dialogue"
+},
+"263": {
+&"id": "263",
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
+},
+"264": {
+&"id": "264",
+&"next_id": "265",
+&"type": ""
+},
+"265": {
+&"id": "265",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",

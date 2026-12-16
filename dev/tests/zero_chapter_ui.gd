@@ -276,6 +276,11 @@ func _play_preparation() -> void:
 	await click(ready)
 	if not await _until_phase(ZeroChapter.Phase.EXECUTION): return
 	await _dialogue()
+	if not await _until_phase(ZeroChapter.Phase.MIRACLE): return
+	await frames(3)
+	expect(_zero_chapter.miracle.is_visible_in_tree(), "Shuti sees the crack before the courier reacts")
+	await click_at(cell_point(_rules.road_cell))
+	if not await _until_phase(ZeroChapter.Phase.MILITARY): return
 	expect(_saw_line("ui.honour.story.last_words") and _saw_line("ui.honour.story.feast_21"),
 		"the sentence is pronounced and carried out before departure")
 	if not await _until_phase(ZeroChapter.Phase.EVACUATION): return
