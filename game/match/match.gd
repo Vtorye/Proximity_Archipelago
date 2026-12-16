@@ -77,6 +77,7 @@ func _ready() -> void:
 	if world.chapter_rules is ZeroChapterRules:
 		chapter = zero_chapter
 		zero_chapter.skip_lessons = payload.get("skip_lessons", false)
+		zero_chapter.delivery_started.connect(_dismiss_visible_nest_popup)
 		zero_chapter.camera_follow_requested.connect(func(actor: Node2D): _follow_actor = actor)
 	else:
 		zero_chapter.set_process(false)

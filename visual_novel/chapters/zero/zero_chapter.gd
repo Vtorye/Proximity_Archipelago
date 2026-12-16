@@ -3,6 +3,7 @@ extends FirstChapter
 ## The new opening uses the same match and construction interfaces as saved first chapters.
 
 signal camera_follow_requested(actor: Node2D)
+signal delivery_started
 
 ## Snapshots preserve their authored map, including the original, intramural quarry.
 const ORIGINAL_QUARRY_CELL := Vector2i(31, 19)
@@ -22,6 +23,7 @@ var _quarry_roads: Array[Vector2i] = []
 var _saw_priority := false
 var _quarry_mined := 0
 var _quarry_explained := false
+var _delivery_shown := false
 var _wall_ordered := false
 # Short introductions already in progress keep their original sequence.
 var _full_lessons := true
@@ -505,6 +507,10 @@ func _process(_delta: float) -> void:
 			if depot != null and _transport_delivered > 0 and _order_set(depot):
 				_complete_lesson(Phase.BRIEFING, "briefing")
 			else:
+				if not _delivery_shown and depot != null and _order_set(depot) and int(depot.incoming.get(str(_stone.id), 0)) > 0:
+					_delivery_shown = true
+					delivery_started.emit()
+					focus_requested.emit(depot.cell)
 				var hint := _transfer_hint()
 				if hint != story.lesson_hint():
 					story.show_hint(hint)

@@ -226,8 +226,8 @@ func _run_lessons() -> void:
 	expect(screen.nest_popup.get_node("%LessonHint").text == _zero_chapter.status_text(), "order targets remain visible in the nest")
 	row.maximum_input.value = _rules.depot_maximum
 	row.minimum_input.value = _rules.depot_minimum
-	await key(KEY_ESCAPE)
 	if await _until_phase(ZeroChapter.Phase.BRIEFING):
+		expect(not is_instance_valid(screen.nest_popup), "the first shipment brings the map back into view")
 		expect(_zero_chapter._transport_delivered > 0, "a carrier delivered the west barracks stone order")
 		await _dialogue()
 
