@@ -273,7 +273,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _active or Router.is_navigating() or story.is_modal or is_instance_valid(_follow_actor): return
 	var top: MenuBase = Router.top_overlay()
 	if top == null and event.is_action_pressed(&"ui_cancel") and not _building_active() and not campaign_panel.visible:
-		_open_settings()
+		if navigation_overlay.mode != NavigationOverlay.Mode.HIDDEN:
+			navigation_overlay.set_mode(NavigationOverlay.Mode.HIDDEN)
+			hud.set_navigation_mode(navigation_overlay.mode)
+			if _chapter_active:
+				chapter.navigation_changed(navigation_overlay.mode)
+		else:
+			_open_settings()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and (top is PauseMenu or (top == null and not _building_active())):

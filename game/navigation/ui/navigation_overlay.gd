@@ -45,10 +45,13 @@ var _reach_work_seconds := 0.0
 var _zones: Dictionary[House, NestZone] = {}
 
 func cycle() -> void:
+	set_mode((mode + 1) % Mode.size())
+
+func set_mode(next: int) -> void:
 	if mode == Mode.ZONES:
 		_zones.clear()
 		z_index = _route_z_index
-	mode = (mode + 1) % Mode.size()
+	mode = next
 	if mode == Mode.ZONES:
 		z_index = zone_z_index
 		_refresh_zones()
@@ -328,6 +331,8 @@ func _draw() -> void:
 			var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PRESENTATION.navigation_font_size).x
 			if mode == Mode.REACH:
 				if screen_size.x < maxf(PRESENTATION.navigation_font_size * 2.0, text_width + 2.0): continue
+			elif text_width + 2.0 > screen_size.x:
+				continue
 			elif screen_size.x < PRESENTATION.navigation_min_label_width and not (important and show_point_labels):
 				continue
 			var baseline := PRESENTATION.navigation_baseline

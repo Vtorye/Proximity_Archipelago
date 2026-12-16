@@ -193,7 +193,9 @@ func _run_lessons() -> void:
 	expect(screen.navigation_overlay.mode == 1, "N exposes the time to enter a tile")
 	await key(KEY_N)
 	expect(screen.navigation_overlay.mode == 2, "N exposes work priorities")
-	for mode in [NavigationOverlay.Mode.REACH, NavigationOverlay.Mode.ZONES, NavigationOverlay.Mode.HIDDEN]:
+	await key(KEY_ESCAPE)
+	expect(screen.navigation_overlay.mode == NavigationOverlay.Mode.HIDDEN and not Router.has_overlay(), "Esc closes priorities before pause")
+	for mode in [NavigationOverlay.Mode.ENTRY, NavigationOverlay.Mode.PRIORITY, NavigationOverlay.Mode.REACH, NavigationOverlay.Mode.ZONES, NavigationOverlay.Mode.HIDDEN]:
 		await key(KEY_N)
 		expect(screen.navigation_overlay.mode == mode, "navigation returns to the map after every layer")
 	var roads := _rules.quarry_roads.duplicate()
