@@ -92,7 +92,7 @@ func set_palette_visible(shown: bool) -> void:
 	_update_windows()
 
 func _update_windows() -> void:
-	buildings_panel.visible = _palette_open and not _map_drag and not _task_mode
+	buildings_panel.visible = _palette_open and not _map_drag and not _task_mode and not category_buttons.is_empty()
 	panel.visible = _palette_open and (_task_mode or draft.size() > 0 or _status.visible or _confirmation.visible)
 	_layout_windows.call_deferred()
 
@@ -104,8 +104,14 @@ func show_catalog(category: String, selected_id: StringName = &"") -> void:
 		_update_mode()
 	set_palette_visible(true)
 	_show_category(category if category_buttons.has(category) else ALL_CATEGORY)
+	if selected_id == &"demolish":
+		if _tool != &"demolish":
+			select_demolition()
+		return
 	var card := controls.get(selected_id) as ConstructionCard
-	if card != null and card.visible and _selected == null:
+	if card != null and _selected == null:
+		if not card.visible:
+			show_category_for(selected_id)
 		_select(card.option)
 
 func select_order(task_order: TaskBuildOrder = null) -> void:
@@ -239,8 +245,8 @@ func _ready() -> void:
 	default_focus = controls.get(_selected.id) if _selected != null else null
 
 func _available_palette_options() -> Array[BuildOption]:
-	return context.controller.options.filter(
-		func(option: BuildOption) -> bool: return option != null and option.show_in_palette)
+	return context.controller.options.filter(func(option: BuildOption) -> bool:
+		return option != null and option.show_in_palette and (not context.hide_restricted_tools or _tool_available(option)))
 
 func _refresh_catalog_options() -> void:
 	if _palette_options == _available_palette_options():
@@ -263,7 +269,8 @@ func _refresh_catalog_options() -> void:
 func _populate_categories() -> void:
 	_palette_options = _available_palette_options()
 	var remaining := _palette_options.duplicate()
-	_add_category(ALL_CATEGORY)
+	if not remaining.is_empty():
+		_add_category(ALL_CATEGORY)
 	var catalog: BuildCatalog = context.controller.catalog
 	if catalog != null:
 		for category in catalog.categories:

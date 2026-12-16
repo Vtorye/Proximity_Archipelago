@@ -136,7 +136,7 @@ func _ready() -> void:
 	hud.nest_selected.connect(camera.focus_nest)
 	hud.settings_requested.connect(_open_settings)
 	hud.navigation_requested.connect(_toggle_navigation)
-	hud.construction_requested.connect(_dismiss_build_catalog)
+	hud.construction_requested.connect(_on_construction_requested)
 	hud.construction_hovered.connect(_hover_build_catalog)
 	hud.order_requested.connect(_begin_royal_order)
 	hud.section_requested.connect(_select_section)
@@ -558,6 +558,12 @@ func _hover_build_catalog() -> void:
 		_create_construction_panel()
 	_construction.toggle_picker()
 
+func _on_construction_requested() -> void:
+	if _chapter_active and chapter == zero_chapter and not _building_active():
+		_select_section(&"build")
+		return
+	_dismiss_build_catalog()
+
 func _dismiss_build_catalog() -> void:
 	if story.is_modal or Router.has_overlay() or campaign_panel.visible:
 		return
@@ -598,6 +604,7 @@ func _create_construction_panel() -> void:
 		context.task_bounds = hud.task_panel.visible_bounds
 	if _chapter_active:
 		context.allow_tool = chapter.allows_tool
+		context.hide_restricted_tools = chapter == zero_chapter
 	_construction = CONSTRUCTION_PANEL.instantiate()
 	_construction.payload = context
 	_construction.map_inspection_requested.connect(_inspect_secondary_cell)

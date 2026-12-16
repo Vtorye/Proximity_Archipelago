@@ -14,4 +14,5 @@ var obstacles: Callable
 var task_bounds: Callable
 var dismiss_map_popup: Callable
 var allow_tool: Callable
+var hide_restricted_tools := false
 var prices_visible := true
