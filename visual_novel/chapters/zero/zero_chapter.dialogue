@@ -4,7 +4,6 @@ Queen: ui.story.tutorial.ask_name [#name_input, portrait=thinking]
 Queen: ui.story.tutorial.never_mind
 Queen: ui.story.tutorial.given_name
 Queen: ui.story.tutorial.purpose
-Queen: ui.zero.power
 Protagonist: ui.story.tutorial.before
 Queen: ui.story.tutorial.my_fault [#portrait=thinking]
 Queen: ui.story.controls.pause_intro
@@ -23,8 +22,6 @@ Queen: ui.story.controls.zoom [#action=zoom]
 
 ~ after_zoom
 Queen: ui.story.tutorial.colony [#portrait=thinking]
-Protagonist: ui.chapter.resource_question
-Queen: ui.chapter.resource_answer
 Queen: ui.chapter.infinite_claim
 Protagonist: ui.story.road.ask_advice
 Queen: ui.story.controls.talk [#action=talk]
@@ -35,7 +32,7 @@ Queen: ui.zero.road_order_goal [#action=road]
 => END
 
 ~ road_advice
-Courier: ui.story.road.advice
+Courier: ui.zero.road_advice
 Protagonist: ui.story.road.why_build
 Courier: ui.story.road.also_build
 Protagonist: ui.story.road.why_not_builders
@@ -43,7 +40,7 @@ Courier: ui.story.road.better_fed
 => road
 
 ~ order
-Queen: ui.story.tutorial.order_hint [#action=order]
+Queen: ui.zero.gift_goal [#action=order]
 => END
 
 ~ ending_build
@@ -59,8 +56,8 @@ Queen: ui.chapter.statue_whatever
 => handoff
 
 ~ handoff
-Queen: ui.chapter.other_request
-Queen: ui.chapter.second_order [#action=second_order]
+Queen: ui.zero.other_request
+Queen: ui.zero.next_goal [#action=second_order]
 => END
 
 ~ second_feast
@@ -80,17 +77,19 @@ Queen: ui.story.tutorial.road_done
 => wall
 
 ~ early_requests
-Queen: ui.story.tutorial.choice [#portrait=eating]
+Queen: ui.zero.choice [#portrait=eating]
 Protagonist: ui.zero.order_question
+Courier: ui.zero.gift_cost
 => order
 
 ~ after_both
-Queen: ui.chapter.free_intro
+Queen: ui.zero.more_hands
 Queen: ui.chapter.ask_worker [#action=worker_advice]
 => END
 
 ~ build_advice
 Worker: ui.chapter.worker_improvements
+Worker: ui.zero.hire
 Worker: ui.chapter.worker_info
 Protagonist: ui.chapter.upgrade_reply
 Worker: ui.zero.worker_upgrades
@@ -115,6 +114,8 @@ Worker: ui.chapter.coffee
 Courier: ui.chapter.no_coffee
 Worker: ui.chapter.berry
 Courier: ui.zero.source_target
+Courier: ui.zero.min_explain
+Courier: ui.zero.max_explain
 Courier: ui.zero.set_max [#action=orders]
 => END
 
@@ -125,6 +126,7 @@ Queen: ui.zero.wall_goal [#action=wall]
 
 ~ statues
 Queen: ui.zero.statues_line
+Courier: ui.zero.statue_price
 Queen: ui.zero.statues_instruction [#action=statues]
 => END
 
@@ -153,6 +155,7 @@ Queen: ui.zero.mentor_order
 Planner: ui.zero.mentor_reply
 Worker: ui.zero.berries
 Protagonist: ui.zero.stone_question
+Worker: ui.zero.work_topic
 Planner: ui.zero.shortcut
 Planner: ui.zero.navigation_goal
 Planner: ui.zero.finite_explain
@@ -170,10 +173,12 @@ Planner: ui.zero.ship_goal [#action=preparation]
 => END
 
 ~ military
-Military: ui.zero.report
-Courier: ui.zero.watch
-Military: ui.zero.no_watch
-Military: ui.zero.no_watch [#action=breach]
+Military: ui.honour.story.feast_22
+Courier: ui.honour.story.feast_23
+Military: ui.honour.story.feast_24
+Protagonist: ui.honour.story.feast_25
+Military: ui.honour.story.feast_26
+Protagonist: ui.honour.story.feast_27 [#action=breach]
 => END
 
 ~ spider
@@ -241,10 +246,20 @@ Planner: ui.zero.ship_goal [#action=preparation]
 
 ~ execution
 Planner: ui.zero.execution_report
-Queen: ui.zero.execution_accusation [#portrait=angry]
-Planner: ui.zero.execution_answer
-Queen: ui.chapter.execution [#portrait=angry]
-Courier: ui.zero.execution_aftermath
-Protagonist: ui.zero.execution_ledger
-Courier: ui.zero.execution_ledger [#action=execution_complete]
+Queen: ui.zero.fountain
+Protagonist: ui.honour.story.feast_4
+Queen: ui.honour.story.feast_5
+Planner: ui.honour.story.feast_6
+Queen: ui.honour.story.feast_7
+Planner: ui.honour.story.feast_8
+Queen: ui.honour.story.feast_9 [#portrait=angry]
+Planner: ui.honour.story.last_words [#portrait=execution]
+Protagonist: ui.honour.story.feast_10
+Queen: ui.honour.story.feast_11
+Courier: ui.honour.story.feast_15
+Courier: ui.honour.story.feast_17
+Protagonist: ui.honour.story.feast_18
+Courier: ui.honour.story.feast_19
+Courier: ui.honour.story.feast_21
+Courier: ui.honour.story.feast_21 [#action=execution_complete]
 => END
