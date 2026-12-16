@@ -105,17 +105,9 @@ Queen: ui.chapter.resource_answer
 Worker: ui.zero.stone_home
 Courier: ui.chapter.carry_command
 Worker: ui.chapter.no
-Courier: ui.chapter.not_question
 Worker: ui.chapter.home
-Courier: ui.chapter.always
-Worker: ui.chapter.find_me
-Courier: ui.chapter.job
-Worker: ui.chapter.coffee
-Courier: ui.chapter.no_coffee
-Worker: ui.chapter.berry
 Courier: ui.zero.source_target
-Courier: ui.zero.min_explain
-Courier: ui.zero.max_explain
+Courier: ui.zero.order_example
 Courier: ui.zero.set_max [#action=orders]
 => END
 
@@ -152,16 +144,16 @@ Queen: ui.zero.remove_source_goal [#action=remove_source]
 
 ~ mentor
 Queen: ui.zero.mentor_order
-Planner: ui.zero.mentor_reply
-Worker: ui.zero.berries
 Protagonist: ui.zero.stone_question
 Worker: ui.zero.work_topic
 Planner: ui.zero.shortcut
 Planner: ui.zero.navigation_goal
+Planner: ui.zero.quarry_goal [#action=quarry]
+=> END
+
+~ quarry_ready
 Planner: ui.zero.finite_explain
 Planner: ui.zero.housing
-Planner: ui.zero.quarry_ask
-Planner: ui.zero.quarry_goal [#action=quarry]
 => END
 
 ~ briefing
@@ -211,6 +203,8 @@ Worker: ui.chapter.worker_info
 => END
 
 ~ planner_topic
+Planner: ui.zero.finite_explain
+Planner: ui.zero.housing
 Planner: ui.zero.plan
 => END
 

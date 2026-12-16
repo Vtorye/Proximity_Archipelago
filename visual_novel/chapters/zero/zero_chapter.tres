@@ -11,39 +11,40 @@ cues = {
 "after_pause": "13",
 "after_road": "75",
 "after_zoom": "23",
-"briefing": "167",
+"briefing": "159",
 "build_advice": "90",
-"caught": "146",
-"courier_topic": "197",
+"caught": "138",
+"courier_topic": "189",
 "early_requests": "79",
 "ending_build": "46",
 "ending_diversion": "52",
-"execution": "247",
-"farewell": "191",
+"execution": "241",
+"farewell": "183",
 "handoff": "58",
 "intro": "1",
-"mentor": "153",
-"military": "175",
-"opening": "217",
-"opening_briefing": "239",
-"opening_feast": "231",
-"opening_order": "226",
-"opening_statue": "235",
+"mentor": "145",
+"military": "167",
+"opening": "211",
+"opening_briefing": "233",
+"opening_feast": "225",
+"opening_order": "220",
+"opening_statue": "229",
 "order": "42",
 "orders": "104",
-"planner": "133",
-"planner_topic": "213",
+"planner": "125",
+"planner_topic": "205",
+"quarry_ready": "154",
 "queen_topic": "99",
-"remove_statue": "141",
+"remove_statue": "133",
 "road": "30",
 "road_advice": "34",
 "second_feast": "63",
 "second_statue": "69",
-"spider": "184",
-"statues": "127",
-"wall": "122",
-"worker_advice_topic": "209",
-"worker_topic": "204"
+"spider": "176",
+"statues": "119",
+"wall": "114",
+"worker_advice_topic": "201",
+"worker_topic": "196"
 }
 character_names = PackedStringArray("Queen", "Protagonist", "Courier", "Worker", "Planner", "Military", "Spider")
 first_cue = "0"
@@ -118,19 +119,19 @@ lines = {
 &"type": "dialogue"
 },
 "107": {
-&"character": "Courier",
+&"character": "Worker",
 &"id": "107",
 &"next_id": "108",
 &"static_id": "",
-&"text": "ui.chapter.not_question",
+&"text": "ui.chapter.home",
 &"type": "dialogue"
 },
 "108": {
-&"character": "Worker",
+&"character": "Courier",
 &"id": "108",
 &"next_id": "109",
 &"static_id": "",
-&"text": "ui.chapter.home",
+&"text": "ui.zero.source_target",
 &"type": "dialogue"
 },
 "109": {
@@ -138,7 +139,7 @@ lines = {
 &"id": "109",
 &"next_id": "110",
 &"static_id": "",
-&"text": "ui.chapter.always",
+&"text": "ui.zero.order_example",
 &"type": "dialogue"
 },
 "11": {
@@ -147,84 +148,72 @@ lines = {
 &"type": ""
 },
 "110": {
-&"character": "Worker",
+&"character": "Courier",
 &"id": "110",
 &"next_id": "111",
-&"static_id": "",
-&"text": "ui.chapter.find_me",
-&"type": "dialogue"
-},
-"111": {
-&"character": "Courier",
-&"id": "111",
-&"next_id": "112",
-&"static_id": "",
-&"text": "ui.chapter.job",
-&"type": "dialogue"
-},
-"112": {
-&"character": "Worker",
-&"id": "112",
-&"next_id": "113",
-&"static_id": "",
-&"text": "ui.chapter.coffee",
-&"type": "dialogue"
-},
-"113": {
-&"character": "Courier",
-&"id": "113",
-&"next_id": "114",
-&"static_id": "",
-&"text": "ui.chapter.no_coffee",
-&"type": "dialogue"
-},
-"114": {
-&"character": "Worker",
-&"id": "114",
-&"next_id": "115",
-&"static_id": "",
-&"text": "ui.chapter.berry",
-&"type": "dialogue"
-},
-"115": {
-&"character": "Courier",
-&"id": "115",
-&"next_id": "116",
-&"static_id": "",
-&"text": "ui.zero.source_target",
-&"type": "dialogue"
-},
-"116": {
-&"character": "Courier",
-&"id": "116",
-&"next_id": "117",
-&"static_id": "",
-&"text": "ui.zero.min_explain",
-&"type": "dialogue"
-},
-"117": {
-&"character": "Courier",
-&"id": "117",
-&"next_id": "118",
-&"static_id": "",
-&"text": "ui.zero.max_explain",
-&"type": "dialogue"
-},
-"118": {
-&"character": "Courier",
-&"id": "118",
-&"next_id": "119",
 &"static_id": "",
 &"tags": PackedStringArray("action=orders"),
 &"text": "ui.zero.set_max",
 &"type": "dialogue"
 },
-"119": {
-&"id": "119",
+"111": {
+&"id": "111",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
+},
+"112": {
+&"id": "112",
+&"next_id": "113",
+&"type": ""
+},
+"113": {
+&"id": "113",
+&"next_id": "114",
+&"type": "cue"
+},
+"114": {
+&"character": "Queen",
+&"id": "114",
+&"next_id": "115",
+&"static_id": "",
+&"text": "ui.zero.wall_line",
+&"type": "dialogue"
+},
+"115": {
+&"character": "Queen",
+&"id": "115",
+&"next_id": "116",
+&"static_id": "",
+&"tags": PackedStringArray("action=wall"),
+&"text": "ui.zero.wall_goal",
+&"type": "dialogue"
+},
+"116": {
+&"id": "116",
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
+},
+"117": {
+&"id": "117",
+&"next_id": "118",
+&"type": ""
+},
+"118": {
+&"id": "118",
+&"next_id": "119",
+&"type": "cue"
+},
+"119": {
+&"character": "Queen",
+&"id": "119",
+&"next_id": "120",
+&"static_id": "",
+&"text": "ui.zero.statues_line",
+&"type": "dialogue"
 },
 "12": {
 &"id": "12",
@@ -232,72 +221,78 @@ lines = {
 &"type": "cue"
 },
 "120": {
+&"character": "Courier",
 &"id": "120",
 &"next_id": "121",
-&"type": ""
+&"static_id": "",
+&"text": "ui.zero.statue_price",
+&"type": "dialogue"
 },
 "121": {
+&"character": "Queen",
 &"id": "121",
 &"next_id": "122",
-&"type": "cue"
+&"static_id": "",
+&"tags": PackedStringArray("action=statues"),
+&"text": "ui.zero.statues_instruction",
+&"type": "dialogue"
 },
 "122": {
-&"character": "Queen",
 &"id": "122",
-&"next_id": "123",
-&"static_id": "",
-&"text": "ui.zero.wall_line",
-&"type": "dialogue"
-},
-"123": {
-&"character": "Queen",
-&"id": "123",
-&"next_id": "124",
-&"static_id": "",
-&"tags": PackedStringArray("action=wall"),
-&"text": "ui.zero.wall_goal",
-&"type": "dialogue"
-},
-"124": {
-&"id": "124",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
-"125": {
-&"id": "125",
-&"next_id": "126",
+"123": {
+&"id": "123",
+&"next_id": "124",
 &"type": ""
 },
-"126": {
-&"id": "126",
-&"next_id": "127",
+"124": {
+&"id": "124",
+&"next_id": "125",
 &"type": "cue"
 },
+"125": {
+&"character": "Planner",
+&"id": "125",
+&"next_id": "126",
+&"static_id": "",
+&"text": "ui.zero.planner_shock",
+&"type": "dialogue"
+},
+"126": {
+&"character": "Protagonist",
+&"id": "126",
+&"next_id": "127",
+&"static_id": "",
+&"text": "ui.chapter.infinite_question",
+&"type": "dialogue"
+},
 "127": {
-&"character": "Queen",
+&"character": "Planner",
 &"id": "127",
 &"next_id": "128",
 &"static_id": "",
-&"text": "ui.zero.statues_line",
+&"text": "ui.zero.real_stock",
 &"type": "dialogue"
 },
 "128": {
-&"character": "Courier",
+&"character": "Planner",
 &"id": "128",
 &"next_id": "129",
 &"static_id": "",
-&"text": "ui.zero.statue_price",
+&"text": "ui.zero.remove_wall_line",
 &"type": "dialogue"
 },
 "129": {
-&"character": "Queen",
+&"character": "Planner",
 &"id": "129",
 &"next_id": "130",
 &"static_id": "",
-&"tags": PackedStringArray("action=statues"),
-&"text": "ui.zero.statues_instruction",
+&"tags": PackedStringArray("action=remove_wall"),
+&"text": "ui.zero.remove_wall_goal",
 &"type": "dialogue"
 },
 "13": {
@@ -330,53 +325,50 @@ lines = {
 &"id": "133",
 &"next_id": "134",
 &"static_id": "",
-&"text": "ui.zero.planner_shock",
+&"text": "ui.zero.remove_statue_line",
 &"type": "dialogue"
 },
 "134": {
-&"character": "Protagonist",
+&"character": "Planner",
 &"id": "134",
 &"next_id": "135",
 &"static_id": "",
-&"text": "ui.chapter.infinite_question",
+&"tags": PackedStringArray("action=remove_statue"),
+&"text": "ui.zero.remove_statue_goal",
 &"type": "dialogue"
 },
 "135": {
-&"character": "Planner",
 &"id": "135",
-&"next_id": "136",
-&"static_id": "",
-&"text": "ui.zero.real_stock",
-&"type": "dialogue"
-},
-"136": {
-&"character": "Planner",
-&"id": "136",
-&"next_id": "137",
-&"static_id": "",
-&"text": "ui.zero.remove_wall_line",
-&"type": "dialogue"
-},
-"137": {
-&"character": "Planner",
-&"id": "137",
-&"next_id": "138",
-&"static_id": "",
-&"tags": PackedStringArray("action=remove_wall"),
-&"text": "ui.zero.remove_wall_goal",
-&"type": "dialogue"
-},
-"138": {
-&"id": "138",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
+"136": {
+&"id": "136",
+&"next_id": "137",
+&"type": ""
+},
+"137": {
+&"id": "137",
+&"next_id": "138",
+&"type": "cue"
+},
+"138": {
+&"character": "Queen",
+&"id": "138",
+&"next_id": "139",
+&"static_id": "",
+&"text": "ui.zero.caught",
+&"type": "dialogue"
+},
 "139": {
+&"character": "Planner",
 &"id": "139",
 &"next_id": "140",
-&"type": ""
+&"static_id": "",
+&"text": "ui.zero.blocked",
+&"type": "dialogue"
 },
 "14": {
 &"character": "Queen",
@@ -388,75 +380,77 @@ lines = {
 &"type": "dialogue"
 },
 "140": {
+&"character": "Queen",
 &"id": "140",
 &"next_id": "141",
-&"type": "cue"
+&"static_id": "",
+&"text": "ui.zero.remove_source_line",
+&"type": "dialogue"
 },
 "141": {
-&"character": "Planner",
+&"character": "Queen",
 &"id": "141",
 &"next_id": "142",
 &"static_id": "",
-&"text": "ui.zero.remove_statue_line",
+&"tags": PackedStringArray("action=remove_source"),
+&"text": "ui.zero.remove_source_goal",
 &"type": "dialogue"
 },
 "142": {
-&"character": "Planner",
 &"id": "142",
-&"next_id": "143",
-&"static_id": "",
-&"tags": PackedStringArray("action=remove_statue"),
-&"text": "ui.zero.remove_statue_goal",
-&"type": "dialogue"
-},
-"143": {
-&"id": "143",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
+"143": {
+&"id": "143",
+&"next_id": "144",
+&"type": ""
+},
 "144": {
 &"id": "144",
 &"next_id": "145",
-&"type": ""
-},
-"145": {
-&"id": "145",
-&"next_id": "146",
 &"type": "cue"
 },
-"146": {
+"145": {
 &"character": "Queen",
+&"id": "145",
+&"next_id": "146",
+&"static_id": "",
+&"text": "ui.zero.mentor_order",
+&"type": "dialogue"
+},
+"146": {
+&"character": "Protagonist",
 &"id": "146",
 &"next_id": "147",
 &"static_id": "",
-&"text": "ui.zero.caught",
+&"text": "ui.zero.stone_question",
 &"type": "dialogue"
 },
 "147": {
-&"character": "Planner",
+&"character": "Worker",
 &"id": "147",
 &"next_id": "148",
 &"static_id": "",
-&"text": "ui.zero.blocked",
+&"text": "ui.zero.work_topic",
 &"type": "dialogue"
 },
 "148": {
-&"character": "Queen",
+&"character": "Planner",
 &"id": "148",
 &"next_id": "149",
 &"static_id": "",
-&"text": "ui.zero.remove_source_line",
+&"text": "ui.zero.shortcut",
 &"type": "dialogue"
 },
 "149": {
-&"character": "Queen",
+&"character": "Planner",
 &"id": "149",
 &"next_id": "150",
 &"static_id": "",
-&"tags": PackedStringArray("action=remove_source"),
-&"text": "ui.zero.remove_source_goal",
+&"text": "ui.zero.navigation_goal",
 &"type": "dialogue"
 },
 "15": {
@@ -467,76 +461,70 @@ lines = {
 &"type": "goto"
 },
 "150": {
+&"character": "Planner",
 &"id": "150",
+&"next_id": "151",
+&"static_id": "",
+&"tags": PackedStringArray("action=quarry"),
+&"text": "ui.zero.quarry_goal",
+&"type": "dialogue"
+},
+"151": {
+&"id": "151",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
-"151": {
-&"id": "151",
-&"next_id": "152",
-&"type": ""
-},
 "152": {
 &"id": "152",
 &"next_id": "153",
-&"type": "cue"
+&"type": ""
 },
 "153": {
-&"character": "Queen",
 &"id": "153",
 &"next_id": "154",
-&"static_id": "",
-&"text": "ui.zero.mentor_order",
-&"type": "dialogue"
+&"type": "cue"
 },
 "154": {
 &"character": "Planner",
 &"id": "154",
 &"next_id": "155",
 &"static_id": "",
-&"text": "ui.zero.mentor_reply",
+&"text": "ui.zero.finite_explain",
 &"type": "dialogue"
 },
 "155": {
-&"character": "Worker",
+&"character": "Planner",
 &"id": "155",
 &"next_id": "156",
 &"static_id": "",
-&"text": "ui.zero.berries",
+&"text": "ui.zero.housing",
 &"type": "dialogue"
 },
 "156": {
-&"character": "Protagonist",
 &"id": "156",
-&"next_id": "157",
-&"static_id": "",
-&"text": "ui.zero.stone_question",
-&"type": "dialogue"
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
 },
 "157": {
-&"character": "Worker",
 &"id": "157",
 &"next_id": "158",
-&"static_id": "",
-&"text": "ui.zero.work_topic",
-&"type": "dialogue"
+&"type": ""
 },
 "158": {
-&"character": "Planner",
 &"id": "158",
 &"next_id": "159",
-&"static_id": "",
-&"text": "ui.zero.shortcut",
-&"type": "dialogue"
+&"type": "cue"
 },
 "159": {
-&"character": "Planner",
+&"character": "Courier",
 &"id": "159",
 &"next_id": "160",
 &"static_id": "",
-&"text": "ui.zero.navigation_goal",
+&"text": "ui.zero.order_delivered",
 &"type": "dialogue"
 },
 "16": {
@@ -549,7 +537,7 @@ lines = {
 &"id": "160",
 &"next_id": "161",
 &"static_id": "",
-&"text": "ui.zero.finite_explain",
+&"text": "ui.zero.briefing",
 &"type": "dialogue"
 },
 "161": {
@@ -557,15 +545,15 @@ lines = {
 &"id": "161",
 &"next_id": "162",
 &"static_id": "",
-&"text": "ui.zero.housing",
+&"text": "ui.zero.plan",
 &"type": "dialogue"
 },
 "162": {
-&"character": "Planner",
+&"character": "Courier",
 &"id": "162",
 &"next_id": "163",
 &"static_id": "",
-&"text": "ui.zero.quarry_ask",
+&"text": "ui.zero.load",
 &"type": "dialogue"
 },
 "163": {
@@ -573,8 +561,8 @@ lines = {
 &"id": "163",
 &"next_id": "164",
 &"static_id": "",
-&"tags": PackedStringArray("action=quarry"),
-&"text": "ui.zero.quarry_goal",
+&"tags": PackedStringArray("action=preparation"),
+&"text": "ui.zero.ship_goal",
 &"type": "dialogue"
 },
 "164": {
@@ -595,27 +583,27 @@ lines = {
 &"type": "cue"
 },
 "167": {
-&"character": "Courier",
+&"character": "Military",
 &"id": "167",
 &"next_id": "168",
 &"static_id": "",
-&"text": "ui.zero.order_delivered",
+&"text": "ui.honour.story.feast_22",
 &"type": "dialogue"
 },
 "168": {
-&"character": "Planner",
+&"character": "Courier",
 &"id": "168",
 &"next_id": "169",
 &"static_id": "",
-&"text": "ui.zero.briefing",
+&"text": "ui.honour.story.feast_23",
 &"type": "dialogue"
 },
 "169": {
-&"character": "Planner",
+&"character": "Military",
 &"id": "169",
 &"next_id": "170",
 &"static_id": "",
-&"text": "ui.zero.plan",
+&"text": "ui.honour.story.feast_24",
 &"type": "dialogue"
 },
 "17": {
@@ -624,77 +612,78 @@ lines = {
 &"type": "cue"
 },
 "170": {
-&"character": "Courier",
+&"character": "Protagonist",
 &"id": "170",
 &"next_id": "171",
 &"static_id": "",
-&"text": "ui.zero.load",
+&"text": "ui.honour.story.feast_25",
 &"type": "dialogue"
 },
 "171": {
-&"character": "Planner",
+&"character": "Military",
 &"id": "171",
 &"next_id": "172",
 &"static_id": "",
-&"tags": PackedStringArray("action=preparation"),
-&"text": "ui.zero.ship_goal",
+&"text": "ui.honour.story.feast_26",
 &"type": "dialogue"
 },
 "172": {
+&"character": "Protagonist",
 &"id": "172",
+&"next_id": "173",
+&"static_id": "",
+&"tags": PackedStringArray("action=breach"),
+&"text": "ui.honour.story.feast_27",
+&"type": "dialogue"
+},
+"173": {
+&"id": "173",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
-"173": {
-&"id": "173",
-&"next_id": "174",
-&"type": ""
-},
 "174": {
 &"id": "174",
 &"next_id": "175",
-&"type": "cue"
+&"type": ""
 },
 "175": {
-&"character": "Military",
 &"id": "175",
 &"next_id": "176",
-&"static_id": "",
-&"text": "ui.honour.story.feast_22",
-&"type": "dialogue"
+&"type": "cue"
 },
 "176": {
-&"character": "Courier",
+&"character": "Spider",
 &"id": "176",
 &"next_id": "177",
 &"static_id": "",
-&"text": "ui.honour.story.feast_23",
+&"text": "ui.zero.spider_first",
 &"type": "dialogue"
 },
 "177": {
-&"character": "Military",
+&"character": "Spider",
 &"id": "177",
 &"next_id": "178",
 &"static_id": "",
-&"text": "ui.honour.story.feast_24",
+&"text": "ui.zero.spider_last",
 &"type": "dialogue"
 },
 "178": {
-&"character": "Protagonist",
+&"character": "Queen",
 &"id": "178",
 &"next_id": "179",
 &"static_id": "",
-&"text": "ui.honour.story.feast_25",
+&"text": "ui.zero.run",
 &"type": "dialogue"
 },
 "179": {
-&"character": "Military",
+&"character": "Courier",
 &"id": "179",
 &"next_id": "180",
 &"static_id": "",
-&"text": "ui.honour.story.feast_26",
+&"tags": PackedStringArray("action=evacuation"),
+&"text": "ui.zero.board_goal",
 &"type": "dialogue"
 },
 "18": {
@@ -706,75 +695,71 @@ lines = {
 &"type": "dialogue"
 },
 "180": {
-&"character": "Protagonist",
 &"id": "180",
-&"next_id": "181",
-&"static_id": "",
-&"tags": PackedStringArray("action=breach"),
-&"text": "ui.honour.story.feast_27",
-&"type": "dialogue"
-},
-"181": {
-&"id": "181",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
+},
+"181": {
+&"id": "181",
+&"next_id": "182",
+&"type": ""
 },
 "182": {
 &"id": "182",
 &"next_id": "183",
-&"type": ""
-},
-"183": {
-&"id": "183",
-&"next_id": "184",
 &"type": "cue"
 },
+"183": {
+&"character": "Worker",
+&"id": "183",
+&"next_id": "184",
+&"static_id": "",
+&"text": "ui.zero.on_board",
+&"type": "dialogue"
+},
 "184": {
-&"character": "Spider",
+&"character": "Queen",
 &"id": "184",
 &"next_id": "185",
 &"static_id": "",
-&"text": "ui.zero.spider_first",
+&"text": "ui.zero.leave",
 &"type": "dialogue"
 },
 "185": {
-&"character": "Spider",
+&"character": "Queen",
 &"id": "185",
 &"next_id": "186",
 &"static_id": "",
-&"text": "ui.zero.spider_last",
+&"tags": PackedStringArray("action=depart"),
+&"text": "ui.zero.leave",
 &"type": "dialogue"
 },
 "186": {
-&"character": "Queen",
 &"id": "186",
-&"next_id": "187",
-&"static_id": "",
-&"text": "ui.zero.run",
-&"type": "dialogue"
-},
-"187": {
-&"character": "Courier",
-&"id": "187",
-&"next_id": "188",
-&"static_id": "",
-&"tags": PackedStringArray("action=evacuation"),
-&"text": "ui.zero.board_goal",
-&"type": "dialogue"
-},
-"188": {
-&"id": "188",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
+"187": {
+&"id": "187",
+&"next_id": "188",
+&"type": ""
+},
+"188": {
+&"id": "188",
+&"next_id": "189",
+&"type": "cue"
+},
 "189": {
+&"character": "Courier",
 &"id": "189",
 &"next_id": "190",
-&"type": ""
+&"static_id": "",
+&"text": "ui.zero.source_target",
+&"type": "dialogue"
 },
 "19": {
 &"character": "Queen",
@@ -786,75 +771,73 @@ lines = {
 &"type": "dialogue"
 },
 "190": {
+&"character": "Courier",
 &"id": "190",
 &"next_id": "191",
-&"type": "cue"
+&"static_id": "",
+&"text": "ui.zero.min_explain",
+&"type": "dialogue"
 },
 "191": {
-&"character": "Worker",
+&"character": "Courier",
 &"id": "191",
 &"next_id": "192",
 &"static_id": "",
-&"text": "ui.zero.on_board",
+&"text": "ui.zero.max_explain",
 &"type": "dialogue"
 },
 "192": {
-&"character": "Queen",
+&"character": "Courier",
 &"id": "192",
 &"next_id": "193",
 &"static_id": "",
-&"text": "ui.zero.leave",
+&"text": "ui.zero.once_explain",
 &"type": "dialogue"
 },
 "193": {
-&"character": "Queen",
 &"id": "193",
-&"next_id": "194",
-&"static_id": "",
-&"tags": PackedStringArray("action=depart"),
-&"text": "ui.zero.leave",
-&"type": "dialogue"
-},
-"194": {
-&"id": "194",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
+"194": {
+&"id": "194",
+&"next_id": "195",
+&"type": ""
+},
 "195": {
 &"id": "195",
 &"next_id": "196",
-&"type": ""
-},
-"196": {
-&"id": "196",
-&"next_id": "197",
 &"type": "cue"
 },
+"196": {
+&"character": "Worker",
+&"id": "196",
+&"next_id": "197",
+&"static_id": "",
+&"text": "ui.zero.work_topic",
+&"type": "dialogue"
+},
 "197": {
-&"character": "Courier",
+&"character": "Worker",
 &"id": "197",
 &"next_id": "198",
 &"static_id": "",
-&"text": "ui.zero.source_target",
+&"text": "ui.chapter.recruit_intro",
 &"type": "dialogue"
 },
 "198": {
-&"character": "Courier",
 &"id": "198",
-&"next_id": "199",
-&"static_id": "",
-&"text": "ui.zero.min_explain",
-&"type": "dialogue"
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
 },
 "199": {
-&"character": "Courier",
 &"id": "199",
 &"next_id": "200",
-&"static_id": "",
-&"text": "ui.zero.max_explain",
-&"type": "dialogue"
+&"type": ""
 },
 "2": {
 &"character": "Queen",
@@ -873,70 +856,70 @@ lines = {
 &"type": "goto"
 },
 "200": {
-&"character": "Courier",
 &"id": "200",
 &"next_id": "201",
-&"static_id": "",
-&"text": "ui.zero.once_explain",
-&"type": "dialogue"
+&"type": "cue"
 },
 "201": {
+&"character": "Worker",
 &"id": "201",
+&"next_id": "202",
+&"static_id": "",
+&"text": "ui.chapter.worker_info",
+&"type": "dialogue"
+},
+"202": {
+&"id": "202",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
-},
-"202": {
-&"id": "202",
-&"next_id": "203",
-&"type": ""
 },
 "203": {
 &"id": "203",
 &"next_id": "204",
-&"type": "cue"
+&"type": ""
 },
 "204": {
-&"character": "Worker",
 &"id": "204",
 &"next_id": "205",
-&"static_id": "",
-&"text": "ui.zero.work_topic",
-&"type": "dialogue"
+&"type": "cue"
 },
 "205": {
-&"character": "Worker",
+&"character": "Planner",
 &"id": "205",
 &"next_id": "206",
 &"static_id": "",
-&"text": "ui.chapter.recruit_intro",
+&"text": "ui.zero.finite_explain",
 &"type": "dialogue"
 },
 "206": {
+&"character": "Planner",
 &"id": "206",
+&"next_id": "207",
+&"static_id": "",
+&"text": "ui.zero.housing",
+&"type": "dialogue"
+},
+"207": {
+&"character": "Planner",
+&"id": "207",
+&"next_id": "208",
+&"static_id": "",
+&"text": "ui.zero.plan",
+&"type": "dialogue"
+},
+"208": {
+&"id": "208",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
-"207": {
-&"id": "207",
-&"next_id": "208",
-&"type": ""
-},
-"208": {
-&"id": "208",
-&"next_id": "209",
-&"type": "cue"
-},
 "209": {
-&"character": "Worker",
 &"id": "209",
 &"next_id": "210",
-&"static_id": "",
-&"text": "ui.chapter.worker_info",
-&"type": "dialogue"
+&"type": ""
 },
 "21": {
 &"id": "21",
@@ -945,70 +928,74 @@ lines = {
 },
 "210": {
 &"id": "210",
-&"is_snippet": false,
-&"next_id": "end",
-&"next_id_after": "",
-&"type": "goto"
+&"next_id": "211",
+&"type": "cue"
 },
 "211": {
+&"character": "Queen",
 &"id": "211",
 &"next_id": "212",
-&"type": ""
-},
-"212": {
-&"id": "212",
-&"next_id": "213",
-&"type": "cue"
-},
-"213": {
-&"character": "Planner",
-&"id": "213",
-&"next_id": "214",
-&"static_id": "",
-&"text": "ui.zero.plan",
-&"type": "dialogue"
-},
-"214": {
-&"id": "214",
-&"is_snippet": false,
-&"next_id": "end",
-&"next_id_after": "",
-&"type": "goto"
-},
-"215": {
-&"id": "215",
-&"next_id": "216",
-&"type": ""
-},
-"216": {
-&"id": "216",
-&"next_id": "217",
-&"type": "cue"
-},
-"217": {
-&"character": "Queen",
-&"id": "217",
-&"next_id": "218",
 &"static_id": "",
 &"text": "ui.story.tutorial.wake",
 &"type": "dialogue"
 },
-"218": {
+"212": {
 &"character": "Queen",
-&"id": "218",
-&"next_id": "219",
+&"id": "212",
+&"next_id": "213",
 &"static_id": "",
 &"tags": PackedStringArray("name_input", "portrait=thinking"),
 &"text": "ui.story.tutorial.ask_name",
 &"type": "dialogue"
 },
-"219": {
+"213": {
 &"character": "Queen",
-&"id": "219",
-&"next_id": "220",
+&"id": "213",
+&"next_id": "214",
 &"static_id": "",
 &"text": "ui.story.tutorial.never_mind",
 &"type": "dialogue"
+},
+"214": {
+&"character": "Queen",
+&"id": "214",
+&"next_id": "215",
+&"static_id": "",
+&"text": "ui.story.tutorial.given_name",
+&"type": "dialogue"
+},
+"215": {
+&"character": "Queen",
+&"id": "215",
+&"next_id": "216",
+&"static_id": "",
+&"text": "ui.story.tutorial.purpose",
+&"type": "dialogue"
+},
+"216": {
+&"character": "Courier",
+&"id": "216",
+&"next_id": "217",
+&"static_id": "",
+&"text": "ui.zero.opening_courier",
+&"type": "dialogue"
+},
+"217": {
+&"id": "217",
+&"is_snippet": false,
+&"next_id": "30",
+&"next_id_after": "",
+&"type": "goto"
+},
+"218": {
+&"id": "218",
+&"next_id": "219",
+&"type": ""
+},
+"219": {
+&"id": "219",
+&"next_id": "220",
+&"type": "cue"
 },
 "22": {
 &"id": "22",
@@ -1020,7 +1007,7 @@ lines = {
 &"id": "220",
 &"next_id": "221",
 &"static_id": "",
-&"text": "ui.story.tutorial.given_name",
+&"text": "ui.story.tutorial.road_done",
 &"type": "dialogue"
 },
 "221": {
@@ -1028,62 +1015,60 @@ lines = {
 &"id": "221",
 &"next_id": "222",
 &"static_id": "",
-&"text": "ui.story.tutorial.purpose",
-&"type": "dialogue"
-},
-"222": {
-&"character": "Courier",
-&"id": "222",
-&"next_id": "223",
-&"static_id": "",
-&"text": "ui.zero.opening_courier",
-&"type": "dialogue"
-},
-"223": {
-&"id": "223",
-&"is_snippet": false,
-&"next_id": "30",
-&"next_id_after": "",
-&"type": "goto"
-},
-"224": {
-&"id": "224",
-&"next_id": "225",
-&"type": ""
-},
-"225": {
-&"id": "225",
-&"next_id": "226",
-&"type": "cue"
-},
-"226": {
-&"character": "Queen",
-&"id": "226",
-&"next_id": "227",
-&"static_id": "",
-&"text": "ui.story.tutorial.road_done",
-&"type": "dialogue"
-},
-"227": {
-&"character": "Queen",
-&"id": "227",
-&"next_id": "228",
-&"static_id": "",
 &"tags": PackedStringArray("portrait=eating"),
 &"text": "ui.story.tutorial.choice",
 &"type": "dialogue"
 },
-"228": {
-&"id": "228",
+"222": {
+&"id": "222",
 &"is_snippet": false,
 &"next_id": "42",
 &"next_id_after": "",
 &"type": "goto"
 },
+"223": {
+&"id": "223",
+&"next_id": "224",
+&"type": ""
+},
+"224": {
+&"id": "224",
+&"next_id": "225",
+&"type": "cue"
+},
+"225": {
+&"character": "Queen",
+&"id": "225",
+&"next_id": "226",
+&"static_id": "",
+&"tags": PackedStringArray("portrait=eating"),
+&"text": "ui.story.tutorial.feast",
+&"type": "dialogue"
+},
+"226": {
+&"id": "226",
+&"is_snippet": false,
+&"next_id": "233",
+&"next_id_after": "",
+&"type": "goto"
+},
+"227": {
+&"id": "227",
+&"next_id": "228",
+&"type": ""
+},
+"228": {
+&"id": "228",
+&"next_id": "229",
+&"type": "cue"
+},
 "229": {
+&"character": "Queen",
 &"id": "229",
 &"next_id": "230",
-&"type": ""
+&"static_id": "",
+&"text": "ui.story.tutorial.statue",
+&"type": "dialogue"
 },
 "23": {
 &"character": "Queen",
@@ -1096,67 +1081,73 @@ lines = {
 },
 "230": {
 &"id": "230",
-&"next_id": "231",
-&"type": "cue"
+&"is_snippet": false,
+&"next_id": "233",
+&"next_id_after": "",
+&"type": "goto"
 },
 "231": {
-&"character": "Queen",
 &"id": "231",
 &"next_id": "232",
-&"static_id": "",
-&"tags": PackedStringArray("portrait=eating"),
-&"text": "ui.story.tutorial.feast",
-&"type": "dialogue"
+&"type": ""
 },
 "232": {
 &"id": "232",
-&"is_snippet": false,
-&"next_id": "239",
-&"next_id_after": "",
-&"type": "goto"
+&"next_id": "233",
+&"type": "cue"
 },
 "233": {
+&"character": "Planner",
 &"id": "233",
 &"next_id": "234",
-&"type": ""
-},
-"234": {
-&"id": "234",
-&"next_id": "235",
-&"type": "cue"
-},
-"235": {
-&"character": "Queen",
-&"id": "235",
-&"next_id": "236",
-&"static_id": "",
-&"text": "ui.story.tutorial.statue",
-&"type": "dialogue"
-},
-"236": {
-&"id": "236",
-&"is_snippet": false,
-&"next_id": "239",
-&"next_id_after": "",
-&"type": "goto"
-},
-"237": {
-&"id": "237",
-&"next_id": "238",
-&"type": ""
-},
-"238": {
-&"id": "238",
-&"next_id": "239",
-&"type": "cue"
-},
-"239": {
-&"character": "Planner",
-&"id": "239",
-&"next_id": "240",
 &"static_id": "",
 &"text": "ui.zero.opening_stock",
 &"type": "dialogue"
+},
+"234": {
+&"character": "Planner",
+&"id": "234",
+&"next_id": "235",
+&"static_id": "",
+&"text": "ui.zero.opening_barge",
+&"type": "dialogue"
+},
+"235": {
+&"character": "Courier",
+&"id": "235",
+&"next_id": "236",
+&"static_id": "",
+&"text": "ui.zero.opening_supply",
+&"type": "dialogue"
+},
+"236": {
+&"character": "Planner",
+&"id": "236",
+&"next_id": "237",
+&"static_id": "",
+&"text": "ui.zero.opening_ready",
+&"type": "dialogue"
+},
+"237": {
+&"character": "Planner",
+&"id": "237",
+&"next_id": "238",
+&"static_id": "",
+&"tags": PackedStringArray("action=preparation"),
+&"text": "ui.zero.ship_goal",
+&"type": "dialogue"
+},
+"238": {
+&"id": "238",
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
+},
+"239": {
+&"id": "239",
+&"next_id": "240",
+&"type": ""
 },
 "24": {
 &"character": "Queen",
@@ -1167,61 +1158,64 @@ lines = {
 &"type": "dialogue"
 },
 "240": {
-&"character": "Planner",
 &"id": "240",
 &"next_id": "241",
-&"static_id": "",
-&"text": "ui.zero.opening_barge",
-&"type": "dialogue"
+&"type": "cue"
 },
 "241": {
-&"character": "Courier",
+&"character": "Planner",
 &"id": "241",
 &"next_id": "242",
 &"static_id": "",
-&"text": "ui.zero.opening_supply",
+&"text": "ui.zero.execution_report",
 &"type": "dialogue"
 },
 "242": {
-&"character": "Planner",
+&"character": "Queen",
 &"id": "242",
 &"next_id": "243",
 &"static_id": "",
-&"text": "ui.zero.opening_ready",
+&"text": "ui.zero.fountain",
 &"type": "dialogue"
 },
 "243": {
-&"character": "Planner",
+&"character": "Protagonist",
 &"id": "243",
 &"next_id": "244",
 &"static_id": "",
-&"tags": PackedStringArray("action=preparation"),
-&"text": "ui.zero.ship_goal",
+&"text": "ui.honour.story.feast_4",
 &"type": "dialogue"
 },
 "244": {
+&"character": "Queen",
 &"id": "244",
-&"is_snippet": false,
-&"next_id": "end",
-&"next_id_after": "",
-&"type": "goto"
+&"next_id": "245",
+&"static_id": "",
+&"text": "ui.honour.story.feast_5",
+&"type": "dialogue"
 },
 "245": {
+&"character": "Planner",
 &"id": "245",
 &"next_id": "246",
-&"type": ""
+&"static_id": "",
+&"text": "ui.honour.story.feast_6",
+&"type": "dialogue"
 },
 "246": {
+&"character": "Queen",
 &"id": "246",
 &"next_id": "247",
-&"type": "cue"
+&"static_id": "",
+&"text": "ui.honour.story.feast_7",
+&"type": "dialogue"
 },
 "247": {
 &"character": "Planner",
 &"id": "247",
 &"next_id": "248",
 &"static_id": "",
-&"text": "ui.zero.execution_report",
+&"text": "ui.honour.story.feast_8",
 &"type": "dialogue"
 },
 "248": {
@@ -1229,15 +1223,17 @@ lines = {
 &"id": "248",
 &"next_id": "249",
 &"static_id": "",
-&"text": "ui.zero.fountain",
+&"tags": PackedStringArray("portrait=angry"),
+&"text": "ui.honour.story.feast_9",
 &"type": "dialogue"
 },
 "249": {
-&"character": "Protagonist",
+&"character": "Planner",
 &"id": "249",
 &"next_id": "250",
 &"static_id": "",
-&"text": "ui.honour.story.feast_4",
+&"tags": PackedStringArray("portrait=execution"),
+&"text": "ui.honour.story.last_words",
 &"type": "dialogue"
 },
 "25": {
@@ -1249,86 +1245,81 @@ lines = {
 &"type": "dialogue"
 },
 "250": {
-&"character": "Queen",
+&"character": "Protagonist",
 &"id": "250",
 &"next_id": "251",
-&"static_id": "",
-&"text": "ui.honour.story.feast_5",
-&"type": "dialogue"
-},
-"251": {
-&"character": "Planner",
-&"id": "251",
-&"next_id": "252",
-&"static_id": "",
-&"text": "ui.honour.story.feast_6",
-&"type": "dialogue"
-},
-"252": {
-&"character": "Queen",
-&"id": "252",
-&"next_id": "253",
-&"static_id": "",
-&"text": "ui.honour.story.feast_7",
-&"type": "dialogue"
-},
-"253": {
-&"character": "Planner",
-&"id": "253",
-&"next_id": "254",
-&"static_id": "",
-&"text": "ui.honour.story.feast_8",
-&"type": "dialogue"
-},
-"254": {
-&"character": "Queen",
-&"id": "254",
-&"next_id": "255",
-&"static_id": "",
-&"tags": PackedStringArray("portrait=angry"),
-&"text": "ui.honour.story.feast_9",
-&"type": "dialogue"
-},
-"255": {
-&"character": "Planner",
-&"id": "255",
-&"next_id": "256",
-&"static_id": "",
-&"tags": PackedStringArray("portrait=execution"),
-&"text": "ui.honour.story.last_words",
-&"type": "dialogue"
-},
-"256": {
-&"character": "Protagonist",
-&"id": "256",
-&"next_id": "257",
 &"static_id": "",
 &"text": "ui.honour.story.feast_10",
 &"type": "dialogue"
 },
-"257": {
+"251": {
 &"character": "Queen",
-&"id": "257",
-&"next_id": "258",
+&"id": "251",
+&"next_id": "252",
 &"static_id": "",
 &"text": "ui.honour.story.feast_11",
 &"type": "dialogue"
 },
-"258": {
+"252": {
 &"character": "Courier",
-&"id": "258",
-&"next_id": "259",
+&"id": "252",
+&"next_id": "253",
 &"static_id": "",
 &"text": "ui.honour.story.feast_15",
 &"type": "dialogue"
 },
-"259": {
+"253": {
 &"character": "Courier",
-&"id": "259",
-&"next_id": "260",
+&"id": "253",
+&"next_id": "254",
 &"static_id": "",
 &"text": "ui.honour.story.feast_17",
 &"type": "dialogue"
+},
+"254": {
+&"character": "Protagonist",
+&"id": "254",
+&"next_id": "255",
+&"static_id": "",
+&"text": "ui.honour.story.feast_18",
+&"type": "dialogue"
+},
+"255": {
+&"character": "Courier",
+&"id": "255",
+&"next_id": "256",
+&"static_id": "",
+&"text": "ui.honour.story.feast_19",
+&"type": "dialogue"
+},
+"256": {
+&"character": "Courier",
+&"id": "256",
+&"next_id": "257",
+&"static_id": "",
+&"text": "ui.honour.story.feast_21",
+&"type": "dialogue"
+},
+"257": {
+&"character": "Courier",
+&"id": "257",
+&"next_id": "258",
+&"static_id": "",
+&"tags": PackedStringArray("action=execution_complete"),
+&"text": "ui.honour.story.feast_21",
+&"type": "dialogue"
+},
+"258": {
+&"id": "258",
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
+},
+"259": {
+&"id": "259",
+&"next_id": "260",
+&"type": ""
 },
 "26": {
 &"character": "Queen",
@@ -1340,52 +1331,7 @@ lines = {
 &"type": "dialogue"
 },
 "260": {
-&"character": "Protagonist",
 &"id": "260",
-&"next_id": "261",
-&"static_id": "",
-&"text": "ui.honour.story.feast_18",
-&"type": "dialogue"
-},
-"261": {
-&"character": "Courier",
-&"id": "261",
-&"next_id": "262",
-&"static_id": "",
-&"text": "ui.honour.story.feast_19",
-&"type": "dialogue"
-},
-"262": {
-&"character": "Courier",
-&"id": "262",
-&"next_id": "263",
-&"static_id": "",
-&"text": "ui.honour.story.feast_21",
-&"type": "dialogue"
-},
-"263": {
-&"character": "Courier",
-&"id": "263",
-&"next_id": "264",
-&"static_id": "",
-&"tags": PackedStringArray("action=execution_complete"),
-&"text": "ui.honour.story.feast_21",
-&"type": "dialogue"
-},
-"264": {
-&"id": "264",
-&"is_snippet": false,
-&"next_id": "end",
-&"next_id_after": "",
-&"type": "goto"
-},
-"265": {
-&"id": "265",
-&"next_id": "266",
-&"type": ""
-},
-"266": {
-&"id": "266",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",

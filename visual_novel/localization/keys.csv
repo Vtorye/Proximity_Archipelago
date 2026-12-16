@@ -595,7 +595,7 @@ ui.zero.finite_stone,"Distant quarry","Дальний камень"
 ui.zero.power,"I made you to entertain me. I meant to give you a little authority, but it was fiddly. So you get the whole colony. I'm keeping the crown.","Я создала тебя для развлечений. Хотела выдать тебе чуточку власти, но там столько возни. В общем, колония твоя. Корона моя."
 ui.zero.berries,"Another basket of berries. Anyone want to trade?","Ещё корзина ягод. Никто махнуться не хочет?"
 ui.zero.shortcut,"Look at their tracks. Berries, berries, berries. Nobody's going as far as the other stone. Where would you put a road?","По следам посмотри. Ягоды, ягоды, ягоды. До второго камня никто не идёт. Где бы ты провела дорогу?"
-ui.zero.navigation_goal,Press N to see travel times. Press it again for job priorities. Lower numbers come first.,"На N видно время в пути. Нажмёшь ещё раз — увидишь приоритеты работ. Чем меньше число, тем раньше туда пойдут."
+ui.zero.navigation_goal,"N shows travel times. Press N again for priorities. Lower numbers come first. Zoom in for numbers, Esc to close.","N покажет время в пути, ещё раз N — приоритеты. Меньше число — раньше пойдут. Приблизь карту, чтобы увидеть цифры. Esc закроет слой."
 ui.zero.stone_home,"Stone's in my nest. If you need it somewhere else, ask her.","Камень у меня в муравейнике. Если нужен в другом месте, это к ней."
 ui.zero.source_target,"The west barracks wants stone. Put the order there. I'll find a store with some to spare.","Западным нужен камень. Закажи его у них, а я посмотрю, у кого есть лишний."
 ui.zero.min_explain,"Min is when I should come. At the sending store, I leave that much behind.","По «Мин.» я вижу, когда идти. А на складе, откуда забираю, столько оставлю про запас."
@@ -843,8 +843,9 @@ ui.zero.plan_accepted,Plan confirmed. Watch the carriers bring materials and fin
 ui.zero.more_hands,More! More of everything. Ask the Worker how to get more wood and stone.,"Хочу ещё! Всего и побольше. Спроси у Рабочей, как нам добывать больше дерева и камня."
 ui.zero.hire,Short of hands? Click a nest and open Ants. You can hire workers and carriers there for food.,"Если лапок не хватает, нажми на муравейник и открой «Муравьи». Там за еду можно нанять рабочих и носильщиков."
 ui.zero.fountain,"The wall can wait. I want a fountain. Picture me up there with a little jug, pouring water over everyone!","Стена подождёт. Хочу фонтан. Представь, я там наверху с кувшинчиком, и из него прямо на всех льётся вода!"
-ui.zero.quarry_wait,Path complete. Workers are mining stone (%d/%d). Speed up time at the top right.,Тропинка готова. Рабочие добывают камень (%d/%d). Ускорить время можно справа вверху.
+ui.zero.quarry_wait,Path ready. Stone %d/%d. A nest near the outcrop shortens the walk.,Тропинка готова. Камень %d/%d. Поставишь муравейник у залежи — рабочим будет ближе ходить.
 ui.zero.camera_intro,Drag the map or use WASD. Scroll to zoom in and admire me.,"Потяни карту мышью или нажми WASD. А теперь покрути колёсико. Видишь, какая я красавица?"
 ui.zero.camera_goal,"%s Pan with the mouse, WASD or arrows. %s Zoom with the wheel or − / +. Then press Done.","%s Сдвинь карту мышью, WASD или стрелками. %s Измени масштаб колёсиком или кнопками − / +. Нажми «Готово»."
 ui.zero.upgrades_building,Plan accepted. Carriers are supplying the sites. Upgrades ready %d/2.,План принят. Носильщики снабжают стройки. Готово улучшений %d/2.
 ui.zero.statues_building,Plan accepted. Statues built %d/%d. Watch the paths to the stone.,"План принят. Статуй готово %d/%d. Посмотри, что происходит с проходами к камню."
+ui.zero.order_example,Below Min we restock up to Max. We leave the other store its own Min.,"Если камня меньше «Мин.», несём до «Макс.». На складе, откуда берём, оставляем его «Мин.» про запас."

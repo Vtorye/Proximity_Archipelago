@@ -20,6 +20,7 @@ var _quarry_cell: Vector2i
 var _quarry_roads: Array[Vector2i] = []
 var _saw_priority := false
 var _quarry_mined := 0
+var _quarry_explained := false
 var _wall_ordered := false
 # Short introductions already in progress keep their original sequence.
 var _full_lessons := true
@@ -309,7 +310,7 @@ func status_text() -> String:
 		Phase.REMOVE_STATUE: return tr("ui.zero.remove_statue_goal")
 		Phase.REMOVE_SOURCE: return tr("ui.zero.remove_source_goal")
 		Phase.QUARRY:
-			var paved := _quarry_roads.all(func(cell: Vector2i): return cell == _quarry_cell or _is_road(cell))
+			var paved := _quarry_paved()
 			return tr("ui.zero.quarry_wait" if paved else "ui.zero.quarry_goal") % [_quarry_mined, _zero.quarry_target]
 		Phase.PREPARATION:
 			if _preparation_ready:
@@ -438,7 +439,11 @@ func _process(_delta: float) -> void:
 			if world.registry.at(_zero.stone_cell) == null:
 				_complete_lesson(Phase.QUARRY, "mentor")
 		Phase.QUARRY:
-			if _quarry_mined >= _zero.quarry_target: _complete_lesson(Phase.ORDERS, "orders")
+			if _quarry_mined >= _zero.quarry_target:
+				_complete_lesson(Phase.ORDERS, "orders")
+			elif not _quarry_explained and _quarry_paved():
+				_quarry_explained = true
+				story.play("quarry_ready")
 		Phase.PREPARATION:
 			var ready := _loaded_ship_connected()
 			if ready != _preparation_ready:
@@ -446,6 +451,9 @@ func _process(_delta: float) -> void:
 				_resume_hint()
 		Phase.BREACH:
 			if not _breach_running: _run_breach()
+
+func _quarry_paved() -> bool:
+	return _quarry_roads.all(func(cell: Vector2i): return cell == _quarry_cell or _is_road(cell))
 
 func _on_quarry_produced(type: ResourceType, amount: int) -> void:
 	if phase == Phase.QUARRY and type == _stone:
@@ -655,7 +663,7 @@ func travellers() -> Array[String]:
 func capture_state() -> Dictionary:
 	var state := super.capture_state()
 	state.merge({"phase": phase, "seen_priority": _saw_priority,
-		"quarry_mined": _quarry_mined, "wall_ordered": _wall_ordered,
+		"quarry_explained": _quarry_explained, "quarry_mined": _quarry_mined, "wall_ordered": _wall_ordered,
 		"legacy_lessons": _full_lessons, "execution_seen": _execution_seen})
 	state["version"] = 6
 	return state
@@ -667,6 +675,7 @@ func restore_state(saved: Dictionary) -> void:
 	_full_lessons = saved.get("legacy_lessons", version < 5)
 	_execution_seen = saved.get("execution_seen", false)
 	_saw_priority = saved.get("seen_priority", false)
+	_quarry_explained = saved.get("quarry_explained", false)
 	_quarry_mined = clampi(int(saved.get("quarry_mined", 0)), 0, _zero.quarry_target)
 	_wall_ordered = saved.get("wall_ordered", false)
 	if version == 2 and (

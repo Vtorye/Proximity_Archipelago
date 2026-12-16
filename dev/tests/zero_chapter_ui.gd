@@ -212,8 +212,8 @@ func _run_lessons() -> void:
 	expect(_zero_chapter.phase == ZeroChapter.Phase.ORDERS and screen.world.inventory.quantities_known and not totals.get_parsed_text().contains("∞"), "loading the courier order lesson preserves the stock reveal")
 	expect(quarry.remaining_supply <= initial_supply - _rules.quarry_target and not _zero_chapter._is_road(_rules.finite_stone_cell),
 		"mining enough stone finishes the lesson before the marked route is fully paved")
-	expect(_saw_line("ui.chapter.carry_command") and _saw_line("ui.chapter.coffee") and _saw_line("ui.chapter.berry"),
-		"the original quarrel plays before the delivery lesson")
+	expect(_saw_line("ui.chapter.carry_command") and _saw_line("ui.zero.order_example") and not _saw_line("ui.chapter.coffee"),
+		"the quarrel leads directly into the order example")
 	await _capture("05-delivery")
 	await screen._focus_chapter_cell(_rules.delivery_cell)
 	await click_at(cell_point(_rules.delivery_cell))
