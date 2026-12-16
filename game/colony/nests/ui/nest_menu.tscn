@@ -65,6 +65,13 @@ text = "ui.storage.main"
 theme_override_colors/font_color = Color(0.8745, 0.7765, 0.5451, 1)
 size_flags_horizontal = 3
 
+[node name="LessonHint" type="Label" parent="Center/Dialog/WindowContents/Margin/Content"]
+unique_name_in_owner = true
+visible = false
+autowrap_mode = 3
+theme_override_colors/font_color = Color(1, 0.87, 0.54, 1)
+mouse_filter = 2
+
 [node name="Tabs" type="HBoxContainer" parent="Center/Dialog/WindowContents/Margin/Content"]
 theme_override_constants/separation = 3
 

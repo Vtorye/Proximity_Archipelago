@@ -225,6 +225,7 @@ func _run_lessons() -> void:
 		return
 	await click(screen.nest_popup.controls[&"orders"])
 	var row: NestOrderRow = screen.nest_popup.order_row(&"stone")
+	expect(screen.nest_popup.get_node("%LessonHint").text == _zero_chapter.status_text(), "order targets remain visible in the nest")
 	row.maximum_input.value = _rules.depot_maximum
 	row.minimum_input.value = _rules.depot_minimum
 	await key(KEY_ESCAPE)

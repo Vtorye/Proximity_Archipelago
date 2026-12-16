@@ -305,7 +305,8 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_follow_actor):
 		camera.global_position = _follow_actor.global_position
 		camera.force_update_scroll()
-	story.set_covered(top != null or campaign_panel.visible or (is_instance_valid(nest_popup) and not story.is_modal))
+	var details_open := is_instance_valid(_construction) and _construction.is_showing_details()
+	story.set_covered(top != null or campaign_panel.visible or (not story.is_modal and (is_instance_valid(nest_popup) or details_open)))
 	var can_use_map: bool = top == null and not story.is_modal and not campaign_panel.visible
 	if world.campaign_island != null:
 		island_objectives.visible = can_use_map and world.match_controller.is_active() and _section == &"" and not hud.colony_summary.is_expanded()
@@ -317,6 +318,8 @@ func _process(_delta: float) -> void:
 	camera.enabled_input = can_use_map and not _building_active() and not is_instance_valid(_follow_actor)
 	if is_instance_valid(nest_popup):
 		nest_popup.visible = (top == null or top is PauseMenu) and not story.is_modal and not campaign_panel.visible
+		if chapter == zero_chapter:
+			nest_popup.set_lesson_hint(story.lesson_hint())
 		$PopupLayer.layer = 8
 	hud.lock_zoom(top != null or story.is_modal)
 	hud.highlight_control(chapter.highlighted_control() if _chapter_active and not story.is_modal else &"")

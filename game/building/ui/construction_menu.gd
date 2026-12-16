@@ -63,6 +63,9 @@ var _top_edge := 0.0
 func is_palette_open() -> bool:
 	return _palette_open
 
+func is_showing_details() -> bool:
+	return description_panel.is_visible_in_tree()
+
 func is_picker_open() -> bool:
 	return picker.visible
 

@@ -126,6 +126,9 @@ func set_practice_done(shown: bool, enabled: bool, label := "ui.story.controls.d
 	%PracticeDone.disabled = not enabled
 	%HintHeader.queue_layout()
 
+func lesson_hint() -> String:
+	return _hint_key if _active and not is_modal else ""
+
 func set_covered(covered: bool) -> void:
 	if _covered != covered:
 		_covered = covered

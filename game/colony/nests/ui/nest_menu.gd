@@ -90,6 +90,12 @@ func _setup_residents() -> void:
 	world.population.changed.connect(refresh)
 
 ## Typed views are exposed for native UI interaction without knowing their hierarchy.
+func set_lesson_hint(message: String) -> void:
+	if %LessonHint.text != message:
+		%LessonHint.text = message
+		%LessonHint.visible = not message.is_empty()
+		%WindowHeader.queue_layout()
+
 func order_row(resource_id: StringName) -> NestOrderRow:
 	return _order_rows.get(str(resource_id)) as NestOrderRow
 
