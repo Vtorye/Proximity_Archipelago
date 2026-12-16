@@ -595,7 +595,7 @@ ui.zero.finite_stone,"Distant quarry","Дальний камень"
 ui.zero.power,"I made you to entertain me. I meant to give you a little authority, but it was fiddly. So you get the whole colony. I'm keeping the crown.","Я создала тебя для развлечений. Хотела выдать тебе чуточку власти, но там столько возни. В общем, колония твоя. Корона моя."
 ui.zero.berries,"Another basket of berries. Anyone want to trade?","Ещё корзина ягод. Никто махнуться не хочет?"
 ui.zero.shortcut,"Look at their tracks. Berries, berries, berries. Nobody's going as far as the other stone. Where would you put a road?","По следам посмотри. Ягоды, ягоды, ягоды. До второго камня никто не идёт. Где бы ты провела дорогу?"
-ui.zero.navigation_goal,"I check the travel times with N. Press it again and you can see which jobs they'll pick.","Я смотрю время в пути на N. Нажмёшь ещё раз — увидишь, за какую работу они возьмутся в первую очередь."
+ui.zero.navigation_goal,Press N to see travel times. Press it again for job priorities. Lower numbers come first.,"На N видно время в пути. Нажмёшь ещё раз — увидишь приоритеты работ. Чем меньше число, тем раньше туда пойдут."
 ui.zero.stone_home,"Stone's in my nest. If you need it somewhere else, ask her.","Камень у меня в муравейнике. Если нужен в другом месте, это к ней."
 ui.zero.source_target,"The west barracks wants stone. Put the order there. I'll find a store with some to spare.","Западным нужен камень. Закажи его у них, а я посмотрю, у кого есть лишний."
 ui.zero.min_explain,"Min is when I should come. At the sending store, I leave that much behind.","По «Мин.» я вижу, когда идти. А на складе, откуда забираю, столько оставлю про запас."
@@ -603,32 +603,32 @@ ui.zero.max_explain,"Max tells me when the shelves are full enough. Any extra, I
 ui.zero.once_explain,"Use One-time when you only need a single delivery. A positive number asks for goods here. A negative number asks carriers to take goods from here to another store.","«Однократно» пригодится для разовой перевозки. Плюс заказывает груз сюда. Минус просит вывезти груз отсюда на другой склад."
 ui.zero.order_delivered,"There. One store's lost it and the other's got it.","Довезла. На одном складе убыло, на другом прибавилось."
 ui.zero.wall_line,"A wall, about here. A queen ought to have something to stand in front of.","Поставь мне здесь стенку. У королевы должно быть что-нибудь за спиной, когда она позирует."
-ui.zero.road_order_goal,"Open Tasks and take my road order. Build it on the marked tile by the nest.","Открой «Задачи» и возьми мой заказ на дорогу. Построй её на отмеченной клетке у муравейника."
-ui.zero.wall_goal,"Open Tasks and build the wall on the marked tile.","Открой «Задачи» и построй стену на отмеченной клетке."
+ui.zero.road_order_goal,"Progression (T) → Requests. Choose Path, click the gold tile and press Enter.","Прогрессия (T) → Запросы. Выбери тропинку, нажми на золотую клетку и подтверди план клавишей Enter."
+ui.zero.wall_goal,Progression (T) → Requests. Place the wall on the gold tile and press Enter.,Прогрессия (T) → Запросы. Поставь стену на золотую клетку и нажми Enter.
 ui.zero.statues_line,"It looks a little empty. Three statues of me by that stone. You'll get my good side from every direction.","Пустовато. Поставь у камня три мои статуи. Куда ни глянь, везде моя удачная сторона."
-ui.zero.statues_instruction,"Open Tasks, take my order and mark all three sites.","Открой «Задачи», возьми мой заказ и отметь все три места."
-ui.zero.statues_goal,"Tasks → Build three statues. Finished %d/%d.","Задачи → Построить три статуи. Готово %d/%d."
+ui.zero.statues_instruction,Take the request in Progression and mark all three places.,Возьми запрос в «Прогрессии» и отметь все три места.
+ui.zero.statues_goal,Progression (T) → Requests. Mark all three tiles for statues and press Enter. Built %d/%d.,Прогрессия (T) → Запросы. Отметь все три клетки под статуи и нажми Enter. Построено %d/%d.
 ui.zero.statue_order,Build three statues,Построить три статуи
 ui.zero.statue_price,"Each commissioned statue raises the next price. See the combined price before applying the plan. Demolition requires materials and a courier.","С каждой заказанной статуей растёт цена следующей. Общая цена видна до применения плана. Для демонтажа нужны материалы и курьер."
 ui.zero.planner_shock,"Who approved three statues in front of a working quarry? I need that stone in the stores, not on a pedestal.","Кто согласовал три статуи у действующей добычи? Мне камень нужен на складе. На постамент я его уже списала."
 ui.zero.real_stock,"The queen asked me to put the infinity sign there. Here are the real numbers. I was saving that stone for the walls.","Знак бесконечности велела поставить королева. А вот сколько у нас на самом деле. Я этот камень на починку стен откладывала."
 ui.zero.remove_wall_line,"See those three wall sections in the middle? Mark them all for demolition, then apply the plan once.","Видишь три секции стены посередине? Отметь все три на снос, потом примени план один раз."
-ui.zero.remove_wall_goal,"Build → Demolish. Mark the three highlighted wall sections.","Стройка → Снос. Отметь три подсвеченные секции стены."
+ui.zero.remove_wall_goal,Press B for demolition. Mark all three wall sections and press Enter.,Нажми B для сноса. Отметь три подсвеченные секции стены и нажми Enter.
 ui.zero.remove_statue_line,"Let's dismantle one statue. One opening is enough. A courier will bring the materials and take it down.","Разберём одну статую. Одного прохода хватит. Курьер принесёт материалы и займётся демонтажем."
-ui.zero.remove_statue_goal,"Mark one statue for demolition, apply the plan and wait for the courier to finish.","Отметь одну статую на снос, примени план и дождись, пока курьер закончит демонтаж."
+ui.zero.remove_statue_goal,"Press B, mark one statue for demolition and press Enter. Wait for a carrier.","Нажми B, отметь одну статую на снос и нажми Enter. Дождись носильщика."
 ui.zero.caught,"Why is there one less of me? I was gone for one minute.","Почему меня стало на одну меньше? Я же на минуту отошла."
 ui.zero.blocked,"Your statues blocked every approach. That source hasn't run out of stone in living memory.","Статуи закрыли все подходы. А камень там на моей памяти ни разу не кончался."
 ui.zero.remove_source_line,"So the stone was in the way. Shu, remove it. Leave my statues where they are.","Значит, мешал камень. Шу, убери его. Остальных меня не трогай."
-ui.zero.remove_source_goal,"Demolish the northern outcrop.","Снеси северный источник камня."
+ui.zero.remove_source_goal,"Press B, mark the northern stone deposit for demolition and press Enter.","Нажми B, отметь северный источник камня на снос и нажми Enter."
 ui.zero.mentor_order,"On second thought, Planner, keep an eye on Shu. I can't spend all day explaining what I meant.","Вот ещё что. Управляющая, возьми Шу к себе. Я не могу весь день объяснять, что имела в виду."
 ui.zero.mentor_reply,"I've got two ledgers waiting. Come here a moment. Watch where they're going.","Мне ещё два склада сводить. Подойди на минутку. Посмотри, куда они идут."
 ui.zero.finite_explain,"The other quarry can run out. See what its card says. There's a long walk back from there, too.","Тот камень может кончиться. Посмотри остаток в карточке. И сколько оттуда ещё идти обратно."
 ui.zero.quarry_ask,"I need a fresh batch from that outcrop. I'll keep count in the ledger.","Мне нужна партия камня оттуда. Сколько добудут, я запишу."
-ui.zero.quarry_goal,"Mine stone from the distant outcrop (%d/%d).","Добудь камень из дальнего месторождения (%d/%d)."
+ui.zero.quarry_goal,Build (B) → Path. Join the marked tiles. Pan with the middle mouse button. Stone %d/%d.,Стройка (B) → Тропинка. Соедини золотые клетки. Двигай карту средней кнопкой мыши. Добыто %d/%d.
 ui.zero.briefing,"For the inspection, I need a loaded barge at the east landing. I've set aside a starting budget. You'll have to produce the rest.","К проверке мне нужна гружёная баржа у восточного причала. Стартовый запас я выделила. Остальное добудете сами."
 ui.zero.plan,"Go straight through the yard and open the partition, or use the longer road around it. See what you can afford before you start breaking walls.","Можно расчистить проход через двор или обойти перегородку по старой дороге. Сначала посмотри, на что хватит запасов."
 ui.zero.load,"The east barracks is sitting on its stone. They'll hand over what's above Min. You'll need some of it on the barge.","У восточных камень лежит про запас. Носильщики заберут то, что выше «Мин.». Часть этого камня нам нужна на барже."
-ui.zero.ship_goal,"Build a barge at the eastern landing.","Построй баржу у восточного причала."
+ui.zero.ship_goal,Build (B) → Ship. Build a barge at the eastern pier.,Стройка (B) → Корабль. Построй баржу у восточного причала.
 ui.zero.ship_done,"Barge ready","Баржа готова"
 ui.zero.escape_road_goal,"Connect camp to the landing with a continuous road.","Соедини лагерь и причал непрерывной дорогой."
 ui.zero.road_done,"The landing is connected","Дорога к причалу готова"
@@ -642,14 +642,14 @@ ui.zero.board_goal,"Click the loaded barge to take the queen aboard.","Нажм�
 ui.zero.on_board,"All aboard. I checked.","Все на борту. Я проверила."
 ui.zero.leave,"Well. At least I had you build the road.","Ну. Главное, что я велела тебе построить дорогу."
 ui.zero.check_goal,"Check the current objective.","Сверься с текущей задачей."
-ui.zero.work_topic,"I pick a job I can reach, do the work, then take the haul to my nest. If our store's full, I look for space nearby.","Выбираю работу, до которой могу дойти. Добычу несу в свой муравейник. Если там всё забито, ищу место поблизости."
-ui.zero.order_question,Will the statue cost us much?,А статуя нам дорого обойдётся?
+ui.zero.work_topic,I pick a job I can reach. A quicker trip gives it higher priority. I carry what I gather back to my nest.,"Я выбираю работу, до которой могу добраться. Чем быстрее путь, тем выше приоритет. Всё, что добуду, несу домой."
+ui.zero.order_question,Will the feast or the statue cost us much?,А пир или статуя нам дорого обойдутся?
 ui.zero.stone_question,"Why are they still bringing berries? Where are we getting stone now?","Почему все так и носят ягоды? Откуда теперь брать камень?"
 ui.zero.worker_upgrades,"Sure. See that wood and stone? Mark a woodcutting hut and a quarry in the same plan.","Бывают. Видишь дерево и камень? Отметь хижину дровосеков и каменоломню одним планом."
-ui.zero.upgrades_goal,"Mark a woodcutting hut and quarry on the highlighted sources, then apply the plan.","Отметь хижину дровосеков и каменоломню на подсвеченных источниках и примени план."
+ui.zero.upgrades_goal,Build (B). Place a lumberjack hut on the marked tree and a quarry on the stone. Press Enter.,"Стройка (B). Поставь хижину дровосеков на отмеченное дерево, а каменоломню на камень. Нажми Enter."
 ui.zero.sawmill_upgrade_goal,"Upgrade the highlighted timber source with a woodcutting hut.","Поставь хижину дровосеков на подсвеченном источнике дерева."
 ui.zero.quarry_upgrade_goal,"Upgrade the highlighted stone source with a quarry.","Поставь каменоломню на подсвеченном камне."
-ui.zero.set_max,"West barracks → Orders → Stone. Try Max %d. That's how much you'd like to have there.","Западная казарма → «Заказы» → камень. Попробуй «Макс.» %d. Столько хочется видеть на складе."
+ui.zero.set_max,"West barracks → Orders → Stone. Set Max to %d first, then Min to %d.","Западная казарма → Заказы → Камень. Сначала поставь «Макс.» %d, затем «Мин.» %d."
 ui.zero.set_min,"Now try Min %d. Below that, it's time for a delivery.","Теперь попробуй «Мин.» %d. Меньше этого — пора везти."
 ui.zero.wait_transfer,"Follow the carrier. The next stone delivery goes to the west barracks.","Проследи за носильщиком. Камень везут в западную казарму."
 ui.zero.reserve_hint,"Stone staying in storage? Check Min at the east barracks.","Камень остаётся на складе? Проверь «Мин.» восточной казармы."
@@ -832,3 +832,15 @@ ui.campaign.diversion,Raids until the guard leaves  ·  %d,До ухода ст�
 ui.campaign.tribute.stage,Tier %d/%d  ·  Requests %d/%d,Уровень %d/%d  ·  Запросы %d/%d
 ui.campaign.tribute.fulfilled,The palace is complete. The Queen has put away the hourglass.,Дворец достроен. Королева убрала часы.
 ui.campaign.execution,The last grain fell. The Queen executed Jesty.,Упала последняя песчинка. Королева казнила Шути.
+ui.zero.gifts,A gift for the Queen,Подарок королеве
+ui.zero.road_advice,The Queen put in a request for a path. Open Progression and pick it under Requests. Mark the gap by the nest and confirm. We'll bring the materials.,Королева уже заказала тропинку. Открой «Прогрессию» и найди её в «Запросах». Отметь разрыв у муравейника и подтверди план. Материалы принесём мы.
+ui.zero.choice,"A feast, because I'm hungry. Or a statue, because I'm vain. Pick whichever makes you think of me more fondly.","Пир, потому что я голодная. Или статуя, потому что я тщеславная. Выбирай то, от чего я тебе больше нравлюсь."
+ui.zero.gift_cost,Food and wood for a feast. Stone and wood for a statue. The price is on the card.,"На пир нужны еда и дерево, на статую — камень и дерево. Цену увидишь на карточке."
+ui.zero.gift_goal,Progression (T) → Requests. Choose a feast or a statue. Click the gold tile and press Enter.,Прогрессия (T) → Запросы. Выбери пир или статую. Нажми на золотую клетку и подтверди план клавишей Enter.
+ui.zero.other_request,Now give me whichever you didn't choose. I require variety.,"А теперь сделай то, что не выбрала в первый раз. Мне нужно разнообразие."
+ui.zero.next_goal,Progression (T) → Requests. Place “%s” on the gold tile and press Enter.,Прогрессия (T) → Запросы. Поставь «%s» на золотую клетку и нажми Enter.
+ui.zero.plan_accepted,Plan confirmed. Watch the carriers bring materials and finish construction.,План принят. Проследи за носильщиками. Они доставят материалы и закончат стройку.
+ui.zero.more_hands,More! More of everything. Ask the Worker how to get more wood and stone.,"Хочу ещё! Всего и побольше. Спроси у Рабочей, как нам добывать больше дерева и камня."
+ui.zero.hire,Short of hands? Click a nest and open Ants. You can hire workers and carriers there for food.,"Если лапок не хватает, нажми на муравейник и открой «Муравьи». Там за еду можно нанять рабочих и носильщиков."
+ui.zero.fountain,"The wall can wait. I want a fountain. Picture me up there with a little jug, pouring water over everyone!","Стена подождёт. Хочу фонтан. Представь, я там наверху с кувшинчиком, и из него прямо на всех льётся вода!"
+ui.zero.quarry_wait,Path complete. Workers are mining stone (%d/%d). Speed up time at the top right.,Тропинка готова. Рабочие добывают камень (%d/%d). Ускорить время можно справа вверху.
