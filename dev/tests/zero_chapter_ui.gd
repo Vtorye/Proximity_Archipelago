@@ -115,6 +115,7 @@ func _run_lessons() -> void:
 	await _capture("02-choice")
 	expect(_zero_chapter.guide_cells() == [_rules.order_cell, _rules.followup_cell], "both gift sites are available")
 	await _order(_rules.opening_order, &"feast" if feast_first else &"statue", _rules.order_cell if feast_first else _rules.followup_cell)
+	expect(_zero_chapter.guide_cells() == [_rules.order_cell if feast_first else _rules.followup_cell], "only the commissioned site stays marked")
 	await _until_stage(FirstChapter.Stage.WORKER_ADVICE)
 	await _talk_to(&"Worker")
 	await _dialogue()

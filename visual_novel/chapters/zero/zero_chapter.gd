@@ -75,8 +75,8 @@ func save_layout_id() -> String:
 	return LevelLayout.ZERO_ISLAND_ID
 
 func shows_control(control: StringName) -> bool:
-	if control == &"zoom" and stage == Stage.CAMERA_LESSON:
-		return true
+	if stage == Stage.CAMERA_LESSON:
+		return control in [&"pause", &"zoom"]
 	if phase == Phase.INTRO and stage != Stage.ROAD:
 		return super.shows_control(control)
 	match control:
@@ -243,7 +243,10 @@ func guide_cells() -> Array[Vector2i]:
 		Phase.ORDERS: return _delivery_guides()
 		Phase.INTRO:
 			if stage == Stage.ROYAL_ORDER:
-				return [_zero.order_cell, _zero.followup_cell]
+				var choices: Array[Vector2i] = [_zero.order_cell, _zero.followup_cell]
+				if world.tasks.placed_order(_zero.opening_order) != null:
+					choices = choices.filter(func(cell: Vector2i): return world.construction_service.at(cell) != null)
+				return choices
 			if stage == Stage.FREE_BUILD:
 				var targets: Array[Vector2i] = []
 				if _needs_sawmill():
