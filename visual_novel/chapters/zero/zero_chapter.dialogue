@@ -11,8 +11,8 @@ Queen: ui.story.controls.pause [#action=pause]
 => END
 
 ~ after_pause
-Queen: ui.story.controls.move_intro
-Queen: ui.story.controls.move [#action=move_camera]
+Queen: ui.zero.camera_intro
+Queen: ui.zero.camera_intro [#action=move_camera]
 => END
 
 ~ after_movement

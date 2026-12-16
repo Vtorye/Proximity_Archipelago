@@ -844,3 +844,5 @@ ui.zero.more_hands,More! More of everything. Ask the Worker how to get more wood
 ui.zero.hire,Short of hands? Click a nest and open Ants. You can hire workers and carriers there for food.,"Если лапок не хватает, нажми на муравейник и открой «Муравьи». Там за еду можно нанять рабочих и носильщиков."
 ui.zero.fountain,"The wall can wait. I want a fountain. Picture me up there with a little jug, pouring water over everyone!","Стена подождёт. Хочу фонтан. Представь, я там наверху с кувшинчиком, и из него прямо на всех льётся вода!"
 ui.zero.quarry_wait,Path complete. Workers are mining stone (%d/%d). Speed up time at the top right.,Тропинка готова. Рабочие добывают камень (%d/%d). Ускорить время можно справа вверху.
+ui.zero.camera_intro,Drag the map or use WASD. Scroll to zoom in and admire me.,"Потяни карту мышью или нажми WASD. А теперь покрути колёсико. Видишь, какая я красавица?"
+ui.zero.camera_goal,"%s Pan with the mouse, WASD or arrows. %s Zoom with the wheel or − / +. Then press Done.","%s Сдвинь карту мышью, WASD или стрелками. %s Измени масштаб колёсиком или кнопками − / +. Нажми «Готово»."

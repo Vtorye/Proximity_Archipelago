@@ -305,7 +305,7 @@ lines = {
 &"id": "13",
 &"next_id": "14",
 &"static_id": "",
-&"text": "ui.story.controls.move_intro",
+&"text": "ui.zero.camera_intro",
 &"type": "dialogue"
 },
 "130": {
@@ -384,7 +384,7 @@ lines = {
 &"next_id": "15",
 &"static_id": "",
 &"tags": PackedStringArray("action=move_camera"),
-&"text": "ui.story.controls.move",
+&"text": "ui.zero.camera_intro",
 &"type": "dialogue"
 },
 "140": {

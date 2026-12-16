@@ -72,6 +72,8 @@ func save_layout_id() -> String:
 	return LevelLayout.ZERO_ISLAND_ID
 
 func shows_control(control: StringName) -> bool:
+	if control == &"zoom" and stage == Stage.CAMERA_LESSON:
+		return true
 	if phase == Phase.INTRO and stage != Stage.ROAD:
 		return super.shows_control(control)
 	match control:
@@ -244,6 +246,9 @@ func navigation_changed(mode: int) -> void:
 		_resume_hint()
 
 func status_text() -> String:
+	if stage == Stage.CAMERA_LESSON:
+		return tr("ui.zero.camera_goal") % [
+			"✓" if _camera_distance >= rules.camera_pan_distance else "·", "✓" if _zoom_tried else "·"]
 	var request := _lesson_order()
 	if phase == Phase.INTRO:
 		if stage == Stage.ROYAL_ORDER:
@@ -467,13 +472,29 @@ func _loaded_ship_connected() -> bool:
 	var boat := ship()
 	return boat != null and boat.supplied() and _queen_route_ready()
 
+func camera_zoomed(level: int) -> void:
+	if stage == Stage.CAMERA_LESSON and not story.is_modal:
+		_zoom_tried = true
+		_refresh_practice_button()
+	else:
+		super.camera_zoomed(level)
+
 func _refresh_practice_button() -> void:
-	if phase == Phase.PREPARATION:
+	if stage == Stage.CAMERA_LESSON:
+		story.set_practice_done(true, _zoom_tried and _camera_distance >= rules.camera_pan_distance)
+		var message := status_text()
+		if message != story.lesson_hint():
+			story.show_hint(message)
+	elif phase == Phase.PREPARATION:
 		story.set_practice_done(_preparation_ready, _preparation_ready, "ui.zero.call_planner")
 	else:
 		super._refresh_practice_button()
 
 func _on_practice_done() -> void:
+	if stage == Stage.CAMERA_LESSON:
+		if story.is_modal or not _zoom_tried or _camera_distance < rules.camera_pan_distance:
+			return
+		stage = Stage.ZOOM_LESSON
 	if phase != Phase.PREPARATION:
 		super._on_practice_done()
 	elif not story.is_modal and _loaded_ship_connected():
