@@ -66,8 +66,10 @@ func _refresh_description(option: BuildOption) -> void:
 		if option is TributeBuildOption:
 			if option.countdown_pressure > 0.0:
 				details.append(tr("ui.campaign.detail.pressure") % String.num(option.countdown_pressure * 100.0, 1))
-			if option.upkeep_food > 0:
-				details.append(tr("ui.campaign.detail.upkeep") % option.upkeep_food)
+			if option.ant_slowdown > 0.0:
+				details.append(tr("ui.campaign.detail.ant_slowdown") % String.num(option.ant_slowdown * 100.0, 1))
+			if option.ant_walk_energy_saving > 0.0:
+				details.append(tr("ui.campaign.detail.ant_walk_energy_saving") % String.num(option.ant_walk_energy_saving * 100.0, 1))
 			if option.lost_time > 0.0:
 				details.append(tr("ui.campaign.detail.lost_time") % roundi(option.lost_time))
 			if option.lost_crowns > 0:

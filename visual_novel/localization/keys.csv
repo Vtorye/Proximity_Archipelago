@@ -746,7 +746,8 @@ ui.campaign.tribute.royal_mausoleum.detail,A mausoleum the Queen expects to insp
 ui.campaign.tribute.vanity_pavilion,Hall of vanity,Зал тщеславия
 ui.campaign.tribute.vanity_pavilion.detail,A hall dedicated to the Queen's titles.,Зал посвящён титулам королевы.
 ui.campaign.detail.pressure,Commission timer speed +%s%%,Заказная постройка ускоряет таймер на %s%%
-ui.campaign.detail.upkeep,Commission upkeep %d food per cycle,Содержание по заказу · %d еды за цикл
+ui.campaign.detail.ant_slowdown,Ant movement speed −%s%%,Скорость муравьёв −%s%%
+ui.campaign.detail.ant_walk_energy_saving,Satiety spent per second while walking −%s%%,Расход сытости в секунду при ходьбе −%s%%
 ui.campaign.detail.lost_time,Commission loss costs %d seconds,При потере заказной постройки теряется %d с
 ui.campaign.detail.lost_crowns,Commission loss costs %d crowns,При потере заказной постройки теряются короны (%d)
 ui.honour.statue,"Progression (T) → Requests. Choose the effigy, click the marked path and confirm with Enter.","Прогрессия (T) → Запросы. Выбери изваяние, нажми на отмеченную тропу и подтверди стройку клавишей Enter."
@@ -837,7 +838,7 @@ ui.campaign.execution,The last grain fell. The Queen executed Jesty.,Упала 
 ui.zero.gifts,A statue for the Queen,Статуя для королевы
 ui.zero.road_advice,"Her Majesty wants the path to the canteen finished. In Build, hover over a card to see its name. Choose Path and mark the gap by the nest. Apply the plan and we'll bring the materials.","Её Величество велела достроить тропинку к столовой. В Стройке наведи курсор на карточку, чтобы увидеть название. Выбери тропинку и отметь разрыв у муравейника. Примени план, а мы принесём материалы."
 ui.zero.choice,"I want a statue of myself. A little one will do, but I'll pay more for a grand one.","Хочу свою статую. Подойдёт и маленькая, но за большую я заплачу больше."
-ui.zero.gift_cost,"Both take stone and wood. The grand statue takes up more space and costs more food to maintain. Check the details on each card.","Для обеих нужны камень и древесина. Большая статуя занимает больше места, и на её содержание уходит больше еды. Сравни параметры на карточках."
+ui.zero.gift_cost,"Both take stone and wood. Either statue makes our ants walk more slowly. They use less energy on the move, especially with the grand statue. You can compare the details on the cards.","Для обеих нужны камень и древесина. С любой из них муравьи ходят медленнее, зато в пути позже проголодаются. Большая статуя сильнее снижает расход сытости. Сравни параметры на карточках."
 ui.zero.gift_goal,"Open Progression (T) → Requests. In A statue for the Queen, choose a statue. Place it on either gold tile and press Enter.","Открой Прогрессию (T) и перейди в Запросы. В заказе «Статуя для королевы» выбери статую. Поставь её на любую из двух золотых клеток и нажми Enter."
 ui.zero.compact_statue,Small statue,Малая статуя
 ui.zero.compact_statue.detail,A small statue of the Queen that blocks the tile it stands on.,Малая статуя королевы перекрывает проход через занятую клетку.

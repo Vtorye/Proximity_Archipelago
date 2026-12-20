@@ -212,8 +212,8 @@ func _find_job(ant: AntAgent) -> ConstructionJob:
 			var field := site.flow_field(candidate.entries)
 			cost = field.cost(cell)
 			if not is_finite(cost): continue
-			var energy: float = ant.planner.travel_energy(cost, ant.speed) + maxf(0.0, site.work_seconds() - site.progress) * ant.needs.rules.work_rate
-			if not ant._is_foodless(): energy += ant.planner.escape_energy(field.destination(cell), ant.speed)
+			var energy: float = ant.planner.travel_energy(cost, ant.unloaded_speed) + maxf(0.0, site.work_seconds() - site.progress) * ant.needs.rules.work_rate
+			if not ant._is_foodless(): energy += ant.planner.escape_energy(field.destination(cell), ant.unloaded_speed)
 			if not ant.needs.can_afford(energy): continue
 		else:
 			# Road deliveries still share a source field. Buildings retain their reverse

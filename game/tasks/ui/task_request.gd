@@ -16,8 +16,8 @@ var _placed: TaskBuildOrder
 func configure(director: TaskDirector, definition: TaskSpec, number: int, order_filter := Callable()) -> void:
 	task = definition
 	_controller = director.world.build_controller
-	var guided := director.world.chapter_rules is ZeroChapterRules
-	%Title.text = tr(task.title) if guided or director.world.uses_tribute_ladder() else tr("ui.task.numbered_title") % [director.level, number]
+	var show_variant_names := director.world.chapter_rules is ZeroChapterRules and task.variants.size() > 1
+	%Title.text = tr(task.title) if director.world.uses_tribute_ladder() else tr("ui.task.numbered_title") % [director.level, number]
 	_placed = director.placed_order(task)
 	for variant in task.request_variants():
 		if variant.building == null or (order_filter.is_valid() and not order_filter.call(task.id, variant.id)):
@@ -25,7 +25,7 @@ func configure(director: TaskDirector, definition: TaskSpec, number: int, order_
 		var offer: TaskOffer = OFFER.instantiate()
 		%Offers.add_child(offer)
 		var order := TaskBuildOrder.new(task, variant)
-		offer.configure(order, director.world.art, director.time_reward(order), guided and task.variants.size() > 1)
+		offer.configure(order, director.world.art, director.time_reward(order), show_variant_names)
 		offer.refresh_price(_controller)
 		offer.set_available(director.can_place(offer.order))
 		if _placed != null:

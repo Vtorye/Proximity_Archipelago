@@ -11,6 +11,11 @@ signal opportunities_changed
 ## Additional score cost in seconds for each worker assigned to a workplace.
 @export_range(0.0, 60.0, 0.1) var load_penalty_seconds := 0.5
 var satiety_rules: SatietyRules
+var walk_speed_multiplier := 1.0
+var walk_energy_rate: float:
+	get:
+		return satiety_rules.walk_rate * _walk_energy_multiplier
+var _walk_energy_multiplier := 1.0
 var registry: BuildingRegistry
 var navigation: RouteService
 var inventory: WorldInventory
@@ -38,6 +43,13 @@ func configure(buildings: BuildingRegistry, routes: RouteService, stock: WorldIn
 	registry.added.connect(_on_workplace_membership_changed)
 	registry.removed.connect(_on_building_removed)
 	navigation.navigation_changed.connect(_on_navigation_changed)
+
+func set_walking_modifiers(speed_multiplier: float, energy_multiplier: float) -> void:
+	if walk_speed_multiplier == speed_multiplier and _walk_energy_multiplier == energy_multiplier:
+		return
+	walk_speed_multiplier = speed_multiplier
+	_walk_energy_multiplier = energy_multiplier
+	queue_workplace_refresh()
 
 func _on_navigation_changed() -> void:
 	if not navigation.last_change_only_cheaper:
@@ -67,7 +79,7 @@ func travel_seconds(cost: float, speed: float) -> float:
 	return cost * navigation.cell_size() / maxf(speed, 0.01)
 
 func travel_energy(cost: float, speed: float) -> float:
-	return travel_seconds(cost, speed) * satiety_rules.walk_rate
+	return travel_seconds(cost, speed) * walk_energy_rate
 
 ## One harvested unit or one complete recipe cycle is the smallest useful job.
 func minimum_work_energy(workplace: Workplace, work_seconds: float) -> float:
@@ -77,7 +89,7 @@ func minimum_work_energy(workplace: Workplace, work_seconds: float) -> float:
 	return satiety_rules.work_rate / rate if rate > 0.0 else INF
 
 func approach_energy(position: Vector2, cell: Vector2i, speed: float) -> float:
-	return _approach_seconds(position, cell, speed) * satiety_rules.walk_rate
+	return _approach_seconds(position, cell, speed) * walk_energy_rate
 
 func _approach_seconds(position: Vector2, cell: Vector2i, speed: float) -> float:
 	return position.distance_to(navigation.cell_to_world(cell)) * navigation.entry_cost(cell) / maxf(speed, 0.01)
@@ -145,7 +157,7 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 			var cost := outward_field.cost(entry)
 			if not is_finite(cost): continue
 			var to_work: float = approach + travel_seconds(cost, speed)
-			var energy: float = to_work * satiety_rules.walk_rate
+			var energy: float = to_work * walk_energy_rate
 			var delivery_cost := return_field.cost(entry)
 			if not is_finite(delivery_cost): continue
 			var return_speed := speed * carry_speed_ratio if carries_output else speed
@@ -219,7 +231,7 @@ func _plan_work_meal(outward_field: NavigationField, approach: float, speed: flo
 			continue
 		if meal_cost == 0.0 and is_zero_approx(approach) and needs.satiety >= needs.capacity:
 			continue
-		var meal_energy := travel_energy(meal_cost, speed) + approach * satiety_rules.walk_rate
+		var meal_energy := travel_energy(meal_cost, speed) + approach * walk_energy_rate
 		meal_energy += satiety_rules.meal_energy() + satiety_rules.travel_reserve
 		if not needs.can_afford(meal_energy):
 			continue

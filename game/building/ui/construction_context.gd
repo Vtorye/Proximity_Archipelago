@@ -13,5 +13,5 @@ var pan_button: Button
 var obstacles: Callable
 var task_bounds: Callable
 var allow_tool: Callable
-var hide_restricted_tools := false
+var demolition_unlocked := false
 var prices_visible := true

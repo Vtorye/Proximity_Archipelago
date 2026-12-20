@@ -326,6 +326,10 @@ func _order(task: TaskSpec, building_id: StringName, cell: Vector2i) -> void:
 	for request: TaskRequest in screen.hud.task_panel.get_node("%Requests").get_children():
 		if request.task != task:
 			continue
+		var director: TaskDirector = screen.world.tasks
+		var slot := director.slots.find(task) + 1
+		expect(request.get_node("%Title").text == tr("ui.task.numbered_title") % [director.level, slot],
+			"the tutorial request uses the standard level and slot title")
 		var offers := request.get_node("%Offers").get_children()
 		for offer: TaskOffer in offers:
 			expect(_chapter.allows_order(task.id, offer.order.variant.id), "every visible offer is selectable")

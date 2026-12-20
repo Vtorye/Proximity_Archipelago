@@ -624,7 +624,7 @@ func _create_construction_panel() -> void:
 		context.task_bounds = hud.task_panel.visible_bounds
 	if _chapter_active:
 		context.allow_tool = chapter.allows_tool
-		context.hide_restricted_tools = chapter == zero_chapter
+		context.demolition_unlocked = chapter.demolition_unlocked()
 	_construction = CONSTRUCTION_PANEL.instantiate()
 	_construction.payload = context
 	_construction.map_inspection_requested.connect(_inspect_secondary_cell)

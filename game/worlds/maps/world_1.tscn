@@ -289,7 +289,5 @@ z_index = 2
 [node name="BuildPreviewLayer" type="Node2D" parent="."]
 z_index = 3
 
-[node name="TributeEffects" type="Timer" parent="."]
-wait_time = 24.0
-one_shot = true
+[node name="TributeEffects" type="Node" parent="."]
 script = ExtResource("tribute_effects")

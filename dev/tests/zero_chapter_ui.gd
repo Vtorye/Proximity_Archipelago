@@ -66,6 +66,9 @@ func _run() -> void:
 	expect(not timber.is_empty() and timber.all(func(site: Workplace): return not site.finite_supply),
 		"all authored timber on the zero island is inexhaustible")
 	await _run_lessons()
+	if "--demolition-tools" in OS.get_cmdline_user_args():
+		_finish_zero()
+		return
 	if not failures.is_empty():
 		_finish_zero()
 		return
@@ -140,11 +143,7 @@ func _run_lessons() -> void:
 	expect(screen.world.inventory.available(crowns) == crowns_before + (2 if grand else 1),
 		"the larger commission earns the greater crown reward")
 	expect(not _saw_line("ui.story.tutorial.feast"), "the statue has no feast dialogue")
-	var food: ResourceType = screen.world.inventory.type_by_id(&"food")
-	var food_before: int = screen.world.inventory.available(food)
-	screen.world.tribute_effects.timeout.emit()
-	expect(screen.world.inventory.available(food) == food_before - (3 if grand else 1),
-		"the regular commission upkeep charges the chosen statue's food cost")
+	_check_statue_effects(grand)
 	await _talk_to(&"Worker")
 	await _dialogue()
 	expect(_saw_line("ui.chapter.worker_info"), "the original explanation of building improvements is played")
@@ -154,7 +153,8 @@ func _run_lessons() -> void:
 	if menu == null:
 		expect(false, "the upgrade palette opens")
 		return
-	expect(not menu.controls[&"demolish"].visible, "the palette hides demolition when there is nothing eligible to remove")
+	expect(menu.controls[&"demolish"].visible and menu.controls[&"demolish"].disabled,
+		"the upgrade palette shows demolition with no eligible target yet")
 	await _capture("02-upgrades")
 	await choose_building(menu, &"quarry")
 	await screen._focus_chapter_cell(_rules.stone_cell)
@@ -170,6 +170,7 @@ func _run_lessons() -> void:
 	if not await _until_phase(ZeroChapter.Phase.STATUES): return
 	await _dialogue()
 	expect(not screen.world.inventory.quantities_known, "the statue requests still show infinite stock")
+	expect(screen.hud.controls[&"build"].visible, "Build stays visible during the statue requests")
 	var old_source := screen.world.registry.at(_rules.stone_cell) as Workplace
 	expect(old_source.improvement == _rules.wishes[2], "the northern stone can be upgraded before its demolition lesson")
 	var north := old_source.cell + Vector2i.UP
@@ -191,6 +192,7 @@ func _run_lessons() -> void:
 	expect(screen.save_game("user://zero-statues.save") == OK, "one statue order can be saved with the other requests still open")
 	await _reload("user://zero-statues.save")
 	_zero_chapter = screen.chapter
+	expect(screen.hud.controls[&"build"].visible, "loading the statue lesson keeps Build visible")
 	old_source = screen.world.registry.at(_rules.stone_cell) as Workplace
 	for index in range(1, _rules.statue_orders.size()):
 		var task := _rules.statue_orders[index]
@@ -204,6 +206,7 @@ func _run_lessons() -> void:
 	await _dialogue()
 	expect(_saw_line("ui.chapter.infinite_question") and _saw_line("ui.zero.real_stock") and screen.world.inventory.quantities_known,
 		"the planner explains the queen's infinity sign and reveals the real stock")
+	expect(screen.hud.controls[&"tasks"].visible, "Requests stays visible during demolition")
 	expect(old_source.entry_cells().all(func(cell: Vector2i): return not screen.world.route_service.walkable(cell)),
 		"completed statues close all approaches to the old stone")
 	for task in _rules.statue_orders:
@@ -212,7 +215,22 @@ func _run_lessons() -> void:
 	var restored: Building = screen.world.registry.at(origin)
 	expect(restored != null and restored.option == statue and restored.royal_order,
 		"reloading preserves the chosen commission")
+	_check_statue_effects(grand)
 	expect(not _zero_chapter.allows_placement(null, _rules.statue_cells[0]), "the wall must come down first")
+	if "--demolition-tools" in OS.get_cmdline_user_args():
+		var road_cell := _rules.quarry_roads[0]
+		await _paint_plan(_rules.road.id, [road_cell])
+		await _paint_plan(_rules.wishes[2].id, [_rules.finite_stone_cell])
+		if not failures.is_empty(): return
+		var quarry := screen.world.registry.at(_rules.finite_stone_cell) as Workplace
+		for frame in range(2200):
+			if _zero_chapter._is_road(road_cell) and quarry.improvement == _rules.wishes[2]:
+				break
+			await frames(1)
+		expect(_zero_chapter._is_road(road_cell), "a road is completed during demolition")
+		expect(quarry.improvement == _rules.wishes[2], "a quarry upgrade is completed during demolition")
+		expect(_zero_chapter.phase == ZeroChapter.Phase.REMOVE_WALL, "building does not complete the demolition objective")
+		return
 	await _capture("03-wall")
 	await _paint_plan(&"demolish", _rules.demolition_wall_cells)
 	if not await _until_phase(ZeroChapter.Phase.REMOVE_STATUE): return
@@ -274,7 +292,17 @@ func _run_lessons() -> void:
 	if await _until_phase(ZeroChapter.Phase.BRIEFING):
 		expect(not is_instance_valid(screen.nest_popup), "the first shipment brings the map back into view")
 		expect(_zero_chapter._transport_delivered > 0, "a carrier delivered the west barracks stone order")
+		expect(screen.hud.controls[&"routes"].visible, "Routes stays visible after the delivery lesson")
 		await _dialogue()
+
+func _check_statue_effects(grand: bool) -> void:
+	var planner: TripPlanner = screen.world.planner
+	var residents: Array[AntAgent] = screen.world.population.agents()
+	expect(not residents.is_empty() and residents.all(func(ant: AntAgent): return is_equal_approx(ant.unloaded_speed, ant.speed * 0.95)),
+		"the commissioned statue slows the colony's ants by five percent")
+	var energy_multiplier := 0.8 if grand else 0.9
+	expect(is_equal_approx(planner.walk_energy_rate, screen.world.satiety_rules.walk_rate * energy_multiplier),
+		"the chosen statue reduces satiety consumption while walking")
 
 func _play_preparation() -> void:
 	var route: Array[Vector2i] = [Vector2i(31, 26), Vector2i(35, 28)]
@@ -372,11 +400,17 @@ func _paint_plan(id: StringName, cells: Array[Vector2i]) -> void:
 		return
 	if _chapter.stage == FirstChapter.Stage.ROAD:
 		expect(menu.order == null and not menu.controls[id].button_pressed, "the player chooses the path from the build catalog")
+	if _zero_chapter.phase == ZeroChapter.Phase.QUARRY:
+		var demolition := menu.controls[&"demolish"]
+		expect(demolition.visible and demolition.disabled, "the learned demolition tool stays visible in the quarry lesson")
 	if id == &"demolish":
 		expect(menu.controls[&"demolish"].visible and not menu.controls[&"demolish"].disabled, "the active demolition tool is usable")
 		if _zero_chapter.phase != ZeroChapter.Phase.PREPARATION:
 			expect(menu.controls[&"demolish"].button_pressed, "B selects demolition during its lesson")
-			expect(menu.category_buttons.is_empty(), "demolition only shows tools usable in this lesson")
+			expect(not menu.category_buttons.is_empty(), "demolition keeps the construction categories in the catalog")
+			for option in [_rules.road, _rules.wishes[1], _rules.wishes[2]]:
+				var card := menu.controls.get(option.id) as ConstructionCard
+				expect(card != null and not card.disabled, "the learned tool remains usable during demolition: " + str(option.id))
 			if _zero_chapter.phase == ZeroChapter.Phase.REMOVE_WALL:
 				await _capture("03-demolition")
 		if not menu.controls[&"demolish"].button_pressed:

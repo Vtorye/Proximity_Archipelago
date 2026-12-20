@@ -132,7 +132,7 @@ func _march_on_queen(queen: QueenActor) -> bool:
 	var route := director.approach(queen, _cell())
 	if not route.is_valid() or route.cost < 0.01:
 		return false
-	var energy := ant.planner.travel_energy(route.cost, ant.speed) + _home_energy(route.cells.back())
+	var energy := ant.planner.travel_energy(route.cost, ant.unloaded_speed) + _home_energy(route.cells.back())
 	if energy + ant.needs.rules.combat_reserve + ant.needs.safety_margin > ant.needs.capacity:
 		return false
 	if not ant.needs.can_afford(energy + ant.needs.rules.combat_reserve):
@@ -151,7 +151,7 @@ func _claim_tower() -> bool:
 	for building in director.world.registry.all():
 		if not building is DefenseBuilding or building.kind != DefenseBuilding.Kind.TOWER or is_instance_valid(building.gunner): continue
 		var route := _duty_route(building)
-		if route.is_valid() and route.cost < lowest and ant.needs.can_afford(ant.planner.travel_energy(route.cost, ant.speed) + _home_energy(route.cells.back()) + ant.needs.rules.combat_reserve):
+		if route.is_valid() and route.cost < lowest and ant.needs.can_afford(ant.planner.travel_energy(route.cost, ant.unloaded_speed) + _home_energy(route.cells.back()) + ant.needs.rules.combat_reserve):
 			best = building
 			approach = route
 			lowest = route.cost
@@ -164,7 +164,7 @@ func _claim_tower() -> bool:
 func _chase(enemy: SpiderAgent) -> bool:
 	var route := _duty_route(enemy)
 	if not route.is_valid(): return false
-	var energy: float = ant.planner.travel_energy(route.cost, ant.speed) + _home_energy(route.cells.back())
+	var energy: float = ant.planner.travel_energy(route.cost, ant.unloaded_speed) + _home_energy(route.cells.back())
 	if energy + ant.needs.rules.combat_reserve + ant.needs.safety_margin > ant.needs.capacity: return false
 	if not ant.needs.can_afford(energy + ant.needs.rules.combat_reserve):
 		seek_meal()
@@ -199,7 +199,7 @@ func _patrol_next() -> bool:
 		if not (building is Workplace or building is House or building is Canteen) or building == _patrol: continue
 		var path := _duty_route(building)
 		if not path.is_valid() or path.cost < 0.01: continue
-		var energy: float = ant.planner.travel_energy(path.cost, ant.speed) + _home_energy(path.cells.back()) + ant.needs.rules.combat_reserve
+		var energy: float = ant.planner.travel_energy(path.cost, ant.unloaded_speed) + _home_energy(path.cells.back()) + ant.needs.rules.combat_reserve
 		if not ant.needs.can_afford(energy): continue
 		var visited: int = _visited.get(building, 0)
 		if visited < oldest or (visited == oldest and path.cost < cost):
@@ -216,7 +216,7 @@ func _patrol_next() -> bool:
 
 func _home_energy(cell: Vector2i) -> float:
 	var route: Route = ant.logistics.route_to(ant.home, cell)
-	return ant.planner.travel_energy(route.cost, ant.speed) if route.is_valid() else INF
+	return ant.planner.travel_energy(route.cost, ant.unloaded_speed) if route.is_valid() else INF
 
 func seek_meal() -> void:
 	leave_tower()

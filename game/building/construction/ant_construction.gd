@@ -51,8 +51,8 @@ func resume() -> bool:
 		route = service.controller.logistics.route_to(job.source, cell, origin, radius)
 		destination = &"site_pickup"
 	if not route.is_valid(): return false
-	var energy: float = ant.planner.travel_energy(route.cost, ant.speed * (ant.planner.carry_speed_ratio if has_cargo() else 1.0))
-	if not ant._is_foodless(): energy += ant.planner.escape_energy(route.cells.back(), ant.speed)
+	var energy: float = ant.planner.travel_energy(route.cost, ant.unloaded_speed * (ant.planner.carry_speed_ratio if has_cargo() else 1.0))
+	if not ant._is_foodless(): energy += ant.planner.escape_energy(route.cells.back(), ant.unloaded_speed)
 	if not ant.needs.can_afford(energy):
 		if has_cargo():
 			ant._seek_food()
@@ -111,7 +111,7 @@ func tick(delta: float) -> void:
 		release()
 		ant._go_home()
 		return
-	if not ant._is_foodless() and not ant.needs.can_afford(ant.planner.escape_energy(cell, ant.speed) + ant.needs.rules.construction_reserve):
+	if not ant._is_foodless() and not ant.needs.can_afford(ant.planner.escape_energy(cell, ant.unloaded_speed) + ant.needs.rules.construction_reserve):
 		release()
 		ant._seek_food()
 		return

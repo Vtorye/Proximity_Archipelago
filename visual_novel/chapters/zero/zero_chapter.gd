@@ -83,22 +83,20 @@ func save_layout_id() -> String:
 func shows_control(control: StringName) -> bool:
 	if stage == Stage.CAMERA_LESSON:
 		return control in [&"pause", &"zoom"]
-	if phase == Phase.INTRO and stage != Stage.ROAD:
-		return super.shows_control(control)
 	match control:
-		&"build": return allows_section(control)
-		&"tasks": return allows_section(control)
-		&"routes": return phase in [Phase.ORDERS, Phase.QUARRY, Phase.PREPARATION]
+		&"build", &"tasks": return allows_section(control)
+		&"routes": return phase == Phase.ORDERS or phase >= Phase.QUARRY
 	return super.shows_control(control) if phase == Phase.INTRO else true
 
 func allows_section(section: StringName) -> bool:
-	if phase in [Phase.WALL, Phase.STATUES]:
-		return section in [&"tasks", &"talk", &"colony"]
 	if phase == Phase.INTRO:
-		return super.allows_section(section)
-	return section in [&"talk", &"colony"] or section == &"build" and phase in [
-		Phase.ORDERS, Phase.REMOVE_WALL, Phase.REMOVE_STATUE,
-		Phase.REMOVE_SOURCE, Phase.QUARRY, Phase.PREPARATION]
+		return super.allows_section(section) or section == &"tasks" and _wall_ordered
+	return section in [&"build", &"tasks", &"talk", &"colony"]
+
+func demolition_unlocked() -> bool:
+	if phase == Phase.INTRO:
+		return stage == Stage.FREE_BUILD
+	return phase != Phase.WALL
 
 func allows_order(task_id: StringName, variant_id: StringName) -> bool:
 	if phase == Phase.WALL:
@@ -124,14 +122,14 @@ func allows_tool(option: BuildOption, order: TaskBuildOrder = null) -> bool:
 				return false
 			if option == null:
 				return _can_remove_lesson_upgrade(_zero.timber_cell) or _can_remove_lesson_upgrade(_zero.stone_cell) or _can_remove_lesson_upgrade(_quarry_cell)
-			return option == _zero.road or option == _zero.wishes[1] or option == _zero.wishes[2]
+			return _is_taught_build_tool(option)
 		return super.allows_tool(option, order)
 	if story.is_modal or order != null:
 		return false
 	match phase:
 		Phase.QUARRY: return option == _zero.road or option is NestBuildOption or option == _zero.wishes[2]
 		Phase.ORDERS: return option is NestBuildOption
-		Phase.REMOVE_WALL, Phase.REMOVE_STATUE, Phase.REMOVE_SOURCE: return option == null
+		Phase.REMOVE_WALL, Phase.REMOVE_STATUE, Phase.REMOVE_SOURCE: return option == null or _is_taught_build_tool(option)
 		Phase.PREPARATION: return option == null or option is NestBuildOption or option in [
 			_zero.road, _zero.ship, _zero.wishes[1], _zero.wishes[2], _zero.ground]
 	return false
@@ -153,10 +151,10 @@ func allows_placement(option: BuildOption, cell: Vector2i, order: TaskBuildOrder
 		Phase.QUARRY: return not option is WorkplaceUpgradeOption or cell == _quarry_cell
 		Phase.ORDERS: return option is NestBuildOption
 		Phase.WALL: return cell == _zero.wall_cell
-		Phase.REMOVE_WALL: return _zero.demolition_wall_cells.has(cell)
+		Phase.REMOVE_WALL: return option != null or _zero.demolition_wall_cells.has(cell)
 		Phase.STATUES: return _zero.statue_cells.has(cell)
-		Phase.REMOVE_STATUE: return _zero.statue_cells.has(cell)
-		Phase.REMOVE_SOURCE: return cell == _zero.stone_cell
+		Phase.REMOVE_STATUE: return option != null or _zero.statue_cells.has(cell)
+		Phase.REMOVE_SOURCE: return option != null or cell == _zero.stone_cell
 		Phase.PREPARATION:
 			if option == _zero.ship:
 				return cell == _zero.ship_cell
@@ -578,8 +576,10 @@ func _quarry_paved() -> bool:
 	return _quarry_roads.all(func(cell: Vector2i): return cell == _quarry_cell or _is_road(cell))
 
 func _on_quarry_produced(type: ResourceType, amount: int) -> void:
-	if phase == Phase.QUARRY and type == _stone:
-		_quarry_mined = mini(_quarry_mined + amount, _zero.quarry_target)
+	if type != _stone or _quarry_mined >= _zero.quarry_target:
+		return
+	_quarry_mined = mini(_quarry_mined + amount, _zero.quarry_target)
+	if phase == Phase.QUARRY:
 		_resume_hint()
 
 func _on_stock_transferred(source: House, target: Building, type: ResourceType, amount: int) -> void:

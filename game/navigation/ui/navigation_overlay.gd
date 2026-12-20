@@ -58,7 +58,7 @@ func set_mode(next: int) -> void:
 		queue_redraw()
 		return
 	var ants: Array[AntAgent] = world.population.agents()
-	if not ants.is_empty(): reference_speed = ants[0].speed
+	if not ants.is_empty(): reference_speed = ants[0].unloaded_speed
 	if mode == Mode.REACH:
 		_refresh_reach()
 		queue_redraw()
@@ -112,7 +112,7 @@ func _process(delta: float) -> void:
 	if mode == Mode.HIDDEN: return
 	if mode == Mode.ENTRY or mode == Mode.PRIORITY:
 		var ants: Array[AntAgent] = world.population.agents()
-		if not ants.is_empty(): reference_speed = ants[0].speed
+		if not ants.is_empty(): reference_speed = ants[0].unloaded_speed
 		if _revision != world.route_service.revision: _update_field()
 	_refresh += delta
 	if _refresh >= PRESENTATION.navigation_refresh:
@@ -195,12 +195,12 @@ func _refresh_reach() -> void:
 	if _reach_return == null or cell != reach_origin or _reach_return.revision != routes.revision:
 		_reach_return = routes.reverse_field([cell], _reach_return if cell == reach_origin else null)
 	reach_origin = cell
-	var speed := AntAgent.DEFAULT_PROFILE.speed
+	var speed := AntAgent.DEFAULT_PROFILE.speed * world.planner.walk_speed_multiplier
 	reach_capacity = AntAgent.DEFAULT_PROFILE.satiety_capacity
 	_reach_work_seconds = AntAgent.DEFAULT_PROFILE.work_seconds
 	for resident: AntAgent in reach_home.residents:
 		if resident.role == AntAgent.Role.WORKER and resident.status != AntAgent.Status.DEAD:
-			speed = resident.speed
+			speed = resident.unloaded_speed
 			reach_capacity = resident.needs.capacity
 			_reach_work_seconds = resident.work_time
 			break

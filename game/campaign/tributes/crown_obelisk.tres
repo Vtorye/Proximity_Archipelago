@@ -35,6 +35,5 @@ entry_offsets = Array[Vector2i]([Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 0
 construction_seconds = 15.0
 costs = Array[ExtResource("amount")]([SubResource("cost_wood"), SubResource("cost_stone"), SubResource("cost_polished_stone")])
 countdown_pressure = 0.15
-upkeep_food = 0
 lost_time = 60.0
 lost_crowns = 2

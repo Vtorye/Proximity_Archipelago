@@ -163,7 +163,6 @@ static func is_valid_snapshot(data: Variant, probe: World = null) -> bool:
 	if not data.get("stock") is Dictionary or not data.get("prices") is Dictionary: return false
 	if not data.layout.get("objects") is Array or data.buildings.size() != data.layout.objects.size() or data.ants.size() > 10000: return false
 	if not _number(data.get("time")) or not data.get("finished", false) is bool: return false
-	if data.has("tribute_upkeep") and not _number(data.tribute_upkeep): return false
 	var owned_probe := probe == null
 	if owned_probe: probe = LevelLayout.create_world(data.layout)
 	if probe == null: return false
@@ -234,7 +233,6 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 	if data.has("campaign"):
 		if probe.campaign_island == null or not data.campaign is Dictionary: return false
 		if not data.campaign.get("introduction_seen") is bool or not data.campaign.get("won") is bool: return false
-		if data.campaign.has("upkeep_remaining") and not _number(data.campaign.upkeep_remaining): return false
 		if not data.has("voyage") or not data.voyage.get("authored", false) or island_number(data) != probe.campaign_island.number: return false
 		if data.campaign.won and (probe.campaign_island.number != 3 or not data.get("finished", false) or data.voyage.departed): return false
 		if data.campaign.has("finale"):
@@ -455,8 +453,6 @@ static func capture(world: World) -> Dictionary:
 	if world.campaign_island != null:
 		data["campaign"] = world.campaign_island.capture_state()
 		data.layout["chapter"] = LevelLayout.CAMPAIGN_ISLAND_IDS[world.campaign_island.number - 1]
-	if world.tribute_effects != null and world.tribute_effects.world != null:
-		data["tribute_upkeep"] = world.tribute_effects.time_left
 	data.layout["wave_mode"] = world.combat != null
 	if world.endless:
 		data.layout["endless"] = true
@@ -649,10 +645,6 @@ static func apply(world: World, data: Variant) -> bool:
 		world.campaign_island.restore_state(data.campaign)
 	if world.tribute_effects != null and world.tribute_effects.world != null:
 		world.tribute_effects.refresh()
-		if data.has("tribute_upkeep"):
-			world.tribute_effects.restore_remaining(data.tribute_upkeep)
-		elif data.get("campaign", {}).has("upkeep_remaining"):
-			world.tribute_effects.restore_remaining(data.campaign.upkeep_remaining)
 	if data.has("combat"):
 		world.combat.spawner.number = data.combat.number
 		world.combat.spawner.remaining = data.combat.remaining

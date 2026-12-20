@@ -252,7 +252,7 @@ func _ready() -> void:
 
 func _available_palette_options() -> Array[BuildOption]:
 	return context.controller.options.filter(func(option: BuildOption) -> bool:
-		return option != null and option.show_in_palette and (not context.hide_restricted_tools or _tool_available(option)))
+		return option != null and option.show_in_palette)
 
 func _refresh_catalog_options() -> void:
 	if _palette_options == _available_palette_options():
@@ -517,8 +517,9 @@ func _refresh() -> void:
 			seconds += context.tasks.time_reward(task_order) if context.tasks != null else task_order.time_reward()
 		BuildCostText.show_reward(_reward, rewards, seconds, tr("ui.construction.plan_reward"))
 	_cost.add_theme_color_override("default_color", ColonyStyle.color(&"text") if budget.allowed() else ColonyStyle.color(&"danger"))
-	%Demolish.visible = _tool_available(null)
-	%Demolish.disabled = not %Demolish.visible
+	var demolition_available := _tool_available(null)
+	%Demolish.visible = context.demolition_unlocked or demolition_available
+	%Demolish.disabled = not demolition_available
 	controls[&"demolish"].set_pressed_no_signal(_tool == &"demolish")
 	controls[&"undo"].disabled = not draft.can_undo()
 	controls[&"apply"].disabled = draft.size() == 0 or not budget.allowed()

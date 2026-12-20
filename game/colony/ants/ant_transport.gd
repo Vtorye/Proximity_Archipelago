@@ -35,7 +35,7 @@ func decide_pickup(foodless: bool) -> void:
 	_order_type = null
 	if foodless:
 		ant._wander()
-	elif not ant.needs.can_afford(ant.planner.escape_energy(cell, ant.speed) + ant.needs.rules.travel_reserve):
+	elif not ant.needs.can_afford(ant.planner.escape_energy(cell, ant.unloaded_speed) + ant.needs.rules.travel_reserve):
 		ant._seek_food()
 	elif is_instance_valid(ant.home) and (cell - ant.planner.accessible_entry(ant.home)).length_squared() > 4:
 		ant._go_home()
@@ -43,12 +43,12 @@ func decide_pickup(foodless: bool) -> void:
 		ant._wander()
 
 func can_start_pickup(pickup_cost: float, delivery_cost: float, start_cell: Vector2i, delivery_end: Vector2i) -> bool:
-	var approach := ant.planner.approach_energy(ant.global_position, start_cell, ant.speed)
-	var energy: float = approach + ant.planner.travel_energy(pickup_cost, ant.speed)
-	energy += ant.planner.travel_energy(delivery_cost, ant.speed * ant.planner.carry_speed_ratio)
+	var approach := ant.planner.approach_energy(ant.global_position, start_cell, ant.unloaded_speed)
+	var energy: float = approach + ant.planner.travel_energy(pickup_cost, ant.unloaded_speed)
+	energy += ant.planner.travel_energy(delivery_cost, ant.unloaded_speed * ant.planner.carry_speed_ratio)
 	if ant._is_foodless():
 		return ant.needs.satiety > energy
-	return ant.needs.can_afford(energy + ant.planner.escape_energy(delivery_end, ant.speed))
+	return ant.needs.can_afford(energy + ant.planner.escape_energy(delivery_end, ant.unloaded_speed))
 
 func load_pickup() -> void:
 	var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
@@ -113,7 +113,7 @@ func deliver() -> void:
 		ant._set_waiting_reason(WorkPlan.WaitReason.NONE)
 		ant._walk(route, &"delivery")
 		return
-	var meal_energy: float = ant.planner.escape_energy(cell, ant.speed * ant.planner.carry_speed_ratio)
+	var meal_energy: float = ant.planner.escape_energy(cell, ant.unloaded_speed * ant.planner.carry_speed_ratio)
 	var meal_would_enable_delivery: bool = route.is_valid() and _delivery_energy(route, cell) + ant.needs.safety_margin <= ant.needs.capacity
 	var meal_due: bool = meal_would_enable_delivery or ant.needs.satiety <= meal_energy + ant.needs.safety_margin + ant.needs.rules.travel_reserve
 	if meal_due and ant.needs.satiety > meal_energy and not ant._is_foodless():
@@ -147,11 +147,11 @@ func _can_deliver(route: Route, from_cell: Vector2i) -> bool:
 	return ant.needs.satiety > energy if ant._is_foodless() else ant.needs.can_afford(energy)
 
 func _delivery_energy(route: Route, from_cell: Vector2i) -> float:
-	var loaded_speed: float = ant.speed * ant.planner.carry_speed_ratio
+	var loaded_speed: float = ant.unloaded_speed * ant.planner.carry_speed_ratio
 	var approach := ant.planner.approach_energy(ant.global_position, from_cell, loaded_speed)
 	var energy: float = ant.planner.travel_energy(route.cost, loaded_speed) + approach
 	if not ant._is_foodless():
-		energy += ant.planner.escape_energy(route.cells.back(), ant.speed)
+		energy += ant.planner.escape_energy(route.cells.back(), ant.unloaded_speed)
 	return energy
 
 func _order_target_accepts(count: int) -> bool:
