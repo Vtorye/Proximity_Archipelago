@@ -42,6 +42,7 @@ func _ready() -> void:
 		_progression_panel.minimum_size_changed.connect(_layout_windows.call_deferred)
 		progression.changed.connect(_refresh_upgrades)
 	_categories.minimum_size_changed.connect(_layout_windows.call_deferred)
+	_strip.minimum_size_changed.connect(_layout_windows.call_deferred)
 	_requests.minimum_size_changed.connect(_layout_windows.call_deferred)
 	AppSettings.language_changed.connect(_queue_refresh)
 	AppSettings.text_size_changed.connect(_queue_refresh)
@@ -92,19 +93,16 @@ func _layout_windows() -> void:
 	%CategoryHeader.place(Vector2(margin, bottom - _categories.size.y))
 	var left := _categories.position.x + _categories.size.x + margin
 	var available_width := maxf(0.0, viewport.x - left - margin)
-	var height_limit := floorf(viewport.y * PRESENTATION.task_strip_height_ratio)
+	var frame := _strip.get_theme_stylebox(&"panel").get_minimum_size()
 	var header_height: float = %StripHeader.get_combined_minimum_size().y
-	header_height += %StripHeader.get_parent().get_theme_constant(&"separation")
-	height_limit += header_height
-	var content := _requests.get_combined_minimum_size() + _strip.get_theme_stylebox(&"panel").get_minimum_size()
-	content.y += header_height
+	var content := _requests.get_combined_minimum_size() + frame
 	if %StripHeader.collapsed:
-		content.y = header_height + _strip.get_theme_stylebox(&"panel").get_minimum_size().y
-	if content.x > available_width:
-		content.y += _scroll.get_h_scroll_bar().get_combined_minimum_size().y
-	if content.y > height_limit:
-		content.x += _scroll.get_v_scroll_bar().get_combined_minimum_size().x
-	_strip.size = Vector2(minf(content.x, available_width), minf(content.y, height_limit))
+		content.y = header_height + frame.y
+	else:
+		content.y += header_height + %StripHeader.get_parent().get_theme_constant(&"separation")
+		if content.x > available_width:
+			content.y += _scroll.get_h_scroll_bar().get_combined_minimum_size().y
+	_strip.size = Vector2(minf(content.x, available_width), content.y)
 	%StripHeader.place(Vector2(left, bottom - _strip.size.y))
 	if _progression_panel.visible:
 		_progression_panel.reset_size()

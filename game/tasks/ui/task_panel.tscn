@@ -82,9 +82,13 @@ external_layout = true
 panel = NodePath("../..")
 body = NodePath("../Scroll")
 
+[node name="Handle" parent="TaskStrip/WindowContents/StripHeader" index="0"]
+theme_override_font_sizes/font_size = 9
+
 [node name="Scroll" type="ScrollContainer" parent="TaskStrip/WindowContents"]
 unique_name_in_owner = true
 size_flags_vertical = 3
+vertical_scroll_mode = 0
 follow_focus = true
 
 [node name="Requests" type="HBoxContainer" parent="TaskStrip/WindowContents/Scroll"]
@@ -95,3 +99,5 @@ theme_override_constants/separation = 6
 [node name="ProgressionPanel" parent="." instance=ExtResource("progression")]
 unique_name_in_owner = true
 visible = false
+
+[editable path="TaskStrip/WindowContents/StripHeader"]

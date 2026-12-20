@@ -50,6 +50,9 @@ var task_panel: TaskPanel
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED and is_instance_valid(_toast) and theme != _navigation_theme:
 		_refresh_navigation_theme.call_deferred()
+	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED) and is_node_ready():
+		# Hidden controls defer minimum_size_changed until they are shown.
+		_update_reserved_slot.call_deferred(%DraftToolbar)
 
 func configure(session: World, routes: NavigationOverlay, camera: WorldCamera) -> void:
 	_camera_settings = camera.settings
@@ -62,13 +65,13 @@ func configure(session: World, routes: NavigationOverlay, camera: WorldCamera) -
 func _ready() -> void:
 	_task_details.minimum_size_changed.connect(_fit_task_details.call_deferred)
 	for control: Control in [colony_summary, %Counters, %Routes, %Pause, %Build, %ColonyTab, %TasksTab,
-			%TalkTab, %ZoomOut, %Zoom, %ZoomIn]:
-		_update_tutorial_slot(control)
-		control.minimum_size_changed.connect(_update_tutorial_slot.bind(control))
+			%TalkTab, %ZoomOut, %Zoom, %ZoomIn, %DraftToolbar]:
+		_update_reserved_slot(control)
+		control.minimum_size_changed.connect(_update_reserved_slot.bind(control))
 	if world != null:
 		_build_hud()
 
-func _update_tutorial_slot(control: Control) -> void:
+func _update_reserved_slot(control: Control) -> void:
 	var slot := control.get_parent() as MarginContainer
 	slot.custom_minimum_size = control.get_combined_minimum_size()
 
@@ -121,7 +124,7 @@ func _build_hud() -> void:
 	%TalkTab.pressed.connect(AppSettings.play_click)
 	%TalkTab.pressed.connect(func(): section_requested.emit(&"talk"))
 	_bottom.resized.connect(construction_bounds_changed.emit)
-	%DraftToolbar.resized.connect(construction_bounds_changed.emit)
+	_bottom.visibility_changed.connect(construction_bounds_changed.emit.call_deferred)
 	colony_summary.resized.connect(construction_bounds_changed.emit)
 	controls[&"zoom_out"] = %ZoomOut
 	%ZoomOut.pressed.connect(AppSettings.play_click)
@@ -217,12 +220,15 @@ func set_tutorial_controls(chapter: FirstChapter) -> void:
 	_refresh_colony_panel()
 	%TalkTab.visible = chapter.shows_control(&"talk")
 	%Build.visible = chapter.shows_control(&"build")
-	_bottom.visible = %Zoom.visible or %Build.visible or %ColonyTab.visible or %TasksTab.visible or %TalkTab.visible
+	_refresh_bottom_visibility()
 
 func set_construction_controls_visible(enabled: bool) -> void:
 	if %DraftToolbar.visible != enabled:
 		%DraftToolbar.visible = enabled
-		construction_bounds_changed.emit.call_deferred()
+		_refresh_bottom_visibility()
+
+func _refresh_bottom_visibility() -> void:
+	_bottom.visible = %Build.visible or %DraftToolbar.visible or %ColonyTab.visible or %TasksTab.visible or %TalkTab.visible or %Zoom.visible
 
 func set_saved_plan_size(count: int) -> void:
 	if _saved_plan_size == count:
@@ -291,8 +297,6 @@ func build_obstacles() -> Array[Rect2]:
 	result.append(%MatchControls.get_global_rect())
 	if _bottom.visible:
 		result.append(_bottom.get_global_rect())
-	if %DraftToolbar.is_visible_in_tree():
-		result.append(%DraftToolbar.get_global_rect())
 	if task_panel != null:
 		result.append_array(task_panel.visible_bounds())
 	elif _objectives.is_visible_in_tree():
@@ -328,11 +332,6 @@ func construction_pan_button() -> Button:
 func bottom_bar_height() -> float:
 	return _bottom.size.y if _bottom.visible else 0.0
 
-func construction_dock_height() -> float:
-	if %DraftToolbar.is_visible_in_tree():
-		return get_viewport_rect().size.y - %DraftToolbar.get_global_rect().position.y
-	return bottom_bar_height()
-
 func colony_panel_bottom() -> float:
 	return colony_summary.get_global_rect().end.y
 
@@ -364,7 +363,7 @@ func set_task_pan_mode(enabled: bool) -> void:
 		task_panel.set_pan_mode(enabled)
 
 func _layout_task_panel() -> void:
-	task_panel.dock_above(construction_dock_height())
+	task_panel.dock_above(bottom_bar_height())
 
 func _show_task_details(option: BuildOption, unlock: ProgressionUnlock = null) -> void:
 	_task_details.toggle(option, world.build_controller, TileGrid.NO_CELL, unlock)

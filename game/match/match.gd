@@ -720,7 +720,7 @@ func _building_active() -> bool:
 
 func _update_construction_dock() -> void:
 	if is_instance_valid(_construction):
-		_construction.dock_between(hud.construction_dock_height(), hud.colony_panel_bottom())
+		_construction.dock_between(hud.bottom_bar_height(), hud.colony_panel_bottom())
 
 func _construction_obstacles() -> Array[Rect2]:
 	var obstacles: Array[Rect2] = hud.build_obstacles()

@@ -208,22 +208,6 @@ autowrap_mode = 3
 horizontal_alignment = 1
 visible = false
 
-[node name="DraftToolbar" type="PanelContainer" parent="Footer"]
-unique_name_in_owner = true
-visible = false
-size_flags_horizontal = 0
-
-[node name="DraftActions" type="HBoxContainer" parent="Footer/DraftToolbar"]
-
-[node name="Undo" parent="Footer/DraftToolbar/DraftActions" instance=ExtResource("undo")]
-unique_name_in_owner = true
-
-[node name="Apply" parent="Footer/DraftToolbar/DraftActions" instance=ExtResource("apply")]
-unique_name_in_owner = true
-
-[node name="Move" parent="Footer/DraftToolbar/DraftActions" instance=ExtResource("move")]
-unique_name_in_owner = true
-
 [node name="SavedPlan" type="PanelContainer" parent="Footer"]
 unique_name_in_owner = true
 visible = false
@@ -243,10 +227,31 @@ theme_override_styles/panel = ExtResource("bottom_bar")
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 4
 
-[node name="BuildSlot" type="MarginContainer" parent="Footer/Bottom/Actions"]
+[node name="ConstructionActions" type="HBoxContainer" parent="Footer/Bottom/Actions"]
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="BuildSlot" type="MarginContainer" parent="Footer/Bottom/Actions/ConstructionActions"]
 mouse_filter = 2
 
-[node name="Build" parent="Footer/Bottom/Actions/BuildSlot" instance=ExtResource("build")]
+[node name="Build" parent="Footer/Bottom/Actions/ConstructionActions/BuildSlot" instance=ExtResource("build")]
+unique_name_in_owner = true
+
+[node name="DraftSlot" type="MarginContainer" parent="Footer/Bottom/Actions/ConstructionActions"]
+mouse_filter = 2
+
+[node name="DraftToolbar" type="HBoxContainer" parent="Footer/Bottom/Actions/ConstructionActions/DraftSlot"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+
+[node name="Undo" parent="Footer/Bottom/Actions/ConstructionActions/DraftSlot/DraftToolbar" instance=ExtResource("undo")]
+unique_name_in_owner = true
+
+[node name="Apply" parent="Footer/Bottom/Actions/ConstructionActions/DraftSlot/DraftToolbar" instance=ExtResource("apply")]
+unique_name_in_owner = true
+
+[node name="Move" parent="Footer/Bottom/Actions/ConstructionActions/DraftSlot/DraftToolbar" instance=ExtResource("move")]
 unique_name_in_owner = true
 
 [node name="ColonyTabSlot" type="MarginContainer" parent="Footer/Bottom/Actions"]
