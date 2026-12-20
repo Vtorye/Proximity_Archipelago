@@ -9,3 +9,4 @@ id = &"Military"
 display_name = "ui.zero.military"
 default_portrait = ExtResource("portrait")
 voice_pitch = 0.75
+topic = &"military_topic"

@@ -23,6 +23,7 @@ cues = {
 "intro": "1",
 "logistics": "117",
 "magic": "139",
+"military_topic": "203",
 "order": "50",
 "planner": "99",
 "planner_topic": "187",
@@ -38,7 +39,7 @@ cues = {
 "worker_advice_topic": "199",
 "worker_topic": "195"
 }
-character_names = PackedStringArray("Queen", "Protagonist", "Courier", "Worker", "Planner")
+character_names = PackedStringArray("Queen", "Protagonist", "Courier", "Worker", "Planner", "Military")
 first_cue = "0"
 lines = {
 "0": {
@@ -863,6 +864,31 @@ lines = {
 },
 "202": {
 &"id": "202",
+&"next_id": "203",
+&"type": "cue"
+},
+"203": {
+&"character": "Military",
+&"id": "203",
+&"next_id": "204",
+&"static_id": "",
+&"text": "ui.campaign.story.military_topic",
+&"type": "dialogue"
+},
+"204": {
+&"id": "204",
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
+},
+"205": {
+&"id": "205",
+&"next_id": "206",
+&"type": ""
+},
+"206": {
+&"id": "206",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",

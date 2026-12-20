@@ -111,9 +111,6 @@ func allows_order(task_id: StringName, variant_id: StringName) -> bool:
 
 func _lesson_order() -> TaskSpec:
 	match phase:
-		Phase.INTRO:
-			if stage == Stage.ROAD:
-				return _zero.road_order
 		Phase.WALL: return _zero.wall_order
 		Phase.STATUES: return _zero.statue_order
 	return null
@@ -125,6 +122,8 @@ func allows_tool(option: BuildOption, order: TaskBuildOrder = null) -> bool:
 	if lesson_order != null:
 		return not story.is_modal and order != null and order.task == lesson_order and option == order.variant.building
 	if phase == Phase.INTRO:
+		if stage == Stage.ROAD:
+			return not story.is_modal and order == null and option != null
 		if stage == Stage.FREE_BUILD:
 			if story.is_modal or order != null:
 				return false
@@ -146,6 +145,8 @@ func allows_placement(option: BuildOption, cell: Vector2i, order: TaskBuildOrder
 	if _scripted:
 		return true
 	if phase == Phase.INTRO:
+		if stage == Stage.ROAD:
+			return option == _zero.road and super.allows_placement(option, cell, order)
 		if stage == Stage.ROYAL_ORDER:
 			return allows_tool(option, order) and cell in [_zero.order_cell, _zero.followup_cell]
 		if stage == Stage.FREE_BUILD and option == null:
@@ -202,6 +203,8 @@ func _lesson_has_quarry() -> bool:
 
 func preferred_option() -> StringName:
 	if phase == Phase.INTRO:
+		if stage == Stage.ROAD:
+			return &""
 		if stage == Stage.FREE_BUILD:
 			return _zero.wishes[1 if _needs_sawmill() else 2].id
 		return super.preferred_option()
@@ -215,6 +218,8 @@ func highlighted_control() -> StringName:
 	if _lesson_order() != null:
 		return &"tasks"
 	if phase == Phase.INTRO:
+		if stage == Stage.ROAD:
+			return &"build"
 		return super.highlighted_control()
 	return &"routes" if phase == Phase.QUARRY and not _saw_priority else &""
 
@@ -281,7 +286,9 @@ func status_text() -> String:
 			"✓" if _camera_distance >= rules.camera_pan_distance else "·", "✓" if _zoom_tried else "·"]
 	var request := _lesson_order()
 	if phase == Phase.INTRO:
-		if stage == Stage.ROYAL_ORDER:
+		if stage == Stage.ROAD:
+			request = _zero.road_order
+		elif stage == Stage.ROYAL_ORDER:
 			request = _zero.opening_order
 		elif stage == Stage.SECOND_ORDER:
 			request = _zero.followup_order
@@ -460,7 +467,7 @@ func _on_action(action: StringName) -> void:
 		&"road":
 			super._on_action(action)
 			if _is_road(_zero.road_cell):
-				story.play.call_deferred(_road_finished_scene())
+				_finish_road_lesson.call_deferred()
 		&"orders": _enter(Phase.ORDERS)
 		&"wall":
 			_wall_ordered = true
@@ -592,7 +599,7 @@ func _on_stock_transferred(source: House, target: Building, type: ResourceType, 
 func _on_built(option: BuildOption, _cell: Vector2i) -> void:
 	if phase == Phase.INTRO:
 		if stage == Stage.ROAD and option == _zero.road and _cell == _zero.road_cell:
-			story.play.call_deferred(_road_finished_scene())
+			_finish_road_lesson.call_deferred()
 		elif stage == Stage.FREE_BUILD:
 			_resume_hint()
 		else:
@@ -601,6 +608,14 @@ func _on_built(option: BuildOption, _cell: Vector2i) -> void:
 	if option == _zero.ship:
 		_configure_ship()
 	_resume_hint()
+
+func _finish_road_lesson() -> void:
+	# Older sites already report their order when construction finishes.
+	var task := _zero.road_order
+	var order := world.tasks.order_from_ids(task.id, task.variants[0].id)
+	if order != null:
+		world.build_controller.order_completed.emit(order)
+	story.play(_road_finished_scene())
 
 func _road_finished_scene() -> String:
 	return "after_road" if _full_lessons else "opening_order"
@@ -876,7 +891,10 @@ func _resume() -> void:
 			if stage == Stage.FREE_BUILD and _lesson_has_sawmill() and _lesson_has_quarry():
 				_complete_lesson(Phase.STATUES, "statues")
 			elif stage == Stage.ROAD and _is_road(_zero.road_cell):
-				story.play("early_requests" if _wall_ordered else _road_finished_scene())
+				if _wall_ordered:
+					story.play("early_requests")
+				else:
+					_finish_road_lesson()
 			elif not _full_lessons and stage == Stage.INTRO:
 				story.play("opening")
 			elif not _full_lessons and stage == Stage.ROYAL_ORDER and not _first_choice.is_empty():

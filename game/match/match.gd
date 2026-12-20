@@ -148,20 +148,23 @@ func _ready() -> void:
 	hud.zoom_out_requested.connect(func(): camera.set_level(camera.level - 1))
 	camera.zoom_changed.connect(hud.set_zoom)
 	var definitions: FirstChapterRules = world.chapter_rules if _chapter_active else load("res://visual_novel/chapters/first/first_chapter_rules.tres")
-	story.characters = definitions.characters
+	var characters := definitions.characters
 	if not _chapter_active and story.dialogue_resource == null:
 		story.dialogue_resource = definitions.dialogue
 	var topic_filter := chapter.topic_available if _chapter_active else Callable()
 	if world.campaign_island != null:
-		var campaign_characters := load("res://visual_novel/chapters/zero/zero_chapter_rules.tres") as FirstChapterRules
-		definitions = campaign_characters
-		story.characters = definitions.characters
+		var campaign_rules := load("res://visual_novel/chapters/zero/zero_chapter_rules.tres") as FirstChapterRules
+		characters = campaign_rules.characters
 		story.dialogue_resource = world.campaign_island.dialogue
 		story.modal_changed.connect(_on_story_modal_changed)
 		topic_filter = _campaign_topic_available
 		if world.campaign_island.finale != null:
 			world.campaign_island.finale.revelation_requested.connect(story.play.bind("revelation"))
-	conversations.configure(definitions.characters, topic_filter)
+	elif world.endless and not _chapter_active:
+		characters = characters.duplicate()
+		characters.append(preload("res://visual_novel/portraits/military/military.tres"))
+	story.characters = characters
+	conversations.configure(characters, topic_filter)
 	conversations.character_selected.connect(_talk_character)
 	if _chapter_active:
 		camera.zoom_changed.connect(chapter.camera_zoomed)

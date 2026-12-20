@@ -199,3 +199,7 @@ Worker: ui.chapter.worker_topic
 ~ worker_advice_topic
 Worker: ui.chapter.worker_info
 => END
+
+~ military_topic
+Military: ui.campaign.story.military_topic
+=> END

@@ -109,8 +109,11 @@ func _run_lessons() -> void:
 	await _practice_controls()
 	await _capture("01-road")
 	expect(not screen.world.inventory.quantities_known, "the original courier lesson still shows infinite resources")
-	await _order(_rules.road_order, &"road", _rules.road_cell)
+	expect(not screen.hud.get_node("%TasksTab").visible, "the path lesson hides Requests")
+	var completed_before: int = screen.world.tasks.completed_count
+	await _paint_plan(&"road", [_rules.road_cell])
 	await _until_stage(FirstChapter.Stage.ROYAL_ORDER)
+	expect(screen.world.tasks.completed_count == completed_before + 1, "building the path completes the Queen's request")
 	var feast_first := "--statue-first" not in OS.get_cmdline_user_args()
 	await _capture("02-choice")
 	expect(_zero_chapter.guide_cells() == [_rules.order_cell, _rules.followup_cell], "both gift sites are available")
@@ -339,6 +342,8 @@ func _paint_plan(id: StringName, cells: Array[Vector2i], task_selected := false)
 	if menu == null:
 		expect(false, "the build palette opens for " + str(id))
 		return
+	if _chapter.stage == FirstChapter.Stage.ROAD:
+		expect(menu.order == null and not menu.controls[id].button_pressed, "the player chooses the path from the build catalog")
 	if id == &"demolish":
 		expect(menu.controls[&"demolish"].visible and not menu.controls[&"demolish"].disabled, "the active demolition tool is usable")
 		if _zero_chapter.phase != ZeroChapter.Phase.PREPARATION:
