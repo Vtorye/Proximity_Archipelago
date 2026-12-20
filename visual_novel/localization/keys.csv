@@ -588,7 +588,7 @@ ui.play.delete,Delete save,Удалить сохранение
 ui.play.confirm_delete,Delete this save and all its island snapshots?,Удалить это сохранение и снимки всех его островов?
 ui.play.delete_failed,Could not delete the save (%s).,Не удалось удалить сохранение (%s).
 ui.zero.skip_lines,"Skip lines","Пропустить реплики"
-ui.zero.military,"Scout","Военная"
+ui.zero.military,"Scout","Скаут"
 ui.zero.spider,"Spider","Паук"
 ui.zero.old_stone,"Northern outcrop","Северный камень"
 ui.zero.finite_stone,"Distant quarry","Дальний камень"
@@ -603,7 +603,7 @@ ui.zero.max_explain,"Max tells me when the shelves are full enough. Any extra, I
 ui.zero.once_explain,"Use One-time when you only need a single delivery. A positive number asks for goods here. A negative number asks carriers to take goods from here to another store.","«Однократно» пригодится для разовой перевозки. Плюс заказывает груз сюда. Минус просит вывезти груз отсюда на другой склад."
 ui.zero.order_delivered,"There. One store's lost it and the other's got it.","Довезла. На одном складе убыло, на другом прибавилось."
 ui.zero.wall_line,"A wall, about here. A queen ought to have something to stand in front of.","Поставь мне здесь стенку. У королевы должно быть что-нибудь за спиной, когда она позирует."
-ui.zero.road_order_goal,"Progression (T) → Requests. Choose Path, click the gold tile and press Enter.","Прогрессия (T) → Запросы. Выбери тропинку, нажми на золотую клетку и подтверди план клавишей Enter."
+ui.zero.road_order_goal,"Open Build (B), fill the gap on the gold tile and press Enter.","Открой «Стройку» (B), дострой тропинку на золотой клетке и нажми Enter."
 ui.zero.wall_goal,Progression (T) → Requests. Place the wall on the gold tile and press Enter.,Прогрессия (T) → Запросы. Поставь стену на золотую клетку и нажми Enter.
 ui.zero.statues_line,"It looks a little empty. Three statues of me by that stone. You'll get my good side from every direction.","Пустовато. Поставь у камня три мои статуи. Куда ни глянь, везде моя удачная сторона."
 ui.zero.statues_instruction,Take the request in Progression and mark all three places.,Возьми запрос в «Прогрессии» и отметь все три места.
@@ -655,7 +655,7 @@ ui.zero.wait_transfer,Order placed. Waiting for pickup. Check the route and carr
 ui.zero.reserve_hint,"Stone staying in storage? Check Min at the east barracks.","Камень остаётся на складе? Проверь «Мин.» восточной казармы."
 ui.zero.housing,"If the walk is still too long, put barracks by the quarry. The crew will live there. For a bigger store and space to hire, use a base nest. A crown puts it up on the spot.","Если всё равно далеко, поставь у камня казарму. Рабочие будут жить там. Нужен большой склад и место для найма — ставь муравейник. За корону он встанет сразу."
 ui.zero.opening_courier,"While Her Majesty was deciding on a name, I marked the gap in the road to the canteen. Confirm the plan and we'll build it.","Пока Её Величество выбирала имя, я отметила разрыв на дороге к столовой. Утверди план, а мы построим."
-ui.zero.opening_road_hint,"Tasks → Road. Mark the highlighted tile and apply the plan. Drag to look around, scroll to zoom, Space to pause.","Задачи → Дорога. Отметь клетку и примени план. Мышь двигает карту, колёсико меняет масштаб, Пробел ставит игру на паузу."
+ui.zero.opening_road_hint,"Open Build (B), fill the gap on the marked tile and confirm the plan. Drag to look around, scroll to zoom, Space to pause.","Открой «Стройку» (B), дострой тропинку на отмеченной клетке и подтверди план. Мышь двигает карту, колёсико меняет масштаб, Пробел ставит игру на паузу."
 ui.zero.opening_stock,"Shu, look at the stores. That infinity sign was Her Majesty's idea. The old quarry is closing, and there's only so much stone at the eastern outcrop.","Шу, посмотри на склады. Знак бесконечности придумала Её Величество. Старую выработку закрывают, а на востоке камень рано или поздно кончится."
 ui.zero.opening_barge,"I want an emergency barge at the eastern landing. Get food, wood and stone aboard. The Queen will need a road all the way to it.","У восточного причала нужна запасная баржа. Собери на ней еду, дерево и камень. Королеве понадобится дорога до самого причала."
 ui.zero.opening_supply,"Workers bring what they gather home. We carriers take it from the stores to construction sites and the barge. Click a nest to see who's there and what's in stock.","Рабочие несут добычу домой. Мы, носильщики, возим её со складов на стройки и на баржу. Нажми на муравейник, чтобы посмотреть, кто там живёт и что лежит на складе."
@@ -833,7 +833,7 @@ ui.campaign.tribute.stage,Tier %d/%d  ·  Requests %d/%d,Уровень %d/%d  �
 ui.campaign.tribute.fulfilled,The palace is complete. The Queen has put away the hourglass.,Дворец достроен. Королева убрала часы.
 ui.campaign.execution,The last grain fell. The Queen executed Jesty.,Упала последняя песчинка. Королева казнила Шути.
 ui.zero.gifts,A gift for the Queen,Подарок королеве
-ui.zero.road_advice,The Queen put in a request for a path. Open Progression and pick it under Requests. Mark the gap by the nest and confirm. We'll bring the materials.,Королева уже заказала тропинку. Открой «Прогрессию» и найди её в «Запросах». Отметь разрыв у муравейника и подтверди план. Материалы принесём мы.
+ui.zero.road_advice,"The Queen asked us to finish the path. Open Build and fill the gap by the nest. Confirm the plan and we'll bring the materials.","Королева просила достроить тропинку. Открой «Стройку» и заделай разрыв у муравейника. Подтверди план, а мы принесём материалы."
 ui.zero.choice,"A feast, because I'm hungry. Or a statue, because I'm vain. Pick whichever makes you think of me more fondly.","Пир, потому что я голодная. Или статуя, потому что я тщеславная. Выбирай то, от чего я тебе больше нравлюсь."
 ui.zero.gift_cost,Food and wood for a feast. Stone and wood for a statue. The price is on the card.,"На пир нужны еда и дерево, на статую — камень и дерево. Цену увидишь на карточке."
 ui.zero.gift_goal,Progression (T) → Requests. Pick a feast or a statue. Choose either gold tile and press Enter.,Прогрессия (T) → Запросы. Выбери пир или статую. Нажми на любую из двух золотых клеток и подтверди план клавишей Enter.
