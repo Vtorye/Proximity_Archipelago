@@ -37,6 +37,7 @@ var _camera_settings: CameraSettings = preload("res://game/ui/map/default_camera
 var _zoom_level := _camera_settings.clamp_level(_camera_settings.initial_level)
 var _active_section: StringName
 var _navigation_mode := 0
+var _saved_plan_size := 0
 var _navigation_theme: Theme
 @onready var _objectives: PanelContainer = %Objectives
 var navigation: NavigationOverlay
@@ -119,6 +120,7 @@ func _build_hud() -> void:
 	%TalkTab.pressed.connect(AppSettings.play_click)
 	%TalkTab.pressed.connect(func(): section_requested.emit(&"talk"))
 	_bottom.resized.connect(construction_bounds_changed.emit)
+	%DraftToolbar.resized.connect(construction_bounds_changed.emit)
 	colony_summary.resized.connect(construction_bounds_changed.emit)
 	controls[&"zoom_out"] = %ZoomOut
 	%ZoomOut.pressed.connect(AppSettings.play_click)
@@ -185,6 +187,7 @@ func refresh() -> void:
 	_warning.text = "ui.hud.need_food" if world.inventory.available(food) < PRESENTATION.low_food_threshold else ""
 
 func _refresh_localized_labels() -> void:
+	_refresh_saved_plan()
 	%GoalTitle.text = tr("ui.hud.goal") % world.match_controller.target_amount
 	_on_time_changed(ceili(world.match_controller.time_remaining))
 	if world.combat != null:
@@ -206,6 +209,7 @@ func set_tutorial_controls(chapter: FirstChapter) -> void:
 	%TasksTab.visible = chapter.shows_control(&"tasks")
 	%MatchControls.self_modulate.a = 1.0 if %Routes.visible or %Pause.visible else 0.0
 	%Zoom.visible = chapter.shows_control(&"zoom")
+	%ZoomLabel.visible = %Zoom.visible
 	%ZoomIn.visible = %Zoom.visible
 	%ZoomOut.visible = %Zoom.visible
 	%ColonyTab.visible = chapter.shows_control(&"colony")
@@ -216,9 +220,20 @@ func set_tutorial_controls(chapter: FirstChapter) -> void:
 	_bottom.visible = %Zoom.visible or %Build.visible or %ColonyTab.visible or %TasksTab.visible or %TalkTab.visible
 
 func set_construction_controls_visible(enabled: bool) -> void:
-	%Undo.visible = enabled
-	%Apply.visible = enabled
-	%Move.visible = enabled
+	if %DraftToolbar.visible != enabled:
+		%DraftToolbar.visible = enabled
+		construction_bounds_changed.emit.call_deferred()
+
+func set_saved_plan_size(count: int) -> void:
+	if _saved_plan_size == count:
+		return
+	_saved_plan_size = count
+	_refresh_saved_plan()
+
+func _refresh_saved_plan() -> void:
+	%SavedPlan.visible = _saved_plan_size > 0
+	if _saved_plan_size > 0:
+		%SavedPlanLabel.text = tr("ui.hud.saved_plan_one") if _saved_plan_size == 1 else tr("ui.hud.saved_plan_many") % _saved_plan_size
 
 func set_countdown_visible(enabled: bool) -> void:
 	_timer.visible = enabled
@@ -269,6 +284,8 @@ func build_obstacles() -> Array[Rect2]:
 	result.append(%MatchControls.get_global_rect())
 	if _bottom.visible:
 		result.append(_bottom.get_global_rect())
+	if %DraftToolbar.is_visible_in_tree():
+		result.append(%DraftToolbar.get_global_rect())
 	if task_panel != null:
 		result.append_array(task_panel.visible_bounds())
 	elif _objectives.is_visible_in_tree():
@@ -304,6 +321,11 @@ func construction_pan_button() -> Button:
 func bottom_bar_height() -> float:
 	return _bottom.size.y if _bottom.visible else 0.0
 
+func construction_dock_height() -> float:
+	if %DraftToolbar.is_visible_in_tree():
+		return get_viewport_rect().size.y - %DraftToolbar.get_global_rect().position.y
+	return bottom_bar_height()
+
 func colony_panel_bottom() -> float:
 	return colony_summary.get_global_rect().end.y
 
@@ -335,7 +357,7 @@ func set_task_pan_mode(enabled: bool) -> void:
 		task_panel.set_pan_mode(enabled)
 
 func _layout_task_panel() -> void:
-	task_panel.dock_above(bottom_bar_height())
+	task_panel.dock_above(construction_dock_height())
 
 func _show_task_details(option: BuildOption, unlock: ProgressionUnlock = null) -> void:
 	_task_details.toggle(option, world.build_controller, TileGrid.NO_CELL, unlock)

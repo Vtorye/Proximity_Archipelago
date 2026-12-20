@@ -34,6 +34,7 @@ func _run() -> void:
 	use_immediate_construction_fixture(screen.world)
 	# Keep the real service attached for snapshots; bypass it only during Apply.
 	screen.world.build_controller.construction = screen.world.construction_service
+	await _check_endless_draft()
 	var tasks: TaskDirector = screen.world.tasks
 	expect(tasks != null and tasks.slots.size() == 1 and not tasks.can_build_feast(), "endless starts with one commission and a locked feast")
 	await _show_tasks()
@@ -393,3 +394,24 @@ func _check_resource_facilities() -> void:
 func _center_map_on(cell: Vector2i) -> void:
 	screen.camera.position = screen.world.route_service.cell_to_world(cell)
 	screen.camera.force_update_scroll()
+
+func _check_endless_draft() -> void:
+	var camera: WorldCamera = screen.camera
+	var previous_position := camera.position
+	camera.position = Vector2(400, 464)
+	camera.force_update_scroll()
+	await key(KEY_B)
+	var menu: ConstructionMenu = screen._construction
+	await choose_building(menu, &"road")
+	await click_at(cell_point(Vector2i(23, 28)))
+	expect(menu.draft.size() == 1, "endless mode drafts one path tile")
+	await key(KEY_ESCAPE)
+	await key(KEY_ENTER)
+	await click_at(cell_point(screen.world.logistics.main_nest.cell))
+	expect(not menu.is_editing() and menu.draft.size() == 1 and is_instance_valid(screen.nest_popup), "Esc restores nest inspection and Enter leaves the endless draft intact")
+	await capture("00-endless-saved-draft", 1)
+	await key(KEY_ESCAPE)
+	await key(KEY_B)
+	await click(menu.controls[&"cancel"])
+	camera.position = previous_position
+	camera.force_update_scroll()

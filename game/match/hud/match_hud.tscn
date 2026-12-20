@@ -208,6 +208,33 @@ autowrap_mode = 3
 horizontal_alignment = 1
 visible = false
 
+[node name="DraftToolbar" type="PanelContainer" parent="Footer"]
+unique_name_in_owner = true
+visible = false
+size_flags_horizontal = 0
+
+[node name="DraftActions" type="HBoxContainer" parent="Footer/DraftToolbar"]
+
+[node name="Undo" parent="Footer/DraftToolbar/DraftActions" instance=ExtResource("undo")]
+unique_name_in_owner = true
+
+[node name="Apply" parent="Footer/DraftToolbar/DraftActions" instance=ExtResource("apply")]
+unique_name_in_owner = true
+
+[node name="Move" parent="Footer/DraftToolbar/DraftActions" instance=ExtResource("move")]
+unique_name_in_owner = true
+
+[node name="SavedPlan" type="PanelContainer" parent="Footer"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+size_flags_horizontal = 0
+
+[node name="SavedPlanLabel" type="Label" parent="Footer/SavedPlan"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_type_variation = &"Caption"
+
 [node name="Bottom" type="PanelContainer" parent="Footer"]
 unique_name_in_owner = true
 theme_override_styles/panel = ExtResource("bottom_bar")
@@ -240,23 +267,16 @@ mouse_filter = 2
 [node name="TalkTab" parent="Footer/Bottom/Actions/TalkTabSlot" instance=ExtResource("talk_tab")]
 unique_name_in_owner = true
 
-[node name="Undo" parent="Footer/Bottom/Actions" instance=ExtResource("undo")]
-unique_name_in_owner = true
-visible = false
-
-[node name="Apply" parent="Footer/Bottom/Actions" instance=ExtResource("apply")]
-unique_name_in_owner = true
-visible = false
-
-[node name="Move" parent="Footer/Bottom/Actions" instance=ExtResource("move")]
-unique_name_in_owner = true
-visible = false
-
 [node name="CameraZoom" type="HBoxContainer" parent="Footer/Bottom/Actions"]
 mouse_filter = 2
 size_flags_horizontal = 3
 alignment = 2
 theme_override_constants/separation = 4
+
+[node name="ZoomLabel" type="Label" parent="Footer/Bottom/Actions/CameraZoom"]
+unique_name_in_owner = true
+text = "ui.hud.zoom"
+theme_type_variation = &"Caption"
 
 [node name="ZoomOutSlot" type="MarginContainer" parent="Footer/Bottom/Actions/CameraZoom"]
 mouse_filter = 2

@@ -624,7 +624,8 @@ func _on_order_completed(order: TaskBuildOrder) -> void:
 	if phase == Phase.INTRO and stage == Stage.ROYAL_ORDER and order.task == _zero.opening_order:
 		_first_choice = order.variant.building.id
 		if _full_lessons:
-			story.play("ending_" + str(order.variant.id))
+			var reaction := "ending_diversion" if order.variant.building is TributeBuildOption else "ending_" + str(order.variant.id)
+			story.play(reaction)
 		else:
 			_play_opening_reaction()
 	else:

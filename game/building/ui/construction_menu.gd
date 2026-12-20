@@ -13,6 +13,7 @@ signal restricted_action(reason: StringName)
 signal placement_drafted
 signal demolition_rejected(cell: Vector2i, code: PlacementCheck.Code)
 signal draft_pricing_changed(pending: Dictionary[String, int])
+signal suspend_requested
 signal catalog_chosen
 signal category_chosen(category: String)
 var order: TaskBuildOrder
@@ -77,6 +78,8 @@ func toggle_picker() -> void:
 	_update_windows()
 
 func suspend_editing() -> void:
+	_panning = false
+	_cancel_confirmation()
 	_editing = false
 	if _map_drag:
 		_set_map_drag(false)
@@ -546,7 +549,7 @@ func _cancel() -> void:
 	close_requested.emit(self)
 
 func apply_plan() -> void:
-	if controls[&"apply"].disabled or _confirmation.visible: return
+	if not _editing or controls[&"apply"].disabled or _confirmation.visible: return
 	_end_stroke()
 	var residents: int = draft.residents_to_demolish()
 	if residents > 0:
@@ -587,8 +590,7 @@ func _input(event: InputEvent) -> void:
 		apply_plan()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"ui_cancel"):
-		if not context.dismiss_map_popup.is_valid() or not context.dismiss_map_popup.call():
-			set_palette_visible(false)
+		suspend_requested.emit()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and not event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:

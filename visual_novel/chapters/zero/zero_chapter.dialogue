@@ -77,7 +77,7 @@ Queen: ui.story.tutorial.road_done
 => early_requests
 
 ~ early_requests
-Queen: ui.zero.choice [#portrait=eating]
+Queen: ui.zero.choice
 Protagonist: ui.zero.order_question
 Courier: ui.zero.gift_cost
 => order
@@ -219,8 +219,7 @@ Courier: ui.zero.opening_courier
 
 ~ opening_order
 Queen: ui.story.tutorial.road_done
-Queen: ui.story.tutorial.choice [#portrait=eating]
-=> order
+=> early_requests
 
 ~ opening_feast
 Queen: ui.story.tutorial.feast [#portrait=eating]

@@ -114,12 +114,27 @@ func _run_lessons() -> void:
 	await _paint_plan(&"road", [_rules.road_cell])
 	await _until_stage(FirstChapter.Stage.ROYAL_ORDER)
 	expect(screen.world.tasks.completed_count == completed_before + 1, "building the path completes the Queen's request")
-	var feast_first := "--statue-first" not in OS.get_cmdline_user_args()
+	var grand := "--grand-statue" in OS.get_cmdline_user_args()
+	var offers := _rules.opening_order.request_variants()
+	expect(offers.size() == 2 and offers.all(func(variant: TaskVariant): return variant.building is TributeBuildOption),
+		"the Queen offers two commissioned statues")
+	var variant := _rules.opening_order.variant_by_id(&"grand" if grand else &"compact")
+	var statue := variant.building as TributeBuildOption
+	var origin := _rules.followup_cell if grand else _rules.order_cell
 	await _capture("02-choice")
-	expect(_zero_chapter.guide_cells() == [_rules.order_cell, _rules.followup_cell], "both gift sites are available")
-	await _order(_rules.opening_order, &"feast" if feast_first else &"statue", _rules.order_cell if feast_first else _rules.followup_cell)
-	expect(_zero_chapter.guide_cells() == [_rules.order_cell if feast_first else _rules.followup_cell], "only the commissioned site stays marked")
+	expect(_zero_chapter.guide_cells() == [_rules.order_cell, _rules.followup_cell], "both statue sites are available")
+	await _order(_rules.opening_order, statue.id, origin)
+	expect(_zero_chapter.guide_cells() == [origin], "only the commissioned site stays marked")
 	await _until_stage(FirstChapter.Stage.WORKER_ADVICE)
+	var commission: Building = screen.world.registry.at(origin)
+	expect(commission != null and commission.option == statue and commission.royal_order
+		and commission.footprint().size() == (2 if grand else 1), "the chosen statue occupies its authored footprint")
+	expect(not _saw_line("ui.story.tutorial.feast"), "the statue has no feast dialogue")
+	var food: ResourceType = screen.world.inventory.type_by_id(&"food")
+	var food_before: int = screen.world.inventory.available(food)
+	screen.world.tribute_effects.timeout.emit()
+	expect(screen.world.inventory.available(food) == food_before - (3 if grand else 1),
+		"the regular commission upkeep charges the chosen statue's food cost")
 	await _talk_to(&"Worker")
 	await _dialogue()
 	expect(_saw_line("ui.chapter.worker_info"), "the original explanation of building improvements is played")
@@ -168,8 +183,12 @@ func _run_lessons() -> void:
 		"the planner explains the queen's infinity sign and reveals the real stock")
 	expect(old_source.entry_cells().all(func(cell: Vector2i): return not screen.world.route_service.walkable(cell)),
 		"completed statues close all approaches to the old stone")
-	expect(screen.world.prices.event_count(GameEvents.Kind.BUILDING_BUILT, &"statue") == (3 if feast_first else 4),
-		"the original gift only adds a statue when chosen")
+	expect(screen.world.prices.event_count(GameEvents.Kind.BUILDING_BUILT, statue.id) == 1
+		and screen.world.prices.event_count(GameEvents.Kind.BUILDING_BUILT, &"statue") == 3,
+		"the first commission and the three-statue order retain their own building types")
+	var restored: Building = screen.world.registry.at(origin)
+	expect(restored != null and restored.option == statue and restored.royal_order,
+		"reloading preserves the chosen commission")
 	expect(not _zero_chapter.allows_placement(null, _rules.statue_cells[0]), "the wall must come down first")
 	await _capture("03-wall")
 	await _paint_plan(&"demolish", _rules.demolition_wall_cells)

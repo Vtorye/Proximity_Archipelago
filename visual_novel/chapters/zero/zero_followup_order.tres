@@ -24,6 +24,7 @@ script = ExtResource("variant")
 id = &"diversion"
 label = "ui.building.feast"
 building = ExtResource("feast")
+legacy_only = true
 reward_seconds = 15.0
 
 [resource]

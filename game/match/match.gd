@@ -248,7 +248,7 @@ func _input(event: InputEvent) -> void:
 	var top: MenuBase = Router.top_overlay()
 	if top != null or _building_active():
 		camera.dragging = false
-	if top == null and event.is_action_pressed(&"ui_cancel") and _dismiss_visible_nest_popup():
+	if top == null and not _building_active() and event.is_action_pressed(&"ui_cancel") and _dismiss_visible_nest_popup():
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
@@ -317,6 +317,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_construction):
 		_construction.visible = can_use_map and (_section != &"talk" or _construction.is_picker_open())
 	hud.set_construction_controls_visible(_building_active())
+	hud.set_saved_plan_size(_construction.draft.size() if can_use_map and is_instance_valid(_construction) and not _construction.is_editing() else 0)
 	conversations.visible = can_use_map and _section == &"talk"
 	conversations.dock_above(hud.bottom_bar_height())
 	camera.enabled_input = can_use_map and not _building_active() and not is_instance_valid(_follow_actor)
@@ -558,11 +559,9 @@ func _select_section(section: StringName) -> void:
 	if _section in [&"build", &"tasks"]:
 		hud.navigation_panel.inspect_cell(null)
 	hud.set_section(_section)
-	if _section == &"tasks" and is_instance_valid(_construction):
-		_construction.select_order()
+	if is_instance_valid(_construction):
+		_construction.suspend_editing()
 		hud.set_task_selection(null)
-	elif is_instance_valid(_construction):
-		_construction.set_palette_visible(false)
 
 func _hover_build_catalog() -> void:
 	if not _active or Router.is_navigating() or story.is_modal or Router.has_overlay() or campaign_panel.visible or is_instance_valid(_follow_actor):
@@ -614,7 +613,6 @@ func _create_construction_panel() -> void:
 	context.apply_button = hud.construction_apply_button()
 	context.pan_button = hud.construction_pan_button()
 	context.obstacles = _construction_obstacles
-	context.dismiss_map_popup = _dismiss_visible_nest_popup
 	if hud.task_panel != null:
 		context.task_bounds = hud.task_panel.visible_bounds
 	if _chapter_active:
@@ -632,6 +630,7 @@ func _create_construction_panel() -> void:
 		_construction.demolition_rejected.connect(prologue.demolition_rejected)
 	_construction.placement_drafted.connect(story.clear_reprimand)
 	_construction.draft_pricing_changed.connect(hud.set_draft_prices)
+	_construction.suspend_requested.connect(_dismiss_build_catalog)
 	_construction.close_requested.connect(_close_construction_panel)
 	$ConstructionLayer.add_child(_construction)
 	_update_construction_dock()
@@ -676,7 +675,7 @@ func _building_active() -> bool:
 
 func _update_construction_dock() -> void:
 	if is_instance_valid(_construction):
-		_construction.dock_between(hud.bottom_bar_height(), hud.colony_panel_bottom())
+		_construction.dock_between(hud.construction_dock_height(), hud.colony_panel_bottom())
 
 func _construction_obstacles() -> Array[Rect2]:
 	var obstacles: Array[Rect2] = hud.build_obstacles()

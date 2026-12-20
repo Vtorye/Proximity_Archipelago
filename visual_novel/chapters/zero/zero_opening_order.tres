@@ -8,6 +8,8 @@
 [ext_resource type="Script" uid="uid://bmf8btgjq0fm3" path="res://game/tasks/task_spec.gd" id="task"]
 [ext_resource type="Resource" uid="uid://dr0o3v3n5o1dt" path="res://game/colony/workplaces/sawmill.tres" id="unlock"]
 [ext_resource type="Script" uid="uid://g6heoamp68cb" path="res://game/tasks/task_variant.gd" id="variant"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_compact_statue.tres" id="compact"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_grand_statue.tres" id="grand"]
 
 [sub_resource type="Resource" id="reward"]
 script = ExtResource("amount")
@@ -18,13 +20,31 @@ script = ExtResource("variant")
 id = &"build"
 label = "ui.building.feast"
 building = ExtResource("feast")
+legacy_only = true
 
 [sub_resource type="Resource" id="variant_diversion"]
 script = ExtResource("variant")
 id = &"diversion"
 label = "ui.building.statue_placeholder"
 building = ExtResource("statue")
+legacy_only = true
 reward_seconds = 15.0
+
+[sub_resource type="Resource" id="grand_reward"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 2
+
+[sub_resource type="Resource" id="variant_compact"]
+script = ExtResource("variant")
+id = &"compact"
+building = ExtResource("compact")
+
+[sub_resource type="Resource" id="variant_grand"]
+script = ExtResource("variant")
+id = &"grand"
+building = ExtResource("grand")
+rewards = Array[ExtResource("amount")]([SubResource("grand_reward")])
 
 [resource]
 script = ExtResource("task")
@@ -33,4 +53,4 @@ title = "ui.zero.gifts"
 reward_seconds = 25.0
 rewards = Array[ExtResource("amount")]([SubResource("reward")])
 unlocks = Array[ExtResource("build_option")]([ExtResource("unlock")])
-variants = Array[ExtResource("variant")]([SubResource("variant_build"), SubResource("variant_diversion")])
+variants = Array[ExtResource("variant")]([SubResource("variant_compact"), SubResource("variant_grand"), SubResource("variant_build"), SubResource("variant_diversion")])
