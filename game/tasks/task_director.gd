@@ -19,7 +19,6 @@ var _rng := RandomNumberGenerator.new()
 var _speed := 1.0
 var message := ""
 var _upgrade_message := ""
-var _construction_progress: Dictionary[StringName, int] = {}
 var campaign_done := false
 var feast_permit := false
 var _completed_tributes: Array[String] = []
@@ -74,26 +73,16 @@ func refusal_orders() -> Array[TaskBuildOrder]:
 func _has_replacements(count: int) -> bool:
 	return _pool.size() >= count
 
-func can_place(order: TaskBuildOrder, drafted := 0) -> bool:
+func can_place(order: TaskBuildOrder) -> bool:
 	if order == null or order.task == null or not slots.has(order.task) or order.variant == null \
 			or order.variant.building == null \
-		or pending_reward or not world.match_controller.is_active():
+		or pending_reward or not world.match_controller.is_active() or placed_order(order.task) != null:
 		return false
-	var placed := placed_order(order.task)
-	var progress := _construction_progress.get(order.task.id, 0) as int
 	if order.is_refusal():
-		return can_build_feast() and placed == null and progress == 0 and drafted == 0 \
-			and closed < required_completions() and _has_replacements(1)
-	if not order.task.variants.has(order.variant):
+		return can_build_feast() and closed < required_completions() and _has_replacements(1)
+	if world.uses_tribute_ladder() and (not presents_orders() or campaign_done or closed >= required_completions()):
 		return false
-	if world.uses_tribute_ladder() and (not presents_orders() or campaign_done or (closed >= required_completions() and progress == 0)):
-		return false
-	if order.task.build_count == 1:
-		return placed == null and drafted == 0
-	if placed != null and placed.variant != order.variant:
-		return false
-	var pending := world.construction_service.active_order_count(order.task)
-	return drafted + pending + _construction_progress.get(order.task.id, 0) < order.task.build_count
+	return order.task.variants.has(order.variant)
 
 ## Selecting an offer only prepares placement. A committed site locks its task.
 func start_order(task_id: StringName, variant_id: StringName) -> TaskBuildOrder:
@@ -120,12 +109,6 @@ func _on_order_completed(order: TaskBuildOrder) -> void:
 		message = "ui.campaign.order_refused"
 		changed.emit()
 		return
-	var done: int = _construction_progress.get(order.task.id, 0) + 1
-	if done < order.task.build_count:
-		_construction_progress[order.task.id] = done
-		changed.emit()
-		return
-	_construction_progress.erase(order.task.id)
 	var reward_seconds := time_reward(order)
 	slots[index] = _pool.pop_back() if not _pool.is_empty() else null
 	closed += 1
@@ -194,7 +177,7 @@ func _check_tribute_stage() -> void:
 	if not world.uses_tribute_ladder() or campaign_done or closed < required_completions() or not world.match_controller.is_active():
 		return
 	for task in slots:
-		if task != null and (placed_order(task) != null or _construction_progress.has(task.id)):
+		if task != null and placed_order(task) != null:
 			return
 	for id in _completed_tributes:
 		if not _unlocked_tributes.has(id):
@@ -276,7 +259,6 @@ func _next_level(opening_order: TaskSpec = null) -> void:
 		if world.progression != null:
 			world.progression.grant_blueprints(stage().endless_blueprints)
 	closed = 0
-	_construction_progress.clear()
 	_pool = stage().tasks.duplicate()
 	if world.campaign_island != null:
 		_pool.reverse()
@@ -324,7 +306,6 @@ func capture_state() -> Dictionary:
 		"message": message, "rng": _rng.state,
 		"slots": slots.map(func(task: TaskSpec): return str(task.id) if task != null else ""),
 		"pool": _pool.map(func(task: TaskSpec): return str(task.id)),
-		"construction_progress": _construction_progress.duplicate(),
 		"plank_order_offered": plank_order_offered, "plank_order_completed": plank_order_completed,
 		"campaign_done": campaign_done, "campaign_built": _completed_tributes.duplicate(),
 		"campaign_unlocked": tribute_options(),
@@ -346,7 +327,6 @@ func restore_state(state: Dictionary, started_orders: Array[String] = []) -> voi
 	_rng.state = state.rng
 	level = state.level
 	closed = state.closed
-	_construction_progress.assign(state.get("construction_progress", {}))
 	slots.clear()
 	for id: String in state.slots:
 		slots.append(definitions.get(saved_task_id(id)))
@@ -394,7 +374,7 @@ func _migrate_endless_orders(started_orders: Array[String]) -> void:
 	var old_slots := slots.duplicate()
 	slots.clear()
 	for task in old_slots:
-		if task != null and (str(task.id) in started_orders or _construction_progress.has(task.id)):
+		if task != null and str(task.id) in started_orders:
 			slots.append(task)
 	_pool = stage().tasks.duplicate()
 	_pool.reverse()

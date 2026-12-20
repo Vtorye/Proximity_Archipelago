@@ -9,6 +9,7 @@ signal delivery_started
 const ORIGINAL_QUARRY_CELL := Vector2i(31, 19)
 const ORIGINAL_QUARRY_ROADS: Array[Vector2i] = [
 	Vector2i(32, 21), Vector2i(32, 20), Vector2i(31, 20), ORIGINAL_QUARRY_CELL]
+const STATUE_ORDER_SAVE_VERSION := 7
 
 enum Phase { INTRO, ORDERS = 2, WALL, STATUES, REMOVE_WALL, REMOVE_STATUE, REMOVE_SOURCE,
 	QUARRY, BRIEFING, PREPARATION, MILITARY, BREACH, DEMAND, EVACUATION, ESCORT, FAREWELL, COMPLETE, EXECUTION, MIRACLE }
@@ -91,7 +92,7 @@ func shows_control(control: StringName) -> bool:
 	return super.shows_control(control) if phase == Phase.INTRO else true
 
 func allows_section(section: StringName) -> bool:
-	if _lesson_order() != null:
+	if phase in [Phase.WALL, Phase.STATUES]:
 		return section in [&"tasks", &"talk", &"colony"]
 	if phase == Phase.INTRO:
 		return super.allows_section(section)
@@ -100,27 +101,21 @@ func allows_section(section: StringName) -> bool:
 		Phase.REMOVE_SOURCE, Phase.QUARRY, Phase.PREPARATION]
 
 func allows_order(task_id: StringName, variant_id: StringName) -> bool:
-	var lesson_order := _lesson_order()
-	if lesson_order != null:
-		return task_id == lesson_order.id and lesson_order.variant_by_id(variant_id) != null
+	if phase == Phase.WALL:
+		return task_id == _zero.wall_order.id and _zero.wall_order.variant_by_id(variant_id) != null
+	if phase == Phase.STATUES:
+		return _zero.statue_orders.any(func(task: TaskSpec): return task.id == task_id and task.variant_by_id(variant_id) != null)
 	if phase == Phase.INTRO:
 		if stage == Stage.SECOND_ORDER and task_id != _zero.followup_order.id:
 			return false
 		return super.allows_order(task_id, variant_id)
 	return false
 
-func _lesson_order() -> TaskSpec:
-	match phase:
-		Phase.WALL: return _zero.wall_order
-		Phase.STATUES: return _zero.statue_order
-	return null
-
 func allows_tool(option: BuildOption, order: TaskBuildOrder = null) -> bool:
 	if _scripted:
 		return true
-	var lesson_order := _lesson_order()
-	if lesson_order != null:
-		return not story.is_modal and order != null and order.task == lesson_order and option == order.variant.building
+	if phase in [Phase.WALL, Phase.STATUES]:
+		return not story.is_modal and order != null and option == order.variant.building and allows_order(order.task.id, order.variant.id)
 	if phase == Phase.INTRO:
 		if stage == Stage.ROAD:
 			return not story.is_modal and order == null and option != null
@@ -215,7 +210,7 @@ func preferred_option() -> StringName:
 	return &""
 
 func highlighted_control() -> StringName:
-	if _lesson_order() != null:
+	if phase in [Phase.WALL, Phase.STATUES]:
 		return &"tasks"
 	if phase == Phase.INTRO:
 		if stage == Stage.ROAD:
@@ -271,7 +266,7 @@ func guide_cells() -> Array[Vector2i]:
 			var route := _quarry_roads.filter(func(cell: Vector2i): return cell != _quarry_cell and not _is_road(cell))
 			if not route.is_empty():
 				return route
-		Phase.STATUES: return _zero.statue_cells.filter(func(cell: Vector2i): return not _complete_building(cell, _zero.statue))
+		Phase.STATUES: return _zero.statue_cells.filter(func(cell: Vector2i): return world.registry.at(cell) == null)
 		Phase.REMOVE_WALL: return _zero.demolition_wall_cells.filter(func(cell: Vector2i): return world.registry.at(cell) != null)
 	return super.guide_cells()
 
@@ -284,7 +279,7 @@ func status_text() -> String:
 	if stage == Stage.CAMERA_LESSON:
 		return tr("ui.zero.camera_goal") % [
 			"✓" if _camera_distance >= rules.camera_pan_distance else "·", "✓" if _zoom_tried else "·"]
-	var request := _lesson_order()
+	var request := _zero.wall_order if phase == Phase.WALL else null
 	if phase == Phase.INTRO:
 		if stage == Stage.ROAD:
 			request = _zero.road_order
@@ -292,7 +287,7 @@ func status_text() -> String:
 			request = _zero.opening_order
 		elif stage == Stage.SECOND_ORDER:
 			request = _zero.followup_order
-	if request != null and world.tasks.placed_order(request) != null and phase != Phase.STATUES:
+	if request != null and world.tasks.placed_order(request) != null:
 		return tr("ui.zero.plan_accepted")
 	if phase == Phase.INTRO:
 		if stage == Stage.ROYAL_ORDER:
@@ -313,13 +308,7 @@ func status_text() -> String:
 		Phase.ORDERS: return _transfer_hint()
 		Phase.WALL: return tr("ui.zero.wall_goal")
 		Phase.STATUES:
-			var finished := 0
-			for cell in _zero.statue_cells:
-				if _complete_building(cell, _zero.statue):
-					finished += 1
-			if _zero.statue_cells.all(func(cell: Vector2i): return _complete_building(cell, _zero.statue) or _construction_pending(cell, _zero.statue)):
-				return tr("ui.zero.statues_building") % [finished, _zero.statue_cells.size()]
-			return tr("ui.zero.statues_goal") % [finished, _zero.statue_cells.size()]
+			return tr("ui.zero.plan_accepted" if guide_cells().is_empty() else "ui.zero.statues_goal")
 		Phase.REMOVE_WALL: return tr("ui.zero.remove_wall_goal")
 		Phase.REMOVE_STATUE: return tr("ui.zero.remove_statue_goal")
 		Phase.REMOVE_SOURCE: return tr("ui.zero.remove_source_goal")
@@ -558,7 +547,9 @@ func _process(_delta: float) -> void:
 		Phase.WALL:
 			if _complete_building(_zero.wall_cell, _zero.wall): _complete_lesson(Phase.INTRO, "early_requests")
 		Phase.STATUES:
-			if _zero.statue_cells.all(func(cell: Vector2i): return _complete_building(cell, _zero.statue)):
+			if _zero.statue_cells.all(func(cell: Vector2i):
+					var building := world.registry.at(cell)
+					return building != null and not building is ConstructionSite):
 				_complete_lesson(Phase.REMOVE_WALL, "planner")
 		Phase.REMOVE_WALL:
 			if _zero.demolition_wall_cells.all(func(cell: Vector2i): return world.registry.at(cell) == null):
@@ -799,12 +790,50 @@ func _on_queen_arrived() -> void:
 func travellers() -> Array[String]:
 	return ["Queen", "Protagonist", "Courier", "Worker", "Military"]
 
+## Old snapshots grouped all three statues under one task. Keep finished statues
+## and preserve the materials and progress of every committed construction site.
+static func migrate_statue_orders(colony: World, snapshot: Dictionary) -> Dictionary:
+	const LEGACY_ORDER := "zero_statues"
+	var tasks: Dictionary = snapshot.get("tasks", {})
+	var chapter: Dictionary = snapshot.get("chapter", snapshot.get("tutorial", {}))
+	if tasks.get("level", 0) != 1 or chapter.get("version", 0) >= STATUE_ORDER_SAVE_VERSION:
+		return snapshot
+	var offered: bool = LEGACY_ORDER in tasks.slots or LEGACY_ORDER in tasks.pool
+	if not offered and chapter.is_empty():
+		return snapshot
+
+	var data := snapshot.duplicate(true)
+	var state: Dictionary = data.tasks
+	state.slots = state.slots.filter(func(id: String): return not id.is_empty() and id != LEGACY_ORDER)
+	state.pool.erase(LEGACY_ORDER)
+	var rules := colony.chapter_rules as ZeroChapterRules
+	var finished := 0
+	for index in range(rules.statue_orders.size()):
+		var task := rules.statue_orders[index]
+		var cell := rules.statue_cells[index]
+		var building := colony.registry.at(cell)
+		if building != null and building.option != null and building.option.id == &"statue":
+			finished += 1
+			continue
+		state.slots.append(str(task.id))
+		var variant := task.variants[0]
+		for site: Dictionary in data.sites:
+			if site.cell == cell and site.option == "statue" and not site.has("demolition_target"):
+				site.option = str(variant.building.id)
+				site.task_id = str(task.id)
+				site.variant_id = str(variant.id)
+	if finished == rules.statue_orders.size() and not offered:
+		finished -= 1 # The old request already credited the complete set.
+	state.closed += finished
+	state.completed_count += finished
+	return data
+
 func capture_state() -> Dictionary:
 	var state := super.capture_state()
 	state.merge({"phase": phase, "seen_priority": _saw_priority,
 		"quarry_explained": _quarry_explained, "quarry_mined": _quarry_mined, "wall_ordered": _wall_ordered,
 		"legacy_lessons": _full_lessons, "execution_seen": _execution_seen})
-	state["version"] = 6
+	state["version"] = STATUE_ORDER_SAVE_VERSION
 	return state
 
 func restore_state(saved: Dictionary) -> void:
@@ -848,23 +877,20 @@ func _restore_legacy_orders() -> void:
 	if director.level != 1:
 		return
 	var state := director.capture_state()
-	var pending: Array[TaskSpec] = director.deck.requests.duplicate()
+	var pending: Array[TaskSpec] = [_zero.road_order, _zero.wall_order, _zero.opening_order, _zero.followup_order]
+	for task in _zero.statue_orders:
+		if director.slots.has(task):
+			pending.append(task)
 	# Older decks allowed either of two cards for the second order.
 	if director.completed_count >= 1:
 		pending.erase(_zero.opening_order)
 	if director.completed_count >= 2:
 		pending.erase(_zero.followup_order)
-	if director.completed_count >= 3:
-		pending.erase(_zero.statue_order)
 	state.slots = pending.map(func(task: TaskSpec): return str(task.id))
 	state.pool = []
 	director.restore_state(state)
 	_restore_legacy_order(_zero.road_order, [_zero.road_cell], int(_is_road(_zero.road_cell)))
 	_restore_legacy_order(_zero.wall_order, [_zero.wall_cell], int(_complete_building(_zero.wall_cell, _zero.wall)))
-	if phase == Phase.STATUES and pending.has(_zero.statue_order):
-		var completed := _zero.statue_cells.filter(func(cell: Vector2i): return _complete_building(cell, _zero.statue)).size()
-		var recorded: int = state.construction_progress.get(_zero.statue_order.id, 0)
-		_restore_legacy_order(_zero.statue_order, _zero.statue_cells, maxi(completed - recorded, 0))
 
 func _restore_legacy_order(task: TaskSpec, cells: Array[Vector2i], completed: int) -> void:
 	var order := world.tasks.order_from_ids(task.id, task.variants[0].id)

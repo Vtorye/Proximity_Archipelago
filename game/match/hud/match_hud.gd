@@ -29,6 +29,7 @@ var progress: Dictionary[StringName, HudResourceGoal] = {}
 @onready var _toast: Label = %Toast
 var _toast_time := 0.0
 var _economy_visible := true
+var _colony_preview := false
 var _highlighted_control: StringName
 var _highlight_tween: Tween
 @onready var _warning: Label = %Warning
@@ -213,8 +214,7 @@ func set_tutorial_controls(chapter: FirstChapter) -> void:
 	%ZoomIn.visible = %Zoom.visible
 	%ZoomOut.visible = %Zoom.visible
 	%ColonyTab.visible = chapter.shows_control(&"colony")
-	colony_summary.visible = %ColonyTab.visible
-	_refresh_counters()
+	_refresh_colony_panel()
 	%TalkTab.visible = chapter.shows_control(&"talk")
 	%Build.visible = chapter.shows_control(&"build")
 	_bottom.visible = %Zoom.visible or %Build.visible or %ColonyTab.visible or %TasksTab.visible or %TalkTab.visible
@@ -255,12 +255,19 @@ func highlight_control(id: StringName) -> void:
 func set_economy_visible(enabled: bool) -> void:
 	_economy_visible = enabled
 	colony_summary.set_totals_visible(enabled)
-	_refresh_counters()
+	_refresh_colony_panel()
 	_warning.visible = enabled
 	_waiting.visible = enabled
 
-func _refresh_counters() -> void:
-	%MatchStatus.visible = _economy_visible and colony_summary.visible
+func set_colony_preview(enabled: bool) -> void:
+	if _colony_preview != enabled:
+		_colony_preview = enabled
+		_refresh_colony_panel()
+
+func _refresh_colony_panel() -> void:
+	colony_summary.visible = %ColonyTab.visible or _colony_preview
+	colony_summary.set_expanded(_active_section == &"colony" or _colony_preview)
+	%MatchStatus.visible = _economy_visible and %ColonyTab.visible
 	%TopSpacer.visible = not %MatchStatus.visible
 
 func set_zoom(value: int) -> void:
@@ -335,7 +342,7 @@ func set_section(section: StringName) -> void:
 	%ColonyTab.set_pressed_no_signal(section == &"colony")
 	%TasksTab.set_pressed_no_signal(section == &"tasks")
 	%TalkTab.set_pressed_no_signal(section == &"talk")
-	colony_summary.set_expanded(section == &"colony")
+	_refresh_colony_panel()
 	var goals_panel: Control = task_panel if task_panel != null else _objectives
 	goals_panel.visible = section == &"tasks"
 	if section != &"tasks":

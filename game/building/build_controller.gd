@@ -279,7 +279,7 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 	var occupied: Dictionary[Vector2i, bool] = {}
 	var terrain: Dictionary[Vector2i, bool] = {}
 	var planned_instances: Dictionary[StringName, int] = {}
-	var planned_tasks: Dictionary[TaskSpec, int] = {}
+	var planned_tasks: Dictionary[TaskSpec, bool] = {}
 	var planned_refusals := 0
 	var candidates: Array[Building] = []
 	for command in placements:
@@ -294,11 +294,10 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 				if not can_place_refusals.is_valid() or not can_place_refusals.call(planned_refusals):
 					last_result = PlacementCheck.result(PlacementCheck.Code.INSTANCE_LIMIT)
 					break
-			var prior: int = planned_tasks.get(command.order.task, 0)
-			if prior >= command.order.task.build_count or prior > 0 and not can_place_order.call(command.order, prior):
+			if planned_tasks.has(command.order.task):
 				last_result = PlacementCheck.result(PlacementCheck.Code.INSTANCE_LIMIT)
 				break
-			planned_tasks[command.order.task] = prior + 1
+			planned_tasks[command.order.task] = true
 		if option is SceneBuildOption:
 			var already_planned: int = planned_instances.get(option.id, 0)
 			if not allows_another(option, removed, already_planned):

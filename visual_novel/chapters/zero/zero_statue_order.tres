@@ -1,20 +1,17 @@
 [gd_resource type="Resource" script_class="TaskSpec" format=3 uid="uid://bx0kgbpahyrw5"]
 
-[ext_resource type="Script" uid="uid://dohq4yj0b3afb" path="res://game/economy/stock/resource_amount.gd" id="1_jvhmv"]
-[ext_resource type="Script" uid="uid://cdmimrfnsanfy" path="res://game/building/build_option.gd" id="3_rwb6m"]
-[ext_resource type="Resource" uid="uid://boo7rtsdh605o" path="res://visual_novel/chapters/zero/zero_statue.tres" id="building"]
+[ext_resource type="Resource" uid="uid://bhy6cadrn6nk0" path="res://game/building/options/queen_statue.tres" id="building"]
 [ext_resource type="Script" uid="uid://bmf8btgjq0fm3" path="res://game/tasks/task_spec.gd" id="spec"]
 [ext_resource type="Script" uid="uid://g6heoamp68cb" path="res://game/tasks/task_variant.gd" id="variant"]
 
 [sub_resource type="Resource" id="construction"]
 script = ExtResource("variant")
-id = &"statues"
+id = &"statue"
 building = ExtResource("building")
 
 [resource]
 script = ExtResource("spec")
-id = &"zero_statues"
-title = "ui.zero.statue_order"
-build_count = 3
+id = &"zero_statue_balanced"
+title = "ui.task.request_statue"
 reward_seconds = 0.0
 variants = Array[ExtResource("variant")]([SubResource("construction")])

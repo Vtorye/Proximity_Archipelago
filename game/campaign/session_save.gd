@@ -514,6 +514,8 @@ static func capture(world: World) -> Dictionary:
 
 static func apply(world: World, data: Variant) -> bool:
 	if world == null or not world.ready_for_play or not is_valid_snapshot(data, world): return false
+	if world.chapter_rules is ZeroChapterRules:
+		data = ZeroChapter.migrate_statue_orders(world, data)
 	# Restore into a fresh world before simulation begins. Old startup residents never consume saved stock.
 	for ant in world.population.agents(): ant.free()
 	var buildings: Array[Building] = world.registry.all()
@@ -700,7 +702,4 @@ static func _definitions(world: World) -> Dictionary:
 				options.append_array(task.unlocks)
 	for option in options:
 		if option != null: result[str(option.id)] = option
-	if world.chapter_rules is ZeroChapterRules:
-		var statue: SceneBuildOption = world.chapter_rules.statue
-		result[str(statue.id)] = statue
 	return result

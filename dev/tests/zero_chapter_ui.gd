@@ -118,9 +118,17 @@ func _run_lessons() -> void:
 	var offers := _rules.opening_order.request_variants()
 	expect(offers.size() == 2 and offers.all(func(variant: TaskVariant): return variant.building is TributeBuildOption),
 		"the Queen offers two commissioned statues")
+	var controller: BuildController = screen.world.build_controller
+	for offer in offers:
+		var order: TaskBuildOrder = screen.world.tasks.start_order(_rules.opening_order.id, offer.id)
+		for cell in _zero_chapter.guide_cells():
+			expect(controller.placement_check(offer.building, cell, [], order).allowed(),
+				"each statue fits on either marked site")
 	var variant := _rules.opening_order.variant_by_id(&"grand" if grand else &"compact")
 	var statue := variant.building as TributeBuildOption
 	var origin := _rules.followup_cell if grand else _rules.order_cell
+	var crowns: ResourceType = screen.world.inventory.type_by_id(&"royal")
+	var crowns_before: int = screen.world.inventory.available(crowns)
 	await _capture("02-choice")
 	expect(_zero_chapter.guide_cells() == [_rules.order_cell, _rules.followup_cell], "both statue sites are available")
 	await _order(_rules.opening_order, statue.id, origin)
@@ -129,6 +137,8 @@ func _run_lessons() -> void:
 	var commission: Building = screen.world.registry.at(origin)
 	expect(commission != null and commission.option == statue and commission.royal_order
 		and commission.footprint().size() == (2 if grand else 1), "the chosen statue occupies its authored footprint")
+	expect(screen.world.inventory.available(crowns) == crowns_before + (2 if grand else 1),
+		"the larger commission earns the greater crown reward")
 	expect(not _saw_line("ui.story.tutorial.feast"), "the statue has no feast dialogue")
 	var food: ResourceType = screen.world.inventory.type_by_id(&"food")
 	var food_before: int = screen.world.inventory.available(food)
@@ -159,7 +169,7 @@ func _run_lessons() -> void:
 	expect(_zero_chapter.guide_cells().is_empty(), "accepted improvements no longer ask for placement")
 	if not await _until_phase(ZeroChapter.Phase.STATUES): return
 	await _dialogue()
-	expect(not screen.world.inventory.quantities_known, "the three-statue commission still shows infinite resources")
+	expect(not screen.world.inventory.quantities_known, "the statue requests still show infinite stock")
 	var old_source := screen.world.registry.at(_rules.stone_cell) as Workplace
 	expect(old_source.improvement == _rules.wishes[2], "the northern stone can be upgraded before its demolition lesson")
 	var north := old_source.cell + Vector2i.UP
@@ -169,23 +179,36 @@ func _run_lessons() -> void:
 		screen.world.planner.accessible_entry(screen.world.logistics.main_nest), cell).is_valid()),
 		"all approaches to the old stone are reachable before the commission")
 	expect(screen.world.tasks.completed_count == 2 and screen.world.tasks.level == 1,
-		"the path and one gift precede the three-statue assignment")
-	await _order_plan(_rules.statue_order, &"statue", _rules.statue_cells)
-	expect(screen.save_game("user://zero-statues.save") == OK, "the batch can be saved while its materials are in transit")
+		"the path and first statue precede the three requests")
+	var quotes: Array[Array] = []
+	for task in _rules.statue_orders:
+		var option := task.variants[0].building
+		var quote := ResourceAmount.pack(screen.world.build_controller.price(option))
+		expect(not quotes.has(quote), "each statue request has a different price")
+		quotes.append(quote)
+	var first_statue_order := _rules.statue_orders[0]
+	await _order(first_statue_order, first_statue_order.variants[0].building.id, _rules.statue_cells[0])
+	expect(screen.save_game("user://zero-statues.save") == OK, "one statue order can be saved with the other requests still open")
 	await _reload("user://zero-statues.save")
 	_zero_chapter = screen.chapter
 	old_source = screen.world.registry.at(_rules.stone_cell) as Workplace
+	for index in range(1, _rules.statue_orders.size()):
+		var task := _rules.statue_orders[index]
+		var option := task.variants[0].building
+		expect(ResourceAmount.pack(screen.world.build_controller.price(option)) == quotes[index],
+			"committing another order and reloading do not raise this price")
+		await _order(task, option.id, _rules.statue_cells[index])
 	if not await _until_phase(ZeroChapter.Phase.REMOVE_WALL): return
-	expect(screen.world.tasks.completed_count == 3 and screen.world.tasks.level == 2,
-		"the three statues complete the third order and advance the normal task level")
+	expect(screen.world.tasks.completed_count == 5 and screen.world.tasks.level == 2,
+		"each statue completes its own order and the three requests finish the stage")
 	await _dialogue()
 	expect(_saw_line("ui.chapter.infinite_question") and _saw_line("ui.zero.real_stock") and screen.world.inventory.quantities_known,
 		"the planner explains the queen's infinity sign and reveals the real stock")
 	expect(old_source.entry_cells().all(func(cell: Vector2i): return not screen.world.route_service.walkable(cell)),
 		"completed statues close all approaches to the old stone")
-	expect(screen.world.prices.event_count(GameEvents.Kind.BUILDING_BUILT, statue.id) == 1
-		and screen.world.prices.event_count(GameEvents.Kind.BUILDING_BUILT, &"statue") == 3,
-		"the first commission and the three-statue order retain their own building types")
+	for task in _rules.statue_orders:
+		expect(screen.world.prices.event_count(GameEvents.Kind.TASK_COMPLETED, task.id) == 1,
+			"the director completes each statue request once")
 	var restored: Building = screen.world.registry.at(origin)
 	expect(restored != null and restored.option == statue and restored.royal_order,
 		"reloading preserves the chosen commission")
@@ -341,22 +364,8 @@ func _play_preparation() -> void:
 		expect(screen.world.campaign_island.number == 2 and screen.hud.get_node("%Timer").visible,
 			"the Queen starts the countdown on the island of tributes after the execution")
 
-func _order_plan(task: TaskSpec, id: StringName, cells: Array[Vector2i]) -> void:
-	await click(screen.hud.get_node("%TasksTab"))
-	var category: Button = screen.hud.task_panel.get_node("%Category")
-	if not category.button_pressed:
-		await click(category)
-	for request: TaskRequest in screen.hud.task_panel.get_node("%Requests").get_children():
-		if request.task == task:
-			var offer: TaskOffer = request.get_node("%Offers").get_child(0)
-			await click(offer.placement)
-			await _paint_plan(id, cells, true)
-			return
-	expect(false, "the royal order appears in Tasks")
-
-func _paint_plan(id: StringName, cells: Array[Vector2i], task_selected := false) -> void:
-	if not task_selected:
-		await key(KEY_B)
+func _paint_plan(id: StringName, cells: Array[Vector2i]) -> void:
+	await key(KEY_B)
 	var menu: ConstructionMenu = screen._construction
 	if menu == null:
 		expect(false, "the build palette opens for " + str(id))
@@ -372,7 +381,7 @@ func _paint_plan(id: StringName, cells: Array[Vector2i], task_selected := false)
 				await _capture("03-demolition")
 		if not menu.controls[&"demolish"].button_pressed:
 			await choose_demolition(menu)
-	elif not task_selected:
+	else:
 		await choose_building(menu, id)
 	for cell in cells:
 		await screen._focus_chapter_cell(cell)

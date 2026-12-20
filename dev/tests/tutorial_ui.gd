@@ -288,7 +288,15 @@ func _practice_controls() -> void:
 	expect(_chapter.stage == practice and not screen.story.is_modal, "zoom practice waits indefinitely for Done")
 	await _capture("00-zoom-done")
 	await click(done)
+	await _dialogue("ui.story.tutorial.colony")
+	var summary: ColonySummary = screen.hud.colony_summary
+	expect(screen.story.is_modal and not summary.is_visible_in_tree(), "the colony panel is hidden before the Queen points to the stocks")
+	await _dialogue("ui.chapter.infinite_claim")
+	expect(screen.story.is_modal and summary.is_visible_in_tree() and summary.is_expanded(), "the Queen opens the colony panel on the infinity line")
+	var totals: RichTextLabel = summary.get_node("%Totals")
+	expect(totals.is_visible_in_tree() and totals.get_parsed_text().contains("∞"), "the open colony panel shows the infinity symbol")
 	await _dialogue()
+	expect(not summary.is_expanded(), "the colony panel returns to its regular state after the dialogue")
 	expect(_chapter.stage == FirstChapter.Stage.TALK_LESSON, "Shuti asks who can explain roads")
 	expect(not done.is_visible_in_tree(), "Done is hidden after camera lessons")
 	await click(screen.hud.controls[&"talk"])
@@ -310,7 +318,8 @@ func _talk_to(character_id: StringName) -> void:
 	expect(false, "the requested character is present in Talk")
 
 func _order(task: TaskSpec, building_id: StringName, cell: Vector2i) -> void:
-	await click(screen.hud.get_node("%TasksTab"))
+	if not screen.hud.task_panel.is_visible_in_tree():
+		await click(screen.hud.get_node("%TasksTab"))
 	var category: Button = screen.hud.task_panel.get_node("%Category")
 	if not category.button_pressed:
 		await click(category)
@@ -327,7 +336,7 @@ func _order(task: TaskSpec, building_id: StringName, cell: Vector2i) -> void:
 				screen._focus_chapter_cell(cell)
 				await frames(2)
 				await click_at(cell_point(cell))
-				expect(screen._construction.draft.size() == 1, "the second task has a drawn construction plan")
+				expect(screen._construction.draft.size() == 1, "the selected offer has a drawn construction plan")
 				await click(screen._construction.controls[&"apply"])
 				return
 	expect(false, "the follow-up order appears in Tasks")
@@ -365,12 +374,15 @@ func _window_controls(header: WindowHeader, movement: Vector2) -> void:
 func _saw_line(key: String) -> bool:
 	return _seen_lines.has(tr(key))
 
-func _dialogue() -> void:
+func _dialogue(stop_at := "") -> void:
 	for index in range(140):
 		if not screen.story.is_modal:
 			return
 		if screen.story._line != null:
-			_seen_lines.append(screen.story.get_node("%Dialogue").text)
+			var text: String = screen.story.get_node("%Dialogue").text
+			if not stop_at.is_empty() and text == tr(stop_at):
+				return
+			_seen_lines.append(text)
 		var entry: LineEdit = screen.story.get_node("%NameInput")
 		if screen.story.get_node("%NameWindow").visible:
 			if entry.text.is_empty():

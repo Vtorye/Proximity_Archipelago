@@ -123,6 +123,7 @@ func _ready() -> void:
 		chapter.checkpoint_requested.connect(_save_chapter_checkpoint)
 		chapter.presentation_changed.connect(_refresh_chapter_ui)
 		story.modal_changed.connect(_on_story_modal_changed)
+		story.cue_reached.connect(_on_story_cue_reached)
 		_refresh_chapter_ui()
 	if world.voyage != null and snapshot.is_empty():
 		if payload is Dictionary and payload.has("journey"): world.voyage.apply(payload.journey)
@@ -433,6 +434,12 @@ func _on_story_modal_changed(modal: bool) -> void:
 			_construction.hide()
 		if is_instance_valid(nest_popup):
 			nest_popup.hide()
+	else:
+		hud.set_colony_preview(false)
+
+func _on_story_cue_reached(cue: StringName) -> void:
+	if cue == &"show_colony":
+		hud.set_colony_preview(true)
 
 func _travel(layout: Dictionary) -> void:
 	layout["save_path"] = _save_path

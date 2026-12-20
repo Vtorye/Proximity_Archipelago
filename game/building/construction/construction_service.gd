@@ -64,13 +64,6 @@ func active_order_for(task: TaskSpec) -> TaskBuildOrder:
 			return site.order
 	return null
 
-func active_order_count(task: TaskSpec) -> int:
-	var count := 0
-	for site in sites:
-		if site.active and site.order != null and site.order.task == task:
-			count += 1
-	return count
-
 func enqueue(command: BuildCommand, candidate: Building, quote: Array[ResourceAmount], crates: Dictionary) -> ConstructionSite:
 	if candidate != null:
 		candidate.configure_appearance(art, controller.route_service.cell_size())

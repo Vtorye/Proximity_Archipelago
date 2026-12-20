@@ -22,7 +22,7 @@ Queen: ui.story.controls.zoom [#action=zoom]
 
 ~ after_zoom
 Queen: ui.story.tutorial.colony [#portrait=thinking]
-Queen: ui.chapter.infinite_claim
+Queen: ui.chapter.infinite_claim [#cue=show_colony]
 Protagonist: ui.story.road.ask_advice
 Queen: ui.story.controls.talk [#action=talk]
 => END

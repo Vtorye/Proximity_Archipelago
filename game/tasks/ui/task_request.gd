@@ -17,7 +17,7 @@ func configure(director: TaskDirector, definition: TaskSpec, number: int, order_
 	task = definition
 	_controller = director.world.build_controller
 	var guided := director.world.chapter_rules is ZeroChapterRules
-	%Title.text = tr(task.title) if guided or director.world.uses_tribute_ladder() or task.build_count > 1 else tr("ui.task.numbered_title") % [director.level, number]
+	%Title.text = tr(task.title) if guided or director.world.uses_tribute_ladder() else tr("ui.task.numbered_title") % [director.level, number]
 	_placed = director.placed_order(task)
 	for variant in task.request_variants():
 		if variant.building == null or (order_filter.is_valid() and not order_filter.call(task.id, variant.id)):

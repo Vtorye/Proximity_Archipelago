@@ -21,8 +21,11 @@
 [ext_resource type="Resource" uid="uid://copapubq0gp67" path="res://game/campaign/ship.tres" id="ship"]
 [ext_resource type="Resource" uid="uid://br12nyrxoow6n" path="res://visual_novel/portraits/protagonist/shuti.tres" id="shuti"]
 [ext_resource type="Resource" path="res://visual_novel/portraits/spider/spider.tres" id="spider"]
-[ext_resource type="Resource" uid="uid://boo7rtsdh605o" path="res://visual_novel/chapters/zero/zero_statue.tres" id="statue"]
+[ext_resource type="Resource" uid="uid://bhy6cadrn6nk0" path="res://game/building/options/queen_statue.tres" id="statue"]
 [ext_resource type="Resource" uid="uid://bx0kgbpahyrw5" path="res://visual_novel/chapters/zero/zero_statue_order.tres" id="statue_order"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_timber_statue_order.tres" id="timber_statue_order"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_stone_statue_order.tres" id="stone_statue_order"]
+[ext_resource type="Script" uid="uid://bmf8btgjq0fm3" path="res://game/tasks/task_spec.gd" id="task"]
 [ext_resource type="Resource" uid="uid://dnvvlsc4kjs1t" path="res://game/economy/stock/resource_types/stone.tres" id="stone"]
 [ext_resource type="Resource" uid="uid://b1cb1yi67d0ms" path="res://game/combat/defenses/wall.tres" id="wall"]
 [ext_resource type="Resource" uid="uid://l5njmd21d5yr" path="res://visual_novel/chapters/zero/zero_wall_order.tres" id="wall_order"]
@@ -62,10 +65,9 @@ amount = 88
 [resource]
 script = ExtResource("rules")
 wall = ExtResource("wall")
-statue = ExtResource("statue")
 road_order = ExtResource("road_order")
 wall_order = ExtResource("wall_order")
-statue_order = ExtResource("statue_order")
+statue_orders = Array[ExtResource("task")]([ExtResource("statue_order"), ExtResource("timber_statue_order"), ExtResource("stone_statue_order")])
 wall_cell = Vector2i(23, 21)
 demolition_wall_cells = Array[Vector2i]([Vector2i(28, 25), Vector2i(28, 26), Vector2i(28, 27)])
 statue_cells = Array[Vector2i]([Vector2i(25, 21), Vector2i(24, 20), Vector2i(26, 20)])

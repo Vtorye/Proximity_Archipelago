@@ -934,6 +934,7 @@ lines = {
 &"id": "26",
 &"next_id": "27",
 &"static_id": "",
+&"tags": PackedStringArray("cue=show_colony"),
 &"text": "ui.chapter.infinite_claim",
 &"type": "dialogue"
 },
