@@ -317,7 +317,7 @@ func _talk_to(character_id: StringName) -> void:
 			return
 	expect(false, "the requested character is present in Talk")
 
-func _order(task: TaskSpec, building_id: StringName, cell: Vector2i) -> void:
+func _order(task: TaskSpec, building_id: StringName, cell: Vector2i, focus_placement := true) -> void:
 	if not screen.hud.task_panel.is_visible_in_tree():
 		await click(screen.hud.get_node("%TasksTab"))
 	var category: Button = screen.hud.task_panel.get_node("%Category")
@@ -337,8 +337,11 @@ func _order(task: TaskSpec, building_id: StringName, cell: Vector2i) -> void:
 		for offer: TaskOffer in offers:
 			if offer.order.variant.building.id == building_id:
 				await click(offer.placement)
-				screen._focus_chapter_cell(cell)
-				await frames(2)
+				if focus_placement:
+					screen._focus_chapter_cell(cell)
+					await frames(2)
+				else:
+					await _capture("placement-" + str(task.id))
 				await click_at(cell_point(cell))
 				expect(screen._construction.draft.size() == 1, "the selected offer has a drawn construction plan")
 				await click(screen._construction.controls[&"apply"])

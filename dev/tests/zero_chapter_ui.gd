@@ -188,7 +188,7 @@ func _run_lessons() -> void:
 		expect(not quotes.has(quote), "each statue request has a different price")
 		quotes.append(quote)
 	var first_statue_order := _rules.statue_orders[0]
-	await _order(first_statue_order, first_statue_order.variants[0].building.id, _rules.statue_cells[0])
+	await _order(first_statue_order, first_statue_order.variants[0].building.id, _rules.statue_cells[0], false)
 	expect(screen.save_game("user://zero-statues.save") == OK, "one statue order can be saved with the other requests still open")
 	await _reload("user://zero-statues.save")
 	_zero_chapter = screen.chapter
@@ -199,7 +199,12 @@ func _run_lessons() -> void:
 		var option := task.variants[0].building
 		expect(ResourceAmount.pack(screen.world.build_controller.price(option)) == quotes[index],
 			"committing another order and reloading do not raise this price")
-		await _order(task, option.id, _rules.statue_cells[index])
+		var camera_before: Vector2 = screen.camera.position
+		await _order(task, option.id, _rules.statue_cells[index], false)
+		if index == 1:
+			expect(not screen.camera.position.is_equal_approx(camera_before), "after loading the first order selection reveals the covered statue sites")
+		else:
+			expect(screen.camera.position.is_equal_approx(camera_before), "selecting the last statue keeps the visible sites in place")
 	if not await _until_phase(ZeroChapter.Phase.REMOVE_WALL): return
 	expect(screen.world.tasks.completed_count == 5 and screen.world.tasks.level == 2,
 		"each statue completes its own order and the three requests finish the stage")

@@ -27,6 +27,7 @@ var nest_popup: NestMenu
 var _construction: ConstructionMenu
 var _section: StringName
 var _last_build_category := ConstructionMenu.ALL_CATEGORY
+var _speed_after_dialogue := 1.0
 var _active := false
 var _pointer := Vector2(-1, -1)
 var _camera_moved := false
@@ -145,6 +146,7 @@ func _ready() -> void:
 	hud.construction_bounds_changed.connect(_update_construction_dock)
 	hud.pause_requested.connect(PauseController.toggle_manual)
 	hud.speed_requested.connect(_set_simulation_speed)
+	story.modal_changed.connect(_apply_dialogue_speed)
 	hud.zoom_in_requested.connect(func(): camera.set_level(camera.level + 1))
 	hud.zoom_out_requested.connect(func(): camera.set_level(camera.level - 1))
 	camera.zoom_changed.connect(hud.set_zoom)
@@ -199,8 +201,8 @@ func on_focus() -> void:
 		_on_completed(MatchSummary.capture(true, &"target_reached", debug_result_time_left, world.inventory))
 
 func on_blur() -> void:
-	Engine.time_scale = 1.0
 	story.finish()
+	Engine.time_scale = 1.0
 	_close_nest_popup()
 	if _active:
 		_remember_played()
@@ -215,7 +217,17 @@ func _remember_played() -> void:
 		push_warning("Could not remember the last played island: %s" % error_string(error))
 
 func _set_simulation_speed(multiplier: float) -> void:
-	Engine.time_scale = multiplier
+	if story.is_modal:
+		_speed_after_dialogue = multiplier
+	else:
+		Engine.time_scale = multiplier
+
+func _apply_dialogue_speed(modal: bool) -> void:
+	if modal:
+		_speed_after_dialogue = Engine.time_scale
+		Engine.time_scale = 1.0
+	else:
+		Engine.time_scale = _speed_after_dialogue
 
 func _on_completed(summary: MatchSummary) -> void:
 	if not _active or Router.is_navigating():
@@ -372,7 +384,7 @@ func _refresh_chapter_ui() -> void:
 	hud.set_section(&"")
 	_section = &""
 
-func _focus_chapter_cell(cell: Vector2i) -> void:
+func _focus_chapter_cell(cell: Vector2i, frame_guides := false) -> void:
 	# Let native containers settle before choosing a clear map point between windows.
 	await get_tree().process_frame
 	var viewport_size := get_viewport_rect().size
@@ -382,27 +394,53 @@ func _focus_chapter_cell(cell: Vector2i) -> void:
 	if is_instance_valid(_construction):
 		bounds.append_array(_construction.visible_bounds())
 	var clearance: float = world.route_service.cell_size() * camera.zoom.x * 0.5
+	var view := Rect2(Vector2.ZERO, viewport_size).grow(-clearance)
+	var origin := world.route_service.cell_to_world(cell)
+	var offsets: Array[Vector2] = [Vector2.ZERO]
+	if frame_guides:
+		for guide in chapter.guide_cells():
+			if guide != cell:
+				offsets.append((world.route_service.cell_to_world(guide) - origin) * camera.zoom)
 	var xs: Array[float] = [preferred.x, viewport_size.x * 0.5]
 	var ys: Array[float] = [preferred.y, viewport_size.y * 0.5]
 	for obstacle in bounds:
-		xs.append(obstacle.position.x - clearance)
-		xs.append(obstacle.end.x + clearance)
-		ys.append(obstacle.position.y - clearance)
-		ys.append(obstacle.end.y + clearance)
+		for offset in offsets:
+			xs.append(obstacle.position.x - clearance - offset.x)
+			xs.append(obstacle.end.x + clearance - offset.x)
+			ys.append(obstacle.position.y - clearance - offset.y)
 	var target := preferred
 	var closest := INF
-	var view := Rect2(Vector2.ZERO, viewport_size).grow(-clearance)
+	var visible_before := 0
+	var most_visible := 0
+	if frame_guides:
+		var current := world.map.get_canvas_transform() * origin
+		visible_before = _visible_focus_points(current, offsets, view, bounds, clearance)
+		if visible_before == offsets.size():
+			return
 	for x in xs:
 		for y in ys:
 			var candidate := Vector2(x, y).round()
-			if not view.has_point(candidate) or bounds.any(func(rect: Rect2) -> bool: return rect.grow(clearance * 0.5).has_point(candidate)):
+			var visible := _visible_focus_points(candidate, offsets, view, bounds, clearance)
+			if visible == 0:
 				continue
 			var distance := candidate.distance_squared_to(preferred)
-			if distance < closest:
+			if visible > most_visible or (visible == most_visible and distance < closest):
+				most_visible = visible
 				closest = distance
 				target = candidate
-	camera.position = world.route_service.cell_to_world(cell) + (viewport_size * 0.5 - target) / camera.zoom
+	# Keep the current framing if moving would expose no extra placement sites.
+	if visible_before > 0 and most_visible <= visible_before:
+		return
+	camera.position = origin + (viewport_size * 0.5 - target) / camera.zoom
 	camera.force_update_scroll()
+
+func _visible_focus_points(target: Vector2, offsets: Array[Vector2], view: Rect2, bounds: Array[Rect2], clearance: float) -> int:
+	var visible := 0
+	for offset in offsets:
+		var point := target + offset
+		if view.has_point(point) and not bounds.any(func(rect: Rect2) -> bool: return rect.grow(clearance * 0.5).has_point(point)):
+			visible += 1
+	return visible
 
 func _talk_character(character: StoryCharacter) -> void:
 	if story.is_modal or Router.has_overlay():
@@ -658,7 +696,7 @@ func _begin_royal_order(task_id: StringName, variant_id: StringName) -> void:
 	_construction.select_order(order)
 	hud.set_task_selection(order)
 	if _chapter_active and chapter.guide_cell() != TileGrid.NO_CELL:
-		_focus_chapter_cell(chapter.guide_cell())
+		_focus_chapter_cell(chapter.guide_cell(), true)
 	camera.dragging = false
 	camera.enabled_input = false
 	selection.clear()

@@ -122,7 +122,7 @@ flip_h = true
 texture_filter = 2
 
 [node name="MenuFrame" type="Control" parent="Interface/MenuContent"]
-editor_description = "Вариант Fine Paper. Shadow задаёт положение и цвет нижней тени. Surface содержит материал со штриховкой и обводкой."
+editor_description = "Вариант Fine Paper. Shadow задаёт положение и цвет нижней тени. Surface содержит материал с обводкой."
 anchors_preset = 15
 anchor_left = 0.045
 anchor_top = 0.1

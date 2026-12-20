@@ -726,20 +726,71 @@ func _test_match_conversation_without_scene_dialogue() -> void:
 	story.dialogue_resource = null
 	add_child(screen)
 	screen.on_focus()
-	screen.hud.section_requested.emit(&"talk")
-	for frame in range(3):
-		await get_tree().process_frame
+	var queen: Button
 	for button: Button in screen.conversations.get_node("%People").get_children():
 		var character := button.get_meta(&"character") as StoryCharacter
 		if character.id == &"Queen":
-			expect(button.is_visible_in_tree(), "Queen is available in ordinary match conversations")
-			button.pressed.emit()
+			queen = button
 			break
-	for frame in range(3):
-		await get_tree().process_frame
+	expect(queen != null, "Queen is available in ordinary match conversations")
+	if queen == null:
+		screen.on_blur()
+		screen.queue_free()
+		return
+
+	var normal: Button = screen.hud.get_node("%SpeedNormal")
+	var fast: Button = screen.hud.get_node("%SpeedFast")
+	var fastest: Button = screen.hud.get_node("%SpeedFastest")
+	var speed_buttons: Array[Button] = [normal, fast, fastest]
+	var speeds: Array[float] = [1.0, 2.0, 4.0]
+	var controller: MatchController = screen.world.match_controller
 	var line: Label = story.get_node("%Dialogue")
-	expect(story.is_modal and line.text == tr("ui.chapter.resource_question"),
-		"ordinary match opens the Queen's topic with no dialogue assigned in the scene")
+	var portrait: Control = story.get_node("%PortraitMotion")
+	var skip: Button = story.get_node("%SkipDialogue")
+	var normal_characters := 0
+	for index in range(speeds.size()):
+		var speed := speeds[index]
+		speed_buttons[index].pressed.emit()
+		expect(Engine.time_scale == speed, "HUD sets the match to %sx before conversation" % speed)
+		screen.hud.section_requested.emit(&"talk")
+		for frame in range(3):
+			await get_tree().process_frame
+		expect(queen.is_visible_in_tree(), "Queen is visible in the Talk menu at %sx" % speed)
+		queen.pressed.emit()
+		var time_left := controller.time_remaining
+		# Measure the pace after the frame that changed the engine's time scale.
+		await get_tree().process_frame
+		var characters_at_start := line.visible_characters
+		await get_tree().create_timer(0.12, true, false, true).timeout
+		expect(story.is_modal and line.text == tr("ui.chapter.resource_question"),
+			"ordinary match opens the Queen's topic with no dialogue assigned in the scene")
+		expect(get_tree().paused and controller.time_remaining == time_left, "conversation pauses the island at %sx" % speed)
+		expect(Engine.time_scale == 1.0, "conversation runs at 1x after selecting %sx" % speed)
+		var characters_revealed := line.visible_characters - characters_at_start
+		if index == 0:
+			normal_characters = characters_revealed
+		expect(characters_revealed > 0 and absi(characters_revealed - normal_characters) <= 1,
+			"conversation reveals text at the same rate after selecting %sx" % speed)
+		expect(portrait.position.y < 0.0, "portrait still animates at the normal rate after selecting %sx" % speed)
+
+		if speed == 2.0:
+			for line_index in range(2):
+				story._reveal_line()
+				story._advance()
+				await get_tree().process_frame
+		else:
+			if speed == 4.0:
+				PauseController.acquire(&"manual")
+			skip.pressed.emit()
+			await get_tree().process_frame
+		expect(not story.is_modal and Engine.time_scale == speed, "closing the conversation restores %sx" % speed)
+		expect(get_tree().paused == (speed == 4.0), "closing the conversation preserves any manual pause")
+		PauseController.release(&"manual")
+
+	screen.hud.section_requested.emit(&"talk")
+	queen.pressed.emit()
+	expect(story.is_modal, "conversation is open when leaving the match")
 	screen.on_blur()
+	expect(Engine.time_scale == 1.0, "leaving during a conversation resets engine speed")
 	screen.queue_free()
 	await get_tree().process_frame

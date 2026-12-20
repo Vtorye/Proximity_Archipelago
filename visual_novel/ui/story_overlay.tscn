@@ -63,7 +63,7 @@ mouse_filter = 2
 
 [node name="DialoguePanel" type="PanelContainer" parent="DialogueWindow" unique_id=1354282171]
 unique_name_in_owner = true
-editor_description = "Штриховка и контур настраиваются в Material → Shader Parameters. В группе Pencil Outline можно задать цвет, толщину, неровность и скругление. В группе Squigglevision параметры Outline Wobble, Outline Wobble Rate и Outline Wobble Scale задают амплитуду в логических пикселях, частоту смены рисунка и масштаб шума. Цвет подложки и отступы задаются в Theme Overrides → Styles → Panel."
+editor_description = "Контур настраивается в Material → Shader Parameters. В группе Pencil Outline можно задать цвет, толщину, неровность и скругление. В группе Squigglevision параметры Outline Wobble, Outline Wobble Rate и Outline Wobble Scale задают амплитуду в логических пикселях, частоту смены рисунка и масштаб шума. Цвет подложки и отступы задаются в Theme Overrides → Styles → Panel."
 material = ExtResource("dialogue_paper")
 instance_shader_parameters/panel_size = Vector2(616, 96)
 layout_mode = 1
