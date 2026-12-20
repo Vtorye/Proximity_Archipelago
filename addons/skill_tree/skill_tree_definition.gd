@@ -117,7 +117,8 @@ func _append_skill(skill: SkillDefinition, action: String) -> void:
 	var updated := skills.duplicate()
 	updated.append(skill)
 	if Engine.is_editor_hint():
-		var undo := EditorInterface.get_editor_undo_redo()
+		# Look up the editor singleton by name so export builds can parse this script.
+		var undo: Object = Engine.get_singleton(&"EditorInterface").get_editor_undo_redo()
 		undo.create_action(action, UndoRedo.MERGE_DISABLE, self)
 		undo.add_do_property(self, &"skills", updated)
 		undo.add_undo_property(self, &"skills", skills)

@@ -161,7 +161,8 @@ func _overlaps_slot(candidate: Rect2, occupied: Array[Rect2]) -> bool:
 
 func _record_layout_change(added: Array[SkillSlot], removed: Array[SkillSlot]) -> void:
 	var scene_root := get_tree().edited_scene_root
-	var undo := EditorInterface.get_editor_undo_redo()
+	# Look up the editor singleton by name so export builds can parse this script.
+	var undo: Object = Engine.get_singleton(&"EditorInterface").get_editor_undo_redo()
 	undo.create_action("Update skill tree layout", UndoRedo.MERGE_DISABLE, self)
 	for slot in removed:
 		undo.add_do_method(self, &"remove_child", slot)
