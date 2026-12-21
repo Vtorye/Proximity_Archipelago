@@ -47,6 +47,8 @@ func _play_mode(waves: bool, timer: bool) -> void:
 	await _until(func(): return screen.campaign_panel.controls.size() == 4, 10.0)
 	if not _expect(screen.campaign_panel.controls.size() == 4, "the route selection offers three islands"):
 		return
+	_expect(screen.campaign_panel.controls.slice(0, 3).all(func(button: Button): return not button.disabled),
+		"all three destinations generate playable maps")
 	var previous_screen := screen.get_instance_id()
 	screen.campaign_panel.controls[int(waves) + int(timer)].pressed.emit()
 	if not await _until(func(): return not Router.is_navigating() and Router._current.get_instance_id() != previous_screen, 10.0):
@@ -121,6 +123,9 @@ func _play_advanced_orders() -> void:
 	var world: World = screen.world
 	Engine.time_scale = 4.0
 	elapsed = 0.0
+	var home := world.logistics.main_nest
+	home.set_order("food", "min", 0)
+	_expect(world.population.recruit(home, AntAgent.Role.WORKER), "the industrial route can start with one more worker")
 	var tasks := world.tasks
 	var advanced := tasks.slots.filter(tasks.is_advanced_order)
 	var basic := tasks.slots.filter(func(task: TaskSpec): return not tasks.is_advanced_order(task))
@@ -148,13 +153,20 @@ func _play_advanced_orders() -> void:
 		_expect(world.progression.try_buy(prerequisite), "basic rewards can fund the production prerequisite")
 	if not _expect(world.progression.try_buy(workshop), "basic rewards can fund processing"):
 		return
-	var home := world.logistics.main_nest
 	home.set_order("wood", "min", 5)
 	home.set_order("stone", "min", 5)
-	home.set_order("food", "min", 0)
 	world.population.recruit(home, AntAgent.Role.CARRIER)
 	var source := workshop.required_upgrades().front() as ProgressionUnlock
-	_expect(_queue(world, source.option), "the colony improves the raw material source")
+	if _expect(_queue(world, source.option), "the colony improves the raw material source"):
+		var raw_site: ConstructionSite = world.construction_service.sites.filter(
+			func(site: ConstructionSite): return site.option == source.option).front()
+		if is_instance_valid(raw_site):
+			var route := world.route_service.distances_from(world.planner.accessible_entry(home)).path(raw_site.entry_cells().front())
+			var paths: Dictionary[Vector2i, BuildOption] = {}
+			for cell in route:
+				if world.build_controller.placement_check(ROAD, cell).allowed():
+					paths[cell] = ROAD
+			_expect(world.build_controller.try_build_batch(paths), "the colony lays a route to the raw material source")
 	var stars := tasks.deck.feast_reward.type
 	var figurine := _blueprint(world, &"satiety_figurine")
 	_expect(not world.progression.can_buy(figurine), "materials and crowns cannot buy a star blueprint")
@@ -167,7 +179,24 @@ func _play_advanced_orders() -> void:
 	if not await _until(func(): return _queue(world, workshop.option), 180.0):
 		_failure_details(world, "the processing workshop can be built")
 		return
-	if not await _until(func(): return _queue(world, advanced_order.variant.building, advanced_order), 540.0):
+	for index in 3:
+		if not await _until(func(): return world.population.recruit(home, AntAgent.Role.WORKER), 40.0):
+			_failure_details(world, "the industrial route can expand the workforce")
+			return
+	var production_wait := 100.0 if "probe" in OS.get_cmdline_user_args() else 540.0
+	if not await _until(func(): return _queue(world, advanced_order.variant.building, advanced_order), production_wait):
+		for building in world.registry.workplaces():
+			if building.recipe != null:
+				print("ENDLESS WORKSHOP ", building.cell, " staff=", building.worker_count(), " ready=", building.can_run_recipe(),
+					" entries=", building.entry_cells(), " ", building.capture_production())
+				var home_entry := world.planner.accessible_entry(home)
+				for entry in building.entry_cells():
+					print("ENDLESS WORKSHOP ROUTE ", home_entry, " to ", entry, " distance=", world.route_service.distances_from(home_entry).cost(entry))
+		for ant in world.population.agents():
+			print("ENDLESS RESIDENT ", ant.role, " ", ant.status, " ", ant._destination,
+				" satiety=", ant.needs.satiety, " assignment=", ant.work.workplace, " speed=", ant.unloaded_speed)
+		print("ENDLESS PROCESSING refined produced=",
+			world.prices.event_count(GameEvents.Kind.RESOURCE_PRODUCED, refined[0].type.id))
 		_failure_details(world, "the colony manufactures enough material to order the advanced commission")
 		return
 	var basic_before := tasks.slots.filter(func(task: TaskSpec): return not tasks.is_advanced_order(task))

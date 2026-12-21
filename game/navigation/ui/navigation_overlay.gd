@@ -273,8 +273,8 @@ func sample(cell: Vector2i) -> Dictionary:
 		if building != null:
 			for entry in building.entry_cells(): travel = minf(travel, world.planner.travel_seconds(_field.cost(entry), reference_speed))
 		else: travel = world.planner.travel_seconds(_field.cost(cell), reference_speed)
-	var load: int = building.worker_count() if building is Workplace else 0
-	var score: float = travel + world.planner.load_penalty_seconds * load
+	var load: int = building.working_count() if building is Workplace else 0
+	var score := world.planner.workplace_score(travel, load)
 	return {"building": building, "kind": kind, "color": ColonyStyle.color(StringName("nav_" + String(kind))), "seconds": travel, "load": load, "score": score}
 
 func _produces_food(workplace: Workplace) -> bool:

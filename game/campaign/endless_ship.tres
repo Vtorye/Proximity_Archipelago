@@ -15,7 +15,7 @@ amount = 40
 [sub_resource type="Resource" id="stone_cost"]
 script = ExtResource("amount")
 type = ExtResource("stone")
-amount = 20
+amount = 16
 
 [resource]
 script = ExtResource("option")

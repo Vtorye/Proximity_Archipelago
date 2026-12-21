@@ -10,17 +10,17 @@
 [sub_resource type="Resource" id="wood_stock"]
 script = ExtResource("amount")
 type = ExtResource("wood")
-amount = 78
+amount = 90
 
 [sub_resource type="Resource" id="stone_stock"]
 script = ExtResource("amount")
 type = ExtResource("stone")
-amount = 55
+amount = 66
 
 [sub_resource type="Resource" id="food_stock"]
 script = ExtResource("amount")
 type = ExtResource("food")
-amount = 36
+amount = 44
 
 [sub_resource type="Resource" id="royal_stock"]
 script = ExtResource("amount")

@@ -28,14 +28,14 @@ const MAINLAND_WATER_MARGIN := 1
 @export var deposit_budgets := Vector3i(900, 900, 900)
 @export_range(1, 8) var starter_deposits_per_resource := 2
 @export var deposit_distance := Vector2i(7, 12)
+## Optional distance band for the first berry site. Zero uses the regular deposit rules.
+@export var first_berry_distance := Vector2i.ZERO
 @export_range(1, 64) var favored_deposit_distance := 6
 @export_range(0, 20) var max_distance_difficulty := 2
 @export var starter_supply_range := Vector2i(130, 220)
 @export_range(0, 100000) var minimum_starter_supply := 60
 @export_range(0, 100000) var starter_supply_loss_per_island := 10
 @export_range(0, 100000) var favored_supply_bonus := 55
-## A large timber stand reserves an extra tile to its east when placing the other deposits.
-@export_range(0, 100000) var wide_timber_threshold := 200
 @export_range(0.0, 1.0, 0.001) var extra_deposit_chance := 0.025
 @export_range(0, 100000) var extra_deposit_supply := 140
 @export_range(0, 100000) var minimum_extra_supply := 20
@@ -78,4 +78,7 @@ func is_valid() -> bool:
 		and starter_deposits_per_resource > 0
 		and deposit_distance.x > 0 and deposit_distance.y >= deposit_distance.x
 		and deposit_distance.y <= extent_limits.y
+		and (first_berry_distance == Vector2i.ZERO or (
+			first_berry_distance.x > 0 and first_berry_distance.x <= first_berry_distance.y
+			and first_berry_distance.y <= deposit_distance.y))
 		and starter_supply_range.x >= 0 and starter_supply_range.y >= starter_supply_range.x)

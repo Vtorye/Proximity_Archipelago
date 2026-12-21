@@ -8,6 +8,8 @@ extends Resource
 @export var waves: WaveRules
 ## How many of the main nest's existing starting residents are carriers.
 @export_range(1, 20, 1) var starting_carriers := 1
+## Walking speed of workers relative to their authored profile.
+@export_range(0.25, 4.0, 0.05) var worker_speed_multiplier := 1.0
 @export_group("Progression")
 @export var upgrades: Array[ProgressionUnlock] = []
 ## Recipe products registered with zero stock unless the level supplies a starting amount.

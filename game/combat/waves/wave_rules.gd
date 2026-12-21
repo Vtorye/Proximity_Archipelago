@@ -29,6 +29,8 @@ extends Resource
 @export_range(1, 1000) var tower_health := 12
 @export_range(1, 1000) var nest_health := 30
 @export_range(1, 1000) var building_health := 8
+## Zero uses the ordinary building health.
+@export_range(0, 1000, 1) var ship_health := 0
 @export_range(1.0, 20.0) var tower_range_cells := 6.0
 @export_range(0.1, 10.0) var tower_shot_seconds := 0.8
 @export var trap_removal_costs: Array[ResourceAmount] = []
@@ -41,6 +43,8 @@ func validate() -> Array[String]:
 		if not is_finite(value) or value <= 0: errors.append("%s must be finite and positive" % field)
 	if not is_finite(endless_first_wave_seconds) or endless_first_wave_seconds < 0.0:
 		errors.append("endless_first_wave_seconds must be finite and non-negative")
+	if ship_health < 0:
+		errors.append("ship_health must be non-negative")
 	if spiders_per_wave < 0 or maximum_spiders < initial_spiders: errors.append("invalid wave population limits")
 	if defenses == null or defenses.options.is_empty(): errors.append("missing defense catalog")
 	for item in trap_removal_costs:

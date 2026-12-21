@@ -33,7 +33,13 @@ static func generate_data(template: World, seed_value: int, difficulty := 0, bio
 		return null
 	var biome_index := clampi(biome, 0, BIOME_SOILS.size() - 1)
 	var favored: int = [rules.fertile_favored_deposit, rules.dry_favored_deposit, rules.rocky_favored_deposit][biome_index]
-	if not _place_deposits(layout, rules, rng, center, land, occupied, budgets, difficulty, favored, mainland):
+	# Destinations are instantiated with the authored defaults. The live island
+	# may have renamed or depleted deposits and cannot supply their templates.
+	var authored := LevelLayout.DEFAULT_WORLD.instantiate() as World
+	var prototypes := LevelLayout.prototypes(authored)
+	var placed := _place_deposits(layout, rules, rng, center, land, occupied, budgets, difficulty, favored, mainland, prototypes)
+	authored.free()
+	if not placed:
 		return null
 	var result := _apply_soils(layout, rules, rng, seed_value, biome_index, center, land, occupied)
 	if result == null:
@@ -125,7 +131,7 @@ static func _place_start(layout: LevelData, template: World, rules: IslandGenera
 	occupied[canteen] = true
 	return true
 
-static func _place_deposits(layout: LevelData, rules: IslandGenerationRules, rng: RandomNumberGenerator, center: Vector2i, land: Dictionary[Vector2i, bool], occupied: Dictionary[Vector2i, bool], budgets: Vector3i, difficulty: int, favored: int, mainland: bool) -> bool:
+static func _place_deposits(layout: LevelData, rules: IslandGenerationRules, rng: RandomNumberGenerator, center: Vector2i, land: Dictionary[Vector2i, bool], occupied: Dictionary[Vector2i, bool], budgets: Vector3i, difficulty: int, favored: int, mainland: bool, prototypes: Dictionary[String, Building]) -> bool:
 	var distance_difficulty := clampi(difficulty, 0, rules.max_distance_difficulty)
 	var search_radius := rules.deposit_distance.y
 	for deposit in range(rules.starter_deposits_per_resource * MATERIAL_SITES.size()):
@@ -134,6 +140,9 @@ static func _place_deposits(layout: LevelData, rules: IslandGenerationRules, rng
 		if deposit < MATERIAL_SITES.size():
 			minimum = rules.favored_deposit_distance if kind == favored else minimum + distance_difficulty
 		var maximum := search_radius + distance_difficulty
+		if deposit == MATERIAL_SITES.find("AppleTree") and rules.first_berry_distance != Vector2i.ZERO:
+			minimum = rules.first_berry_distance.x
+			maximum = rules.first_berry_distance.y
 		var candidates: Array[Vector2i] = []
 		for y in range(-search_radius, search_radius + 1):
 			for x in range(-search_radius, search_radius + 1):
@@ -148,14 +157,20 @@ static func _place_deposits(layout: LevelData, rules: IslandGenerationRules, rng
 					candidates.append(cell)
 		if candidates.is_empty():
 			return false
-		var cell := candidates[rng.randi_range(0, candidates.size() - 1)]
+		var draw := rng.randi_range(0, candidates.size() - 1)
 		var supply := maxi(rules.minimum_starter_supply, rng.randi_range(rules.starter_supply_range.x, rules.starter_supply_range.y) - difficulty * rules.starter_supply_loss_per_island)
 		supply = mini(budgets[kind], supply + (rules.favored_supply_bonus if kind == favored else 0))
+		var footprint := _deposit_offsets(prototypes, kind, supply)
+		var cell := candidates[draw]
+		if not _deposit_fits(cell, footprint, land, occupied):
+			var fitting := candidates.filter(func(candidate: Vector2i): return _deposit_fits(candidate, footprint, land, occupied))
+			if fitting.is_empty():
+				return false
+			cell = fitting[draw % fitting.size()]
 		budgets[kind] -= supply
 		layout.objects.append(LevelData.Placement.new(cell, MATERIAL_SITES[kind], supply, true))
-		occupied[cell] = true
-		if kind == 0 and supply > rules.wide_timber_threshold:
-			occupied[cell + Vector2i.RIGHT] = true
+		for offset in footprint:
+			occupied[cell + offset] = true
 	var protected_radius_squared := rules.guaranteed_land_radius * rules.guaranteed_land_radius
 	var extra_supply := maxi(rules.minimum_extra_supply, rules.extra_deposit_supply - difficulty * rules.extra_supply_loss_per_island)
 	var cells := land.keys()
@@ -172,10 +187,25 @@ static func _place_deposits(layout: LevelData, rules: IslandGenerationRules, rng
 			continue
 		var kind := rng.randi_range(0, MATERIAL_SITES.size() - 1)
 		var supply := mini(budgets[kind], extra_supply)
-		if supply > 0:
+		var footprint := _deposit_offsets(prototypes, kind, supply)
+		if supply > 0 and _deposit_fits(cell, footprint, land, occupied):
 			layout.objects.append(LevelData.Placement.new(cell, MATERIAL_SITES[kind], supply, true))
+			for offset in footprint:
+				occupied[cell + offset] = true
 			budgets[kind] -= supply
 	return true
+
+static func _deposit_offsets(prototypes: Dictionary[String, Building], kind: int, supply: int) -> Array[Vector2i]:
+	var workplace := prototypes.get(MATERIAL_SITES[kind]) as Workplace
+	if workplace == null:
+		return [Vector2i.ZERO]
+	var footprint := workplace.footprint_for_supply(supply)
+	for index in footprint.size():
+		footprint[index] -= workplace.cell
+	return footprint
+
+static func _deposit_fits(cell: Vector2i, offsets: Array[Vector2i], land: Dictionary[Vector2i, bool], occupied: Dictionary[Vector2i, bool]) -> bool:
+	return offsets.all(func(offset: Vector2i): return land.has(cell + offset) and not occupied.has(cell + offset))
 
 static func _apply_soils(layout: LevelData, rules: IslandGenerationRules, rng: RandomNumberGenerator, seed_value: int, biome: int, center: Vector2i, land: Dictionary[Vector2i, bool], occupied: Dictionary[Vector2i, bool]) -> LevelData:
 	var world := LevelLayout.instantiate_world(layout)

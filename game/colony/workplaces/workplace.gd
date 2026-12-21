@@ -160,7 +160,10 @@ func refresh_appearance(source: Texture2D = null) -> void:
 	_fit_appearance(sprite)
 
 func footprint() -> Array[Vector2i]:
-	if not finite_supply or remaining_supply - supply_bonus <= expanded_deposit_threshold or output == null or expanded_deposit_type == null or output.id != expanded_deposit_type.id:
+	return footprint_for_supply(remaining_supply - supply_bonus) if finite_supply else super.footprint()
+
+func footprint_for_supply(supply: int) -> Array[Vector2i]:
+	if supply <= expanded_deposit_threshold or output == null or expanded_deposit_type == null or output.id != expanded_deposit_type.id:
 		return super.footprint()
 	var cells: Array[Vector2i] = []
 	for offset in expanded_deposit_offsets:

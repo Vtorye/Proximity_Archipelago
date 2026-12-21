@@ -8,7 +8,7 @@ signal opportunities_changed
 
 ## Speed as a fraction of normal movement while carrying goods.
 @export_range(0.05, 1.0, 0.05) var carry_speed_ratio := 0.8
-## Additional score cost in seconds for each worker assigned to a workplace.
+## Additional score cost in seconds for each ant already working at the workplace.
 @export_range(0.0, 60.0, 0.1) var load_penalty_seconds := 0.5
 var satiety_rules: SatietyRules
 var walk_speed_multiplier := 1.0
@@ -77,6 +77,9 @@ func food_within_range(cell: Vector2i, speed: float, capacity: float) -> bool:
 
 func travel_seconds(cost: float, speed: float) -> float:
 	return cost * navigation.cell_size() / maxf(speed, 0.01)
+
+func workplace_score(travel: float, working: int) -> float:
+	return travel + load_penalty_seconds * working
 
 func travel_energy(cost: float, speed: float) -> float:
 	return travel_seconds(cost, speed) * walk_energy_rate
@@ -153,6 +156,7 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 		var workers := workplace.workers
 		var already_assigned := workers.has(agent)
 		var slot_available := already_assigned or workers.size() < workplace.work_slots
+		var working := workplace.working_count()
 		for entry: Vector2i in workplaces[workplace]:
 			var cost := outward_field.cost(entry)
 			if not is_finite(cost): continue
@@ -193,9 +197,7 @@ func _plan_work(agent: Node2D, home: Building, needs: AntNeeds, speed: float, wo
 			if not slot_available:
 				feasible_busy = true
 				continue
-			# Compare other ants; the deciding ant would occupy one slot at either choice.
-			var load_count: int = workers.size() - (1 if already_assigned else 0)
-			var score: float = to_work + load_penalty_seconds * load_count
+			var score := workplace_score(to_work, working)
 			if score < best_score or is_equal_approx(score, best_score) and workplace == current:
 				best_score = score
 				best = WorkPlan.new()

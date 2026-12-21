@@ -95,6 +95,7 @@ starting_stock = ExtResource("stock")
 island_generation = ExtResource("islands")
 waves = ExtResource("waves")
 starting_carriers = 2
+worker_speed_multiplier = 2.0
 upgrades = Array[ExtResource("unlock")]([SubResource("woodcutters"), SubResource("quarry"), SubResource("plank_sawmill"), SubResource("road_plus"), SubResource("stonecutter"), SubResource("speed_figurine"), SubResource("satiety_figurine"), SubResource("ship")])
 additional_products = Array[ExtResource("type")]([ExtResource("planks"), ExtResource("polished")])
 construction_price_multiplier = 0.65

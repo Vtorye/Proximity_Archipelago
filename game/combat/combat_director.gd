@@ -101,6 +101,7 @@ func _unregister(building: Building) -> void:
 
 func maximum_health(building: Building) -> int:
 	if building is DefenseBuilding: return rules.wall_health if building.kind == DefenseBuilding.Kind.WALL else rules.tower_health
+	if building is CargoShip and rules.ship_health > 0: return rules.ship_health
 	return rules.nest_health if building is House else rules.building_health
 
 func health(building: Building) -> int:

@@ -368,7 +368,7 @@ ui.nav.work,Work,Работа
 ui.nav.home,Home,Дом
 ui.nav.food,Food,Еда
 ui.nav.hover,Point at a workplace,Наведите курсор на предприятие
-ui.nav.formula,Travel + %s × (working + approaching),Путь + %s × (работают + идут)
+ui.nav.formula,Travel time + %s s × ants working,Время пути + %s с × число работающих
 ui.nav.entry,Cell entry · ms,Вход в клетку · мс
 ui.nav.priority,Priority · seconds,Приоритеты · секунды
 ui.nav.reach,Satiety available for work,Запас сытости на работу
@@ -403,7 +403,7 @@ ui.nav.no_slots, · no slots, · мест нет
 ui.nav.howto,Click: inspect workplace\nRight click: set origin\nDrag or use arrows to pan,Клик — нагрузка предприятия\nПКМ — выбрать начало\nЛКМ / стрелки — камера
 ui.nav.hidden,Estimates hidden,Оценки скрыты
 ui.nav.entry_help,Cell entry time in ms. Speed: %.1f. Zoom in to see values.,Время входа в клетку в мс. Скорость: %.1f. Приблизьте карту для чисел.
-ui.nav.routes_help,Right click sets origin. Drag or use arrows to pan. Score adds %s s per occupied slot.,ПКМ задаёт начало. ЛКМ и стрелки двигают камеру. За занятое место добавляется %s с.
+ui.nav.routes_help,Right click sets origin. Drag or use arrows to pan.,ПКМ задаёт начало. ЛКМ и стрелки двигают камеру.
 ui.task.request_1_1,Request 1.1,Запрос 1.1
 ui.task.request_1_2,Request 1.2,Запрос 1.2
 ui.task.request_1_3,Request 1.3,Запрос 1.3

@@ -109,7 +109,7 @@ func replace_order(task: TaskSpec) -> bool:
 	var index := slots.find(task)
 	_replace_slot(index)
 	# Keep enough commissions in circulation to finish the tier.
-	if _pool.size() + slots.size() - slots.count(null) < required_completions() - closed:
+	if not has_parallel_orders() and _pool.size() + slots.size() - slots.count(null) < required_completions() - closed:
 		_pool.push_front(task)
 	skipped_count += 1
 	message = "ui.campaign.order_refused"
@@ -339,12 +339,10 @@ func _refresh_stage_pool(opening_order: TaskSpec) -> void:
 func _board_orders(advanced: bool) -> Array[TaskSpec]:
 	return deck.endless_advanced_orders if advanced else deck.endless_basic_orders
 
-func _unused_board_orders(advanced: bool) -> Array[TaskSpec]:
-	return _board_orders(advanced).filter(func(task: TaskSpec): return not slots.has(task))
-
 func _replacement_offers(advanced: bool, replacing: TaskSpec = null) -> Array[TaskSpec]:
-	var available := _unused_board_orders(advanced)
+	var available := _board_orders(advanced).filter(func(task: TaskSpec): return not slots.has(task))
 	if not advanced:
+		# Keep a cheap opening commission available even after the advanced board unlocks.
 		var opening_orders: Array[TaskSpec] = deck.stages.front().tasks
 		if not slots.any(func(task: TaskSpec): return task != replacing and task in opening_orders):
 			var starter_offers := available.filter(func(task: TaskSpec): return task in opening_orders)

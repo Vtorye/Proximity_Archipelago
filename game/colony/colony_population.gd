@@ -17,6 +17,7 @@ var construction: ConstructionService
 @export var warrior_scene: PackedScene
 var allow_warriors := false
 var starting_main_nest_carriers := 1
+var worker_speed_multiplier := 1.0
 var satiety_multiplier := 1.0
 var _recruiting := false
 var _removing := false
@@ -120,6 +121,8 @@ func _create_resident(house: House, role: AntAgent.Role) -> AntAgent:
 	if ant.profile == null and role == AntAgent.Role.CARRIER:
 		ant.speed *= house.carrier_speed_multiplier
 		ant.carry_capacity = house.carrier_capacity
+	if role == AntAgent.Role.WORKER:
+		ant.speed *= worker_speed_multiplier
 	ant.configure(house, planner, navigation, logistics)
 	if construction != null:
 		ant.construction = AntConstruction.new()

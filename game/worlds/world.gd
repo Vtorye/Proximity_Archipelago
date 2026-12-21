@@ -57,6 +57,7 @@ func _ready() -> void:
 	if voyage_rules != null:
 		prices.base_multiplier = voyage_rules.construction_price_multiplier
 		population.starting_main_nest_carriers = voyage_rules.starting_carriers
+		population.worker_speed_multiplier = voyage_rules.worker_speed_multiplier
 		if voyage_rules.waves != null:
 			waves.rules = voyage_rules.waves
 	if waves.enabled:

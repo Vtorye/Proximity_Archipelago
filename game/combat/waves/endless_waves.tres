@@ -18,10 +18,11 @@ type = ExtResource("stone")
 [resource]
 script = ExtResource("rules")
 first_wave_seconds = 145.0
-wave_interval_seconds = 105.0
+wave_interval_seconds = 125.0
 initial_spiders = 1
 maximum_spiders = 6
 spider_health = 5
+ship_health = 24
 tower_range_cells = 8.0
 trap_removal_costs = Array[ExtResource("amount")]([SubResource("wood_cost"), SubResource("stone_cost")])
 defenses = ExtResource("defenses")

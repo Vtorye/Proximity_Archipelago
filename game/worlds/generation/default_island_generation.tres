@@ -23,7 +23,6 @@ starter_supply_range = Vector2i(130, 220)
 minimum_starter_supply = 60
 starter_supply_loss_per_island = 10
 favored_supply_bonus = 55
-wide_timber_threshold = 200
 extra_deposit_chance = 0.025
 extra_deposit_supply = 140
 minimum_extra_supply = 20

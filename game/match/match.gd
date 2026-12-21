@@ -783,7 +783,7 @@ func _toggle_navigation() -> void:
 	var messages: Array[String] = [
 		tr("ui.nav.hidden"),
 		tr("ui.nav.entry_help") % navigation_overlay.reference_speed,
-		tr("ui.nav.routes_help") % world.planner.load_penalty_seconds,
+		tr("ui.nav.routes_help"),
 		tr("ui.nav.reach_help"),
 		tr("ui.nav.zones"),
 	]
