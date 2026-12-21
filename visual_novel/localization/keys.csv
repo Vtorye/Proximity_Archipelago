@@ -20,6 +20,7 @@ ui.story.skip,Skip,Пропустить
 ui.story.skip_tutorial,Skip tutorial,Пропустить обучение
 ui.settings.volume,Master volume,Общая громкость
 ui.settings.music_volume,Music,Музыка
+ui.settings.dialogue_text_shake,Dialogue text shake,Тряска текста диалогов
 ui.settings.fullscreen,Fullscreen,Полный экран
 ui.settings.grid,Tile grid,Сетка клеток
 ui.settings.saved,Saved,Сохранено
@@ -322,7 +323,6 @@ ui.window.navigation,Navigation,Навигация
 ui.window.tasks,Requests,Запросы
 ui.window.campaign,Voyage,Путешествие
 ui.window.waves,Waves,Волны
-ui.settings.text_size,Text size,Размер текста
 ui.settings.text_normal,Normal,Обычный
 ui.settings.text_large,Large,Крупный
 ui.settings.text_xlarge,Very large,Очень крупный
@@ -425,8 +425,6 @@ ui.hud.unpause,Resume [Space],Продолжить [Пробел]
 ui.hud.tab_build,Build (B),Стройка (B)
 ui.hud.tab_colony,Colony (C),Колония (C)
 ui.hud.tab_tasks,Progression (T),Прогрессия (T)
-ui.settings.minimum_text,Minimum text size,Мин. размер текста
-ui.settings.text_pixels,%d px,%d пкс
 ui.construction.demolish_short,Demolish,Снос
 ui.construction.size,Size: %dx%d,Размер: %dx%d
 ui.construction.residents,Residents: %d,Вместимость: %d муравьёв

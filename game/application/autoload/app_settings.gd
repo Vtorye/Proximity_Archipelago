@@ -3,6 +3,7 @@ extends Node
 signal text_size_changed
 signal language_changed
 signal grid_visibility_changed
+signal dialogue_text_shake_changed
 const PATH := "user://settings.cfg"
 @export var defaults: AppDefaults = preload("res://game/application/app_defaults.tres")
 @export var sounds: SoundCatalog = preload("res://game/application/audio/sound_catalog.tres")
@@ -12,6 +13,7 @@ var master_volume: float
 var music_volume: float
 var fullscreen: bool
 var show_grid: bool
+var dialogue_text_shake: bool
 ## Empty keeps the system locale until the player chooses a language.
 var language := ""
 const TYPOGRAPHY: UiTypography = ColonyStyle.TYPOGRAPHY
@@ -24,6 +26,7 @@ var text_size: int = clampi(TYPOGRAPHY.default_index, 0, TYPOGRAPHY.minimum_size
 @onready var _music: AudioStreamPlayer = $Music
 var _applied_text_size := text_size
 var _applied_show_grid := show_grid
+var _applied_dialogue_text_shake := dialogue_text_shake
 
 func _ready() -> void:
 	_click.stream = sounds.ui_click
@@ -39,6 +42,7 @@ func _ready() -> void:
 	music_volume = defaults.music_volume
 	fullscreen = defaults.fullscreen
 	show_grid = defaults.show_grid
+	dialogue_text_shake = defaults.dialogue_text_shake
 	var config := ConfigFile.new()
 	if config.load(PATH) == OK:
 		language = str(config.get_value("interface", "language", ""))
@@ -48,6 +52,7 @@ func _ready() -> void:
 		music_volume = clampf(float(config.get_value("audio", "music", defaults.music_volume)), 0.0, 100.0)
 		fullscreen = bool(config.get_value("video", "fullscreen", defaults.fullscreen))
 		show_grid = bool(config.get_value("interface", "grid", defaults.show_grid))
+		dialogue_text_shake = bool(config.get_value("interface", "dialogue_text_shake", defaults.dialogue_text_shake))
 		var migrated: int = TYPOGRAPHY.default_index
 		if config.has_section_key("interface", "scale"):
 			var legacy: float = float(config.get_value("interface", "scale"))
@@ -101,6 +106,9 @@ func apply() -> void:
 	if _applied_show_grid != show_grid:
 		_applied_show_grid = show_grid
 		grid_visibility_changed.emit()
+	if _applied_dialogue_text_shake != dialogue_text_shake:
+		_applied_dialogue_text_shake = dialogue_text_shake
+		dialogue_text_shake_changed.emit()
 	if locale_changed:
 		language_changed.emit()
 
@@ -118,6 +126,7 @@ func save() -> Error:
 	config.set_value("audio", "music", music_volume)
 	config.set_value("video", "fullscreen", fullscreen)
 	config.set_value("interface", "grid", show_grid)
+	config.set_value("interface", "dialogue_text_shake", dialogue_text_shake)
 	config.set_value("interface", "text_size", text_size)
 	config.set_value("interface", "language", language)
 	apply()
@@ -128,6 +137,7 @@ func reset_defaults() -> Error:
 	music_volume = defaults.music_volume
 	fullscreen = defaults.fullscreen
 	show_grid = defaults.show_grid
+	dialogue_text_shake = defaults.dialogue_text_shake
 	text_size = TYPOGRAPHY.default_index
 	return save()
 

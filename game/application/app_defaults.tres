@@ -8,3 +8,4 @@ master_volume = 70.0
 music_volume = 35.0
 fullscreen = false
 show_grid = false
+dialogue_text_shake = true

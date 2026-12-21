@@ -212,14 +212,12 @@ func _run() -> void:
 	_finish()
 
 func _check_text_sizes() -> void:
+	var original: Vector2i = get_window().size
+	AppSettings.text_size = AppSettings.TYPOGRAPHY.minimum_sizes.size() - 1
+	AppSettings.apply()
 	await click(screen.hud.controls[&"settings"])
 	await click(Router.top_overlay().controls[&"settings"])
 	var settings: Control = Router.top_overlay()
-	var original: Vector2i = get_window().size
-	for step in range(2):
-		await click(settings.controls[&"text_size_plus"])
-	var large: Button = settings.controls[&"text_size_plus"]
-	expect(AppSettings.text_size == 2 and large.disabled, "largest text size is available")
 	expect(get_window().size == original, "changing text size preserves the window")
 	await capture("09-settings-text-18")
 	await click(settings.controls[&"done"])

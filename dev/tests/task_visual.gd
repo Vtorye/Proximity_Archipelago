@@ -104,11 +104,8 @@ func _run() -> void:
 	await _show_tasks()
 	await capture("07-repeating-orders", 30)
 	await _check_resource_facilities()
-	await click(screen.hud.controls[&"settings"])
-	await click(Router.top_overlay().controls[&"settings"])
-	await click(Router.top_overlay().controls[&"text_size_plus"])
-	await click(Router.top_overlay().controls[&"done"])
-	await click(Router.top_overlay().controls[&"resume"])
+	AppSettings.text_size += 1
+	AppSettings.apply()
 	await _show_tasks()
 	await capture("08-task-panel-scale-100", 30)
 	_check_task_text()

@@ -43,6 +43,7 @@ var _dialogue_layout_pending := false
 @onready var _dialogue_panel: PanelContainer = %DialoguePanel
 @onready var _dialogue_header: WindowHeader = %DialogueHeader
 @onready var _dialogue: Label = %Dialogue
+@onready var _dialogue_shake_material: Material = _dialogue.material
 @onready var _dialogue_scroll: ScrollContainer = %Scroll
 @onready var _dialogue_text_column: VBoxContainer = %DialogueTextColumn
 @onready var _dialogue_contents: VBoxContainer = %DialogueContents
@@ -70,6 +71,8 @@ func _ready() -> void:
 	_dialogue.resized.connect(_queue_dialogue_layout)
 	get_viewport().size_changed.connect(_queue_dialogue_layout)
 	AppSettings.text_size_changed.connect(_queue_dialogue_layout)
+	AppSettings.dialogue_text_shake_changed.connect(_apply_dialogue_text_shake)
+	_apply_dialogue_text_shake()
 	_dialogue_panel.gui_input.connect(_on_dialogue_input)
 	_skip_link.pressed.connect(_skip)
 	%PracticeDone.pressed.connect(AppSettings.play_click)
@@ -79,6 +82,9 @@ func _ready() -> void:
 	_name_input.text_changed.connect(_on_name_started)
 	set_process(false)
 	hide()
+
+func _apply_dialogue_text_shake() -> void:
+	_dialogue.material = _dialogue_shake_material if AppSettings.dialogue_text_shake else null
 
 func _queue_dialogue_layout() -> void:
 	if not _dialogue_layout_pending:

@@ -103,32 +103,21 @@ mouse_filter = 2
 text = "35%"
 custom_minimum_size = Vector2(44, 0)
 
-[node name="Scale" type="HBoxContainer" parent="Center/Dialog/WindowContents/Margin/Scroll/Content"]
-theme_override_constants/separation = 5
+[node name="DialogueTextShakeRow" type="HBoxContainer" parent="Center/Dialog/WindowContents/Margin/Scroll/Content"]
 
-[node name="Caption" type="Label" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Scale"]
+[node name="Caption" type="Label" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/DialogueTextShakeRow"]
 mouse_filter = 2
-text = "ui.settings.minimum_text"
+text = "ui.settings.dialogue_text_shake"
 size_flags_horizontal = 3
 
-[node name="TextMinus" type="Button" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Scale"]
+[node name="DialogueTextShake" type="Button" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/DialogueTextShakeRow"]
 unique_name_in_owner = true
+accessibility_labeled_by = [NodePath("../Caption")]
 mouse_default_cursor_shape = 2
-text = "-"
-custom_minimum_size = Vector2(32, 28)
-
-[node name="TextValue" type="Label" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Scale"]
-unique_name_in_owner = true
-mouse_filter = 2
-text = "10 px"
-custom_minimum_size = Vector2(125, 0)
-horizontal_alignment = 1
-
-[node name="TextPlus" type="Button" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Scale"]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-text = "+"
-custom_minimum_size = Vector2(32, 28)
+text = "[X]"
+custom_minimum_size = Vector2(48, 28)
+toggle_mode = true
+button_pressed = true
 
 [node name="FullscreenRow" type="HBoxContainer" parent="Center/Dialog/WindowContents/Margin/Scroll/Content"]
 
