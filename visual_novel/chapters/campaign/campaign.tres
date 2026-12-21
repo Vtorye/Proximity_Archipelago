@@ -6,18 +6,19 @@
 script = ExtResource("1_v8ask")
 using_states = PackedStringArray()
 cues = {
-"bay_worker_progression": "57",
-"courier_topic": "41",
-"epilogue_assault": "25",
-"epilogue_plot": "31",
+"bay_courier_orders": "67",
+"bay_worker_progression": "61",
+"courier_topic": "45",
+"epilogue_assault": "29",
+"epilogue_plot": "35",
 "island_1": "1",
-"island_2": "7",
-"island_3": "13",
-"military_topic": "49",
-"queen_topic": "37",
-"revelation": "18",
-"spider_topic": "53",
-"worker_topic": "45"
+"island_2": "10",
+"island_3": "16",
+"military_topic": "53",
+"queen_topic": "41",
+"revelation": "21",
+"spider_topic": "57",
+"worker_topic": "49"
 }
 character_names = PackedStringArray("Courier", "Worker", "Queen", "Spider", "Military", "Protagonist")
 first_cue = "0"
@@ -36,70 +37,73 @@ lines = {
 &"type": "dialogue"
 },
 "10": {
+&"character": "Queen",
 &"id": "10",
+&"next_id": "11",
+&"static_id": "",
+&"text": "ui.campaign.story.tribute_queen",
+&"type": "dialogue"
+},
+"11": {
+&"character": "Worker",
+&"id": "11",
+&"next_id": "12",
+&"static_id": "",
+&"text": "ui.campaign.story.tribute_worker",
+&"type": "dialogue"
+},
+"12": {
+&"character": "Courier",
+&"id": "12",
+&"next_id": "13",
+&"static_id": "",
+&"text": "ui.campaign.story.tribute_courier",
+&"type": "dialogue"
+},
+"13": {
+&"id": "13",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
-"11": {
-&"id": "11",
-&"next_id": "12",
+"14": {
+&"id": "14",
+&"next_id": "15",
 &"type": ""
 },
-"12": {
-&"id": "12",
-&"next_id": "13",
+"15": {
+&"id": "15",
+&"next_id": "16",
 &"type": "cue"
 },
-"13": {
+"16": {
 &"character": "Queen",
-&"id": "13",
-&"next_id": "14",
+&"id": "16",
+&"next_id": "17",
 &"static_id": "",
 &"text": "ui.campaign.story.cape_queen",
 &"type": "dialogue"
 },
-"14": {
+"17": {
 &"character": "Courier",
-&"id": "14",
-&"next_id": "15",
+&"id": "17",
+&"next_id": "18",
 &"static_id": "",
 &"text": "ui.campaign.story.cape_courier",
 &"type": "dialogue"
 },
-"15": {
-&"id": "15",
+"18": {
+&"id": "18",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
-"16": {
-&"id": "16",
-&"next_id": "17",
-&"type": ""
-},
-"17": {
-&"id": "17",
-&"next_id": "18",
-&"type": "cue"
-},
-"18": {
-&"character": "Courier",
-&"id": "18",
-&"next_id": "19",
-&"static_id": "",
-&"text": "ui.campaign.story.records",
-&"type": "dialogue"
-},
 "19": {
-&"character": "Spider",
 &"id": "19",
 &"next_id": "20",
-&"static_id": "",
-&"text": "ui.campaign.story.spider_offer",
-&"type": "dialogue"
+&"type": ""
 },
 "2": {
 &"character": "Worker",
@@ -110,73 +114,74 @@ lines = {
 &"type": "dialogue"
 },
 "20": {
-&"character": "Military",
 &"id": "20",
 &"next_id": "21",
+&"type": "cue"
+},
+"21": {
+&"character": "Courier",
+&"id": "21",
+&"next_id": "22",
+&"static_id": "",
+&"text": "ui.campaign.story.records",
+&"type": "dialogue"
+},
+"22": {
+&"character": "Spider",
+&"id": "22",
+&"next_id": "23",
+&"static_id": "",
+&"text": "ui.campaign.story.spider_offer",
+&"type": "dialogue"
+},
+"23": {
+&"character": "Military",
+&"id": "23",
+&"next_id": "24",
 &"static_id": "",
 &"text": "ui.campaign.story.military_offer",
 &"type": "dialogue"
 },
-"21": {
+"24": {
+&"character": "Worker",
+&"id": "24",
+&"next_id": "25",
+&"static_id": "",
+&"text": "ui.campaign.story.branches",
+&"type": "dialogue"
+},
+"25": {
 &"character": "Protagonist",
-&"id": "21",
-&"next_id": "22",
+&"id": "25",
+&"next_id": "26",
 &"static_id": "",
 &"text": "ui.campaign.story.heir",
 &"type": "dialogue"
 },
-"22": {
-&"id": "22",
+"26": {
+&"id": "26",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
-"23": {
-&"id": "23",
-&"next_id": "24",
-&"type": ""
-},
-"24": {
-&"id": "24",
-&"next_id": "25",
-&"type": "cue"
-},
-"25": {
-&"character": "Military",
-&"id": "25",
-&"next_id": "26",
-&"static_id": "",
-&"text": "ui.campaign.story.assault_end",
-&"type": "dialogue"
-},
-"26": {
-&"character": "Worker",
-&"id": "26",
-&"next_id": "27",
-&"static_id": "",
-&"text": "ui.campaign.story.worker_end",
-&"type": "dialogue"
-},
 "27": {
-&"character": "Protagonist",
 &"id": "27",
 &"next_id": "28",
-&"static_id": "",
-&"text": "ui.campaign.story.final_word",
-&"type": "dialogue"
+&"type": ""
 },
 "28": {
 &"id": "28",
-&"is_snippet": false,
-&"next_id": "end",
-&"next_id_after": "",
-&"type": "goto"
+&"next_id": "29",
+&"type": "cue"
 },
 "29": {
+&"character": "Military",
 &"id": "29",
 &"next_id": "30",
-&"type": ""
+&"static_id": "",
+&"text": "ui.campaign.story.assault_end",
+&"type": "dialogue"
 },
 "3": {
 &"character": "Queen",
@@ -187,57 +192,60 @@ lines = {
 &"type": "dialogue"
 },
 "30": {
+&"character": "Worker",
 &"id": "30",
 &"next_id": "31",
-&"type": "cue"
+&"static_id": "",
+&"text": "ui.campaign.story.worker_end",
+&"type": "dialogue"
 },
 "31": {
-&"character": "Spider",
+&"character": "Protagonist",
 &"id": "31",
 &"next_id": "32",
-&"static_id": "",
-&"text": "ui.campaign.story.plot_end",
-&"type": "dialogue"
-},
-"32": {
-&"character": "Courier",
-&"id": "32",
-&"next_id": "33",
-&"static_id": "",
-&"text": "ui.campaign.story.courier_end",
-&"type": "dialogue"
-},
-"33": {
-&"character": "Protagonist",
-&"id": "33",
-&"next_id": "34",
 &"static_id": "",
 &"text": "ui.campaign.story.final_word",
 &"type": "dialogue"
 },
-"34": {
-&"id": "34",
+"32": {
+&"id": "32",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
-"35": {
-&"id": "35",
-&"next_id": "36",
+"33": {
+&"id": "33",
+&"next_id": "34",
 &"type": ""
 },
-"36": {
-&"id": "36",
-&"next_id": "37",
+"34": {
+&"id": "34",
+&"next_id": "35",
 &"type": "cue"
 },
+"35": {
+&"character": "Spider",
+&"id": "35",
+&"next_id": "36",
+&"static_id": "",
+&"text": "ui.campaign.story.plot_end",
+&"type": "dialogue"
+},
+"36": {
+&"character": "Courier",
+&"id": "36",
+&"next_id": "37",
+&"static_id": "",
+&"text": "ui.campaign.story.courier_end",
+&"type": "dialogue"
+},
 "37": {
-&"character": "Queen",
+&"character": "Protagonist",
 &"id": "37",
 &"next_id": "38",
 &"static_id": "",
-&"text": "ui.campaign.story.queen_topic",
+&"text": "ui.campaign.story.final_word",
 &"type": "dialogue"
 },
 "38": {
@@ -253,11 +261,12 @@ lines = {
 &"type": ""
 },
 "4": {
+&"character": "Worker",
 &"id": "4",
-&"is_snippet": false,
-&"next_id": "end",
-&"next_id_after": "",
-&"type": "goto"
+&"next_id": "5",
+&"static_id": "",
+&"text": "ui.campaign.story.bay_worker_progression",
+&"type": "dialogue"
 },
 "40": {
 &"id": "40",
@@ -265,11 +274,11 @@ lines = {
 &"type": "cue"
 },
 "41": {
-&"character": "Courier",
+&"character": "Queen",
 &"id": "41",
 &"next_id": "42",
 &"static_id": "",
-&"text": "ui.campaign.story.courier_topic",
+&"text": "ui.campaign.story.queen_topic",
 &"type": "dialogue"
 },
 "42": {
@@ -290,11 +299,11 @@ lines = {
 &"type": "cue"
 },
 "45": {
-&"character": "Worker",
+&"character": "Courier",
 &"id": "45",
 &"next_id": "46",
 &"static_id": "",
-&"text": "ui.campaign.story.worker_topic",
+&"text": "ui.campaign.story.courier_topic",
 &"type": "dialogue"
 },
 "46": {
@@ -315,17 +324,20 @@ lines = {
 &"type": "cue"
 },
 "49": {
-&"character": "Military",
+&"character": "Worker",
 &"id": "49",
 &"next_id": "50",
 &"static_id": "",
-&"text": "ui.campaign.story.military_topic",
+&"text": "ui.campaign.story.worker_topic",
 &"type": "dialogue"
 },
 "5": {
+&"character": "Courier",
 &"id": "5",
 &"next_id": "6",
-&"type": ""
+&"static_id": "",
+&"text": "ui.campaign.story.bay_feast",
+&"type": "dialogue"
 },
 "50": {
 &"id": "50",
@@ -345,11 +357,11 @@ lines = {
 &"type": "cue"
 },
 "53": {
-&"character": "Spider",
+&"character": "Military",
 &"id": "53",
 &"next_id": "54",
 &"static_id": "",
-&"text": "ui.campaign.story.spider_topic",
+&"text": "ui.campaign.story.military_topic",
 &"type": "dialogue"
 },
 "54": {
@@ -370,68 +382,138 @@ lines = {
 &"type": "cue"
 },
 "57": {
-&"character": "Worker",
+&"character": "Spider",
 &"id": "57",
 &"next_id": "58",
 &"static_id": "",
-&"text": "ui.campaign.story.bay_worker_progression",
+&"text": "ui.campaign.story.spider_topic",
 &"type": "dialogue"
 },
 "58": {
-&"character": "Worker",
 &"id": "58",
-&"next_id": "59",
-&"static_id": "",
-&"text": "ui.campaign.story.bay_worker_woodcutters",
-&"type": "dialogue"
-},
-"59": {
-&"id": "59",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
+"59": {
+&"id": "59",
+&"next_id": "60",
+&"type": ""
+},
 "6": {
+&"character": "Courier",
 &"id": "6",
 &"next_id": "7",
-&"type": "cue"
+&"static_id": "",
+&"text": "ui.campaign.story.bay_replace",
+&"type": "dialogue"
 },
 "60": {
 &"id": "60",
 &"next_id": "61",
-&"type": ""
+&"type": "cue"
 },
 "61": {
+&"character": "Worker",
 &"id": "61",
+&"next_id": "62",
+&"static_id": "",
+&"text": "ui.campaign.story.bay_worker",
+&"type": "dialogue"
+},
+"62": {
+&"character": "Worker",
+&"id": "62",
+&"next_id": "63",
+&"static_id": "",
+&"text": "ui.campaign.story.bay_worker_progression",
+&"type": "dialogue"
+},
+"63": {
+&"character": "Worker",
+&"id": "63",
+&"next_id": "64",
+&"static_id": "",
+&"text": "ui.campaign.story.bay_worker_woodcutters",
+&"type": "dialogue"
+},
+"64": {
+&"id": "64",
 &"is_snippet": false,
 &"next_id": "end",
 &"next_id_after": "",
 &"type": "goto"
 },
-"7": {
-&"character": "Queen",
-&"id": "7",
-&"next_id": "8",
+"65": {
+&"id": "65",
+&"next_id": "66",
+&"type": ""
+},
+"66": {
+&"id": "66",
+&"next_id": "67",
+&"type": "cue"
+},
+"67": {
+&"character": "Courier",
+&"id": "67",
+&"next_id": "68",
 &"static_id": "",
-&"text": "ui.campaign.story.tribute_queen",
+&"text": "ui.campaign.story.bay_feast",
 &"type": "dialogue"
+},
+"68": {
+&"character": "Courier",
+&"id": "68",
+&"next_id": "69",
+&"static_id": "",
+&"text": "ui.campaign.story.bay_replace",
+&"type": "dialogue"
+},
+"69": {
+&"character": "Courier",
+&"id": "69",
+&"next_id": "70",
+&"static_id": "",
+&"text": "ui.campaign.story.bay_courier",
+&"type": "dialogue"
+},
+"7": {
+&"id": "7",
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
+},
+"70": {
+&"id": "70",
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
+},
+"71": {
+&"id": "71",
+&"next_id": "72",
+&"type": ""
+},
+"72": {
+&"id": "72",
+&"is_snippet": false,
+&"next_id": "end",
+&"next_id_after": "",
+&"type": "goto"
 },
 "8": {
-&"character": "Worker",
 &"id": "8",
 &"next_id": "9",
-&"static_id": "",
-&"text": "ui.campaign.story.tribute_worker",
-&"type": "dialogue"
+&"type": ""
 },
 "9": {
-&"character": "Courier",
 &"id": "9",
 &"next_id": "10",
-&"static_id": "",
-&"text": "ui.campaign.story.tribute_courier",
-&"type": "dialogue"
+&"type": "cue"
 }
 }
 metadata/dialogue_manager_version = "4.2.0"

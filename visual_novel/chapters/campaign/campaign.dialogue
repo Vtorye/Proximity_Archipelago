@@ -2,6 +2,9 @@
 Courier: ui.campaign.story.bay_courier
 Worker: ui.campaign.story.bay_worker
 Queen: ui.campaign.story.bay_queen
+Worker: ui.campaign.story.bay_worker_progression
+Courier: ui.campaign.story.bay_feast
+Courier: ui.campaign.story.bay_replace
 => END
 
 ~ island_2
@@ -19,6 +22,7 @@ Courier: ui.campaign.story.cape_courier
 Courier: ui.campaign.story.records
 Spider: ui.campaign.story.spider_offer
 Military: ui.campaign.story.military_offer
+Worker: ui.campaign.story.branches
 Protagonist: ui.campaign.story.heir
 => END
 
@@ -55,6 +59,13 @@ Spider: ui.campaign.story.spider_topic
 => END
 
 ~ bay_worker_progression
+Worker: ui.campaign.story.bay_worker
 Worker: ui.campaign.story.bay_worker_progression
 Worker: ui.campaign.story.bay_worker_woodcutters
+=> END
+
+~ bay_courier_orders
+Courier: ui.campaign.story.bay_feast
+Courier: ui.campaign.story.bay_replace
+Courier: ui.campaign.story.bay_courier
 => END

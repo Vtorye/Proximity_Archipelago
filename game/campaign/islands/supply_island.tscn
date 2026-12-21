@@ -106,7 +106,7 @@ royal_order = true
 [node name="Campaign" type="Node" parent="."]
 script = ExtResource("chapter")
 dialogue = ExtResource("dialogue")
-conversation_cues = Dictionary[StringName, StringName]({&"Worker": &"bay_worker_progression"})
+conversation_cues = Dictionary[StringName, StringName]({&"Worker": &"bay_worker_progression", &"Courier": &"bay_courier_orders"})
 number = 1
 title = "ui.campaign.supply.title"
 objective = "ui.campaign.supply.objective"
