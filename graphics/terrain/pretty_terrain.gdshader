@@ -8,6 +8,24 @@ uniform sampler2D terrain_tint : filter_nearest, repeat_disable;
 uniform bool tile_mask = false;
 instance uniform vec2 patch_origin;
 instance uniform vec4 water_color : source_color;
+instance uniform bool sea_fill = false;
+
+group_uniforms SeaClouds;
+uniform sampler2D cloud_noise : filter_linear_mipmap, repeat_enable;
+uniform vec4 cloud_color : source_color = vec4(0.66, 0.75, 0.88, 1.0);
+uniform float cloud_opacity : hint_range(0.0, 1.0, 0.01) = 0.52;
+/** Fraction of the screen radius left clear at the center. */
+uniform float cloud_open_center : hint_range(0.0, 0.95, 0.01) = 0.34;
+uniform vec2 cloud_pattern_scale = vec2(0.85, 1.35);
+/** Horizontal and vertical drift in whole cloud texture repeats per game hour. */
+uniform ivec2 cloud_drift_per_hour = ivec2(0);
+/** Radii at which the white corner transition starts and finishes. */
+uniform vec2 cloud_white_corner_range = vec2(1.0, 1.25);
+uniform float cloud_white_corner_opacity : hint_range(0.0, 1.0, 0.01) = 0.0;
+group_uniforms;
+
+// Godot's TIME wraps each hour. Whole texture repeats keep the wrap seamless.
+const float SHADER_TIME_ROLLOVER_SECONDS = 3600.0;
 
 uniform float alfa_cutoff = 0.6;
 uniform float land_types_cutoff = 0.53;
@@ -232,12 +250,22 @@ vec4 waveline(float alpha) {
 	return vec4(waveline_color * wave, edge_alpha);
 }
 
-void fragment() {
-	scale_change = defoult_viewport_side / float(viewport_side);
-	
-	vec2 uv = get_aspect_correct_uv(UV);
+vec3 sea_color(vec3 base_color, vec2 screen_uv) {
+	// Use viewport coordinates so open ocean and water inside patches meet seamlessly.
+	float radius = length(screen_uv * 2.0 - 1.0);
+	float rim = smoothstep(cloud_open_center, 1.0, radius);
+	vec2 drift = vec2(cloud_drift_per_hour) * (TIME / SHADER_TIME_ROLLOVER_SECONDS);
+	float density = texture(cloud_noise, screen_uv * cloud_pattern_scale - drift).r;
+	vec3 mist = mix(base_color, cloud_color.rgb, rim * density * cloud_opacity * cloud_color.a);
+	float white_radius = max(cloud_white_corner_range.y, cloud_white_corner_range.x + 0.001);
+	float white_corner = smoothstep(cloud_white_corner_range.x, white_radius, radius);
+	return mix(mist, vec3(1.0), white_corner * cloud_white_corner_opacity);
+}
+
+vec4 terrain_surface(vec2 texture_uv) {
+	vec2 uv = get_aspect_correct_uv(texture_uv);
 	if (tile_mask) {
-		vec2 texel = UV * vec2(textureSize(world_curr_col, 0));
+		vec2 texel = texture_uv * vec2(textureSize(world_curr_col, 0));
 		vec4 cell = texelFetch(world_curr_col, ivec2(texel), 0);
 		// Opaque black reserves a cell for the TileMapLayer's own road or custom tile.
 		if (cell.a == 1.0 && dot(cell.rgb, vec3(1.0)) == 0.0) {
@@ -270,5 +298,19 @@ void fragment() {
 		
 	}
 
-	COLOR = tile_mask ? vec4(mix(water_color.rgb, res_col.rgb, res_col.a), 1.0) : res_col;
+	return res_col;
+}
+
+void fragment() {
+	if (sea_fill) {
+		COLOR.rgb = sea_color(COLOR.rgb, SCREEN_UV);
+	} else {
+		scale_change = defoult_viewport_side / float(viewport_side);
+		vec4 surface = terrain_surface(UV);
+		if (tile_mask && surface.a < 1.0) {
+			vec3 water = sea_color(water_color.rgb, SCREEN_UV);
+			surface = vec4(mix(water, surface.rgb, surface.a), 1.0);
+		}
+		COLOR = surface;
+	}
 }

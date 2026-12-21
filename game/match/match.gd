@@ -22,6 +22,9 @@ const NEST_POPUP := preload("res://game/colony/nests/ui/nest_menu.tscn")
 const FIRST_ISLAND := preload("res://visual_novel/chapters/first/first_island.tscn")
 const ZERO_ISLAND := preload("res://visual_novel/chapters/zero/zero_island.tscn")
 const HONOUR_ISLAND := preload("res://visual_novel/chapters/honour/honour_island.tscn")
+const AirborneParticles := preload("res://graphics/evening/airborne_particles.gd")
+
+@onready var _evening_atmosphere: AirborneParticles = $EveningAtmosphere
 
 var nest_popup: NestMenu
 var _construction: ConstructionMenu
@@ -109,7 +112,9 @@ func _ready() -> void:
 		world.voyage.authored = true
 	move_child(world, 0)
 	world.match_controller.completed.connect(_on_completed)
-	camera.bounds = world.map_bounds()
+	var map_bounds := world.map_bounds()
+	camera.bounds = map_bounds
+	_evening_atmosphere.configure(map_bounds)
 	camera.position = camera.bounds.get_center() + initial_camera_offset
 	if chapter == prologue:
 		camera.set_level((world.chapter_rules as HonourPrologueRules).initial_zoom_level)

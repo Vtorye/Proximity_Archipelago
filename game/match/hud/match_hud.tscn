@@ -223,86 +223,81 @@ theme_type_variation = &"Caption"
 unique_name_in_owner = true
 theme_override_styles/panel = ExtResource("bottom_bar")
 
-[node name="Actions" type="HFlowContainer" parent="Footer/Bottom"]
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 4
-
-[node name="ConstructionActions" type="HBoxContainer" parent="Footer/Bottom/Actions"]
+[node name="Rows" type="VBoxContainer" parent="Footer/Bottom"]
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
-[node name="BuildSlot" type="MarginContainer" parent="Footer/Bottom/Actions/ConstructionActions"]
-mouse_filter = 2
-
-[node name="Build" parent="Footer/Bottom/Actions/ConstructionActions/BuildSlot" instance=ExtResource("build")]
-unique_name_in_owner = true
-
-[node name="DraftSlot" type="MarginContainer" parent="Footer/Bottom/Actions/ConstructionActions"]
-mouse_filter = 2
-
-[node name="DraftToolbar" type="HBoxContainer" parent="Footer/Bottom/Actions/ConstructionActions/DraftSlot"]
+[node name="DraftToolbar" type="HBoxContainer" parent="Footer/Bottom/Rows"]
 unique_name_in_owner = true
 visible = false
 mouse_filter = 2
 
-[node name="Undo" parent="Footer/Bottom/Actions/ConstructionActions/DraftSlot/DraftToolbar" instance=ExtResource("undo")]
+[node name="Undo" parent="Footer/Bottom/Rows/DraftToolbar" instance=ExtResource("undo")]
 unique_name_in_owner = true
 
-[node name="Apply" parent="Footer/Bottom/Actions/ConstructionActions/DraftSlot/DraftToolbar" instance=ExtResource("apply")]
+[node name="Apply" parent="Footer/Bottom/Rows/DraftToolbar" instance=ExtResource("apply")]
 unique_name_in_owner = true
 
-[node name="Move" parent="Footer/Bottom/Actions/ConstructionActions/DraftSlot/DraftToolbar" instance=ExtResource("move")]
+[node name="Move" parent="Footer/Bottom/Rows/DraftToolbar" instance=ExtResource("move")]
 unique_name_in_owner = true
 
-[node name="ColonyTabSlot" type="MarginContainer" parent="Footer/Bottom/Actions"]
+[node name="Actions" type="HBoxContainer" parent="Footer/Bottom/Rows"]
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="BuildSlot" type="MarginContainer" parent="Footer/Bottom/Rows/Actions"]
 mouse_filter = 2
 
-[node name="ColonyTab" parent="Footer/Bottom/Actions/ColonyTabSlot" instance=ExtResource("colony_tab")]
+[node name="Build" parent="Footer/Bottom/Rows/Actions/BuildSlot" instance=ExtResource("build")]
 unique_name_in_owner = true
 
-[node name="TasksSlot" type="MarginContainer" parent="Footer/Bottom/Actions"]
+[node name="ColonyTabSlot" type="MarginContainer" parent="Footer/Bottom/Rows/Actions"]
 mouse_filter = 2
 
-[node name="TasksTab" parent="Footer/Bottom/Actions/TasksSlot" instance=ExtResource("tasks_tab")]
+[node name="ColonyTab" parent="Footer/Bottom/Rows/Actions/ColonyTabSlot" instance=ExtResource("colony_tab")]
 unique_name_in_owner = true
 
-[node name="TalkTabSlot" type="MarginContainer" parent="Footer/Bottom/Actions"]
+[node name="TasksSlot" type="MarginContainer" parent="Footer/Bottom/Rows/Actions"]
 mouse_filter = 2
 
-[node name="TalkTab" parent="Footer/Bottom/Actions/TalkTabSlot" instance=ExtResource("talk_tab")]
+[node name="TasksTab" parent="Footer/Bottom/Rows/Actions/TasksSlot" instance=ExtResource("tasks_tab")]
 unique_name_in_owner = true
 
-[node name="CameraZoom" type="HBoxContainer" parent="Footer/Bottom/Actions"]
+[node name="TalkTabSlot" type="MarginContainer" parent="Footer/Bottom/Rows/Actions"]
+mouse_filter = 2
+
+[node name="TalkTab" parent="Footer/Bottom/Rows/Actions/TalkTabSlot" instance=ExtResource("talk_tab")]
+unique_name_in_owner = true
+
+[node name="CameraZoom" type="HBoxContainer" parent="Footer/Bottom/Rows/Actions"]
 mouse_filter = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 alignment = 2
 theme_override_constants/separation = 4
 
-[node name="ZoomLabel" type="Label" parent="Footer/Bottom/Actions/CameraZoom"]
-unique_name_in_owner = true
-text = "ui.hud.zoom"
-theme_type_variation = &"Caption"
-
-[node name="ZoomOutSlot" type="MarginContainer" parent="Footer/Bottom/Actions/CameraZoom"]
+[node name="ZoomOutSlot" type="MarginContainer" parent="Footer/Bottom/Rows/Actions/CameraZoom"]
 mouse_filter = 2
 
-[node name="ZoomOut" parent="Footer/Bottom/Actions/CameraZoom/ZoomOutSlot" instance=ExtResource("zoom_out")]
+[node name="ZoomOut" parent="Footer/Bottom/Rows/Actions/CameraZoom/ZoomOutSlot" instance=ExtResource("zoom_out")]
 unique_name_in_owner = true
+tooltip_text = "ui.hud.zoom"
 
-[node name="ZoomSlot" type="MarginContainer" parent="Footer/Bottom/Actions/CameraZoom"]
+[node name="ZoomSlot" type="MarginContainer" parent="Footer/Bottom/Rows/Actions/CameraZoom"]
 mouse_filter = 2
 
-[node name="Zoom" type="Label" parent="Footer/Bottom/Actions/CameraZoom/ZoomSlot"]
+[node name="Zoom" type="Label" parent="Footer/Bottom/Rows/Actions/CameraZoom/ZoomSlot"]
 unique_name_in_owner = true
 mouse_filter = 2
 text = "1x"
 theme_override_colors/font_color = Color(0.6667, 0.651, 0.6118, 1)
 
-[node name="ZoomInSlot" type="MarginContainer" parent="Footer/Bottom/Actions/CameraZoom"]
+[node name="ZoomInSlot" type="MarginContainer" parent="Footer/Bottom/Rows/Actions/CameraZoom"]
 mouse_filter = 2
 
-[node name="ZoomIn" parent="Footer/Bottom/Actions/CameraZoom/ZoomInSlot" instance=ExtResource("zoom_in")]
+[node name="ZoomIn" parent="Footer/Bottom/Rows/Actions/CameraZoom/ZoomInSlot" instance=ExtResource("zoom_in")]
 unique_name_in_owner = true
+tooltip_text = "ui.hud.zoom"
 
 [node name="TaskDetails" parent="." instance=ExtResource("details")]
 unique_name_in_owner = true

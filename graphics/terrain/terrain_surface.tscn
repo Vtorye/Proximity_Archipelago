@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://graphics/terrain/terrain_surface.gd" id="1_surface"]
 [ext_resource type="Texture2D" path="res://graphics/terrain/tiles/road_pebbles.svg" id="2_road"]
+[ext_resource type="Material" path="res://graphics/terrain/terrain_surface_material.tres" id="3_sea"]
 
 [node name="TerrainSurface" type="Node2D"]
 script = ExtResource("1_surface")
@@ -14,6 +15,8 @@ upgraded_road_tint = Color(1, 0.9, 0.65, 1)
 layer = -4
 
 [node name="Water" type="ColorRect" parent="Sea"]
+material = ExtResource("3_sea")
+instance_shader_parameters/sea_fill = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

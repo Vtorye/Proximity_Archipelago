@@ -51,9 +51,6 @@ var task_panel: TaskPanel
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED and is_instance_valid(_toast) and theme != _navigation_theme:
 		_refresh_navigation_theme.call_deferred()
-	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED) and is_node_ready():
-		# Hidden controls defer minimum_size_changed until they are shown.
-		_update_reserved_slot.call_deferred(%DraftToolbar)
 
 func configure(session: World, routes: NavigationOverlay, camera: WorldCamera) -> void:
 	_camera_settings = camera.settings
@@ -66,7 +63,7 @@ func configure(session: World, routes: NavigationOverlay, camera: WorldCamera) -
 func _ready() -> void:
 	_task_details.minimum_size_changed.connect(_fit_task_details.call_deferred)
 	for control: Control in [colony_summary, %Counters, %Routes, %Pause, %Build, %ColonyTab, %TasksTab,
-			%TalkTab, %ZoomOut, %Zoom, %ZoomIn, %DraftToolbar]:
+			%TalkTab, %ZoomOut, %Zoom, %ZoomIn]:
 		_update_reserved_slot(control)
 		control.minimum_size_changed.connect(_update_reserved_slot.bind(control))
 	if world != null:
@@ -216,7 +213,6 @@ func set_tutorial_controls(chapter: FirstChapter) -> void:
 	%TasksTab.visible = chapter.shows_control(&"tasks")
 	%MatchControls.self_modulate.a = 1.0 if %Routes.visible or %Pause.visible else 0.0
 	%Zoom.visible = chapter.shows_control(&"zoom")
-	%ZoomLabel.visible = %Zoom.visible
 	%ZoomIn.visible = %Zoom.visible
 	%ZoomOut.visible = %Zoom.visible
 	%ColonyTab.visible = chapter.shows_control(&"colony")

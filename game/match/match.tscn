@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://game/ui/map/world_camera.gd" id="camera"]
 [ext_resource type="Script" path="res://game/navigation/ui/navigation_overlay.gd" id="navigation"]
 [ext_resource type="Script" path="res://game/ui/map/tile_selection.gd" id="selection"]
+[ext_resource type="PackedScene" path="res://graphics/evening/evening_atmosphere.tscn" id="evening"]
 [ext_resource type="PackedScene" path="res://game/match/hud/match_hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://game/campaign/ui/campaign_panel.tscn" id="campaign"]
 [ext_resource type="PackedScene" path="res://game/campaign/ui/island_objectives.tscn" id="island_objectives"]
@@ -37,6 +38,8 @@ script = ExtResource("navigation")
 [node name="Selection" type="Node2D" parent="."]
 z_index = 20
 script = ExtResource("selection")
+
+[node name="EveningAtmosphere" parent="." instance=ExtResource("evening")]
 
 [node name="Interface" type="CanvasLayer" parent="."]
 layer = 5

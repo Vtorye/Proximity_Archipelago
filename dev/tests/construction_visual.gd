@@ -49,6 +49,7 @@ func _run() -> void:
 	var revision: int = world.route_service.revision
 	var stock: int = world.inventory.quantity(wood)
 	var build: Button = screen.hud.controls[&"build"]
+	_check_bottom_row()
 	var build_bounds := build.get_global_rect()
 	var zoom_bounds: Rect2 = screen.hud.controls[&"zoom_in"].get_global_rect()
 	await _move_pointer(build.get_global_rect().get_center())
@@ -222,6 +223,11 @@ func _check_text_sizes() -> void:
 	await capture("09-settings-text-18")
 	await click(settings.controls[&"done"])
 	await click(Router.top_overlay().controls[&"resume"])
+	var level: int = screen.camera.level
+	screen.camera.set_level(screen.camera.settings.minimum_level)
+	await frames(4)
+	_check_bottom_row()
+	screen.camera.set_level(level)
 	await key(KEY_B)
 	await _validate_palette(screen._construction as ConstructionMenu)
 	await capture("10-construction-text-18")
@@ -232,6 +238,16 @@ func _check_text_sizes() -> void:
 	await _validate_palette(screen._construction as ConstructionMenu)
 	await capture("12-construction-text-14")
 	await click(screen.hud.controls[&"build"])
+
+func _check_bottom_row() -> void:
+	var hud: MatchHud = screen.hud
+	var row_center := hud.controls[&"build"].get_global_rect().get_center().y
+	var viewport_bounds := get_viewport().get_visible_rect()
+	for control: Control in [hud.get_node("%ColonyTab"), hud.get_node("%TasksTab"), hud.controls[&"talk"],
+			hud.controls[&"zoom_out"], hud.get_node("%Zoom"), hud.controls[&"zoom_in"]]:
+		var bounds := control.get_global_rect()
+		expect(viewport_bounds.encloses(bounds) and absf(bounds.get_center().y - row_center) <= 1.0,
+			"%s fits on screen in the same row as Build" % control.name)
 
 func _entry(type: ResourceType, amount: int) -> ResourceAmount:
 	var result := ResourceAmount.new()
