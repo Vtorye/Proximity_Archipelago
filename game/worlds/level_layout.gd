@@ -378,6 +378,9 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 		building.set_meta(&"layout_kind", kind)
 		world.add_child(building, true)
 	for building in originals.values():
+		# Saves made before the Bay had a royal ship omit it from the layout.
+		if building is CargoShip and building.royal_order and not occupied.has(map.local_to_map(map.to_local(building.global_position))):
+			continue
 		building.free()
 	return true
 

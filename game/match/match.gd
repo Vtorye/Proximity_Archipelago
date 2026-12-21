@@ -146,6 +146,7 @@ func _ready() -> void:
 	campaign_panel.travel_requested.connect(_travel)
 	if world.campaign_island != null:
 		island_objectives.configure(world.campaign_island)
+		island_objectives.ship_requested.connect(_open_nest_popup)
 		island_objectives.focus_requested.connect(func(point: Vector2): _focus_chapter_cell(world.route_service.world_to_cell(point)))
 	hud.nest_selected.connect(camera.focus_nest)
 	hud.settings_requested.connect(_open_settings)
@@ -349,7 +350,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(nest_popup):
 		nest_popup.visible = (top == null or top is PauseMenu) and not story.is_modal and not campaign_panel.visible
 		_refresh_ship_departure()
-		if chapter == zero_chapter:
+		if _chapter_active and chapter == zero_chapter:
 			nest_popup.set_lesson_hint(story.lesson_hint())
 		$PopupLayer.layer = 8
 	hud.lock_zoom(top != null or story.is_modal)
@@ -573,6 +574,11 @@ func _refresh_ship_departure() -> void:
 	if _chapter_active:
 		var ready_to_board := chapter.can_evacuate()
 		nest_popup.set_departure("ui.chapter.evacuate", ready_to_board, "" if ready_to_board else chapter.ship_unavailable_hint())
+	elif world.campaign_island != null:
+		var ready_to_sail := world.voyage.can_depart(nest_popup.ship)
+		var hint := "" if ready_to_sail else world.campaign_island.departure_hint(nest_popup.ship)
+		nest_popup.set_lesson_hint(tr(hint) if not hint.is_empty() else "")
+		nest_popup.set_departure("ui.ship.depart", ready_to_sail, hint)
 	elif world.endless and world.voyage != null:
 		nest_popup.set_departure("ui.ship.depart", world.voyage.can_depart(nest_popup.ship), "ui.ship.loading")
 

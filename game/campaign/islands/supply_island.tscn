@@ -1,6 +1,8 @@
 [gd_scene format=4]
 
 [ext_resource type="PackedScene" path="res://game/worlds/maps/starter_island.tscn" id="world"]
+[ext_resource type="PackedScene" path="res://game/campaign/ship.tscn" id="ship"]
+[ext_resource type="Resource" path="res://game/campaign/ship.tres" id="ship_option"]
 [ext_resource type="Script" path="res://game/campaign/campaign_island.gd" id="chapter"]
 [ext_resource type="Resource" path="res://game/campaign/tributes/tribute_deck.tres" id="deck"]
 [ext_resource type="Resource" path="res://game/campaign/islands/campaign_voyage.tres" id="voyage"]
@@ -35,17 +37,17 @@ amount = 2
 [sub_resource type="Resource" id="sailing_supplies"]
 script = ExtResource("amount")
 type = ExtResource("food")
-amount = 32
+amount = 24
 
 [sub_resource type="Resource" id="timber_cargo"]
 script = ExtResource("amount")
 type = ExtResource("wood")
-amount = 80
+amount = 48
 
 [sub_resource type="Resource" id="stone_cargo"]
 script = ExtResource("amount")
 type = ExtResource("stone")
-amount = 80
+amount = 48
 
 [node name="SupplyIsland" node_paths=PackedStringArray("campaign_island") instance=ExtResource("world")]
 campaign_island = NodePath("Campaign")
@@ -73,6 +75,7 @@ Vector2i(15, 13): Vector4i(3, 0, 0, 0),
 Vector2i(16, 13): Vector4i(3, 0, 0, 0)})
 
 [node name="Home" parent="." index="5"]
+capacity = 8
 position = Vector2(168, 216)
 
 [node name="Workplace" parent="." index="6"]
@@ -94,6 +97,11 @@ position = Vector2(248, 248)
 
 [node name="MatchController" parent="." index="11"]
 match_duration = 360.0
+
+[node name="BayShip" parent="." instance=ExtResource("ship")]
+position = Vector2(56, 248)
+option = ExtResource("ship_option")
+royal_order = true
 
 [node name="Campaign" type="Node" parent="."]
 script = ExtResource("chapter")

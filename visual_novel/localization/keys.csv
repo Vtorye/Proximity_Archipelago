@@ -686,7 +686,7 @@ ui.zero.execution_ledger,"Bring her ledger aboard. If we have to start over, I w
 ui.campaign.supply.title,Sheltered Bay,Тихая бухта
 ui.campaign.tribute.title,Island of Tributes,Остров податей
 ui.campaign.crown.title,Crown Reach,Королевский мыс
-ui.campaign.supply.objective,Prepare food for the voyage and choose extra cargo.,Приготовьте еду на дорогу и выберите дополнительный груз.
+ui.campaign.supply.objective,Choose cargo for the ship. Carriers will pack food too.,Выберите груз для корабля. Носильщики добавят еду в дорогу.
 ui.campaign.tribute.objective,"Fulfil the Queen's demands before the time runs out.","Выполните требования королевы до истечения срока."
 ui.campaign.crown.objective,Hold the nest against the spiders. The Courier has the ledger.,Переживите набеги пауков. У Логистки ведомость Управляющей.
 ui.campaign.reveal,Hear the Courier,Выслушать Логистку
@@ -729,10 +729,10 @@ ui.campaign.story.bay_worker_progression,"Have a look in Progression (T). You ca
 ui.campaign.story.bay_worker_woodcutters,"Try the Woodcutting Hut. Build it on a timber source, and there'll be more wood to gather there.","Начни с хижины дровосеков. Построй её на участке древесины, и запас дерева на нём увеличится."
 ui.campaign.story.military_topic,Warriors need food and an open route to their target.,Воинам нужна еда и открытая дорога к цели.
 ui.campaign.story.spider_topic,Join the blue marker to her road and I'll handle the guard.,"Соедини синюю метку с её дорогой, и я отвлеку охрану."
-ui.campaign.load,Load %s %d/%d,Погрузить %s %d/%d
+ui.campaign.load,Load %s × %d,Погрузить · %s × %d
 ui.campaign.ready_to_sail,Ready to sail,Готовы к отплытию
 ui.campaign.next_chapter,Next chapter · Island %d,Следующая глава · Остров %d
-ui.campaign.carry_over,The cargo and permanent upgrades travel with the colony.,Груз и постоянные улучшения перейдут на следующий остров.
+ui.campaign.carry_over,"Cargo, crowns, stars and permanent upgrades travel with the colony.","Груз, короны, звёзды и постоянные улучшения перейдут на следующий остров."
 ui.campaign.sail,Sail to Crown Reach,Отплыть к Королевскому мысу
 ui.construction.category.feast,Feast,Пир
 ui.construction.feast_unlock,Feast unlocks at royal tier %d,Пир открывается на %d-м тире королевы
@@ -849,7 +849,7 @@ ui.honour.story.stores,"We take the harvest home. Carriers move it between store
 ui.honour.story.last_words,"Shu, the ledger! The names on the last page are—","Шу, ведомость! На последней странице имена тех, кто…"
 ui.campaign.diversion,Raids until the guard leaves  ·  %d,До ухода стражи осталось волн  ·  %d
 ui.campaign.tribute.stage,Tier %d/%d  ·  Requests %d/%d,Уровень %d/%d  ·  Запросы %d/%d
-ui.campaign.tribute.fulfilled,The palace is complete. The Queen has put away the hourglass.,Дворец достроен. Королева убрала часы.
+ui.campaign.tribute.fulfilled,The clock has stopped. Build a ship (B) in water beside the shore.,Часы остановлены. Постройте корабль (B) на воде у самого берега.
 ui.campaign.execution,The last grain fell. The Queen executed Jesty.,Упала последняя песчинка. Королева казнила Шути.
 ui.zero.gifts,A statue for the Queen,Статуя для королевы
 ui.zero.road_advice,"Her Majesty wants the path to the canteen finished. In Build, hover over a card to see its name. Choose Path and mark the gap by the nest. Apply the plan and we'll bring the materials.","Её Величество велела достроить тропинку к столовой. В Стройке наведи курсор на карточку, чтобы увидеть название. Выбери тропинку и отметь разрыв у муравейника. Примени план, а мы принесём материалы."
@@ -882,3 +882,5 @@ ui.zero.crack,"That's the path I built by the nest. It's split right down the mi
 ui.zero.repair,"Click the crack in the marked path to mend it.","Нажми на трещину на отмеченной тропинке, чтобы её заделать."
 ui.zero.cargo_reserve,"%s is being held back at the marked store (%s). Open Orders there and lower Min from %d.","%s пока в резерве. Отмеченный склад — %s. Открой там Заказы и снизь значение в поле Мин. Сейчас там %d."
 ui.zero.ship_building,Barge under construction,Баржа строится
+ui.campaign.loading,On board. Carriers take only stock above the nest minimum.,"На борту. Носильщики берут со склада только то, что сверх минимума."
+ui.campaign.load_freely,"Ship → Orders. Enter any cargo amount under Once, then set sail.",Корабль → Заказы. Укажите количество любого груза в «Однократно» и отплывайте.
