@@ -400,13 +400,16 @@ func _play_preparation() -> void:
 		await _dialogue()
 		expect(screen.save_game(_output.path_join("zero-playtest.save")) == OK, "the arrival can continue into the campaign")
 		await _capture("09-bay")
+		await frames(6)
 		await click(screen.island_objectives.get_node("%First"))
 		var bay_ship: CargoShip = screen.world.campaign_island.ship
+		expect(bay_ship.accepting_cargo, "the selected hold starts loading")
 		for frame in range(4800):
 			if screen.world.voyage.can_depart(bay_ship):
 				break
 			await frames(1)
 		if not screen.world.voyage.can_depart(bay_ship):
+			print("BAY STOCK ", screen.world.inventory.capture_stock().amounts, " SHIP ", bay_ship.manifest, " active ", screen.world.match_controller.is_active(), " accepting ", bay_ship.accepting_cargo)
 			expect(false, "the colony can gather the remaining cargo in the Bay")
 			return
 		await frames(6)
