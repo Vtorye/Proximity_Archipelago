@@ -64,6 +64,7 @@ func _run() -> void:
 	expect(not world.build_controller.demolition_check(bay_ship.cell).allowed(), "the only Bay ship cannot be demolished")
 	await click(cargo_button)
 	expect(screen.nest_popup.ship == bay_ship and not world.voyage.departed, "a cargo choice opens the hold without sailing")
+	await _capture_campaign("01-hold")
 	await _load(SessionSave.capture(world))
 	world = screen.world
 	bay_ship = world.campaign_island.ship
@@ -349,6 +350,7 @@ func _sail_from_tribute(world: World) -> bool:
 	await click(screen.nest_popup.controls[&"orders"])
 	screen.nest_popup.order_row(&"food").owed_input.value = 6
 	expect(not world.voyage.can_depart(island.ship), "requested food must arrive before departure")
+	await _capture_campaign("04-load")
 	Engine.time_scale = 8.0
 	for frame in range(1500):
 		if world.voyage.can_depart(island.ship):
@@ -477,8 +479,10 @@ func _finish_assault(world: World) -> bool:
 	if not await _hold_cape(world) or not finale.can_assault():
 		return false
 	await click(screen.island_objectives.get_node("%First"))
-	screen.camera.position = world.queen.global_position
-	screen.camera.force_update_scroll()
+	await frames(3)
+	var target := world.map.get_canvas_transform() * world.queen.global_position
+	expect(screen.get_viewport_rect().has_point(target) and not screen.island_objectives.get_global_rect().has_point(target),
+		"launching the assault brings the Queen into view")
 	await _capture_campaign("08-assault-orders")
 	return await _wait_for_victory(world)
 

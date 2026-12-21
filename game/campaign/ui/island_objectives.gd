@@ -72,6 +72,8 @@ func _first() -> void:
 			_island.finale.cancel_plot()
 		else:
 			_island.finale.launch_assault()
+			if _island.finale.route == CampaignFinale.RouteKind.ASSAULT:
+				focus_requested.emit(_island.world.queen.global_position)
 		return
 	if _island.selected_cargo == null:
 		_island.select_cargo(_island.left_cargo)
