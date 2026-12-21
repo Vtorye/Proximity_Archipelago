@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://graphics/ants/ant_body.gd" id="body"]
+
+[node name="AntBody" type="Node2D"]
+script = ExtResource("body")

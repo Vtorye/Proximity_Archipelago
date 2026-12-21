@@ -49,12 +49,15 @@ func _run() -> void:
 	var revision: int = world.route_service.revision
 	var stock: int = world.inventory.quantity(wood)
 	var build: Button = screen.hud.controls[&"build"]
+	var build_bounds := build.get_global_rect()
+	var zoom_bounds: Rect2 = screen.hud.controls[&"zoom_in"].get_global_rect()
 	await _move_pointer(build.get_global_rect().get_center())
 	var hover_menu := screen._construction as ConstructionMenu
 	expect(hover_menu != null and hover_menu.picker.visible and not hover_menu.is_editing(), "hovering Build shows a transient picker without starting a plan")
 	if hover_menu == null:
 		_finish()
 		return
+	await capture("02b-restored-category-picker")
 	await _move_pointer(Vector2(350, 150))
 	expect(not hover_menu.picker.visible, "leaving the Build button and picker closes the quick choices")
 	await key(KEY_B)
@@ -118,6 +121,7 @@ func _run() -> void:
 	expect(world.route_service.revision == revision and world.inventory.quantity(wood) == stock, "draft leaves navigation and inventory unchanged")
 	expect(world.match_controller.time_remaining == time and world.population.agents()[0].needs.satiety == satiety, "manual pause holds both the timer and hunger during painting")
 	await capture("04-road-stroke-preview")
+	expect(build.get_global_rect() == build_bounds and screen.hud.controls[&"zoom_in"].get_global_rect() == zoom_bounds, "opening construction keeps the tabs and zoom fixed")
 	await click(build)
 	expect(not menu.is_editing() and not menu.buildings_panel.visible and not menu.picker.visible and menu.draft.size() == 7,
 		"clicking Build suspends an unfinished draft without discarding it")
@@ -125,6 +129,23 @@ func _run() -> void:
 	expect(menu.is_editing() and menu.buildings_panel.visible and menu.draft.size() == 7, "B reopens the draft and its building strip")
 	await click(menu.controls[&"undo"])
 	expect(menu.draft.size() == 0 and menu.controls[&"undo"].disabled, "undo removes the whole drag")
+	await click_at(cell_point(Vector2i(23, 28)))
+	await key(KEY_ESCAPE)
+	expect(not menu.is_editing() and screen.camera.enabled_input and menu.draft.size() == 1, "Esc restores inspection and keeps one tile in the draft")
+	expect(screen.hud.get_node("%SavedPlanLabel").text == "План сохранён · 1 клетка", "the HUD shows the saved one-tile draft")
+	await capture("04b-saved-plan")
+	await key(KEY_ENTER)
+	expect(menu.draft.size() == 1 and world.route_service.revision == revision, "Enter cannot commit a suspended draft")
+	await click_at(cell_point(world.logistics.main_nest.cell))
+	expect(is_instance_valid(screen.nest_popup) and menu.draft.size() == 1, "left click inspects the nest without painting after Esc")
+	await key(KEY_ESCAPE)
+	var inspection_camera: Vector2 = screen.camera.position
+	await _pan()
+	expect(screen.camera.position != inspection_camera, "the camera pans while the draft is suspended")
+	screen.camera.position = inspection_camera
+	screen.camera.force_update_scroll()
+	await key(KEY_B)
+	await click(menu.controls[&"undo"])
 	await _stroke(Vector2i(23, 28), Vector2i(29, 28))
 	await click(menu.controls[&"cancel"])
 	await key(KEY_SPACE)
@@ -179,7 +200,7 @@ func _run() -> void:
 	await _pan()
 	expect(screen.camera.position != camera_before and menu.draft.size() == 0, "middle drag pans without painting")
 	await key(KEY_ESCAPE)
-	expect(not get_tree().paused and screen._construction == menu and not menu.is_palette_open(), "Escape folds planning while the simulation runs")
+	expect(not get_tree().paused and screen._construction == null, "Escape folds planning while the simulation runs")
 	await key(KEY_B)
 	await click(screen.hud.controls[&"build"])
 	await _check_requested_features()

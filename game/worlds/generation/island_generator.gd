@@ -27,7 +27,7 @@ static func generate_data(template: World, seed_value: int, difficulty := 0, bio
 	var center := Vector2i(extent / 2, extent / 2)
 	var layout := LevelData.new()
 	var mainland := rules.mainland_extents.has(extent)
-	var land := _paint_mainland(layout, rules, seed_value, center, extent, soil.tile, water.tile) if mainland else _paint_land(layout, rules, rng, center, extent, soil.tile, water.tile)
+	var land := _paint_mainland(layout, rules, seed_value, center, extent, soil.tile, water.tile) if mainland else _paint_central_island(layout, rules, seed_value, center, extent, soil.tile, water.tile)
 	var occupied: Dictionary[Vector2i, bool] = {}
 	if not _place_start(layout, template, rules, rng, center, land, occupied):
 		return null
@@ -45,28 +45,35 @@ static func generate_data(template: World, seed_value: int, difficulty := 0, bio
 	result.title = TranslationServer.translate("ui.world.generated_title") % seed_value
 	return result
 
-static func _paint_land(layout: LevelData, rules: IslandGenerationRules, rng: RandomNumberGenerator, center: Vector2i, extent: int, soil: Vector4i, water: Vector4i) -> Dictionary[Vector2i, bool]:
+static func _paint_central_island(layout: LevelData, rules: IslandGenerationRules, seed_value: int, center: Vector2i, extent: int, soil: Vector4i, water: Vector4i) -> Dictionary[Vector2i, bool]:
 	var noise := FastNoiseLite.new()
-	noise.seed = rng.seed
+	noise.seed = seed_value
 	noise.frequency = rules.coast_noise_frequency
 	var land: Dictionary[Vector2i, bool] = {}
-	var lobes: Array[Vector3] = [Vector3(center.x, center.y, extent * rules.central_radius_ratio)]
-	for index in range(rules.outer_island_count):
-		var angle := TAU * index / rules.outer_island_count + rng.randf_range(-rules.outer_angle_jitter, rules.outer_angle_jitter)
-		var point := Vector2(center) + Vector2.from_angle(angle) * extent * rules.outer_distance_ratio
-		var radius := rng.randf_range(rules.outer_radius_ratios.x, rules.outer_radius_ratios.y) * extent
-		lobes.append(Vector3(point.x, point.y, radius))
+	var radius := extent * rules.central_radius_ratio
 	var protected_radius_squared := rules.guaranteed_land_radius * rules.guaranteed_land_radius
 	for y in range(extent):
 		for x in range(extent):
 			var cell := Vector2i(x, y)
-			var value := -INF
-			for lobe in lobes:
-				var distance := Vector2(x - lobe.x, (y - lobe.y) * rules.vertical_scale).length()
-				value = maxf(value, 1.0 - distance / lobe.z)
+			var distance := Vector2(x - center.x, (y - center.y) * rules.vertical_scale).length()
+			var value := 1.0 - distance / radius
 			if value + noise.get_noise_2d(x, y) * rules.coast_noise_strength > 0 or (cell - center).length_squared() < protected_radius_squared:
 				land[cell] = true
 			layout.tiles[cell] = soil if land.has(cell) else water
+	# Coast noise can leave isolated cells. Keep the land reachable from the nest.
+	var connected: Dictionary[Vector2i, bool] = {center: true}
+	var pending: Array[Vector2i] = [center]
+	while not pending.is_empty():
+		var cell: Vector2i = pending.pop_back()
+		for offset in CARDINALS:
+			var neighbor := cell + offset
+			if land.has(neighbor) and not connected.has(neighbor):
+				connected[neighbor] = true
+				pending.append(neighbor)
+	for cell in land.keys():
+		if not connected.has(cell):
+			land.erase(cell)
+			layout.tiles[cell] = water
 	return land
 
 static func _paint_mainland(layout: LevelData, rules: IslandGenerationRules, seed_value: int, center: Vector2i, extent: int, soil: Vector4i, water: Vector4i) -> Dictionary[Vector2i, bool]:

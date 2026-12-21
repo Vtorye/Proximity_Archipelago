@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://game/campaign/tribute_build_option.gd" id="option"]
 [ext_resource type="Script" path="res://game/economy/stock/resource_amount.gd" id="amount"]
 [ext_resource type="PackedScene" path="res://game/campaign/tributes/royal_display.tscn" id="scene"]
-[ext_resource type="Texture2D" path="res://graphics/sprites/statues/queen_statue_winged_paper.svg" id="art"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/statues/procession_gate_3x1.svg" id="art"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/wood.tres" id="wood"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/stone.tres" id="stone"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/planks.tres" id="planks"]
@@ -35,6 +35,7 @@ entry_offsets = Array[Vector2i]([Vector2i(-1, 0), Vector2i(0, -1), Vector2i(0, 1
 construction_seconds = 15.0
 costs = Array[ExtResource("amount")]([SubResource("cost_wood"), SubResource("cost_stone"), SubResource("cost_planks")])
 countdown_pressure = 0.09
-upkeep_food = 2
+ant_slowdown = 0.05
+ant_walk_energy_saving = 0.15
 lost_time = 42.0
 lost_crowns = 2

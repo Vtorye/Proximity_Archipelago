@@ -14,6 +14,7 @@ var world: World
 @onready var hud: MatchHud = $Interface/Hud
 @onready var story: StoryOverlay = $StoryLayer/Story
 @onready var chapter: FirstChapter = $Chapter
+@onready var zero_chapter: ZeroChapter = $ZeroChapter
 @onready var prologue: HonourPrologue = $Prologue
 @onready var conversations: ConversationsMenu = $Interface/Conversations
 const CONSTRUCTION_PANEL := preload("res://game/building/ui/construction_menu.tscn")
@@ -26,6 +27,7 @@ var nest_popup: NestMenu
 var _construction: ConstructionMenu
 var _section: StringName
 var _last_build_category := ConstructionMenu.ALL_CATEGORY
+var _speed_after_dialogue := 1.0
 var _active := false
 var _pointer := Vector2(-1, -1)
 var _camera_moved := false
@@ -73,11 +75,15 @@ func _ready() -> void:
 			template.free()
 	if world == null:
 		world = LevelLayout.DEFAULT_WORLD.instantiate()
+	if snapshot.is_empty() and layout.get("endless", false) and layout.get("save_on_start", false):
+		LevelLayout.keep_starting_island(world)
 	if world.chapter_rules is ZeroChapterRules:
-		chapter.set_script(ZeroChapter)
-		var zero_chapter := chapter as ZeroChapter
+		chapter = zero_chapter
 		zero_chapter.skip_lessons = payload.get("skip_lessons", false)
+		zero_chapter.delivery_started.connect(_dismiss_visible_nest_popup)
 		zero_chapter.camera_follow_requested.connect(func(actor: Node2D): _follow_actor = actor)
+	else:
+		zero_chapter.set_process(false)
 	_chapter_active = world.chapter_rules != null and (_tutorial_start or not _chapter_checkpoint.is_empty())
 	if world.chapter_rules is HonourPrologueRules:
 		chapter = prologue
@@ -120,6 +126,7 @@ func _ready() -> void:
 		chapter.checkpoint_requested.connect(_save_chapter_checkpoint)
 		chapter.presentation_changed.connect(_refresh_chapter_ui)
 		story.modal_changed.connect(_on_story_modal_changed)
+		story.cue_reached.connect(_on_story_cue_reached)
 		_refresh_chapter_ui()
 	if world.voyage != null and snapshot.is_empty():
 		if payload is Dictionary and payload.has("journey"): world.voyage.apply(payload.journey)
@@ -134,31 +141,36 @@ func _ready() -> void:
 	hud.nest_selected.connect(camera.focus_nest)
 	hud.settings_requested.connect(_open_settings)
 	hud.navigation_requested.connect(_toggle_navigation)
-	hud.construction_requested.connect(_dismiss_build_catalog)
+	hud.construction_requested.connect(_on_construction_requested)
 	hud.construction_hovered.connect(_hover_build_catalog)
 	hud.order_requested.connect(_begin_royal_order)
+	hud.upgrade_construction_requested.connect(_begin_upgrade_construction)
 	hud.section_requested.connect(_select_section)
 	hud.construction_bounds_changed.connect(_update_construction_dock)
 	hud.pause_requested.connect(PauseController.toggle_manual)
 	hud.speed_requested.connect(_set_simulation_speed)
+	story.modal_changed.connect(_apply_dialogue_speed)
 	hud.zoom_in_requested.connect(func(): camera.set_level(camera.level + 1))
 	hud.zoom_out_requested.connect(func(): camera.set_level(camera.level - 1))
 	camera.zoom_changed.connect(hud.set_zoom)
 	var definitions: FirstChapterRules = world.chapter_rules if _chapter_active else load("res://visual_novel/chapters/first/first_chapter_rules.tres")
-	story.characters = definitions.characters
+	var characters := definitions.characters
 	if not _chapter_active and story.dialogue_resource == null:
 		story.dialogue_resource = definitions.dialogue
 	var topic_filter := chapter.topic_available if _chapter_active else Callable()
 	if world.campaign_island != null:
-		var campaign_characters := load("res://visual_novel/chapters/zero/zero_chapter_rules.tres") as FirstChapterRules
-		definitions = campaign_characters
-		story.characters = definitions.characters
+		var campaign_rules := load("res://visual_novel/chapters/zero/zero_chapter_rules.tres") as FirstChapterRules
+		characters = campaign_rules.characters
 		story.dialogue_resource = world.campaign_island.dialogue
 		story.modal_changed.connect(_on_story_modal_changed)
 		topic_filter = _campaign_topic_available
 		if world.campaign_island.finale != null:
 			world.campaign_island.finale.revelation_requested.connect(story.play.bind("revelation"))
-	conversations.configure(definitions.characters, topic_filter)
+	elif world.endless and not _chapter_active:
+		characters = characters.duplicate()
+		characters.append(preload("res://visual_novel/portraits/military/military.tres"))
+	story.characters = characters
+	conversations.configure(characters, topic_filter)
 	conversations.character_selected.connect(_talk_character)
 	if _chapter_active:
 		camera.zoom_changed.connect(chapter.camera_zoomed)
@@ -192,8 +204,8 @@ func on_focus() -> void:
 		_on_completed(MatchSummary.capture(true, &"target_reached", debug_result_time_left, world.inventory))
 
 func on_blur() -> void:
-	Engine.time_scale = 1.0
 	story.finish()
+	Engine.time_scale = 1.0
 	_close_nest_popup()
 	if _active:
 		_remember_played()
@@ -208,7 +220,17 @@ func _remember_played() -> void:
 		push_warning("Could not remember the last played island: %s" % error_string(error))
 
 func _set_simulation_speed(multiplier: float) -> void:
-	Engine.time_scale = multiplier
+	if story.is_modal:
+		_speed_after_dialogue = multiplier
+	else:
+		Engine.time_scale = multiplier
+
+func _apply_dialogue_speed(modal: bool) -> void:
+	if modal:
+		_speed_after_dialogue = Engine.time_scale
+		Engine.time_scale = 1.0
+	else:
+		Engine.time_scale = _speed_after_dialogue
 
 func _on_completed(summary: MatchSummary) -> void:
 	if not _active or Router.is_navigating():
@@ -242,7 +264,7 @@ func _input(event: InputEvent) -> void:
 	var top: MenuBase = Router.top_overlay()
 	if top != null or _building_active():
 		camera.dragging = false
-	if top == null and event.is_action_pressed(&"ui_cancel") and _dismiss_visible_nest_popup():
+	if top == null and not _building_active() and event.is_action_pressed(&"ui_cancel") and _dismiss_visible_nest_popup():
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
@@ -271,7 +293,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _active or Router.is_navigating() or story.is_modal or is_instance_valid(_follow_actor): return
 	var top: MenuBase = Router.top_overlay()
 	if top == null and event.is_action_pressed(&"ui_cancel") and not _building_active() and not campaign_panel.visible:
-		_open_settings()
+		if navigation_overlay.mode != NavigationOverlay.Mode.HIDDEN:
+			navigation_overlay.set_mode(NavigationOverlay.Mode.HIDDEN)
+			hud.set_navigation_mode(navigation_overlay.mode)
+			if _chapter_active:
+				chapter.navigation_changed(navigation_overlay.mode)
+		else:
+			_open_settings()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and (top is PauseMenu or (top == null and not _building_active())):
@@ -297,18 +325,23 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_follow_actor):
 		camera.global_position = _follow_actor.global_position
 		camera.force_update_scroll()
-	story.set_covered(top != null or campaign_panel.visible or (is_instance_valid(nest_popup) and not story.is_modal))
+	var details_open := is_instance_valid(_construction) and _construction.is_showing_details()
+	story.set_covered(top != null or campaign_panel.visible or (not story.is_modal and (is_instance_valid(nest_popup) or details_open)))
 	var can_use_map: bool = top == null and not story.is_modal and not campaign_panel.visible
 	if world.campaign_island != null:
 		island_objectives.visible = can_use_map and world.match_controller.is_active() and _section == &"" and not hud.colony_summary.is_expanded()
 	if is_instance_valid(_construction):
 		_construction.visible = can_use_map and (_section != &"talk" or _construction.is_picker_open())
 	hud.set_construction_controls_visible(_building_active())
+	hud.set_saved_plan_size(_construction.draft.size() if can_use_map and is_instance_valid(_construction) and not _construction.is_editing() else 0)
 	conversations.visible = can_use_map and _section == &"talk"
 	conversations.dock_above(hud.bottom_bar_height())
 	camera.enabled_input = can_use_map and not _building_active() and not is_instance_valid(_follow_actor)
 	if is_instance_valid(nest_popup):
 		nest_popup.visible = (top == null or top is PauseMenu) and not story.is_modal and not campaign_panel.visible
+		_refresh_ship_departure()
+		if chapter == zero_chapter:
+			nest_popup.set_lesson_hint(story.lesson_hint())
 		$PopupLayer.layer = 8
 	hud.lock_zoom(top != null or story.is_modal)
 	hud.highlight_control(chapter.highlighted_control() if _chapter_active and not story.is_modal else &"")
@@ -355,7 +388,7 @@ func _refresh_chapter_ui() -> void:
 	hud.set_section(&"")
 	_section = &""
 
-func _focus_chapter_cell(cell: Vector2i) -> void:
+func _focus_chapter_cell(cell: Vector2i, frame_guides := false) -> void:
 	# Let native containers settle before choosing a clear map point between windows.
 	await get_tree().process_frame
 	var viewport_size := get_viewport_rect().size
@@ -365,27 +398,53 @@ func _focus_chapter_cell(cell: Vector2i) -> void:
 	if is_instance_valid(_construction):
 		bounds.append_array(_construction.visible_bounds())
 	var clearance: float = world.route_service.cell_size() * camera.zoom.x * 0.5
+	var view := Rect2(Vector2.ZERO, viewport_size).grow(-clearance)
+	var origin := world.route_service.cell_to_world(cell)
+	var offsets: Array[Vector2] = [Vector2.ZERO]
+	if frame_guides:
+		for guide in chapter.guide_cells():
+			if guide != cell:
+				offsets.append((world.route_service.cell_to_world(guide) - origin) * camera.zoom)
 	var xs: Array[float] = [preferred.x, viewport_size.x * 0.5]
 	var ys: Array[float] = [preferred.y, viewport_size.y * 0.5]
 	for obstacle in bounds:
-		xs.append(obstacle.position.x - clearance)
-		xs.append(obstacle.end.x + clearance)
-		ys.append(obstacle.position.y - clearance)
-		ys.append(obstacle.end.y + clearance)
+		for offset in offsets:
+			xs.append(obstacle.position.x - clearance - offset.x)
+			xs.append(obstacle.end.x + clearance - offset.x)
+			ys.append(obstacle.position.y - clearance - offset.y)
 	var target := preferred
 	var closest := INF
-	var view := Rect2(Vector2.ZERO, viewport_size).grow(-clearance)
+	var visible_before := 0
+	var most_visible := 0
+	if frame_guides:
+		var current := world.map.get_canvas_transform() * origin
+		visible_before = _visible_focus_points(current, offsets, view, bounds, clearance)
+		if visible_before == offsets.size():
+			return
 	for x in xs:
 		for y in ys:
 			var candidate := Vector2(x, y).round()
-			if not view.has_point(candidate) or bounds.any(func(rect: Rect2) -> bool: return rect.grow(clearance * 0.5).has_point(candidate)):
+			var visible := _visible_focus_points(candidate, offsets, view, bounds, clearance)
+			if visible == 0:
 				continue
 			var distance := candidate.distance_squared_to(preferred)
-			if distance < closest:
+			if visible > most_visible or (visible == most_visible and distance < closest):
+				most_visible = visible
 				closest = distance
 				target = candidate
-	camera.position = world.route_service.cell_to_world(cell) + (viewport_size * 0.5 - target) / camera.zoom
+	# Keep the current framing if moving would expose no extra placement sites.
+	if visible_before > 0 and most_visible <= visible_before:
+		return
+	camera.position = origin + (viewport_size * 0.5 - target) / camera.zoom
 	camera.force_update_scroll()
+
+func _visible_focus_points(target: Vector2, offsets: Array[Vector2], view: Rect2, bounds: Array[Rect2], clearance: float) -> int:
+	var visible := 0
+	for offset in offsets:
+		var point := target + offset
+		if view.has_point(point) and not bounds.any(func(rect: Rect2) -> bool: return rect.grow(clearance * 0.5).has_point(point)):
+			visible += 1
+	return visible
 
 func _talk_character(character: StoryCharacter) -> void:
 	if story.is_modal or Router.has_overlay():
@@ -396,7 +455,8 @@ func _talk_character(character: StoryCharacter) -> void:
 	if _chapter_active:
 		chapter.talk(character)
 	elif world.campaign_island != null:
-		story.play("%s_topic" % str(character.id).to_lower())
+		var default_cue := StringName("%s_topic" % str(character.id).to_lower())
+		story.play(str(world.campaign_island.conversation_cues.get(character.id, default_cue)))
 	else:
 		story.play(str(character.topic))
 
@@ -417,6 +477,12 @@ func _on_story_modal_changed(modal: bool) -> void:
 			_construction.hide()
 		if is_instance_valid(nest_popup):
 			nest_popup.hide()
+	else:
+		hud.set_colony_preview(false)
+
+func _on_story_cue_reached(cue: StringName) -> void:
+	if cue == &"show_colony":
+		hud.set_colony_preview(true)
 
 func _travel(layout: Dictionary) -> void:
 	layout["save_path"] = _save_path
@@ -450,6 +516,8 @@ func _cell_at(point: Vector2) -> Vector2i:
 	return map.local_to_map(map.get_global_transform_with_canvas().affine_inverse() * point)
 
 func _click_cell(cell: Vector2i) -> void:
+	if chapter == zero_chapter and zero_chapter.try_repair(cell):
+		return
 	var gate := world.registry.at(cell) as Gate
 	if gate == null or not gate.colony_owned or Router.has_overlay() or campaign_panel.visible:
 		_inspect_building(cell)
@@ -470,14 +538,8 @@ func _inspect_building(cell: Vector2i) -> void:
 		story.flash_warning("ui.chapter.nest_secret")
 		return
 	var building: Building = world.registry.at(cell)
-	if _chapter_active and building is CargoShip:
-		if chapter.can_evacuate():
-			chapter.evacuate()
-		else:
-			story.flash_warning(chapter.ship_unavailable_hint())
-		return
 	hud.navigation_panel.inspect_cell(cell)
-	if (building is House or building is Canteen) and world.logistics.owns(building):
+	if (building is House or building is Canteen or building is CargoShip) and world.logistics.owns(building):
 		camera.dragging = false
 		if Router.top_overlay() == null:
 			_open_nest_popup(building)
@@ -488,8 +550,27 @@ func _open_nest_popup(building: Building) -> void:
 	var popup: NestMenu = NEST_POPUP.instantiate()
 	popup.payload = {"world": world, "building": building}
 	popup.close_requested.connect(func(_menu: MenuBase): _dismiss_visible_nest_popup())
+	popup.departure_requested.connect(_depart_on_ship.bind(building as CargoShip))
 	nest_popup = popup
 	$PopupLayer/NestPopups.add_child(popup)
+	_refresh_ship_departure()
+
+func _refresh_ship_departure() -> void:
+	if not is_instance_valid(nest_popup.ship):
+		return
+	if _chapter_active:
+		var ready_to_board := chapter.can_evacuate()
+		nest_popup.set_departure("ui.chapter.evacuate", ready_to_board, "" if ready_to_board else chapter.ship_unavailable_hint())
+	elif world.endless and world.voyage != null:
+		nest_popup.set_departure("ui.ship.depart", world.voyage.can_depart(nest_popup.ship), "ui.ship.loading")
+
+func _depart_on_ship(ship: CargoShip) -> void:
+	if _chapter_active and chapter.can_evacuate():
+		_dismiss_visible_nest_popup()
+		chapter.evacuate()
+	elif world.voyage != null and world.voyage.can_depart(ship):
+		_dismiss_visible_nest_popup()
+		world.voyage.depart(ship)
 
 func _dismiss_visible_nest_popup() -> bool:
 	if not is_instance_valid(nest_popup) or not nest_popup.is_visible_in_tree():
@@ -541,11 +622,9 @@ func _select_section(section: StringName) -> void:
 	if _section in [&"build", &"tasks"]:
 		hud.navigation_panel.inspect_cell(null)
 	hud.set_section(_section)
-	if _section == &"tasks" and is_instance_valid(_construction):
-		_construction.select_order()
+	if is_instance_valid(_construction):
+		_construction.suspend_editing()
 		hud.set_task_selection(null)
-	elif is_instance_valid(_construction):
-		_construction.set_palette_visible(false)
 
 func _hover_build_catalog() -> void:
 	if not _active or Router.is_navigating() or story.is_modal or Router.has_overlay() or campaign_panel.visible or is_instance_valid(_follow_actor):
@@ -555,6 +634,12 @@ func _hover_build_catalog() -> void:
 	if not is_instance_valid(_construction):
 		_create_construction_panel()
 	_construction.toggle_picker()
+
+func _on_construction_requested() -> void:
+	if _chapter_active and chapter == zero_chapter and not _building_active():
+		_select_section(&"build")
+		return
+	_dismiss_build_catalog()
 
 func _dismiss_build_catalog() -> void:
 	if story.is_modal or Router.has_overlay() or campaign_panel.visible:
@@ -591,11 +676,11 @@ func _create_construction_panel() -> void:
 	context.apply_button = hud.construction_apply_button()
 	context.pan_button = hud.construction_pan_button()
 	context.obstacles = _construction_obstacles
-	context.dismiss_map_popup = _dismiss_visible_nest_popup
 	if hud.task_panel != null:
 		context.task_bounds = hud.task_panel.visible_bounds
 	if _chapter_active:
 		context.allow_tool = chapter.allows_tool
+		context.demolition_unlocked = chapter.demolition_unlocked()
 	_construction = CONSTRUCTION_PANEL.instantiate()
 	_construction.payload = context
 	_construction.map_inspection_requested.connect(_inspect_secondary_cell)
@@ -608,9 +693,21 @@ func _create_construction_panel() -> void:
 		_construction.demolition_rejected.connect(prologue.demolition_rejected)
 	_construction.placement_drafted.connect(story.clear_reprimand)
 	_construction.draft_pricing_changed.connect(hud.set_draft_prices)
+	_construction.suspend_requested.connect(_dismiss_build_catalog)
 	_construction.close_requested.connect(_close_construction_panel)
 	$ConstructionLayer.add_child(_construction)
 	_update_construction_dock()
+
+func _begin_upgrade_construction(option: BuildOption) -> void:
+	if story.is_modal or Router.has_overlay() or campaign_panel.visible:
+		return
+	if _chapter_active and not chapter.allows_section(&"build"):
+		chapter.reprimand()
+		return
+	if not is_instance_valid(_construction):
+		_create_construction_panel()
+	_activate_build_catalog()
+	_construction.show_catalog(_last_build_category, option.id, true)
 
 func _begin_royal_order(task_id: StringName, variant_id: StringName) -> void:
 	if story.is_modal:
@@ -628,7 +725,7 @@ func _begin_royal_order(task_id: StringName, variant_id: StringName) -> void:
 	_construction.select_order(order)
 	hud.set_task_selection(order)
 	if _chapter_active and chapter.guide_cell() != TileGrid.NO_CELL:
-		_focus_chapter_cell(chapter.guide_cell())
+		_focus_chapter_cell(chapter.guide_cell(), true)
 	camera.dragging = false
 	camera.enabled_input = false
 	selection.clear()

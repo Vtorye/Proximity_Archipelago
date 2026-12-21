@@ -1,9 +1,12 @@
 [gd_resource type="Resource" script_class="StoryCharacter" format=3]
 
+[ext_resource type="PackedScene" path="res://visual_novel/portraits/military/portrait.tscn" id="portrait"]
 [ext_resource type="Script" path="res://visual_novel/characters/story_character.gd" id="character"]
 
 [resource]
 script = ExtResource("character")
 id = &"Military"
 display_name = "ui.zero.military"
+default_portrait = ExtResource("portrait")
 voice_pitch = 0.75
+topic = &"military_topic"

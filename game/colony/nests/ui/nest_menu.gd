@@ -2,9 +2,13 @@ class_name NestMenu
 extends MenuBase
 ## Per-building inventory and orders, with resident management for nests.
 
+signal departure_requested
+
 var world: World
 var house: House
 var canteen: Canteen
+var ship: CargoShip
+var warehouse: Warehouse
 var controls: Dictionary[StringName, Button] = {}
 @onready var _inventory_tab: VBoxContainer = %InventoryTab
 @onready var _residents_tab: VBoxContainer = %ResidentsTab
@@ -25,13 +29,16 @@ func _ready() -> void:
 	var building := payload.get("building") as Building
 	house = building as House
 	canteen = building as Canteen
-	if not is_instance_valid(world) or (house == null and canteen == null) or not world.logistics.owns(building):
+	ship = building as CargoShip
+	warehouse = building as Warehouse
+	if not is_instance_valid(world) or (warehouse == null and canteen == null) or not world.logistics.owns(building):
 		close_requested.emit.call_deferred(self)
 		return
 	var is_canteen := canteen != null
-	%Title.visible = not is_canteen
-	if is_canteen:
-		%WindowHeader.set_title(canteen.display_title())
+	var is_ship := ship != null
+	%Title.visible = house != null
+	if house == null:
+		%WindowHeader.set_title(building.display_title())
 	else:
 		%Title.text = house.display_title()
 	controls[&"close"] = %WindowHeader.toggle
@@ -42,8 +49,12 @@ func _ready() -> void:
 	controls[&"orders"] = %Orders
 	%Orders.pressed.connect(AppSettings.play_click)
 	%Orders.pressed.connect(_show_tab.bind(&"orders"))
-	%Residents.visible = not is_canteen
-	_funds.visible = not is_canteen
+	%Residents.visible = house != null
+	_funds.visible = house != null
+	if is_ship:
+		%Depart.pressed.connect(AppSettings.play_click)
+		%Depart.pressed.connect(func(): departure_requested.emit())
+		controls[&"depart"] = %Depart
 	for type in world.inventory.registered_types():
 		if type.id == WorldInventory.CURRENCY_ID or (is_canteen and type.id != WorldInventory.FOOD_ID):
 			continue
@@ -53,7 +64,7 @@ func _ready() -> void:
 		%InventoryGrid.add_child(line)
 		var row: NestOrderRow = preload("res://game/colony/nests/ui/nest_order_row.tscn").instantiate()
 		var order_limit := canteen.food_capacity if is_canteen else WorldInventory.order_limit()
-		row.configure(type, order_limit, WorldInventory.order_limit(), not is_canteen)
+		row.configure(type, order_limit, WorldInventory.order_limit(), warehouse != null)
 		row.minimum_changed.connect(_set_order.bind(str(type.id), "min"))
 		row.maximum_changed.connect(_set_order.bind(str(type.id), "max"))
 		row.owed_changed.connect(_set_owed.bind(str(type.id)))
@@ -61,7 +72,7 @@ func _ready() -> void:
 		_order_rows[str(type.id)] = row
 	if is_canteen:
 		canteen.food_request_changed.connect(refresh)
-	else:
+	elif house != null:
 		_setup_residents()
 	world.inventory.changed.connect(refresh)
 	building.tree_exiting.connect(func(): close_requested.emit(self))
@@ -90,6 +101,18 @@ func _setup_residents() -> void:
 	world.population.changed.connect(refresh)
 
 ## Typed views are exposed for native UI interaction without knowing their hierarchy.
+func set_lesson_hint(message: String) -> void:
+	if %LessonHint.text != message:
+		%LessonHint.text = message
+		%LessonHint.visible = not message.is_empty()
+		%WindowHeader.queue_layout()
+
+func set_departure(action: String, enabled: bool, hint: String) -> void:
+	%Depart.visible = true
+	%Depart.text = action
+	%Depart.disabled = not enabled
+	%Depart.tooltip_text = "" if enabled else hint
+
 func order_row(resource_id: StringName) -> NestOrderRow:
 	return _order_rows.get(str(resource_id)) as NestOrderRow
 
@@ -106,16 +129,16 @@ func _show_tab(key: StringName) -> void:
 	controls[key].set_pressed_no_signal(true)
 
 func _set_order(value: float, id: String, field: String) -> void:
-	if is_instance_valid(house):
-		house.set_order(id, field, roundi(value))
+	if is_instance_valid(warehouse):
+		warehouse.set_order(id, field, roundi(value))
 	elif is_instance_valid(canteen):
 		canteen.set_food_order(field, roundi(value))
 	refresh()
 
 ## The value is saved as soon as it changes; it is the total still owed for this resource.
 func _set_owed(value: float, id: String) -> void:
-	if is_instance_valid(house):
-		house.request(id, roundi(value))
+	if is_instance_valid(warehouse):
+		warehouse.request(id, roundi(value))
 		refresh()
 	elif is_instance_valid(canteen):
 		canteen.request_food(roundi(value))
@@ -129,20 +152,23 @@ func _kill(role: AntAgent.Role) -> void:
 	refresh()
 
 func refresh() -> void:
-	if not is_instance_valid(world) or (not is_instance_valid(house) and not is_instance_valid(canteen)):
+	if not is_instance_valid(world) or (not is_instance_valid(warehouse) and not is_instance_valid(canteen)):
 		return
 	var used: int
 	var capacity: int
 	if is_instance_valid(canteen):
 		used = world.inventory.depot_fill(canteen)
 		capacity = canteen.food_capacity
+	elif is_instance_valid(ship):
+		used = ship.fill()
+		capacity = ship.storage_capacity
 	elif house.is_main_nest:
 		used = world.inventory.storage_load(world.logistics.store_of(house))
 		capacity = WorldInventory.base_capacity()
 	else:
 		used = world.inventory.depot_fill(house)
 		capacity = house.storage_capacity
-	_capacity.text = tr("ui.storage.fill") % [used, capacity] if world.inventory.quantities_known else tr("ui.storage.unlimited")
+	_capacity.text = tr("ui.storage.fill") % [used, capacity] if ship != null or world.inventory.quantities_known else tr("ui.storage.unlimited")
 	for id in _order_rows:
 		var row: NestOrderRow = _order_rows[id]
 		var type: ResourceType = row.resource_type
@@ -156,12 +182,17 @@ func refresh() -> void:
 			maximum = canteen.food_maximum
 			owed = canteen.requested_food
 		else:
-			stock = world.inventory.nest_quantity(house, world.logistics.main_nest, type)
-			var order: Dictionary = house.order_of(id)
+			if is_instance_valid(ship):
+				stock = ship.manifest.get(id, 0)
+				for field in [row.minimum_input, row.maximum_input, row.owed_input]:
+					field.editable = ship.accepting_cargo
+			else:
+				stock = world.inventory.nest_quantity(house, world.logistics.main_nest, type)
+			var order := warehouse.order_of(id)
 			minimum = int(order.min)
 			maximum = int(order.max)
-			owed = int(house.requests.get(id, 0))
-		var display_amount: String = world.inventory.display_amount(type, stock)
+			owed = int(warehouse.requests.get(id, 0))
+		var display_amount: String = str(stock) if ship != null else world.inventory.display_amount(type, stock)
 		_stock_labels[type.id].set_amount(display_amount)
 		row.refresh(display_amount, minimum, maximum, owed)
 	if is_instance_valid(house):

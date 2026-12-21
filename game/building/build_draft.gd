@@ -39,17 +39,7 @@ func paint(option: BuildOption, cell: Vector2i, order: TaskBuildOrder = null) ->
 		return true
 	if not last_result.allowed(): return false
 	var prior_order: BuildCommand
-	if order != null and order.task.build_count > 1:
-		if previous != null and previous.order != null and previous.order.task == order.task and previous.cell == cell:
-			return true
-		var count := 0
-		for command in _commands:
-			if command.order != null and command.order.task == order.task:
-				count += 1
-		if not controller.can_place_order.call(order, count):
-			last_result = PlacementCheck.result(PlacementCheck.Code.INSTANCE_LIMIT)
-			return false
-	elif order != null:
+	if order != null:
 		for command in _commands:
 			if command.order != null and command.order.task == order.task:
 				prior_order = command

@@ -10,7 +10,7 @@ var waiting_for_work := false
 func decide(foodless: bool) -> void:
 	if foodless:
 		ant.transport.carrying = false
-	plan = ant.planner.plan_work(ant, ant.home, ant.needs, ant.speed, ant.work_time, ant._meal, workplace, ant.carry_capacity)
+	plan = ant.planner.plan_work(ant, ant.home, ant.needs, ant.unloaded_speed, ant.work_time, ant._meal, workplace, ant.carry_capacity)
 	if plan != null and plan.meal_route != null:
 		waiting_for_work = false
 		workplace = null
@@ -65,7 +65,7 @@ func arrive() -> void:
 	if not AntProfile.in_assignment_radius(ant.assignment_origin(), cell, ant.definition.assignment_radius):
 		ant._seek_food()
 		return
-	if plan == null or not is_instance_valid(workplace) or not ant.planner.can_finish_work(cell, ant.home, ant.needs, ant.speed, plan.work_seconds, plan.foodless, not workplace.uses_local_inputs()) or not workplace.begin_work(ant):
+	if plan == null or not is_instance_valid(workplace) or not ant.planner.can_finish_work(cell, ant.home, ant.needs, ant.unloaded_speed, plan.work_seconds, plan.foodless, not workplace.uses_local_inputs()) or not workplace.begin_work(ant):
 		ant._seek_food()
 		return
 	ant._set_status(AntAgent.Status.WORKING)
@@ -82,7 +82,7 @@ func reconsider() -> void:
 		ant.planner.inventory.release(ant._meal)
 		ant._meal = null
 	var cell := ant.route_service.world_to_cell(ant.global_position)
-	if not ant.planner.can_finish_work(cell, ant.home, ant.needs, ant.speed, ant._timer, plan.foodless, not workplace.uses_local_inputs()):
+	if not ant.planner.can_finish_work(cell, ant.home, ant.needs, ant.unloaded_speed, ant._timer, plan.foodless, not workplace.uses_local_inputs()):
 		ant._seek_food()
 
 func release() -> void:

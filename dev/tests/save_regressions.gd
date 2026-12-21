@@ -1,11 +1,11 @@
 extends RefCounted
 ## Save boundaries preserve residents, slot companions and temporary building lifetimes.
 
-func _world(test: Node, physical := true) -> World:
+func _world(test: Node, physical := true, endless := false) -> World:
 	var tiles: Array = []
 	for y in range(6):
 		for x in range(10): tiles.append([x, y, 3, 0, 0, 0])
-	var world := LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [[0, 2, "build/base_nest"], [0, 1, "Food"]]})
+	var world := LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [[0, 2, "build/base_nest"], [0, 1, "Food"]], "endless": endless})
 	world.auto_start = false
 	world.build_controller.physical_construction = physical
 	test.add_child(world)
@@ -55,6 +55,7 @@ func run(test: Node) -> void:
 	world.free()
 	await test.get_tree().process_frame
 	_test_slot_deletion(test, snapshot)
+	_test_endless_walls(test)
 	await _test_lifetime(test)
 	await _test_physical_lifetime(test)
 	var invalid_option: SceneBuildOption = load("res://game/colony/nests/barracks.tres").duplicate(true)
@@ -62,6 +63,23 @@ func run(test: Node) -> void:
 	var invalid_building: Building = invalid_option.scene.instantiate()
 	test.expect(not invalid_building.setup(Vector2i.ZERO, invalid_option), "a temporary building without an authored lifetime Timer is rejected during setup")
 	invalid_building.free()
+
+func _test_endless_walls(test: Node) -> void:
+	var world := _world(test, true, true)
+	var wall := load("res://game/combat/defenses/wall.tres") as SceneBuildOption
+	var legacy := SessionSave.capture(world)
+	test.expect(legacy.options.has("wall"), "endless games without waves start with walls unlocked")
+	legacy.options.erase("wall")
+	var restored := _world(test, true, true)
+	test.expect(SessionSave.apply(restored, legacy) and restored.build_controller.options.has(wall),
+		"legacy endless saves without waves gain the wall option")
+	var cell := Vector2i(3, 2)
+	test.expect(restored.build_controller.try_build(wall, cell), "endless games without waves can start building a wall")
+	var pending := SessionSave.capture(restored)
+	test.expect(not pending.sites.is_empty() and SessionSave.is_valid_snapshot(pending),
+		"a pending wall validates against a fresh snapshot probe without waves")
+	world.free()
+	restored.free()
 
 func _test_malformed_snapshots(test: Node, snapshot: Dictionary) -> void:
 	var cases: Dictionary[String, Callable] = {

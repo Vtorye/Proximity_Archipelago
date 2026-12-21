@@ -53,3 +53,8 @@ Military: ui.campaign.story.military_topic
 ~ spider_topic
 Spider: ui.campaign.story.spider_topic
 => END
+
+~ bay_worker_progression
+Worker: ui.campaign.story.bay_worker_progression
+Worker: ui.campaign.story.bay_worker_woodcutters
+=> END

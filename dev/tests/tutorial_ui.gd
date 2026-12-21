@@ -176,7 +176,7 @@ func _run() -> void:
 			expect(screen.save_game("user://loading.save") == OK, "the loading phase saves")
 			await _reload("user://loading.save")
 			_boat = _chapter.ship()
-			expect(screen.world.logistics.cargo_receiver == _boat, "loading restores its receiver")
+			expect(screen.world.logistics.owns(_boat), "loading restores its receiver")
 		if _chapter.can_evacuate():
 			break
 	expect(saved_cargo and _chapter.can_evacuate(), "carriers resume loading and make evacuation possible")
@@ -184,11 +184,12 @@ func _run() -> void:
 		print("CHAPTER STALLED ", _chapter.status_text(), " ants ", screen.world.population.count())
 		get_tree().quit(1)
 		return
-	expect(_boat.manifest.values().all(func(amount): return int(amount) <= 100), "each resource stays within ship capacity")
+	expect(_boat.fill() == 150, "the story's three orders fill the shared cargo hold")
 	await _capture("06-ship-and-cargo")
 	screen._focus_chapter_cell(_chapter.rules.ship_cell)
 	await frames(2)
 	await click_at(cell_point(_chapter.rules.ship_cell))
+	await click(screen.nest_popup.controls[&"depart"])
 	expect(_chapter.stage == FirstChapter.Stage.ESCORT and screen.world.queen.walking, "the evacuation button starts the queen's road journey")
 	await frames(15)
 	expect(screen.save_game("user://escort.save") == OK, "the moving queen saves")
@@ -204,7 +205,7 @@ func _run() -> void:
 	expect(screen.world.voyage.departed and _chapter.stage == FirstChapter.Stage.COMPLETE, "arrival and the ending unlock travel")
 	expect(screen.world.voyage.travelling_characters.has("Worker") and screen.world.voyage.travelling_characters.has("Courier"), "both companions board")
 	var manifest: Dictionary = screen.world.voyage.departure_manifest.duplicate()
-	expect(manifest.values().all(func(amount): return int(amount) >= 50 and int(amount) <= 100), "the next island receives bounded loaded supplies")
+	expect(manifest.values().all(func(amount): return int(amount) == 50), "the next island receives the loaded supplies")
 	await frames(4)
 	await click(screen.campaign_panel.get_node("%Destination1"))
 	await _navigation()
@@ -258,7 +259,8 @@ func _practice_controls() -> void:
 	await frames(2)
 	expect(not screen.camera.position.is_equal_approx(camera_before), "LMB dragging actually moves the tutorial camera")
 	expect(_chapter.stage == FirstChapter.Stage.CAMERA_LESSON and not screen.story.is_modal, "the first pan leaves time to practice")
-	expect(not done.disabled, "moving the camera enables Done")
+	var combined := _chapter is ZeroChapter
+	expect(done.disabled == combined, "combined practice still requires a zoom after the first pan")
 	await frames(80)
 	expect(_chapter.stage == FirstChapter.Stage.CAMERA_LESSON and not screen.story.is_modal, "dialogue does not interrupt a held camera gesture")
 	press.pressed = false
@@ -269,23 +271,33 @@ func _practice_controls() -> void:
 	await frames(80)
 	expect(_chapter.stage == FirstChapter.Stage.CAMERA_LESSON and not screen.story.is_modal, "releasing the mouse and waiting never completes practice automatically")
 	await _capture("00-camera-done")
-	await click(done)
-	await _dialogue()
-	expect(_chapter.stage == FirstChapter.Stage.ZOOM_LESSON, "dragging the map unlocks zoom practice")
-	expect(done.is_visible_in_tree() and done.disabled, "zoom practice has its own disabled Done button until zoom changes")
-	await frames(20)
-	expect(_chapter.stage == FirstChapter.Stage.ZOOM_LESSON, "the zoom lesson waits for actual zoom input")
+	var practice := FirstChapter.Stage.CAMERA_LESSON if combined else FirstChapter.Stage.ZOOM_LESSON
+	if not combined:
+		await click(done)
+		await _dialogue()
+		expect(_chapter.stage == FirstChapter.Stage.ZOOM_LESSON, "dragging the map unlocks zoom practice")
+		expect(done.is_visible_in_tree() and done.disabled, "zoom practice has its own disabled Done button until zoom changes")
+		await frames(20)
+		expect(_chapter.stage == FirstChapter.Stage.ZOOM_LESSON, "the zoom lesson waits for actual zoom input")
 	await click(screen.hud.controls[&"zoom_out"])
 	await frames(2)
-	expect(_chapter.stage == FirstChapter.Stage.ZOOM_LESSON and not screen.story.is_modal, "the first zoom leaves time to experiment")
+	expect(_chapter.stage == practice and not screen.story.is_modal, "the first zoom leaves time to experiment")
 	expect(not done.disabled, "changing the zoom enables Done")
 	await click(screen.hud.controls[&"zoom_in"])
-	expect(_chapter.stage == FirstChapter.Stage.ZOOM_LESSON and not screen.story.is_modal, "the player can try both zoom directions before dialogue returns")
+	expect(_chapter.stage == practice and not screen.story.is_modal, "the player can try both zoom directions before dialogue returns")
 	await frames(80)
-	expect(_chapter.stage == FirstChapter.Stage.ZOOM_LESSON and not screen.story.is_modal, "zoom practice waits indefinitely for Done")
+	expect(_chapter.stage == practice and not screen.story.is_modal, "zoom practice waits indefinitely for Done")
 	await _capture("00-zoom-done")
 	await click(done)
+	await _dialogue("ui.story.tutorial.colony")
+	var summary: ColonySummary = screen.hud.colony_summary
+	expect(screen.story.is_modal and not summary.is_visible_in_tree(), "the colony panel is hidden before the Queen points to the stocks")
+	await _dialogue("ui.chapter.infinite_claim")
+	expect(screen.story.is_modal and summary.is_visible_in_tree() and summary.is_expanded(), "the Queen opens the colony panel on the infinity line")
+	var totals: RichTextLabel = summary.get_node("%Totals")
+	expect(totals.is_visible_in_tree() and totals.get_parsed_text().contains("∞"), "the open colony panel shows the infinity symbol")
 	await _dialogue()
+	expect(not summary.is_expanded(), "the colony panel returns to its regular state after the dialogue")
 	expect(_chapter.stage == FirstChapter.Stage.TALK_LESSON, "Shuti asks who can explain roads")
 	expect(not done.is_visible_in_tree(), "Done is hidden after camera lessons")
 	await click(screen.hud.controls[&"talk"])
@@ -306,21 +318,33 @@ func _talk_to(character_id: StringName) -> void:
 			return
 	expect(false, "the requested character is present in Talk")
 
-func _order(task: TaskSpec, building_id: StringName, cell: Vector2i) -> void:
-	await click(screen.hud.get_node("%TasksTab"))
+func _order(task: TaskSpec, building_id: StringName, cell: Vector2i, focus_placement := true) -> void:
+	if not screen.hud.task_panel.is_visible_in_tree():
+		await click(screen.hud.get_node("%TasksTab"))
 	var category: Button = screen.hud.task_panel.get_node("%Category")
 	if not category.button_pressed:
 		await click(category)
 	for request: TaskRequest in screen.hud.task_panel.get_node("%Requests").get_children():
 		if request.task != task:
 			continue
-		for offer: TaskOffer in request.get_node("%Offers").get_children():
+		var director: TaskDirector = screen.world.tasks
+		var slot := director.slots.find(task) + 1
+		expect(request.get_node("%Title").text == tr("ui.task.numbered_title") % [director.level, slot],
+			"the tutorial request uses the standard level and slot title")
+		var offers := request.get_node("%Offers").get_children()
+		for offer: TaskOffer in offers:
+			expect(_chapter.allows_order(task.id, offer.order.variant.id), "every visible offer is selectable")
+		await _capture("order-" + str(task.id))
+		for offer: TaskOffer in offers:
 			if offer.order.variant.building.id == building_id:
 				await click(offer.placement)
-				screen._focus_chapter_cell(cell)
-				await frames(2)
+				if focus_placement:
+					screen._focus_chapter_cell(cell)
+					await frames(2)
+				else:
+					await _capture("placement-" + str(task.id))
 				await click_at(cell_point(cell))
-				expect(screen._construction.draft.size() == 1, "the second task has a drawn construction plan")
+				expect(screen._construction.draft.size() == 1, "the selected offer has a drawn construction plan")
 				await click(screen._construction.controls[&"apply"])
 				return
 	expect(false, "the follow-up order appears in Tasks")
@@ -358,15 +382,19 @@ func _window_controls(header: WindowHeader, movement: Vector2) -> void:
 func _saw_line(key: String) -> bool:
 	return _seen_lines.has(tr(key))
 
-func _dialogue() -> void:
+func _dialogue(stop_at := "") -> void:
 	for index in range(140):
 		if not screen.story.is_modal:
 			return
 		if screen.story._line != null:
-			_seen_lines.append(screen.story.get_node("%Dialogue").text)
+			var text: String = screen.story.get_node("%Dialogue").text
+			if not stop_at.is_empty() and text == tr(stop_at):
+				return
+			_seen_lines.append(text)
 		var entry: LineEdit = screen.story.get_node("%NameInput")
 		if screen.story.get_node("%NameWindow").visible:
 			if entry.text.is_empty():
+				await _capture("00-name")
 				var beat: Timer = screen.story.get_node("%NameBeat")
 				expect(beat.is_stopped(), "the name gag waits until typing begins")
 				entry.text = "A"

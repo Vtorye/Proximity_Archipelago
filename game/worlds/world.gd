@@ -59,9 +59,11 @@ func _ready() -> void:
 			return
 	else:
 		waves.process_mode = Node.PROCESS_MODE_DISABLED
-	var build_options: Array[BuildOption] = build_controller.initial_options()
+	var build_options: Array[BuildOption] = build_controller.initial_options(endless)
 	if waves.enabled:
-		build_options.append_array(waves.rules.defenses.options)
+		for option in waves.rules.defenses.options:
+			if not build_options.has(option):
+				build_options.append(option)
 	if art == null or not art.validate().is_empty():
 		push_error("Invalid world art catalog")
 		return
@@ -123,8 +125,8 @@ func _ready() -> void:
 	if supports_voyage():
 		voyage = Voyage.new()
 		voyage.configure(self, voyage_rules)
-	if tribute_effects != null and uses_tribute_ladder():
-		tribute_effects.configure(self)
+	if tribute_effects != null:
+		tribute_effects.configure(self, uses_tribute_ladder() or chapter_rules is ZeroChapterRules)
 	if campaign_island != null:
 		campaign_island.configure(self)
 	ready_for_play = true

@@ -15,6 +15,7 @@ signal navigation_requested
 signal construction_requested
 signal construction_hovered
 signal order_requested(task_id: StringName, variant_id: StringName)
+signal upgrade_construction_requested(option: BuildOption)
 signal section_requested(section: StringName)
 signal construction_bounds_changed
 signal zoom_in_requested
@@ -29,6 +30,7 @@ var progress: Dictionary[StringName, HudResourceGoal] = {}
 @onready var _toast: Label = %Toast
 var _toast_time := 0.0
 var _economy_visible := true
+var _colony_preview := false
 var _highlighted_control: StringName
 var _highlight_tween: Tween
 @onready var _warning: Label = %Warning
@@ -37,6 +39,7 @@ var _camera_settings: CameraSettings = preload("res://game/ui/map/default_camera
 var _zoom_level := _camera_settings.clamp_level(_camera_settings.initial_level)
 var _active_section: StringName
 var _navigation_mode := 0
+var _saved_plan_size := 0
 var _navigation_theme: Theme
 @onready var _objectives: PanelContainer = %Objectives
 var navigation: NavigationOverlay
@@ -48,6 +51,9 @@ var task_panel: TaskPanel
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED and is_instance_valid(_toast) and theme != _navigation_theme:
 		_refresh_navigation_theme.call_deferred()
+	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED) and is_node_ready():
+		# Hidden controls defer minimum_size_changed until they are shown.
+		_update_reserved_slot.call_deferred(%DraftToolbar)
 
 func configure(session: World, routes: NavigationOverlay, camera: WorldCamera) -> void:
 	_camera_settings = camera.settings
@@ -60,13 +66,13 @@ func configure(session: World, routes: NavigationOverlay, camera: WorldCamera) -
 func _ready() -> void:
 	_task_details.minimum_size_changed.connect(_fit_task_details.call_deferred)
 	for control: Control in [colony_summary, %Counters, %Routes, %Pause, %Build, %ColonyTab, %TasksTab,
-			%TalkTab, %ZoomOut, %Zoom, %ZoomIn]:
-		_update_tutorial_slot(control)
-		control.minimum_size_changed.connect(_update_tutorial_slot.bind(control))
+			%TalkTab, %ZoomOut, %Zoom, %ZoomIn, %DraftToolbar]:
+		_update_reserved_slot(control)
+		control.minimum_size_changed.connect(_update_reserved_slot.bind(control))
 	if world != null:
 		_build_hud()
 
-func _update_tutorial_slot(control: Control) -> void:
+func _update_reserved_slot(control: Control) -> void:
 	var slot := control.get_parent() as MarginContainer
 	slot.custom_minimum_size = control.get_combined_minimum_size()
 
@@ -119,6 +125,7 @@ func _build_hud() -> void:
 	%TalkTab.pressed.connect(AppSettings.play_click)
 	%TalkTab.pressed.connect(func(): section_requested.emit(&"talk"))
 	_bottom.resized.connect(construction_bounds_changed.emit)
+	_bottom.visibility_changed.connect(construction_bounds_changed.emit.call_deferred)
 	colony_summary.resized.connect(construction_bounds_changed.emit)
 	controls[&"zoom_out"] = %ZoomOut
 	%ZoomOut.pressed.connect(AppSettings.play_click)
@@ -137,6 +144,7 @@ func _build_hud() -> void:
 		task_panel.director = world.tasks
 		add_child(task_panel)
 		task_panel.order_requested.connect(_request_task_order)
+		task_panel.upgrade_construction_requested.connect(upgrade_construction_requested.emit)
 		task_panel.info_requested.connect(_show_task_details)
 		task_panel.upgrade_info_requested.connect(func(unlock: ProgressionUnlock): _show_task_details(unlock.option, unlock))
 		task_panel.tab_closed.connect(_task_details.hide)
@@ -185,6 +193,7 @@ func refresh() -> void:
 	_warning.text = "ui.hud.need_food" if world.inventory.available(food) < PRESENTATION.low_food_threshold else ""
 
 func _refresh_localized_labels() -> void:
+	_refresh_saved_plan()
 	%GoalTitle.text = tr("ui.hud.goal") % world.match_controller.target_amount
 	_on_time_changed(ceili(world.match_controller.time_remaining))
 	if world.combat != null:
@@ -206,19 +215,33 @@ func set_tutorial_controls(chapter: FirstChapter) -> void:
 	%TasksTab.visible = chapter.shows_control(&"tasks")
 	%MatchControls.self_modulate.a = 1.0 if %Routes.visible or %Pause.visible else 0.0
 	%Zoom.visible = chapter.shows_control(&"zoom")
+	%ZoomLabel.visible = %Zoom.visible
 	%ZoomIn.visible = %Zoom.visible
 	%ZoomOut.visible = %Zoom.visible
 	%ColonyTab.visible = chapter.shows_control(&"colony")
-	colony_summary.visible = %ColonyTab.visible
-	_refresh_counters()
+	_refresh_colony_panel()
 	%TalkTab.visible = chapter.shows_control(&"talk")
 	%Build.visible = chapter.shows_control(&"build")
-	_bottom.visible = %Zoom.visible or %Build.visible or %ColonyTab.visible or %TasksTab.visible or %TalkTab.visible
+	_refresh_bottom_visibility()
 
 func set_construction_controls_visible(enabled: bool) -> void:
-	%Undo.visible = enabled
-	%Apply.visible = enabled
-	%Move.visible = enabled
+	if %DraftToolbar.visible != enabled:
+		%DraftToolbar.visible = enabled
+		_refresh_bottom_visibility()
+
+func _refresh_bottom_visibility() -> void:
+	_bottom.visible = %Build.visible or %DraftToolbar.visible or %ColonyTab.visible or %TasksTab.visible or %TalkTab.visible or %Zoom.visible
+
+func set_saved_plan_size(count: int) -> void:
+	if _saved_plan_size == count:
+		return
+	_saved_plan_size = count
+	_refresh_saved_plan()
+
+func _refresh_saved_plan() -> void:
+	%SavedPlan.visible = _saved_plan_size > 0
+	if _saved_plan_size > 0:
+		%SavedPlanLabel.text = tr("ui.hud.saved_plan_one") if _saved_plan_size == 1 else tr("ui.hud.saved_plan_many") % _saved_plan_size
 
 func set_countdown_visible(enabled: bool) -> void:
 	_timer.visible = enabled
@@ -240,12 +263,19 @@ func highlight_control(id: StringName) -> void:
 func set_economy_visible(enabled: bool) -> void:
 	_economy_visible = enabled
 	colony_summary.set_totals_visible(enabled)
-	_refresh_counters()
+	_refresh_colony_panel()
 	_warning.visible = enabled
 	_waiting.visible = enabled
 
-func _refresh_counters() -> void:
-	%MatchStatus.visible = _economy_visible and colony_summary.visible
+func set_colony_preview(enabled: bool) -> void:
+	if _colony_preview != enabled:
+		_colony_preview = enabled
+		_refresh_colony_panel()
+
+func _refresh_colony_panel() -> void:
+	colony_summary.visible = %ColonyTab.visible or _colony_preview
+	colony_summary.set_expanded(_active_section == &"colony" or _colony_preview)
+	%MatchStatus.visible = _economy_visible and %ColonyTab.visible
 	%TopSpacer.visible = not %MatchStatus.visible
 
 func set_zoom(value: int) -> void:
@@ -313,7 +343,7 @@ func set_section(section: StringName) -> void:
 	%ColonyTab.set_pressed_no_signal(section == &"colony")
 	%TasksTab.set_pressed_no_signal(section == &"tasks")
 	%TalkTab.set_pressed_no_signal(section == &"talk")
-	colony_summary.set_expanded(section == &"colony")
+	_refresh_colony_panel()
 	var goals_panel: Control = task_panel if task_panel != null else _objectives
 	goals_panel.visible = section == &"tasks"
 	if section != &"tasks":

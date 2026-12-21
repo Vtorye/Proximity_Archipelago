@@ -6,4 +6,5 @@ appearance_sprite = NodePath("Sprite")
 script = ExtResource("script")
 kind = 1
 [node name="Sprite" type="Sprite2D" parent="."]
+scale = Vector2(0.125, 0.125)
 texture = ExtResource("art")

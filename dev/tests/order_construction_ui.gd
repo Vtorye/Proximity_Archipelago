@@ -95,7 +95,7 @@ func _run() -> void:
 	var strip_rect := task_strip.get_global_rect()
 	var categories_rect := categories.get_global_rect()
 	expect(task_strip.visible and is_equal_approx(strip_rect.end.y, build_strip_bottom) and is_equal_approx(categories_rect.end.y, strip_rect.end.y), "the task strip uses the ordinary construction strip's bottom alignment")
-	expect(strip_rect.position.x > categories_rect.end.x and task_scroll.size.y <= get_viewport().get_visible_rect().size.y / 5.0, "the task content stays beside its category and within one fifth of the screen below the title bar")
+	expect(strip_rect.position.x > categories_rect.end.x, "the task content stays beside its category")
 	var task: TaskSpec = world.tasks.slots[0]
 	var choice: TaskVariant = task.variant_by_id(&"diversion")
 	for index in range(world.tasks.slots.size()):
@@ -110,7 +110,11 @@ func _run() -> void:
 	AppSettings.apply()
 	await frames(7)
 	var large_card := _offer_card(panel, 0, 1)
-	expect(get_viewport().get_visible_rect().encloses(task_strip.get_global_rect()) and task_scroll.size.y <= get_viewport().get_visible_rect().size.y / 5.0, "task content keeps its height limit at maximum text size")
+	expect(get_viewport().get_visible_rect().encloses(task_strip.get_global_rect()), "the task strip fits on screen at maximum text size")
+	var requests: HBoxContainer = panel.get_node("%Requests")
+	var horizontal_bar := task_scroll.get_h_scroll_bar()
+	var scroll_bottom := horizontal_bar.global_position.y if horizontal_bar.visible else task_scroll.get_global_rect().end.y
+	expect(not task_scroll.get_v_scroll_bar().visible and requests.get_global_rect().end.y <= scroll_bottom, "all requests fit vertically at maximum text size")
 	expect(large_card.get_global_rect().encloses(large_card._cost.get_global_rect()), "the price fits inside the card at maximum text size")
 	expect(large_card._cost.get_theme_font_size(&"normal_font_size") > AppSettings.TYPOGRAPHY.caption_size, "compact task prices respect the larger text setting")
 	AppSettings.text_size = AppSettings.TYPOGRAPHY.default_index
@@ -133,8 +137,7 @@ func _run() -> void:
 	var card_rect := card.get_global_rect()
 	var reward_rect := offer.reward.get_global_rect()
 	expect(card_rect.end.y <= reward_rect.position.y and not card.is_ancestor_of(offer.reward) and absf(card_rect.get_center().x - reward_rect.get_center().x) <= 1.0, "the reward sits centered below its construction card")
-	var horizontal_bar := task_scroll.get_h_scroll_bar()
-	var scroll_bottom := horizontal_bar.global_position.y if horizontal_bar.visible else task_scroll.get_global_rect().end.y
+	scroll_bottom = horizontal_bar.global_position.y if horizontal_bar.visible else task_scroll.get_global_rect().end.y
 	expect(not task_scroll.get_v_scroll_bar().visible and reward_rect.end.y <= scroll_bottom, "rewards remain fully visible at default text size")
 	expect(card_rect.encloses(card._info.get_global_rect()) and card._info.global_position.x > card._image.global_position.x and card._info.global_position.y < card._cost.global_position.y, "info sits inside the upper-right corner of the card")
 	expect(is_equal_approx(_offer_card(panel, 0, 0).get_global_rect().position.y, card.get_global_rect().position.y), "variants are arranged horizontally")

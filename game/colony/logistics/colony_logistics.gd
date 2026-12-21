@@ -6,16 +6,16 @@ const TIMING := preload("res://game/navigation/navigation_timing.gd")
 
 var main_nest: House
 var construction: ConstructionService
-var cargo_receiver: CargoShip
 var inventory: WorldInventory
 var navigation: RouteService
 var _depots: Array[House] = []
 var _canteens: Array[Canteen] = []
 var _processors: Array[Workplace] = []
+var _ships: Array[CargoShip] = []
 var _fields: Dictionary[Building, NavigationField] = {}
 signal shipment_delivered(target: Building, type: ResourceType, amount: int)
-signal export_delivered(source: House, type: ResourceType, amount: int)
-signal stock_transferred(source: House, target: Building, type: ResourceType, amount: int)
+signal export_delivered(source: Warehouse, type: ResourceType, amount: int)
+signal stock_transferred(source: Warehouse, target: Building, type: ResourceType, amount: int)
 
 func configure(stock: WorldInventory, routes: RouteService, registry: BuildingRegistry) -> void:
 	inventory = stock
@@ -24,6 +24,8 @@ func configure(stock: WorldInventory, routes: RouteService, registry: BuildingRe
 	registry.removed.connect(_remove_building)
 
 func _add_building(building: Building) -> void:
+	if building is CargoShip and building.colony_owned:
+		_ships.append(building)
 	if building is Workplace and building.colony_owned and building.uses_local_inputs():
 		_processors.append(building)
 	if building is Canteen and building.colony_owned:
@@ -41,6 +43,9 @@ func _add_building(building: Building) -> void:
 	house.refresh_appearance()
 
 func _remove_building(building: Building) -> void:
+	if building is CargoShip:
+		_ships.erase(building)
+		_fields.erase(building)
 	if building is Workplace and _processors.has(building):
 		_processors.erase(building)
 		_fields.erase(building)
@@ -74,7 +79,7 @@ func owns(building: Building) -> bool:
 	if not is_instance_valid(building):
 		return false
 	if building is CargoShip:
-		return building == cargo_receiver and building.is_inside_tree() and building.accepting_cargo
+		return _ships.has(building)
 	if building is Canteen:
 		return _canteens.has(building)
 	if building is Workplace:
@@ -154,66 +159,78 @@ func _order_types() -> Array[ResourceType]:
 			list.append(type)
 	return list
 
-func _incoming_total(house: House) -> int:
+func _incoming_total(house: Warehouse) -> int:
 	var total := 0
 	for count in house.incoming.values():
 		total += int(count)
 	return total
 
-func order_for(house: House, type: ResourceType) -> Dictionary:
-	return house.order_of(str(type.id))
+func _order_stock(receiver: Warehouse, type: ResourceType) -> int:
+	if receiver is CargoShip:
+		return receiver.manifest.get(str(type.id), 0)
+	return inventory.stock_of(store_of(receiver as House), type)
 
-## Units a nest still wants: refill up to max once stock (plus incoming) drops below min,
-## plus any one-time request not yet on its way. Never more than free space.
+func _order_room(receiver: Warehouse, id: String) -> int:
+	if receiver is CargoShip:
+		return receiver.loading_room(id) if receiver.accepting_cargo else 0
+	return inventory.free_space(store_of(receiver as House)) - _incoming_total(receiver)
+
+## Refill to the maximum below the minimum or when accepting another warehouse's surplus.
+## One-time requests also contribute to demand, within the available space.
 func order_need(house: Building, type: ResourceType, accept_surplus := false) -> int:
-	if house is CargoShip:
-		return house.need(type) if owns(house) else 0
 	if not owns(house):
 		return 0
 	if house is Workplace:
 		return house.input_room(type, true)
 	if house is Canteen:
 		return house.food_needed(inventory.depot_quantity(house, type), accept_surplus) if type.id == WorldInventory.FOOD_ID else 0
+	var receiver := house as Warehouse
 	var id: String = str(type.id)
-	if int(house.requests.get(id, 0)) < 0:
+	if int(receiver.requests.get(id, 0)) < 0:
 		return 0
-	var order: Dictionary = order_for(house, type)
-	var have: int = inventory.stock_of(store_of(house), type) + int(house.incoming.get(id, 0))
+	var order := receiver.order_of(id)
+	var on_the_way: int = int(receiver.incoming.get(id, 0))
+	var have := _order_stock(receiver, type) + on_the_way
 	var wanted := 0
 	if accept_surplus or have < int(order.min):
 		wanted = int(order.max) - have
-	wanted = maxi(wanted, int(house.requests.get(id, 0)) - int(house.incoming.get(id, 0)))
-	var room: int = inventory.free_space(store_of(house)) - _incoming_total(house)
-	return maxi(0, mini(wanted, room))
+	wanted = maxi(wanted, int(receiver.requests.get(id, 0)) - on_the_way)
+	return maxi(0, mini(wanted, _order_room(receiver, id)))
 
-## Units a nest can give away without dropping below its own order minimum.
-func order_surplus(house: House, type: ResourceType) -> int:
-	var minimum: int = int(order_for(house, type).get("min", 0))
-	var stock := inventory.stock_of(store_of(house), type)
-	return maxi(0, stock - minimum)
+## Units a warehouse can give away without dropping below its own minimum.
+func order_surplus(source: Warehouse, type: ResourceType) -> int:
+	var id := str(type.id)
+	var minimum := int(source.order_of(id).min)
+	if source is CargoShip:
+		if not source.accepting_cargo:
+			return 0
+		minimum = maxi(minimum, source.required_amount(id))
+	return maxi(0, _order_stock(source, type) - minimum)
 
 ## Refill below a receiver's minimum, or distribute an overflowing donor's stock
 ## to any warehouse below its maximum. Manual shipments still need physical room.
-func transfer_amount(source: House, target: Building, type: ResourceType) -> int:
+func transfer_amount(source: Warehouse, target: Building, type: ResourceType) -> int:
 	if type == null or source == target or not owns(source) or not owns(target):
 		return 0
-	var stock := inventory.stock_of(store_of(source), type)
-	var overflow: bool = stock > int(order_for(source, type).max)
+	var id := str(type.id)
+	var overflow := _order_stock(source, type) > int(source.order_of(id).max)
 	var wanted := order_need(target, type, overflow)
-	var exported := maxi(0, -int(source.requests.get(str(type.id), 0)))
-	if exported > 0 and target is House and int(target.requests.get(str(type.id), 0)) >= 0:
-		var room := inventory.free_space(store_of(target)) - _incoming_total(target)
-		wanted = maxi(wanted, mini(exported, room))
-	return maxi(0, mini(mini(order_surplus(source, type), wanted), inventory.available(type)))
+	var exported := maxi(0, -int(source.requests.get(id, 0)))
+	if exported > 0 and target is Warehouse and int(target.requests.get(id, 0)) >= 0:
+		wanted = maxi(wanted, mini(exported, _order_room(target, id)))
+	var surplus := order_surplus(source, type)
+	if source is House:
+		surplus = mini(surplus, inventory.available(type))
+	return maxi(0, mini(surplus, wanted))
 
 class StockOrder:
-	var source: House
+	var source: Warehouse
 	var target: Building
 	var type: ResourceType
 	var amount: int
 	var pickup: Route
 
-	func _init(origin: House, destination: Building, resource: ResourceType, quantity: int, approach: Route) -> void:
+	func _init(origin: Warehouse, destination: Building, resource: ResourceType, quantity: int, approach: Route) -> void:
 		source = origin
 		target = destination
 		type = resource
@@ -236,25 +253,27 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, o
 	var fields: Dictionary[Building, NavigationField] = {}
 	var lowest := INF
 	var houses := nests()
+	var warehouses: Array[Warehouse] = []
+	warehouses.assign(houses)
+	warehouses.append_array(_ships)
 	var targets: Array[Building] = []
 	targets.assign(houses)
 	targets.append_array(_canteens)
 	targets.append_array(_processors)
-	if owns(cargo_receiver):
-		targets.append(cargo_receiver)
+	targets.append_array(_ships)
 	var types := _order_types()
 	var pending: Dictionary[House, bool] = {}
 	if construction != null: pending = construction.pending_supply_sources()
 	var surplus_by_type: Dictionary[ResourceType, Dictionary] = {}
 	for type in types:
-		var sources: Dictionary[House, int] = {}
-		for house in houses:
-			var surplus := order_surplus(house, type)
-			if surplus > 0: sources[house] = surplus
+		var sources: Dictionary[Warehouse, int] = {}
+		for warehouse in warehouses:
+			var surplus := order_surplus(warehouse, type)
+			if surplus > 0: sources[warehouse] = surplus
 		if not sources.is_empty(): surplus_by_type[type] = sources
 	for target in targets:
 		for type in surplus_by_type:
-			var sources: Dictionary[House, int] = surplus_by_type[type]
+			var sources: Dictionary[Warehouse, int] = surplus_by_type[type]
 			var priority: bool = target is CargoShip and target.required_need(type) > 0
 			for source in sources:
 				if not priority and (best_priority or pending.has(source)):
@@ -309,8 +328,6 @@ func nearest_output(from_cell: Vector2i, capacity: int, can_collect: Callable, o
 	return nearest
 
 func _field(house: Building) -> NavigationField:
-	if house is CargoShip:
-		return navigation.reverse_field(house.entry_cells())
 	var field: NavigationField = _fields.get(house)
 	if field == null or field.revision != navigation.revision:
 		field = navigation.reverse_field(house.entry_cells(), field)

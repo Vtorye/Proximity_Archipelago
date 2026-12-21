@@ -106,7 +106,17 @@ func shows_control(control: StringName) -> bool:
 	return true
 
 func allows_section(section: StringName) -> bool:
-	return section == &"build" and stage in [Stage.ROAD, Stage.FREE_BUILD, Stage.DEMOLITION, Stage.WORK, Stage.MAGIC, Stage.SUPPLIES, Stage.ATTACK] or section == &"tasks" and stage in [Stage.ROYAL_ORDER, Stage.SECOND_ORDER] or section == &"talk" or section == &"colony"
+	match section:
+		&"talk", &"colony":
+			return true
+		&"build", &"tasks":
+			if stage in [Stage.INTRO, Stage.PAUSE_LESSON, Stage.CAMERA_LESSON, Stage.ZOOM_LESSON, Stage.TALK_LESSON]:
+				return false
+			return section == &"build" or stage not in [Stage.ROAD, Stage.FOOD]
+	return false
+
+func demolition_unlocked() -> bool:
+	return stage >= Stage.DEMOLITION and stage <= Stage.COMPLETE
 
 func allows_order(task_id: StringName, variant_id: StringName) -> bool:
 	if stage == Stage.ROYAL_ORDER:
@@ -119,8 +129,9 @@ func allows_order(task_id: StringName, variant_id: StringName) -> bool:
 func allows_tool(option: BuildOption, _order: TaskBuildOrder = null) -> bool:
 	if _scripted:
 		return true
-	if stage == Stage.DEMOLITION and not story.is_modal:
-		return option == null or option == rules.ground
+	if stage == Stage.DEMOLITION:
+		return not story.is_modal and _order == null and (
+			option == null or option == rules.ground or _is_taught_build_tool(option))
 	if option == null:
 		return false
 	if story.is_modal:
@@ -143,13 +154,19 @@ func allows_tool(option: BuildOption, _order: TaskBuildOrder = null) -> bool:
 		return option == rules.ship or option == rules.road
 	return false
 
+func _is_taught_build_tool(option: BuildOption) -> bool:
+	return option == rules.road or (option is WorkplaceUpgradeOption and rules.wishes.has(option))
+
 func allows_placement(option: BuildOption, cell: Vector2i, order: TaskBuildOrder = null) -> bool:
 	if _scripted:
 		return true
-	if stage == Stage.DEMOLITION:
-		return not story.is_modal and not created.is_empty() and not _demolition_in_progress() and cell == created.front().cell and _record_exists(created.front()) and (option == null or option == rules.ground and created.front().id == str(rules.road.id))
 	if not allows_tool(option, order):
 		return false
+	if stage == Stage.DEMOLITION:
+		if option != null and option != rules.ground:
+			return true
+		return not created.is_empty() and not _demolition_in_progress() and cell == created.front().cell \
+			and _record_exists(created.front()) and (option == null or created.front().id == str(rules.road.id))
 	if stage == Stage.ROAD:
 		return cell == rules.road_cell
 	if stage == Stage.ROYAL_ORDER:
@@ -480,7 +497,7 @@ func _on_shipment_delivered(_target: Building, _type: ResourceType, _amount: int
 	if stage == Stage.ATTACK:
 		_resume_hint()
 
-func _on_export_delivered(source: House, type: ResourceType, amount: int) -> void:
+func _on_export_delivered(source: Warehouse, type: ResourceType, amount: int) -> void:
 	if stage == Stage.TRANSPORT and _transport_requested and source == _demonstration_depot() and type == rules.delivery.type:
 		_transport_delivered += amount
 
@@ -552,10 +569,8 @@ func _reveal_materials() -> void:
 func _configure_ship() -> void:
 	var boat := ship()
 	if boat != null:
-		boat.capacity_per_resource = rules.cargo_capacity
 		boat.requirements = rules.minimum_cargo
 		boat.accepting_cargo = true
-		world.logistics.cargo_receiver = boat
 
 func _start_attack() -> void:
 	world.build_controller.unlock_option(rules.ship)

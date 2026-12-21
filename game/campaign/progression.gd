@@ -20,6 +20,9 @@ func configure(definitions: VoyageRules, inventory: WorldInventory, build: Build
 	_campaign = campaign
 	_prices = prices
 	_available = rules.upgrades.filter(func(upgrade: ProgressionUnlock) -> bool: return has_voyage or not upgrade.requires_voyage)
+	if _prices != null:
+		_prices.changed.connect(_refresh_construction_options)
+	_refresh_construction_options()
 
 func available_upgrades() -> Array[ProgressionUnlock]:
 	return _available.duplicate()
@@ -34,7 +37,19 @@ func is_mysterious(unlock: ProgressionUnlock) -> bool:
 	return unlock.mystery and (_campaign == null or _campaign.finale == null or not _campaign.finale.revealed)
 
 func can_buy(unlock: ProgressionUnlock) -> bool:
-	if unlock == null or not offers(unlock) or not _match.is_active() or has_purchase(unlock):
+	if unlock == null or unlock.purchase_construction or has_purchase(unlock):
+		return false
+	return _match.is_active() and _meets_requirements(unlock) and _inventory.can_afford_all(unlock.cost)
+
+func construction_price(unlock: ProgressionUnlock, pending: Dictionary[String, int] = {}) -> Array[ResourceAmount]:
+	return _prices.quote(unlock.option, pending) if _prices != null else unlock.option.costs
+
+func can_buy_construction(unlock: ProgressionUnlock, pending: Dictionary[String, int] = {}) -> bool:
+	return unlock != null and unlock.purchase_construction and unlock.option != null and _match.is_active() \
+		and _meets_requirements(unlock) and _inventory.can_afford_all(construction_price(unlock, pending))
+
+func _meets_requirements(unlock: ProgressionUnlock) -> bool:
+	if not offers(unlock):
 		return false
 	if is_mysterious(unlock) or (unlock.minimum_island > 0 and (_campaign == null or _campaign.number < unlock.minimum_island)):
 		return false
@@ -43,10 +58,26 @@ func can_buy(unlock: ProgressionUnlock) -> bool:
 		var event := GameEvents.Kind.TERRAIN_CHANGED if construction is TileBuildOption else GameEvents.Kind.BUILDING_BUILT
 		if _prices == null or _prices.event_count(event, construction.id) < unlock.required_construction_count:
 			return false
+	for requirement in unlock.construction_requirements:
+		if requirement == null or not requirement.is_met(_prices):
+			return false
 	for required in unlock.required_upgrades():
 		if required == null or not has_purchase(required):
 			return false
-	return _inventory.can_afford_all(unlock.cost)
+	return true
+
+func _refresh_construction_options() -> void:
+	var options := _build.options
+	var updated := options.duplicate()
+	for unlock in _available:
+		if unlock.purchase_construction and unlock.option != null:
+			if _meets_requirements(unlock):
+				if not updated.has(unlock.option):
+					updated.append(unlock.option)
+			else:
+				updated.erase(unlock.option)
+	if updated != options:
+		_build.set_available_options(updated)
 
 func try_buy(unlock: ProgressionUnlock) -> bool:
 	if not can_buy(unlock):
@@ -61,6 +92,8 @@ func try_buy(unlock: ProgressionUnlock) -> bool:
 	return true
 
 func _grant(unlock: ProgressionUnlock) -> void:
+	if unlock.purchase_construction:
+		return
 	_purchased.append(str(unlock.id))
 	if unlock.option != null:
 		_build.unlock_option(unlock.option, unlock.replaces)

@@ -20,6 +20,10 @@ var definition: AntProfile:
 	get:
 		return profile if profile != null else DEFAULT_PROFILE
 var speed: float = DEFAULT_PROFILE.speed
+## Speed before terrain and cargo, including the island's active commission effects.
+var unloaded_speed: float:
+	get:
+		return speed * (planner.walk_speed_multiplier if planner != null else 1.0)
 var work_time: float = DEFAULT_PROFILE.work_seconds
 var carry_capacity: int = DEFAULT_PROFILE.carry_capacity
 var combat: AntCombat
@@ -92,7 +96,7 @@ func refresh_meal_reservation() -> void:
 		_meal = planner.reserve_meal()
 
 func _can_reach_canteen() -> bool:
-	return planner.food_within_range(route_service.world_to_cell(global_position), speed, needs.capacity)
+	return planner.food_within_range(route_service.world_to_cell(global_position), unloaded_speed, needs.capacity)
 
 func _is_foodless() -> bool:
 	if role == Role.WORKER:
@@ -116,7 +120,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var rate: float = needs.rules.rest_rate
 	if status == Status.WALKING:
-		rate = needs.rules.walk_rate
+		rate = planner.walk_energy_rate
 	elif status in [Status.WORKING, Status.CONSTRUCTING]:
 		rate = needs.rules.work_rate
 	elif status == Status.EATING:
@@ -223,10 +227,10 @@ func _wander() -> void:
 		return absi(next.x - origin.x) + absi(next.y - origin.y) <= radius and (
 			role != Role.WARRIOR or AntProfile.in_assignment_radius(origin, next, definition.assignment_radius)))
 	if not _is_foodless():
-		var approach := planner.approach_energy(global_position, cell, speed)
+		var approach := planner.approach_energy(global_position, cell, unloaded_speed)
 		nearby = nearby.filter(func(next: Vector2i) -> bool:
-			var step_energy: float = planner.travel_energy(route_service.entry_cost(next), speed)
-			return needs.can_afford(approach + step_energy + planner.escape_energy(next, speed) + needs.rules.travel_reserve))
+			var step_energy: float = planner.travel_energy(route_service.entry_cost(next), unloaded_speed)
+			return needs.can_afford(approach + step_energy + planner.escape_energy(next, unloaded_speed) + needs.rules.travel_reserve))
 		if nearby.is_empty() and not neighbors.is_empty() and (role != Role.WORKER or is_hungry()):
 			_seek_food()
 			return
@@ -237,7 +241,7 @@ func _wander() -> void:
 		_walk(route_service.make_route([cell, nearby.pick_random()]), &"wander")
 
 func _can_recover() -> bool:
-	if not needs.can_afford(planner.escape_energy(route_service.world_to_cell(global_position), speed)):
+	if not needs.can_afford(planner.escape_energy(route_service.world_to_cell(global_position), unloaded_speed)):
 		return false
 	refresh_meal_reservation()
 	return planner.inventory.can_consume(_meal)
@@ -297,7 +301,7 @@ func _go_home() -> void:
 	if route.is_valid():
 		var pace := movement_speed()
 		var energy := planner.travel_energy(route.cost, pace) + planner.approach_energy(global_position, cell, pace)
-		var can_return := needs.satiety > energy if foodless else needs.can_afford(energy + planner.escape_energy(route.cells.back(), speed))
+		var can_return := needs.satiety > energy if foodless else needs.can_afford(energy + planner.escape_energy(route.cells.back(), unloaded_speed))
 		if can_return:
 			_walk(route, &"home")
 			return
@@ -346,7 +350,7 @@ func _arrive() -> void:
 			_timer = definition.return_home_wait_seconds
 
 func movement_speed() -> float:
-	return speed * (planner.carry_speed_ratio if transport.carrying else 1.0)
+	return unloaded_speed * (planner.carry_speed_ratio if transport.carrying else 1.0)
 
 ## Remaining route in world space, starting at the ant's current position.
 func walking_route_points() -> PackedVector2Array:
@@ -481,8 +485,9 @@ func capture_state(buildings: Array[Building], sites: Array[ConstructionSite]) -
 		"_waiting_reason": _waiting_reason,
 	}
 	state["home"] = buildings.find(home)
-	state["satiety"] = needs.satiety
-	state["capacity"] = needs.capacity
+	# Standing figurines are restored from the island layout.
+	state["satiety"] = needs.satiety / needs.capacity_multiplier
+	state["capacity"] = needs.capacity / needs.capacity_multiplier
 	state["meal"] = _meal != null and _meal.active
 	work.capture_state(state, buildings)
 	transport.capture_state(state, buildings)
@@ -501,8 +506,8 @@ func capture_state(buildings: Array[Building], sites: Array[ConstructionSite]) -
 func restore_state(state: Dictionary, buildings: Array[Building], sites: Array[ConstructionSite]) -> void:
 	planner.inventory.release(_meal)
 	_meal = planner.inventory.reserve(planner.food_type, 1, true) if state.meal else null
-	needs.capacity = state.capacity
-	needs.satiety = state.satiety
+	needs.capacity = state.capacity * needs.capacity_multiplier
+	needs.satiety = state.satiety * needs.capacity_multiplier
 	transport.restore_state(state, buildings)
 	work.restore_state(state, buildings)
 	if state.has("route"):

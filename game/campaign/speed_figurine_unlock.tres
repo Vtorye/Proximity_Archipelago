@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ProgressionUnlock" format=3]
+
+[ext_resource type="Script" path="res://game/campaign/progression_unlock.gd" id="unlock"]
+[ext_resource type="Script" path="res://game/campaign/construction_requirement.gd" id="requirement"]
+[ext_resource type="Resource" path="res://game/building/options/speed_figurine.tres" id="option"]
+[ext_resource type="Resource" path="res://game/campaign/figurine_road_requirement.tres" id="construction"]
+[ext_resource type="Resource" path="res://game/campaign/figurine_statue_requirement.tres" id="statues"]
+
+[resource]
+script = ExtResource("unlock")
+id = &"speed_figurine"
+option = ExtResource("option")
+carries_to_next_island = false
+purchase_construction = true
+construction_requirements = Array[ExtResource("requirement")]([ExtResource("construction"), ExtResource("statues")])

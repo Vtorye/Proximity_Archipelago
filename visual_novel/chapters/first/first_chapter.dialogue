@@ -24,7 +24,7 @@ Queen: ui.story.controls.zoom [#action=zoom]
 Queen: ui.story.tutorial.colony [#portrait=thinking]
 Protagonist: ui.chapter.resource_question
 Queen: ui.chapter.resource_answer
-Queen: ui.chapter.infinite_claim
+Queen: ui.chapter.infinite_claim [#cue=show_colony]
 Protagonist: ui.story.road.ask_advice
 Protagonist: ui.story.controls.talk [#action=talk]
 => END
@@ -198,4 +198,8 @@ Worker: ui.chapter.worker_topic
 
 ~ worker_advice_topic
 Worker: ui.chapter.worker_info
+=> END
+
+~ military_topic
+Military: ui.campaign.story.military_topic
 => END

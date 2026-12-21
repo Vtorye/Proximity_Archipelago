@@ -72,3 +72,17 @@ offset_top = 8.0
 offset_right = 134.0
 offset_bottom = 60.0
 skill_id = &"ship"
+
+[node name="Slot_speed_figurine" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 208.0
+offset_top = 72.0
+offset_right = 284.0
+offset_bottom = 124.0
+skill_id = &"speed_figurine"
+
+[node name="Slot_satiety_figurine" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 208.0
+offset_top = 8.0
+offset_right = 284.0
+offset_bottom = 60.0
+skill_id = &"satiety_figurine"

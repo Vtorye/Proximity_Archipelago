@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <ellipse cx="64" cy="111" rx="49" ry="9" fill="#362b24" opacity=".23"/>
+  <g stroke="#38322c" stroke-width="4" stroke-linejoin="round">
+    <path d="m22 103 20-9h45l19 9-4 11-40 5-37-6z" fill="#8a765e"/>
+    <path d="m22 103 20-9h45l19 9-43 7z" fill="#d4b68b"/>
+    <path d="m25 113 37 6 40-5 4-11-43 7-41-7z" fill="#a28a69"/>
+    <path d="m78 108-3 9-13 2 1-9z" fill="#6f5c4c" stroke="none"/>
+  </g>
+  <!-- The ant and berry form a compact, seated sculpture. -->
+  <g stroke="#352e26" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M23 94q-3-15 9-23 10-8 25-2 11 6 9 20-2 14-17 14-18 1-26-9z" fill="#a88e70"/>
+    <path d="M29 85q6-10 17-11" fill="none" stroke="#dec69d" stroke-width="4"/>
+    <path d="M46 63q2-12 14-16 13-1 20 9 5 12-3 25-4 7-17 6-16-3-14-24z" fill="#bf9f77"/>
+    <path d="m45 28-4-13-10-4m23 16 5-15 11-2" fill="none" stroke-width="7"/>
+    <path d="m45 28-4-13-10-4m23 16 5-15 11-2" fill="none" stroke="#ddbf94" stroke-width="3"/>
+    <path d="M33 44q-3-11 6-18 8-7 21-4 15 4 18 15 3 13-9 21-15 8-28-1-6-4-8-13z" fill="#d3b58a"/>
+    <path d="M39 39q6-10 18-10" fill="none" stroke="#fae0aa" stroke-width="4"/>
+    <path d="M63 44q3-4 6 0" fill="none" stroke-width="3.5"/>
+    <path d="m53 87 8 11 17-1m-26-19-9 12-4 7" fill="none" stroke-width="8"/>
+    <path d="m53 87 8 11 17-1m-26-19-9 12-4 7" fill="none" stroke="#d6b895" stroke-width="3.5"/>
+    <path d="M81 57q1-12 14-19 6 12 0 21-4 6-14 7z" fill="#7f9a60" stroke="#3b4932"/>
+    <path d="M87 58q7-6 7-13" fill="none" stroke="#bfd28b" stroke-width="2.8"/>
+    <path d="M63 68q6-13 22-12 19 1 24 14 6 17-9 26-11 7-27 2-17-7-10-30z" fill="#b9483d"/>
+    <path d="M65 70q6-12 19-12 12 0 18 9-2 3-6 3-9-5-18 1-7 5-13-1z" fill="#e87556" stroke="none"/>
+    <path d="M75 70q5-5 13-5" fill="none" stroke="#f7be87" stroke-width="4.5"/>
+    <path d="M75 97q13 2 24-6 7-6 9-16 3 20-17 25-7 1-16-3z" fill="#8d3734" stroke="none"/>
+    <path d="M57 63q1 14 13 18l7-1" fill="none" stroke-width="9"/>
+    <path d="M57 63q1 14 13 18l7-1" fill="none" stroke="#d6b895" stroke-width="4.5"/>
+  </g>
+</svg>

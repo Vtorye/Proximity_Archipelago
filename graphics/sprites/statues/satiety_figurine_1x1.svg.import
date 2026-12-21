@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cuwr384hxevu3"
-path="res://.godot/imported/queen_statue_crowned_paper.svg-8cb14ac132cbe0b1632b8f2e1f1e4b6e.ctex"
+uid="uid://dq4cr7ueed6f0"
+path="res://.godot/imported/satiety_figurine_1x1.svg-23865e2607c4440637d4b60e828ad72f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://graphics/sprites/statues/queen_statue_crowned_paper.svg"
-dest_files=["res://.godot/imported/queen_statue_crowned_paper.svg-8cb14ac132cbe0b1632b8f2e1f1e4b6e.ctex"]
+source_file="res://graphics/sprites/statues/satiety_figurine_1x1.svg"
+dest_files=["res://.godot/imported/satiety_figurine_1x1.svg-23865e2607c4440637d4b60e828ad72f.ctex"]
 
 [params]
 

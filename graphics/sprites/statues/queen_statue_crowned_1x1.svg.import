@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ccwk0bbk14vjt"
-path="res://.godot/imported/queen_statue_winged_paper.svg-7f499ec6360fe2e593b67788fff8354e.ctex"
+uid="uid://cuwr384hxevu3"
+path="res://.godot/imported/queen_statue_crowned_1x1.svg-a2345bd47ee3140d8525d7ff6f7e1f1c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://graphics/sprites/statues/queen_statue_winged_paper.svg"
-dest_files=["res://.godot/imported/queen_statue_winged_paper.svg-7f499ec6360fe2e593b67788fff8354e.ctex"]
+source_file="res://graphics/sprites/statues/queen_statue_crowned_1x1.svg"
+dest_files=["res://.godot/imported/queen_statue_crowned_1x1.svg-a2345bd47ee3140d8525d7ff6f7e1f1c.ctex"]
 
 [params]
 

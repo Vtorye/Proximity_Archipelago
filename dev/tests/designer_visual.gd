@@ -32,7 +32,7 @@ func _run() -> void:
 	await capture("04-live-price-reload", 30)
 	FileAccess.open(path, FileAccess.WRITE).store_string(original)
 	await frames(65)
-	await click(menu.controls[&"cancel"])
+	await key(KEY_ESCAPE)
 	await key(KEY_N)
 	expect(screen.navigation_overlay.mode == NavigationOverlay.Mode.REACH, "third N shows worker reach from the nest")
 	await key(KEY_N)
@@ -88,7 +88,7 @@ func _check_paused_navigation() -> void:
 	await key(KEY_N)
 	await key(KEY_N)
 	await key(KEY_N)
-	await click(construction.controls[&"cancel"])
+	await key(KEY_ESCAPE)
 	await key(KEY_SPACE)
 	await click(settings)
 	var pause := Router.top_overlay() as PauseMenu

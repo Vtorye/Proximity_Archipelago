@@ -8,4 +8,3 @@ script = ExtResource("type")
 id = &"planks"
 display_name = "ui.resource.planks"
 icon = ExtResource("icon")
-show_in_colony_summary = false

@@ -49,4 +49,5 @@ options = Array[ExtResource("option")]([ExtResource("ship")])
 [resource]
 script = ExtResource("catalog")
 options = Array[ExtResource("option")]([ExtResource("road"), ExtResource("ground"), ExtResource("house"), ExtResource("berry"), ExtResource("canteen"), ExtResource("base"), ExtResource("gate")])
+endless_options = Array[ExtResource("option")]([ExtResource("wall")])
 categories = Array[ExtResource("category")]([SubResource("terrain"), SubResource("colony"), SubResource("production"), SubResource("defense"), SubResource("voyage")])

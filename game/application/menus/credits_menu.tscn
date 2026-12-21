@@ -73,18 +73,18 @@ autowrap_mode = 3
 auto_translate_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
-text = "—"
+text = "ya_ntar"
 autowrap_mode = 3
 
-[node name="Developers" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
+[node name="Programmers" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
 layout_mode = 2
-text = "ui.credits.developers"
+text = "ui.credits.programmers"
 
-[node name="DeveloperNames" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
+[node name="ProgrammerNames" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
 auto_translate_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
-text = "—"
+text = "Зуев Даниил\nIgnis @ignite_the_party"
 autowrap_mode = 3
 
 [node name="TechnicalArtist" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
@@ -95,18 +95,7 @@ text = "ui.credits.technical_artist"
 auto_translate_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
-text = "—"
-autowrap_mode = 3
-
-[node name="Programmer" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
-layout_mode = 2
-text = "ui.credits.programmer"
-
-[node name="ProgrammerName" type="Label" parent="Center/Dialog/Content/Scroll/Entries/Team"]
-auto_translate_mode = 2
-layout_mode = 2
-size_flags_horizontal = 3
-text = "—"
+text = "Мокрушина Олеся @some_whaat"
 autowrap_mode = 3
 
 [node name="Separator" type="HSeparator" parent="Center/Dialog/Content/Scroll/Entries"]
@@ -117,9 +106,19 @@ layout_mode = 2
 theme_type_variation = &"Heading"
 text = "ui.credits.assets"
 
+[node name="AssetArtist" type="Label" parent="Center/Dialog/Content/Scroll/Entries"]
+layout_mode = 2
+text = "ui.credits.asset_artist"
+autowrap_mode = 3
+
 [node name="AssetAttributions" type="Label" parent="Center/Dialog/Content/Scroll/Entries"]
 layout_mode = 2
 text = "ui.credits.assets_placeholder"
+autowrap_mode = 3
+
+[node name="MusicAttribution" type="Label" parent="Center/Dialog/Content/Scroll/Entries"]
+layout_mode = 2
+text = "ui.credits.music"
 autowrap_mode = 3
 
 [node name="Back" type="Button" parent="Center/Dialog/Content"]

@@ -72,7 +72,7 @@ func _show_destinations() -> void:
 	%DepartureHeading.text = "ui.voyage.departure"
 	%Score.text = tr("ui.voyage.score") % world.voyage.score
 	%NextIsland.text = tr("ui.voyage.next_island") % (world.voyage.island + 1)
-	%CarryOver.text = "ui.voyage.carry_over"
+	%CarryOver.text = "ui.ship.carry_over" if world.endless else "ui.voyage.carry_over"
 	%MainMenu.text = "ui.common.main_menu"
 	if world.voyage.authored:
 		_show_campaign_destination()

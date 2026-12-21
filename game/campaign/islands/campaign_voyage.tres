@@ -18,6 +18,8 @@
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/polished_stone.tres" id="polished_stone"]
 [ext_resource type="Resource" path="res://game/campaign/islands/assault_unlock.tres" id="assault"]
 [ext_resource type="Resource" path="res://game/campaign/islands/plot_unlock.tres" id="plot"]
+[ext_resource type="Resource" path="res://game/campaign/speed_figurine_unlock.tres" id="speed_figurine"]
+[ext_resource type="Resource" path="res://game/campaign/satiety_figurine_unlock.tres" id="satiety_figurine"]
 
 [sub_resource type="Resource" id="cost_woodcutters_royal"]
 script = ExtResource("amount")
@@ -106,5 +108,5 @@ cost = Array[ExtResource("amount")]([SubResource("cost_stonecutter_royal"), SubR
 [resource]
 script = ExtResource("rules")
 ship = ExtResource("ship")
-upgrades = Array[ExtResource("unlock")]([SubResource("woodcutters"), SubResource("quarry"), SubResource("road_plus"), SubResource("plank_sawmill"), SubResource("stonecutter"), ExtResource("assault"), ExtResource("plot")])
+upgrades = Array[ExtResource("unlock")]([SubResource("woodcutters"), SubResource("quarry"), SubResource("road_plus"), SubResource("plank_sawmill"), SubResource("stonecutter"), ExtResource("assault"), ExtResource("plot"), ExtResource("speed_figurine"), ExtResource("satiety_figurine")])
 additional_products = Array[ExtResource("type")]([ExtResource("planks"), ExtResource("polished_stone")])

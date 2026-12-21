@@ -16,6 +16,7 @@ var construction: ConstructionService
 @export var carrier_scene: PackedScene
 @export var warrior_scene: PackedScene
 var allow_warriors := false
+var satiety_multiplier := 1.0
 var _recruiting := false
 var _removing := false
 var _carrier_definitions: Dictionary[PackedScene, AntProfile] = {}
@@ -110,6 +111,7 @@ func _create_resident(house: House, role: AntAgent.Role) -> AntAgent:
 	var ant: AntAgent = instance as AntAgent
 	ant.role = role
 	ant.apply_profile()
+	ant.needs.capacity_multiplier = satiety_multiplier
 	if ant.profile == null and house.option is SceneBuildOption and house.option.spawn_count > 0:
 		ant.speed = house.option.spawn_speed
 	if ant.profile == null and role == AntAgent.Role.CARRIER:
@@ -144,6 +146,16 @@ func _on_building_removed(building: Building) -> void:
 
 func count() -> int:
 	return agents().size()
+
+func set_satiety_multiplier(multiplier: float) -> void:
+	if is_equal_approx(satiety_multiplier, multiplier):
+		return
+	satiety_multiplier = multiplier
+	for ant in agents():
+		ant.needs.capacity_multiplier = multiplier
+		ant.refresh_meal_reservation.call_deferred()
+	planner.queue_workplace_refresh()
+	changed.emit()
 
 func agents() -> Array[AntAgent]:
 	var result: Array[AntAgent] = []

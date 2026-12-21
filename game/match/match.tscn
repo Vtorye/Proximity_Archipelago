@@ -7,9 +7,12 @@
 [ext_resource type="PackedScene" path="res://game/campaign/ui/campaign_panel.tscn" id="campaign"]
 [ext_resource type="PackedScene" path="res://game/campaign/ui/island_objectives.tscn" id="island_objectives"]
 [ext_resource type="PackedScene" path="res://visual_novel/ui/story_overlay.tscn" id="story"]
+[ext_resource type="Script" path="res://visual_novel/chapters/zero/zero_chapter.gd" id="zero_chapter"]
 [ext_resource type="Script" path="res://visual_novel/chapters/first/first_chapter.gd" id="chapter"]
 [ext_resource type="PackedScene" path="res://visual_novel/ui/conversations.tscn" id="conversations"]
 [ext_resource type="Script" path="res://visual_novel/chapters/honour/honour_chapter.gd" id="prologue"]
+
+[ext_resource type="PackedScene" path="res://visual_novel/chapters/zero/road_miracle.tscn" id="miracle"]
 
 [node name="Match" type="Control"]
 layout_mode = 3
@@ -63,6 +66,12 @@ layer = 9
 
 [node name="Chapter" type="Node" parent="."]
 script = ExtResource("chapter")
+
+[node name="ZeroChapter" type="Node" parent="."]
+script = ExtResource("zero_chapter")
+
+[node name="RoadMiracle" parent="ZeroChapter" instance=ExtResource("miracle")]
+visible = false
 
 [node name="Prologue" type="Node" parent="."]
 process_mode = 4

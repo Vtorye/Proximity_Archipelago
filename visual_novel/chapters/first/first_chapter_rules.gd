@@ -20,7 +20,6 @@ extends Resource
 @export var ship: SceneBuildOption
 @export var minimum_cargo: Array[ResourceAmount] = []
 @export var revealed_supplies: Array[ResourceAmount] = []
-@export_range(50, 1000, 1) var cargo_capacity := 100
 @export_range(0, 200, 1) var food_reserve := 30
 @export_range(0.01, 1.0, 0.01) var defense_health_fraction := 0.2
 @export_range(1, 12, 1) var spider_count := 3

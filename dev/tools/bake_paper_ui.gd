@@ -76,9 +76,6 @@ func _bake() -> void:
 		material.set_shader_parameter("outline_pixel_snap", true)
 		material.set_shader_parameter("outline_corner_radius", radius)
 		material.set_shader_parameter("outline_roughness", 0.95 if is_panel else 0.45)
-		material.set_shader_parameter("hatch_spacing", 8.0 if is_panel else 5.0)
-		material.set_shader_parameter("hatch_strength", 0.10 if is_panel else 0.075)
-		material.set_shader_parameter("hatch_edge_softness", 0.25 if fine_style else 0.5)
 
 		for variant in profiles:
 			paper.color = profiles[variant]

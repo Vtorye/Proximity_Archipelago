@@ -5,6 +5,17 @@
 [node name="AppSettings" type="Node"]
 process_mode = 3
 script = ExtResource("script")
+background_music_paths = Array[String]([
+"res://game/application/audio/buzzy_bits/BuzzyBits_Bloom_Loop.ogg",
+"res://game/application/audio/buzzy_bits/BuzzyBits_GoldenGrove_Loop.ogg",
+"res://game/application/audio/buzzy_bits/BuzzyBits_HiveandSeek_Loop.ogg",
+"res://game/application/audio/buzzy_bits/BuzzyBits_LowKeyBuzzing_Loop.ogg",
+"res://game/application/audio/buzzy_bits/BuzzyBits_PixelPollen_Loop.ogg",
+"res://game/application/audio/buzzy_bits/BuzzyBits_SunnySprites_Loop.ogg"
+])
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+bus = &"Music"
 
 [node name="Click" type="AudioStreamPlayer" parent="."]
 

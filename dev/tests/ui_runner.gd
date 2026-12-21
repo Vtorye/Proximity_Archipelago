@@ -199,7 +199,7 @@ func _run() -> void:
 	if "--speed-only" in OS.get_cmdline_user_args():
 		await _check_match_speed()
 		print("SPEED CHECKS ", assertions - failures.size(), "/", assertions)
-		get_tree().quit(0 if failures.is_empty() else 1)
+		AppSettings.quit_game(0 if failures.is_empty() else 1)
 		return
 	if "--layout-only" in OS.get_cmdline_user_args():
 		await _layout_only()
@@ -538,7 +538,7 @@ func _finish() -> void:
 	print("UI REPORT ", JSON.stringify(report))
 	print("UI TESTS PASS" if failures.is_empty() else "UI TESTS FAIL")
 	if not failures.is_empty():
-		get_tree().quit(1)
+		AppSettings.quit_game(1)
 
 func _write_report(completed: bool) -> Dictionary:
 	var report := {"completed": completed, "source_revision": OS.get_environment("COLONY_SOURCE_REVISION"), "assertions": assertions, "failures": failures, "captures": captures, "render_size": str(get_viewport().get_texture().get_image().get_size()), "window_size": str(get_window().size), "display_size": str(display_size)}

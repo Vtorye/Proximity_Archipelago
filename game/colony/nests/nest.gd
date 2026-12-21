@@ -1,7 +1,5 @@
 class_name House
-extends Building
-signal delivery_requested(resource_id: String, amount: int)
-signal stock_order_changed
+extends Warehouse
 
 @export var base_footprint_offsets: Array[Vector2i] = [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]
 @export var capacity: int = 5
@@ -15,12 +13,6 @@ signal stock_order_changed
 @export_range(1, 10000) var storage_capacity := 120
 ## Whether this store's goods are earmarked for construction before stock orders.
 @export var funds_construction := true
-## Explicit orders keyed by resource id: {"min": int, "max": int}. Without one, the nest default applies.
-var orders: Dictionary = {}
-## Positive values request deliveries; negative values send goods to another nest.
-var requests: Dictionary = {}
-## Units en route to this nest under an order or request, keyed by resource id.
-var incoming: Dictionary = {}
 var development_tint := Color.WHITE
 var terrain_capacity_multiplier := 1.0
 
@@ -33,11 +25,6 @@ var residents: Array[Node2D]:
 func _ready() -> void:
 	refresh_appearance()
 
-
-func show_stock_transfer(cargo: Array[ResourceAmount], incoming_stock: bool) -> void:
-	for entry in cargo:
-		if entry != null and entry.amount > 0:
-			show_stock_change(entry.type, entry.amount if incoming_stock else -entry.amount)
 
 func refresh_appearance() -> void:
 	var sprite: Sprite2D = appearance_sprite
@@ -78,51 +65,11 @@ func remove_resident(human: Node2D) -> void:
 	_residents.erase(human)
 
 
-## Order in effect for one resource: explicit, else the nest default from nest_defaults.tres.
-func order_of(id: String) -> Dictionary:
-	if orders.has(id):
-		return orders[id]
+func _default_order(_id: String) -> Dictionary:
 	var defaults: NestDefaults = NestDefaults.load_defaults()
 	var maximum := defaults.stock_max_for(defaults.base_capacity if is_main_nest else storage_capacity)
 	var minimum := defaults.base_min if is_main_nest else defaults.barracks_min
 	return {"min": mini(minimum, maximum), "max": maximum}
-
-## Keeps min <= max. Editing max below min lowers min, and editing min above max raises max.
-func set_order(id: String, field: String, value: int) -> void:
-	var order: Dictionary = order_of(id).duplicate()
-	order[field] = clampi(value, 0, WorldInventory.order_limit())
-	if order.min > order.max:
-		if field == "min":
-			order.max = order.min
-		else:
-			order.min = order.max
-	orders[id] = order
-	stock_order_changed.emit()
-
-## One-time request: the total still owed to this nest for one resource. It shrinks as carriers deliver.
-func request(id: String, amount: int) -> void:
-	var owed: int = clampi(amount, -WorldInventory.order_limit(), WorldInventory.order_limit())
-	if owed == 0:
-		requests.erase(id)
-	else:
-		requests[id] = owed
-	delivery_requested.emit(id, owed)
-
-## Called when a carrier delivers cargo to this nest under an order or request.
-func fulfil(id: String, amount: int) -> void:
-	if int(requests.get(id, 0)) <= 0:
-		return
-	requests[id] = maxi(0, int(requests[id]) - amount)
-	if requests[id] == 0:
-		requests.erase(id)
-
-## Export requests count down when a courier physically picks the goods up.
-func record_export(id: String, amount: int) -> void:
-	if int(requests.get(id, 0)) >= 0:
-		return
-	requests[id] = mini(0, int(requests[id]) + amount)
-	if requests[id] == 0:
-		requests.erase(id)
 
 func validate_definition() -> Array[String]:
 	var errors: Array[String] = []
@@ -157,16 +104,13 @@ func _apply_default_appearance(sprite: Sprite2D, art: ArtCatalog) -> void:
 	sprite.texture = art.nest
 
 func capture_storage_settings() -> Dictionary:
-	return {
-		"funds_construction": funds_construction, "storage_capacity": storage_capacity,
-		"orders": orders.duplicate(true), "requests": requests.duplicate(),
-	}
+	var state := super.capture_storage_settings()
+	state["funds_construction"] = funds_construction
+	state["storage_capacity"] = storage_capacity
+	return state
 
 func restore_storage_settings(state: Dictionary) -> void:
 	# Older saves omit storage settings. Keep the values from the loaded scene.
+	super.restore_storage_settings(state)
 	funds_construction = state.get("funds_construction", funds_construction)
 	storage_capacity = state.get("storage_capacity", storage_capacity)
-	var saved_orders: Dictionary = state.get("orders", orders)
-	var saved_requests: Dictionary = state.get("requests", requests)
-	orders = saved_orders.duplicate(true)
-	requests = saved_requests.duplicate()

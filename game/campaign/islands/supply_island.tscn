@@ -98,6 +98,7 @@ match_duration = 360.0
 [node name="Campaign" type="Node" parent="."]
 script = ExtResource("chapter")
 dialogue = ExtResource("dialogue")
+conversation_cues = Dictionary[StringName, StringName]({&"Worker": &"bay_worker_progression"})
 number = 1
 title = "ui.campaign.supply.title"
 objective = "ui.campaign.supply.objective"

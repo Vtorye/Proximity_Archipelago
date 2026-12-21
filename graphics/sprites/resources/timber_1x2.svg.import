@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0yeuxg6mk645"
-path="res://.godot/imported/queen_statue_seated_paper.svg-5e5e3b0407f9ea05ef5656af73f05702.ctex"
+uid="uid://ia52vedew27"
+path="res://.godot/imported/timber_1x2.svg-27d50ada5c5bf8eac060f9f5be363a89.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://graphics/sprites/statues/queen_statue_seated_paper.svg"
-dest_files=["res://.godot/imported/queen_statue_seated_paper.svg-5e5e3b0407f9ea05ef5656af73f05702.ctex"]
+source_file="res://graphics/sprites/resources/timber_1x2.svg"
+dest_files=["res://.godot/imported/timber_1x2.svg-27d50ada5c5bf8eac060f9f5be363a89.ctex"]
 
 [params]
 

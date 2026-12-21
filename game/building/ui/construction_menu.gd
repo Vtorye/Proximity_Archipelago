@@ -13,6 +13,7 @@ signal restricted_action(reason: StringName)
 signal placement_drafted
 signal demolition_rejected(cell: Vector2i, code: PlacementCheck.Code)
 signal draft_pricing_changed(pending: Dictionary[String, int])
+signal suspend_requested
 signal catalog_chosen
 signal category_chosen(category: String)
 var order: TaskBuildOrder
@@ -63,6 +64,9 @@ var _top_edge := 0.0
 func is_palette_open() -> bool:
 	return _palette_open
 
+func is_showing_details() -> bool:
+	return description_panel.is_visible_in_tree()
+
 func is_picker_open() -> bool:
 	return picker.visible
 
@@ -74,6 +78,8 @@ func toggle_picker() -> void:
 	_update_windows()
 
 func suspend_editing() -> void:
+	_panning = false
+	_cancel_confirmation()
 	_editing = false
 	if _map_drag:
 		_set_map_drag(false)
@@ -92,20 +98,25 @@ func set_palette_visible(shown: bool) -> void:
 	_update_windows()
 
 func _update_windows() -> void:
-	buildings_panel.visible = _palette_open and not _map_drag and not _task_mode
+	buildings_panel.visible = _palette_open and not _map_drag and not _task_mode and not category_buttons.is_empty()
 	panel.visible = _palette_open and (_task_mode or draft.size() > 0 or _status.visible or _confirmation.visible)
 	_layout_windows.call_deferred()
 
-func show_catalog(category: String, selected_id: StringName = &"") -> void:
-	_refresh_catalog_options()
+func show_catalog(category: String, selected_id: StringName = &"", select_explicitly := false) -> void:
 	if _task_mode:
 		_task_mode = false
 		_select(null)
 		_update_mode()
 	set_palette_visible(true)
 	_show_category(category if category_buttons.has(category) else ALL_CATEGORY)
+	if selected_id == &"demolish":
+		if _tool != &"demolish":
+			select_demolition()
+		return
 	var card := controls.get(selected_id) as ConstructionCard
-	if card != null and card.visible and _selected == null:
+	if card != null and (_selected == null or select_explicitly):
+		if not card.visible:
+			show_category_for(selected_id)
 		_select(card.option)
 
 func select_order(task_order: TaskBuildOrder = null) -> void:
@@ -233,14 +244,15 @@ func _ready() -> void:
 		context.controller.registry.removed.connect(draft.forget_removal)
 	context.controller.registry.changed.connect(_queue_refresh)
 	context.controller.changed.connect(_queue_refresh)
+	context.controller.options_changed.connect(_refresh_catalog_options)
 	AppSettings.language_changed.connect(_queue_refresh)
 	draft.changed.connect(_queue_refresh)
 	_refresh()
 	default_focus = controls.get(_selected.id) if _selected != null else null
 
 func _available_palette_options() -> Array[BuildOption]:
-	return context.controller.options.filter(
-		func(option: BuildOption) -> bool: return option != null and option.show_in_palette)
+	return context.controller.options.filter(func(option: BuildOption) -> bool:
+		return option != null and option.show_in_palette)
 
 func _refresh_catalog_options() -> void:
 	if _palette_options == _available_palette_options():
@@ -259,11 +271,21 @@ func _refresh_catalog_options() -> void:
 	category_buttons.clear()
 	_populate_categories()
 	_category_list.move_child(%Demolish, -1)
+	if not category_buttons.has(_active_category):
+		_active_category = ALL_CATEGORY
+	if category_buttons.has(_active_category):
+		category_buttons[_active_category].set_pressed_no_signal(true)
+	if _selected != null and order == null and _tool == &"build" and controls.has(_selected.id):
+		controls[_selected.id].set_pressed_no_signal(true)
+	description_panel.hide()
+	_update_category_cards()
+	_queue_refresh()
 
 func _populate_categories() -> void:
 	_palette_options = _available_palette_options()
 	var remaining := _palette_options.duplicate()
-	_add_category(ALL_CATEGORY)
+	if not remaining.is_empty():
+		_add_category(ALL_CATEGORY)
 	var catalog: BuildCatalog = context.controller.catalog
 	if catalog != null:
 		for category in catalog.categories:
@@ -504,8 +526,9 @@ func _refresh() -> void:
 			seconds += context.tasks.time_reward(task_order) if context.tasks != null else task_order.time_reward()
 		BuildCostText.show_reward(_reward, rewards, seconds, tr("ui.construction.plan_reward"))
 	_cost.add_theme_color_override("default_color", ColonyStyle.color(&"text") if budget.allowed() else ColonyStyle.color(&"danger"))
-	%Demolish.visible = _tool_available(null)
-	%Demolish.disabled = not %Demolish.visible
+	var demolition_available := _tool_available(null)
+	%Demolish.visible = context.demolition_unlocked or demolition_available
+	%Demolish.disabled = not demolition_available
 	controls[&"demolish"].set_pressed_no_signal(_tool == &"demolish")
 	controls[&"undo"].disabled = not draft.can_undo()
 	controls[&"apply"].disabled = draft.size() == 0 or not budget.allowed()
@@ -536,7 +559,7 @@ func _cancel() -> void:
 	close_requested.emit(self)
 
 func apply_plan() -> void:
-	if controls[&"apply"].disabled or _confirmation.visible: return
+	if not _editing or controls[&"apply"].disabled or _confirmation.visible: return
 	_end_stroke()
 	var residents: int = draft.residents_to_demolish()
 	if residents > 0:
@@ -577,8 +600,7 @@ func _input(event: InputEvent) -> void:
 		apply_plan()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"ui_cancel"):
-		if not context.dismiss_map_popup.is_valid() or not context.dismiss_map_popup.call():
-			set_palette_visible(false)
+		suspend_requested.emit()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and not event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:

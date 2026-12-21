@@ -11,6 +11,7 @@ title = "ui.building.canteen"
 stock_transfer_feedback = NodePath("StockTransferOrigin")
 
 [node name="Sprite" type="Sprite2D" parent="." unique_id=2081162632]
+scale = Vector2(0.125, 0.125)
 texture = ExtResource("art")
 
 [node name="StockTransferOrigin" parent="." instance=ExtResource("feedback")]

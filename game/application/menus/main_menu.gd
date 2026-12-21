@@ -127,7 +127,7 @@ func _start_game() -> void:
 		layout["wave_mode"] = waves
 		layout["queen_timer"] = %TimerOption.button_pressed
 	else:
-		layout = {"campaign_island": 1} if %SkipLessons.button_pressed else {"tutorial": true, "honour_prologue": true}
+		layout = {"campaign_island": 1} if %SkipLessons.button_pressed else {"tutorial": true, "zero_tutorial": true}
 	layout["save_path"] = SessionSave.new_path()
 	layout["save_on_start"] = true
 	Router.goto(&"match", layout)

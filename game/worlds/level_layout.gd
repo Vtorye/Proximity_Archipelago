@@ -160,6 +160,49 @@ static func instantiate_world(data: LevelData, template: PackedScene = null, end
 		return null
 	return world
 
+## Prepare a fresh Endless world before buildings register and navigation starts.
+static func keep_starting_island(world: World) -> void:
+	var map := world.map as TerrainMap
+	var buildings := world.placed_buildings()
+	var home: House
+	for building in buildings:
+		if building is House and (home == null or building.is_main_nest):
+			home = building
+			if home.is_main_nest:
+				break
+	if map == null or map.catalog == null or home == null:
+		return
+	var water := map.catalog.by_id(&"water")
+	if water == null:
+		return
+
+	map.prepare_terrain()
+	var grid := TileGrid.new()
+	grid.setup(map, [])
+	if grid.component_count() <= 1:
+		return
+	home.cell = map.local_to_map(map.to_local(home.global_position))
+	var island := grid.component(home.cell)
+	for entry in home.entry_cells():
+		if island >= 0:
+			break
+		island = grid.component(entry)
+	if island < 0:
+		return
+
+	for building in buildings:
+		building.cell = map.local_to_map(map.to_local(building.global_position))
+		var component := grid.component(building.cell)
+		if component == island:
+			continue
+		# A shore building can stand in water and still belong to the starting island.
+		if component < 0 and building.entry_cells().any(func(cell: Vector2i) -> bool: return grid.component(cell) == island):
+			continue
+		building.free()
+	for cell in grid.walkable_cells():
+		if grid.component(cell) != island:
+			map.paint_tile(cell, water.tile, true)
+
 static func supports_cell(cell: Vector2i) -> bool:
 	return cell.x >= -CELL_LIMIT and cell.y >= -CELL_LIMIT and cell.x < CELL_LIMIT and cell.y < CELL_LIMIT
 
@@ -266,7 +309,7 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 				for option in task.unlocks:
 					if option is WorkplaceUpgradeOption:
 						improvements[str(option.id)] = option
-	var definitions: Array[BuildOption] = world.build_controller.initial_options()
+	var definitions: Array[BuildOption] = world.build_controller.initial_options(world.endless)
 	if world.chapter_rules != null:
 		definitions.append_array(world.chapter_rules.wishes)
 		for option in world.chapter_rules.wishes:

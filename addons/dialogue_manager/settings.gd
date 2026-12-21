@@ -209,8 +209,16 @@ static func get_user_config() -> Dictionary:
 
 
 static func save_user_config(user_config: Dictionary) -> void:
-	var file: FileAccess = FileAccess.open(DMConstants.USER_CONFIG_PATH, FileAccess.WRITE)
-	file.store_string(JSON.stringify(user_config))
+	var path := DMConstants.USER_CONFIG_PATH
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_warning("Dialogue Manager could not open %s for writing: %s" % [
+			ProjectSettings.globalize_path(path), error_string(FileAccess.get_open_error())
+		])
+		return
+
+	if not file.store_string(JSON.stringify(user_config)):
+		push_warning("Dialogue Manager could not write settings to %s." % ProjectSettings.globalize_path(path))
 
 
 static func set_user_value(key: String, value: Variant) -> void:

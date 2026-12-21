@@ -5,6 +5,11 @@ extends RefCounted
 var rules: SatietyRules
 var capacity: float
 var satiety: float
+## Temporary island effects scale the current capacity while preserving fullness.
+var capacity_multiplier := 1.0:
+	set(value):
+		scale_capacity(value / capacity_multiplier)
+		capacity_multiplier = value
 var safety_margin: float:
 	get:
 		return rules.safety_margin
