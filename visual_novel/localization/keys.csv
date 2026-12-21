@@ -732,7 +732,7 @@ ui.campaign.story.spider_topic,Join the blue marker to her road and I'll handle 
 ui.campaign.load,Load %s × %d,Погрузить · %s × %d
 ui.campaign.ready_to_sail,Ready to sail,Готовы к отплытию
 ui.campaign.next_chapter,Next chapter · Island %d,Следующая глава · Остров %d
-ui.campaign.carry_over,"Cargo, crowns, stars and permanent upgrades travel with the colony.","Груз, короны, звёзды и постоянные улучшения перейдут на следующий остров."
+ui.campaign.carry_over,Cargo and permanent upgrades travel with the colony.,Груз и постоянные улучшения перейдут на следующий остров.
 ui.campaign.sail,Sail to Crown Reach,Отплыть к Королевскому мысу
 ui.construction.category.feast,Feast,Пир
 ui.construction.feast_unlock,Feast unlocks at royal tier %d,Пир открывается на %d-м тире королевы
@@ -882,7 +882,7 @@ ui.zero.crack,"That's the path I built by the nest. It's split right down the mi
 ui.zero.repair,"Click the crack in the marked path to mend it.","Нажми на трещину на отмеченной тропинке, чтобы её заделать."
 ui.zero.cargo_reserve,"%s is being held back at the marked store (%s). Open Orders there and lower Min from %d.","%s пока в резерве. Отмеченный склад — %s. Открой там Заказы и снизь значение в поле Мин. Сейчас там %d."
 ui.zero.ship_building,Barge under construction,Баржа строится
-ui.campaign.loading,On board. Carriers take only stock above the nest minimum.,"На борту. Носильщики берут со склада только то, что сверх минимума."
+ui.campaign.loading,On board · Carriers leave the nest minimum in storage.,Груз на борту. Носильщики оставят в гнезде минимальный запас.
 ui.campaign.load_freely,"Ship → Orders. Enter any cargo amount under Once, then set sail.",Корабль → Заказы. Укажите количество любого груза в «Однократно» и отплывайте.
 ui.campaign.story.bay_feast,"After the first two requests, look under Build (B) → Feast. Finish a royal feast to earn a star. The Queen eats the evidence.",После первых двух заказов откроется «Пир» в «Стройке» (B). Достроишь королевский пир — получишь звезду. Сам пир Её Величество съест.
 ui.campaign.story.bay_replace,"Don’t like a request? Before building, spend a star on Replace in Requests. You get a different order, without credit or extra time.","Не нравится заказ? Пока стройка не началась, нажми «Заменить» в «Запросах». За звезду дадут другой заказ. Замена не идёт в зачёт и не добавляет времени."

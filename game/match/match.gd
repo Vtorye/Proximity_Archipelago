@@ -339,7 +339,8 @@ func _process(_delta: float) -> void:
 	story.set_covered(top != null or campaign_panel.visible or (not story.is_modal and (is_instance_valid(nest_popup) or details_open)))
 	var can_use_map: bool = top == null and not story.is_modal and not campaign_panel.visible
 	if world.campaign_island != null:
-		island_objectives.visible = can_use_map and world.match_controller.is_active() and _section == &"" and not hud.colony_summary.is_expanded()
+		island_objectives.visible = can_use_map and world.match_controller.is_active() \
+			and _section == &"" and not hud.colony_summary.is_expanded() and not is_instance_valid(nest_popup)
 	if is_instance_valid(_construction):
 		_construction.visible = can_use_map and (_section != &"talk" or _construction.is_picker_open())
 	hud.set_construction_controls_visible(_building_active())
@@ -588,7 +589,10 @@ func _refresh_ship_departure() -> void:
 	elif world.campaign_island != null:
 		var ready_to_sail := world.voyage.can_depart(nest_popup.ship)
 		var hint := "" if ready_to_sail else world.campaign_island.departure_hint(nest_popup.ship)
-		nest_popup.set_lesson_hint(tr(hint) if not hint.is_empty() else "")
+		var message := tr(hint) if not hint.is_empty() else ""
+		if not ready_to_sail and not nest_popup.ship.requirements.is_empty():
+			message = island_objectives.loading_status(nest_popup.ship)
+		nest_popup.set_lesson_hint(message)
 		nest_popup.set_departure("ui.ship.depart", ready_to_sail, hint)
 	elif world.endless and world.voyage != null:
 		nest_popup.set_departure("ui.ship.depart", world.voyage.can_depart(nest_popup.ship), "ui.ship.loading")

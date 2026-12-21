@@ -47,18 +47,20 @@ func refresh() -> void:
 	if _island.world.voyage.can_depart(ship):
 		%Objective.text = "ui.campaign.ready_to_sail"
 	elif _island.selected_cargo != null:
-		var lines := PackedStringArray([tr("ui.campaign.loading")])
-		for item in ship.requirements:
-			var loaded: int = ship.manifest.get(str(item.type.id), 0)
-			lines.append(tr("ui.campaign.supplies") % [tr(item.type.display_name), loaded, item.amount])
-		%Objective.text = "\n".join(lines)
+		%Objective.text = loading_status(ship)
+
+func loading_status(ship: CargoShip) -> String:
+	var amounts := PackedStringArray()
+	for item in ship.requirements:
+		var loaded: int = ship.manifest.get(str(item.type.id), 0)
+		amounts.append(tr("ui.campaign.supplies") % [tr(item.type.display_name), loaded, item.amount])
+	return tr("ui.campaign.loading") + "\n" + " · ".join(amounts)
 
 func _cargo_label(cargo: ResourceAmount) -> String:
 	return tr("ui.campaign.load") % [tr(cargo.type.display_name), cargo.amount]
 
 func _show_ship() -> void:
 	if _island.ship != null:
-		focus_requested.emit(_island.ship.global_position)
 		ship_requested.emit(_island.ship)
 
 func _first() -> void:
