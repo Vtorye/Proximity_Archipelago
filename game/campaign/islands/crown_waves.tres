@@ -7,8 +7,9 @@
 script = ExtResource("rules")
 first_wave_seconds = 25.0
 wave_interval_seconds = 45.0
-initial_spiders = 1
+initial_spiders = 2
 spiders_per_wave = 0
 maximum_spiders = 3
-spider_health = 5
+spider_health = 4
+warrior_health = 6
 defenses = ExtResource("defenses")
