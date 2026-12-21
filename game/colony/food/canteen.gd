@@ -7,7 +7,6 @@ signal food_request_changed
 
 const USE_DEFAULT := -1
 
-@export_range(1.0, 3.0, 0.05) var visual_scale := 1.7
 @export_range(1, 1000) var food_capacity := 12
 ## Default refill threshold as a share of capacity, bounded by the default maximum.
 @export_range(0.0, 1.0, 0.05) var refill_fraction := 0.5
@@ -61,12 +60,6 @@ func restore_delivery_settings(state: Dictionary) -> void:
 	_minimum_override = clampi(int(state.get("min", USE_DEFAULT)), USE_DEFAULT, food_capacity)
 	_maximum_override = clampi(int(state.get("max", USE_DEFAULT)), USE_DEFAULT, food_capacity)
 	request_food(int(state.get("requested", 0)))
-
-func configure_appearance(art: ArtCatalog, tile_size: float) -> void:
-	super.configure_appearance(art, tile_size)
-	var sprite: Sprite2D = appearance_sprite
-	if sprite != null:
-		sprite.scale *= visual_scale
 
 func _apply_default_appearance(sprite: Sprite2D, art: ArtCatalog) -> void:
 	sprite.texture = art.canteen

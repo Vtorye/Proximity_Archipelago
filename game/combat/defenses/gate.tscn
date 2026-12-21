@@ -11,4 +11,5 @@ appearance_sprite = NodePath("Sprite")
 open_texture = ExtResource("open")
 
 [node name="Sprite" type="Sprite2D" parent="."]
+scale = Vector2(0.125, 0.125)
 texture = ExtResource("closed")

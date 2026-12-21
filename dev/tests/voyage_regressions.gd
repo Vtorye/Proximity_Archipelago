@@ -8,9 +8,7 @@ func run(test: Node) -> void:
 		test.expect(sample != null and LevelValidator.validate_world(sample, "seed " + str(seed_value)).is_empty(), "multiple seed and biome combinations produce playable maps")
 		var grid := TileGrid.new()
 		grid.setup(sample.get_node("Map"), [])
-		var components := {}
-		for cell in grid.walkable_cells(): components[grid.component(cell)] = true
-		test.expect(components.size() >= 3, "archipelago generation retains disconnected islands")
+		test.expect(grid.component_count() == 1, "generated land forms one connected island")
 		sample.free()
 	for row in first.objects:
 		if row.size() > 3:
