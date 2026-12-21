@@ -108,5 +108,7 @@ cost = Array[ExtResource("amount")]([SubResource("cost_stonecutter_royal"), SubR
 [resource]
 script = ExtResource("rules")
 ship = ExtResource("ship")
+starting_carriers = 2
+worker_speed_multiplier = 2.0
 upgrades = Array[ExtResource("unlock")]([SubResource("woodcutters"), SubResource("quarry"), SubResource("road_plus"), SubResource("plank_sawmill"), SubResource("stonecutter"), ExtResource("assault"), ExtResource("plot"), ExtResource("speed_figurine"), ExtResource("satiety_figurine")])
 additional_products = Array[ExtResource("type")]([ExtResource("planks"), ExtResource("polished_stone")])

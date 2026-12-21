@@ -47,7 +47,7 @@ amount = 6
 [sub_resource type="Resource" id="planks_stock"]
 script = ExtResource("amount")
 type = ExtResource("planks")
-amount = 6
+amount = 12
 
 
 [node name="CrownIsland" node_paths=PackedStringArray("campaign_island", "queen") instance=ExtResource("world")]
@@ -103,6 +103,7 @@ Vector2i(17, 22): Vector4i(7, 0, 0, 0),
 Vector2i(18, 22): Vector4i(7, 0, 0, 0)})
 
 [node name="Home" parent="." index="5"]
+capacity = 8
 position = Vector2(168, 376)
 
 [node name="Workplace" parent="." index="6"]
