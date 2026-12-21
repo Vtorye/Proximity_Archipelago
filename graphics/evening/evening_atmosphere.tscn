@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://graphics/evening/airborne_particles.gd" id="2_airborne"]
 [ext_resource type="Texture2D" path="res://graphics/evening/firefly.svg" id="3_firefly"]
-[ext_resource type="Texture2D" path="res://graphics/evening/leaf_silhouette.svg" id="4_leaf"]
 
 [sub_resource type="Gradient" id="Gradient_fade"]
 resource_name = "Particle Fade"
@@ -33,27 +32,4 @@ tangential_accel_min = -0.3
 tangential_accel_max = 0.3
 scale_amount_min = 0.175
 scale_amount_max = 0.25
-color_ramp = SubResource("Gradient_fade")
-
-[node name="Leaves" type="CPUParticles2D" parent="."]
-texture = ExtResource("4_leaf")
-amount = 3
-lifetime = 9.0
-preprocess = 9.0
-lifetime_randomness = 0.35
-local_coords = true
-emission_shape = 3
-emission_rect_extents = Vector2(160, 90)
-direction = Vector2(-1, 0.15)
-spread = 25.0
-gravity = Vector2(0, 0.8)
-initial_velocity_min = 5.0
-initial_velocity_max = 11.0
-angular_velocity_min = -35.0
-angular_velocity_max = 35.0
-angle_min = -180.0
-angle_max = 180.0
-scale_amount_min = 0.75
-scale_amount_max = 1.0
-color = Color(1, 1, 1, 0.78)
 color_ramp = SubResource("Gradient_fade")
