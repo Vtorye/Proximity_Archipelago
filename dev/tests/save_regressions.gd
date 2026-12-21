@@ -58,6 +58,7 @@ func run(test: Node) -> void:
 	_test_endless_walls(test)
 	await _test_lifetime(test)
 	await _test_physical_lifetime(test)
+	await _test_feast_currency(test)
 	var invalid_option: SceneBuildOption = load("res://game/colony/nests/barracks.tres").duplicate(true)
 	invalid_option.lifetime_seconds = 1.0
 	var invalid_building: Building = invalid_option.scene.instantiate()
@@ -212,4 +213,63 @@ func _test_physical_lifetime(test: Node) -> void:
 	test.expect(not is_instance_valid(completed), "a physically commissioned feast expires after its configured active lifetime")
 	world.free()
 	restored.free()
+	await test.get_tree().process_frame
+
+func _test_feast_currency(test: Node) -> void:
+	var world := _world(test, true, true)
+	var feast := world.tasks.deck.feast
+	var star := world.tasks.deck.feast_reward.type
+	var cell := Vector2i(3, 2)
+	test.expect(not world.build_controller.try_build(feast, cell), "the feast is unavailable before its tier")
+	var advanced: TaskSpec = world.tasks.slots.filter(world.tasks.is_advanced_order)[0]
+	var variant: StringName = advanced.request_variants()[0].id
+	test.expect(world.tasks.start_order(advanced.id, variant) == null, "advanced orders cannot start at tier one")
+	for index in range(2):
+		var basic := world.tasks.slots[0]
+		world.build_controller.order_completed.emit(world.tasks.start_order(basic.id, basic.request_variants()[0].id))
+		if index == 0:
+			test.expect(world.tasks.level == 1 and world.tasks.closed == 1 and world.tasks.start_order(advanced.id, variant) == null,
+				"finishing one basic order leaves tier two locked")
+	test.expect(world.tasks.level == 2 and world.tasks.start_order(advanced.id, variant) != null,
+		"finishing two basic orders opens tier two")
+	var task := world.tasks.slots[0]
+	test.expect(not world.tasks.replace_order(task), "replacement cannot debit an empty star balance")
+	var queued := world.build_controller.try_build(feast, cell)
+	test.expect(queued and world.inventory.quantity(star) == 0, "a standalone feast reserves a site without awarding currency")
+	var snapshot := SessionSave.capture(world)
+	var legacy := snapshot.duplicate(true)
+	legacy.stock.amounts.erase(star.id)
+	legacy.stock.main.erase(star.id)
+	test.expect(SessionSave.is_valid_snapshot(legacy), "old snapshots without star stock start at zero")
+
+	var restored := LevelLayout.create_world(snapshot.layout)
+	restored.auto_start = false
+	test.add_child(restored)
+	test.expect(SessionSave.apply(restored, snapshot), "a standalone feast site can be restored")
+	var site := restored.construction_service.at(cell)
+	if site != null:
+		for item in site.required:
+			site.delivered[item.type.id] = item.amount
+		site.crates.clear()
+		site.progress = feast.construction_seconds
+		test.expect(restored.build_controller.finish_construction(site), "the restored feast finishes through normal commissioning")
+	test.expect(restored.inventory.quantity(star) == 1 and restored.tasks.slots[0] == task,
+		"completing a restored feast gives one star and leaves the commission open")
+
+	var completed := SessionSave.capture(restored)
+	var reloaded := LevelLayout.create_world(completed.layout)
+	reloaded.auto_start = false
+	test.add_child(reloaded)
+	test.expect(SessionSave.apply(reloaded, completed) and reloaded.inventory.quantity(star) == 1,
+		"restoring a finished feast preserves its star without granting it twice")
+	test.expect(reloaded.tasks.replace_order(task) and reloaded.tasks.slots[0] != task and reloaded.inventory.quantity(star) == 0,
+		"buying a replacement swaps the offer and charges the star")
+	var advanced_board: Array[TaskSpec] = reloaded.tasks.slots.filter(reloaded.tasks.is_advanced_order)
+	reloaded.inventory.add(star, 1)
+	test.expect(reloaded.tasks.replace_order(reloaded.tasks.slots[0]) and reloaded.inventory.quantity(star) == 0
+		and reloaded.tasks.slots.filter(reloaded.tasks.is_advanced_order) == advanced_board,
+		"later replacements remain available and leave the other board alone")
+	reloaded.free()
+	restored.free()
+	world.free()
 	await test.get_tree().process_frame

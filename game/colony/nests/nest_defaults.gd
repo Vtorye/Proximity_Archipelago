@@ -1,7 +1,7 @@
 class_name NestDefaults
 extends Resource
 ## Starting storage and stock orders for nests. Edit nest_defaults.tres to change them.
-## Orders apply to every resource type; the currency (royal) is never ordered.
+## Orders apply to physical resources. Currency is held in the treasury.
 
 const PATH := "res://game/colony/nests/nest_defaults.tres"
 

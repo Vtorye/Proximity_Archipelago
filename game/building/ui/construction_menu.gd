@@ -28,7 +28,6 @@ var controls: Dictionary[StringName, Button] = {}
 @onready var description_panel: BuildDetailsPanel = %DescriptionPanel
 @onready var _building_scroll: ScrollContainer = %Buildings
 @onready var _choices: HBoxContainer = %Choices
-@onready var _feast_order: OptionButton = %FeastOrder
 @onready var _category_scroll: ScrollContainer = %CategoryScroll
 @onready var _category_list: VBoxContainer = %CategoryList
 @onready var _cost: RichTextLabel = %Cost
@@ -51,7 +50,6 @@ var _refresh_queued := false
 var _pointer := Vector2.ZERO
 var category_buttons: Dictionary[String, Button] = {}
 var _palette_options: Array[BuildOption] = []
-var _feast_orders: Array[TaskBuildOrder] = []
 var _category_for: Dictionary[StringName, String] = {}
 var _active_category := ALL_CATEGORY
 var _editing := false
@@ -224,9 +222,9 @@ func _ready() -> void:
 	%KeepResidents.pressed.connect(AppSettings.play_click)
 	%KeepResidents.pressed.connect(_cancel_confirmation)
 	_populate_categories()
-	_feast_order.item_selected.connect(_select_feast_order)
 	if context.tasks != null:
 		context.tasks.changed.connect(_queue_refresh)
+		context.tasks.order_replaced.connect(_forget_replaced_order)
 	_category_list.move_child(%Demolish, -1)
 	buildings_panel.hide()
 	_layout_windows()
@@ -301,9 +299,14 @@ func _populate_categories() -> void:
 						remaining.erase(option)
 						break
 			_add_category_options(category.title, available)
+	if context.tasks != null and context.tasks.deck.feast != null:
+		var feast := context.tasks.deck.feast
+		if remaining.has(feast):
+			remaining.erase(feast)
+			_add_category_options(FEAST_CATEGORY, [feast])
+		else:
+			_add_category(FEAST_CATEGORY)
 	_add_category_options("ui.construction.category.other", remaining)
-	if context.tasks != null:
-		_add_category(FEAST_CATEGORY)
 
 func _add_category_options(title: String, options: Array[BuildOption]) -> void:
 	if options.is_empty():
@@ -357,8 +360,6 @@ func _activate_catalog() -> void:
 func _show_category(category: String) -> void:
 	picker.hide()
 	_active_category = category
-	if category != FEAST_CATEGORY and order != null and order.is_refusal():
-		_select(null)
 	_building_scroll.scroll_horizontal = 0
 	if _map_drag:
 		_set_map_drag(false)
@@ -372,41 +373,11 @@ func _show_category(category: String) -> void:
 func _update_category_cards() -> void:
 	for id in _category_for:
 		controls[id].visible = not _task_mode and (_active_category == ALL_CATEGORY or _category_for[id] == _active_category)
-	_feast_order.visible = not _task_mode and _active_category == FEAST_CATEGORY
-	_refresh_feast_orders()
 
-func _refresh_feast_orders() -> void:
-	if context.tasks != null and category_buttons.has(FEAST_CATEGORY):
-		var category := category_buttons[FEAST_CATEGORY]
-		category.disabled = not context.tasks.can_build_feast()
-		category.tooltip_text = tr("ui.construction.feast_unlock") % context.tasks.deck.feast_unlock_tier if not context.tasks.feast_permit and context.tasks.level < context.tasks.deck.feast_unlock_tier else tr("ui.campaign.refusal_detail")
-	if not _feast_order.visible:
-		return
-	_feast_orders = context.tasks.refusal_orders()
-	_feast_order.clear()
-	_feast_order.add_item(tr("ui.construction.feast_no_orders") if _feast_orders.is_empty() else tr("ui.construction.feast_select"))
-	_feast_order.set_item_disabled(0, true)
-	_feast_order.disabled = _feast_orders.is_empty()
-	_feast_order.tooltip_text = "ui.campaign.refusal_detail"
-	_feast_order.select(0)
-	for index in _feast_orders.size():
-		var refusal := _feast_orders[index]
-		var costs := context.controller.price(refusal.variant.building)
-		var price := PackedStringArray()
-		for cost in costs:
-			price.append("%d %s" % [cost.amount, tr(cost.type.display_name)])
-		_feast_order.add_item("%s · %s" % [tr(refusal.task.title), " + ".join(price)])
-		_feast_order.set_item_disabled(index + 1, not context.controller.inventory.can_afford_all(costs))
-		if order != null and order.is_refusal() and order.task == refusal.task:
-			_feast_order.select(index + 1)
-
-func _select_feast_order(index: int) -> void:
-	if index < 1 or index > _feast_orders.size():
-		return
-	var refusal := _feast_orders[index - 1]
-	if context.tasks.can_place(refusal):
-		AppSettings.play_click()
-		_select(refusal.variant.building, refusal)
+func _forget_replaced_order(task: TaskSpec) -> void:
+	draft.forget_order(task)
+	if order != null and order.task == task:
+		_select(null)
 
 func _toggle_description(option: BuildOption) -> void:
 	if not context.prices_visible:
@@ -504,7 +475,10 @@ func _cancel_confirmation() -> void:
 
 func _refresh() -> void:
 	_refresh_queued = false
-	_refresh_feast_orders()
+	if category_buttons.has(FEAST_CATEGORY):
+		var category := category_buttons[FEAST_CATEGORY]
+		category.disabled = not context.tasks.can_build_feast()
+		category.tooltip_text = tr("ui.construction.feast_unlock") % context.tasks.deck.feast_unlock_tier if category.disabled else tr(FEAST_CATEGORY)
 	var pending: Dictionary[String, int] = {}
 	if context.controller.prices != null:
 		pending = context.controller.prices.pending_after(draft.commands())
@@ -517,9 +491,13 @@ func _refresh() -> void:
 	var budget: PlacementCheck = draft.budget_check()
 	BuildCostText.show_price(_cost, draft.costs(), tr("ui.construction.cost") % [draft.size(), "%s"])
 	var orders := draft.task_orders().filter(func(task_order: TaskBuildOrder) -> bool: return not task_order.is_refusal())
-	_reward.visible = not orders.is_empty()
+	var rewards: Array[ResourceAmount] = []
+	if context.tasks != null and context.tasks.deck.feast != null:
+		for command in draft.commands():
+			if not command.is_removal() and command.option == context.tasks.deck.feast:
+				rewards.append(context.tasks.deck.feast_reward)
+	_reward.visible = not orders.is_empty() or not rewards.is_empty()
 	if _reward.visible:
-		var rewards: Array[ResourceAmount] = []
 		var seconds := 0.0
 		for task_order in orders:
 			rewards.append_array(task_order.resources())

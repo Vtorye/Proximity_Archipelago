@@ -176,7 +176,7 @@ func _stock_header(house: House) -> String:
 func _append_stock(house: House) -> void:
 	var inventory: WorldInventory = overlay.world.inventory
 	for type in inventory.registered_types():
-		if type.id == WorldInventory.CURRENCY_ID:
+		if type.is_currency:
 			continue
 		var id: String = str(type.id)
 		var count: int = inventory.nest_quantity(house, overlay.world.logistics.main_nest, type)

@@ -56,7 +56,7 @@ func _ready() -> void:
 		%Depart.pressed.connect(func(): departure_requested.emit())
 		controls[&"depart"] = %Depart
 	for type in world.inventory.registered_types():
-		if type.id == WorldInventory.CURRENCY_ID or (is_canteen and type.id != WorldInventory.FOOD_ID):
+		if type.is_currency or (is_canteen and type.id != WorldInventory.FOOD_ID):
 			continue
 		var line: NestStockLabel = preload("res://game/colony/nests/ui/nest_stock_label.tscn").instantiate()
 		line.configure(type)

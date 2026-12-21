@@ -81,7 +81,7 @@ func _show_card(button: Button, skill: SkillDefinition, state: SkillManager.Skil
 	if card == null:
 		return
 	var upgrade := _upgrades[skill.id]
-	var cost := upgrade.cost
+	var cost := _progression.purchase_price(upgrade) if _progression != null else upgrade.cost
 	if upgrade.purchase_construction and upgrade.option != null:
 		cost = _progression.construction_price(upgrade, _pending_prices) if _progression != null else upgrade.option.get(&"costs")
 	card.show_upgrade(upgrade, skill, state, cost, _display_text)

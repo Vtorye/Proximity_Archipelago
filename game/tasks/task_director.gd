@@ -2,6 +2,7 @@ class_name TaskDirector
 extends RefCounted
 ## Royal orders without replacement; completion is tied to finished construction.
 signal changed
+signal order_replaced(task: TaskSpec)
 enum Reward { ROAD, DISCOUNT, SPEED, SATIETY }
 var world: World
 var deck: TaskDeck
@@ -31,7 +32,8 @@ func configure(colony: World, definitions: TaskDeck, random_seed: int = 0, openi
 	world.population.spawned.connect(func(ant: AntAgent): apply_ant_buffs(ant))
 	world.registry.added.connect(func(building: Building): _skin(building))
 	world.build_controller.can_place_order = can_place
-	world.build_controller.can_place_refusals = _has_replacements
+	if deck.feast != null:
+		world.build_controller.built.connect(_on_built)
 	world.build_controller.order_placed.connect(changed.emit)
 	world.build_controller.order_completed.connect(_on_order_completed)
 	world.construction_service.order_cancelled.connect(changed.emit)
@@ -54,33 +56,77 @@ func required_completions() -> int:
 func presents_orders() -> bool:
 	return world.campaign_island == null or world.campaign_island.royal_orders_enabled
 
+func has_parallel_orders() -> bool:
+	return world.endless and not deck.endless_basic_orders.is_empty() and not deck.endless_advanced_orders.is_empty()
+
+func is_advanced_order(task: TaskSpec) -> bool:
+	return has_parallel_orders() and task in deck.endless_advanced_orders
+
+func advanced_orders_unlocked() -> bool:
+	return has_parallel_orders() and level >= 2
+
+func make_order(task: TaskSpec, variant: TaskVariant) -> TaskBuildOrder:
+	var multiplier := deck.endless_advanced_reward_multiplier if is_advanced_order(task) else 1.0
+	return TaskBuildOrder.new(task, variant, multiplier)
+
 func time_reward(order: TaskBuildOrder) -> float:
 	return order.time_reward() if world.match_controller.countdown_enabled else 0.0
 
 func can_build_feast() -> bool:
-	return presents_orders() and not campaign_done and (feast_permit or level >= deck.feast_unlock_tier)
+	return deck.feast != null and presents_orders() and (feast_permit or level >= deck.feast_unlock_tier)
 
-func refusal_orders() -> Array[TaskBuildOrder]:
-	var orders: Array[TaskBuildOrder] = []
-	for task in slots:
-		if task == null or task.refusal == null:
-			continue
-		var order := TaskBuildOrder.new(task, task.refusal)
-		if can_place(order):
-			orders.append(order)
-	return orders
+func _unlock_feast() -> void:
+	if can_build_feast():
+		world.build_controller.unlock_option(deck.feast)
 
-func _has_replacements(count: int) -> bool:
-	return _pool.size() >= count
+func _on_built(option: BuildOption, _cell: Vector2i) -> void:
+	if option == deck.feast:
+		world.inventory.add(deck.feast_reward.type, deck.feast_reward.amount)
+
+func can_replace_order(task: TaskSpec) -> bool:
+	if task == null or not slots.has(task) or not can_build_feast() or campaign_done \
+			or pending_reward or not world.match_controller.is_active() \
+			or (not has_parallel_orders() and closed >= required_completions()) \
+			or placed_order(task) != null or not world.inventory.can_afford(deck.replacement_cost):
+		return false
+	if has_parallel_orders():
+		var advanced := is_advanced_order(task)
+		return (not advanced or advanced_orders_unlocked()) and not _replacement_offers(advanced, task).is_empty()
+	# Previously paid refusal sites can still complete when loading an older save.
+	var reserved := 0
+	for site in world.construction_service.sites:
+		if site.active and site.order != null and site.order.is_refusal():
+			reserved += 1
+	return _pool.size() > reserved
+
+func replace_order(task: TaskSpec) -> bool:
+	if not can_replace_order(task):
+		return false
+	world.inventory.begin_update()
+	if not world.inventory.try_spend(deck.replacement_cost):
+		world.inventory.end_update()
+		return false
+	var index := slots.find(task)
+	_replace_slot(index)
+	# Keep enough commissions in circulation to finish the tier.
+	if _pool.size() + slots.size() - slots.count(null) < required_completions() - closed:
+		_pool.push_front(task)
+	skipped_count += 1
+	message = "ui.campaign.order_refused"
+	world.inventory.end_update()
+	order_replaced.emit(task)
+	changed.emit()
+	return true
 
 func can_place(order: TaskBuildOrder) -> bool:
 	if order == null or order.task == null or not slots.has(order.task) or order.variant == null \
 			or order.variant.building == null \
 		or pending_reward or not world.match_controller.is_active() or placed_order(order.task) != null:
 		return false
-	if order.is_refusal():
-		return can_build_feast() and closed < required_completions() and _has_replacements(1)
-	if world.uses_tribute_ladder() and (not presents_orders() or campaign_done or closed >= required_completions()):
+	if order.is_refusal() or (is_advanced_order(order.task) and not advanced_orders_unlocked()):
+		return false
+	if world.uses_tribute_ladder() and (not presents_orders() or campaign_done \
+			or (not has_parallel_orders() and closed >= required_completions())):
 		return false
 	return order.task.variants.has(order.variant)
 
@@ -94,7 +140,7 @@ func order_from_ids(task_id: StringName, variant_id: StringName) -> TaskBuildOrd
 		if task != null and task.id == task_id:
 			var variant := task.variant_by_id(variant_id)
 			if variant != null and variant.building != null:
-				return TaskBuildOrder.new(task, variant)
+				return make_order(task, variant)
 	return null
 
 func _on_order_completed(order: TaskBuildOrder) -> void:
@@ -105,13 +151,15 @@ func _on_order_completed(order: TaskBuildOrder) -> void:
 		return
 	if order.is_refusal():
 		skipped_count += 1
-		slots[index] = _pool.pop_back() if not _pool.is_empty() else null
+		_replace_slot(index)
 		message = "ui.campaign.order_refused"
 		changed.emit()
 		return
 	var reward_seconds := time_reward(order)
-	slots[index] = _pool.pop_back() if not _pool.is_empty() else null
-	closed += 1
+	_replace_slot(index)
+	# A previously paid advanced order can finish after loading an old tier-I save.
+	if not is_advanced_order(order.task) or advanced_orders_unlocked():
+		closed += 1
 	_complete_task(order.task, reward_seconds, order.resources())
 	message = "ui.task.time_reward:%d" % reward_seconds if reward_seconds > 0.0 else ""
 	if world.uses_tribute_ladder():
@@ -176,9 +224,10 @@ func advance() -> void:
 func _check_tribute_stage() -> void:
 	if not world.uses_tribute_ladder() or campaign_done or closed < required_completions() or not world.match_controller.is_active():
 		return
-	for task in slots:
-		if task != null and placed_order(task) != null:
-			return
+	if not has_parallel_orders():
+		for task in slots:
+			if task != null and placed_order(task) != null:
+				return
 	for id in _completed_tributes:
 		if not _unlocked_tributes.has(id):
 			_unlocked_tributes.append(id)
@@ -258,7 +307,17 @@ func _next_level(opening_order: TaskSpec = null) -> void:
 			feast_permit = true
 		if world.progression != null:
 			world.progression.grant_blueprints(stage().endless_blueprints)
+	_unlock_feast()
 	closed = 0
+	if has_parallel_orders():
+		_fill_parallel_orders()
+	else:
+		_refresh_stage_pool(opening_order)
+	for building in world.registry.all(): _skin(building)
+	if level > 1: world.prices.record(GameEvents.Kind.LEVEL_ADVANCED, StringName(str(level)))
+	changed.emit()
+
+func _refresh_stage_pool(opening_order: TaskSpec) -> void:
 	_pool = stage().tasks.duplicate()
 	if world.campaign_island != null:
 		_pool.reverse()
@@ -276,9 +335,43 @@ func _next_level(opening_order: TaskSpec = null) -> void:
 		_pool.clear()
 	else:
 		_fill_order_slots()
-	for building in world.registry.all(): _skin(building)
-	if level > 1: world.prices.record(GameEvents.Kind.LEVEL_ADVANCED, StringName(str(level)))
-	changed.emit()
+
+func _board_orders(advanced: bool) -> Array[TaskSpec]:
+	return deck.endless_advanced_orders if advanced else deck.endless_basic_orders
+
+func _unused_board_orders(advanced: bool) -> Array[TaskSpec]:
+	return _board_orders(advanced).filter(func(task: TaskSpec): return not slots.has(task))
+
+func _replacement_offers(advanced: bool, replacing: TaskSpec = null) -> Array[TaskSpec]:
+	var available := _unused_board_orders(advanced)
+	if not advanced:
+		var opening_orders: Array[TaskSpec] = deck.stages.front().tasks
+		if not slots.any(func(task: TaskSpec): return task != replacing and task in opening_orders):
+			var starter_offers := available.filter(func(task: TaskSpec): return task in opening_orders)
+			if not starter_offers.is_empty():
+				return starter_offers
+	return available
+
+func _fill_parallel_orders() -> void:
+	for advanced in [false, true]:
+		var active := _board_orders(advanced).filter(slots.has).size()
+		for index in range(active, deck.endless_orders_per_board):
+			var available := _replacement_offers(advanced)
+			slots.append(available[_rng.randi_range(0, available.size() - 1)])
+
+func _replace_slot(index: int) -> void:
+	if not has_parallel_orders():
+		slots[index] = _pool.pop_back() if not _pool.is_empty() else null
+		return
+	var previous := slots[index]
+	var advanced := is_advanced_order(previous)
+	if previous not in _board_orders(advanced):
+		# A paid order from a save made before the two boards already had replacements.
+		slots.remove_at(index)
+		return
+	var available := _replacement_offers(advanced, previous)
+	if not available.is_empty():
+		slots[index] = available[_rng.randi_range(0, available.size() - 1)]
 
 func _fill_order_slots() -> void:
 	var slot_count := stage().visible_orders if stage().visible_orders > 0 else deck.visible_order_count
@@ -352,7 +445,9 @@ func restore_state(state: Dictionary, started_orders: Array[String] = []) -> voi
 		if world.progression != null:
 			for tier in range(mini(level, deck.stages.size())):
 				world.progression.grant_blueprints(deck.stages[tier].endless_blueprints)
-		if not state.get("endless_tributes", false):
+		if has_parallel_orders():
+			_restore_parallel_orders(started_orders)
+		elif not state.get("endless_tributes", false):
 			_migrate_endless_orders(started_orders)
 	completed_count = state.completed_count
 	skipped_count = state.skipped_count
@@ -367,7 +462,14 @@ func restore_state(state: Dictionary, started_orders: Array[String] = []) -> voi
 	if pending_reward and world.progression != null:
 		pending_reward = false
 		advance()
+	_unlock_feast()
 	changed.emit()
+
+func _restore_parallel_orders(started_orders: Array[String]) -> void:
+	_pool.clear()
+	slots = slots.filter(func(task: TaskSpec): return task != null and (
+		task in deck.endless_basic_orders or task in deck.endless_advanced_orders or str(task.id) in started_orders))
+	_fill_parallel_orders()
 
 func _migrate_endless_orders(started_orders: Array[String]) -> void:
 	# Keep paid construction attached to its original commission.

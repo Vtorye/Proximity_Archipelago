@@ -1,6 +1,6 @@
 class_name Voyage
 extends RefCounted
-## Travel carries colony wealth and permanent upgrades, while each island starts a new task ladder.
+## Travel carries cargo. Endless islands have their own blueprints and commissions.
 var world: World
 var island := 1
 var seed_value := 1
@@ -24,6 +24,8 @@ func configure(colony: World, rules: VoyageRules) -> void:
 	seed_value = randi_range(1, _rules.random_seed_max)
 	if world.progression == null:
 		world.tasks.changed.connect(refresh)
+	if world.endless:
+		_configure_difficulty()
 	world.registry.added.connect(_built)
 	refresh()
 
@@ -48,7 +50,7 @@ func depart(ship: CargoShip) -> void:
 	departure_manifest.clear()
 	for type in world.inventory.registered_types():
 		var id := str(type.id)
-		departure_manifest[id] = world.inventory.quantity(type) if type.id == WorldInventory.CURRENCY_ID else ship.manifest.get(id, 0)
+		departure_manifest[id] = world.inventory.quantity(type) if type.is_currency else ship.manifest.get(id, 0)
 	complete_departure()
 
 func complete_departure() -> void:
@@ -91,16 +93,16 @@ func travel(index: int) -> Dictionary:
 	if layout.is_empty():
 		return {}
 	var choice: Dictionary = offers[index]
-	layout["journey"] = {"island": island + 1, "seed": choice.seed, "score": score, "wealth": wealth(), "buffs": world.tasks.buffs.duplicate()}
-	if world.progression != null:
-		layout.journey["upgrades"] = world.progression.capture_state(true)
+	layout["journey"] = {"island": island + 1, "seed": choice.seed, "score": score, "wealth": wealth()}
 	layout.journey["characters"] = travelling_characters.duplicate()
 	layout["wave_mode"] = world.combat != null and not requires_evacuation
 	if world.endless:
 		layout["endless"] = true
 		layout["queen_timer"] = world.match_controller.countdown_enabled
-		layout.journey["feast_permit"] = world.tasks.feast_permit
-		layout.journey["royal_options"] = world.tasks.tribute_options()
+	else:
+		layout.journey["buffs"] = world.tasks.buffs.duplicate()
+		if world.progression != null:
+			layout.journey["upgrades"] = world.progression.capture_state(true)
 	return layout
 
 func wealth() -> Dictionary:
@@ -120,7 +122,7 @@ func apply(data: Dictionary) -> void:
 		var type: ResourceType = world.inventory.type_by_id(StringName(id))
 		if type != null:
 			var difference: int = maxi(0, int(data.wealth[id]))
-			if not authored:
+			if not authored and not world.endless:
 				difference -= world.inventory.quantity(type)
 			if difference >= 0:
 				world.inventory.add(type, difference)
@@ -129,16 +131,22 @@ func apply(data: Dictionary) -> void:
 				cost.type = type
 				cost.amount = -difference
 				world.inventory.try_spend_all([cost], false, true)
-	for buff in data.get("buffs", []): world.tasks.grant_buff(int(buff))
-	if world.progression != null:
-		world.progression.restore_state(data.get("upgrades", []))
-	if authored or world.endless:
-		world.tasks.restore_tribute_options(data.get("royal_options", []))
-	if world.endless and world.uses_tribute_ladder():
-		world.tasks.feast_permit = data.get("feast_permit", false)
+	if not world.endless:
+		for buff in data.get("buffs", []): world.tasks.grant_buff(int(buff))
+		if world.progression != null:
+			world.progression.restore_state(data.get("upgrades", []))
+		if authored:
+			world.tasks.restore_tribute_options(data.get("royal_options", []))
+	_configure_difficulty()
+
+func _configure_difficulty() -> void:
 	if authored:
 		return
 	var completed_islands := maxi(0, island - 1)
+	if world.progression != null:
+		world.progression.set_island(island)
+	if _rules.match_time_override > 0.0:
+		world.match_controller.match_duration = _rules.match_time_override
 	world.match_controller.configure_duration_reduction(completed_islands * _rules.match_time_reduction, _rules.minimum_match_time)
 	if world.combat != null:
 		world.combat.configure_wave_interval_reduction(completed_islands * _rules.wave_interval_reduction, _rules.minimum_wave_interval)
@@ -163,3 +171,5 @@ func restore_state(state: Dictionary) -> void:
 	authored = state.get("authored", authored)
 	offers.assign(state.offers.duplicate(true))
 	_destinations.clear()
+	if world.endless:
+		_configure_difficulty()

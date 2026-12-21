@@ -287,14 +287,14 @@ func _check_match_ui(endless: bool) -> void:
 	var quarry := tree.get_skill_icon(&"quarry")
 	var fast_trail := tree.get_skill_icon(&"road_plus") as ConstructionCard
 	_expect(fast_trail != null and fast_trail.is_visible_in_tree() and fast_trail.disabled,
-		"The fast trail is a visible purchase even without funds")
-	_expect(quarry.disabled, "The purchase button tracks funds")
+		"The fast trail is visible and requires crowns")
+	_expect(quarry.disabled, "Starting supplies cannot fund the quarry blueprint")
 	var royal := screen.world.inventory.type_by_id(&"royal") as ResourceType
 	var details: BuildDetailsPanel = screen.hud.get_node("%TaskDetails")
 	var info: Button = fast_trail.get_node("%Info")
 	info.pressed.emit()
 	_expect(details.visible and not info.disabled and not screen.world.progression.capture_state().has("road_plus"),
-		"The construction info button works on an unavailable upgrade without buying it")
+		"The construction info button opens the upgrade without buying it")
 	requests.button_pressed = true
 	_expect(not details.visible, "Leaving the upgrades tab closes its info window")
 	upgrades.button_pressed = true
@@ -304,13 +304,13 @@ func _check_match_ui(endless: bool) -> void:
 	screen.world.inventory.add(royal, 1)
 	var balance: int = screen.world.inventory.quantity(royal)
 	fast_trail.pressed.emit()
-	_expect(screen.world.progression.capture_state(true).has("road_plus") and fast_trail.disabled
-		and screen.world.inventory.quantity(royal) == balance - 1, "The fast trail is bought once and carried between islands")
+	_expect(screen.world.progression.capture_state().has("road_plus") and fast_trail.disabled
+		and screen.world.inventory.quantity(royal) == balance - 1, "The fast trail is bought once and can be paid for with crowns")
 	screen.world.inventory.add(royal, 10)
-	_expect(blueprint.disabled, "A funded blueprint remains locked after buying only the quarry")
+	_expect(blueprint.disabled != endless, "The Endless ship blueprint is available without the production branches")
 	tree.get_skill_icon(&"woodcutters").pressed.emit()
 	tree.get_skill_icon(&"plank_sawmill").pressed.emit()
-	_expect(not blueprint.disabled, "The blueprint becomes available after both branches")
+	_expect(not blueprint.disabled, "Production purchases leave the ship blueprint available")
 	blueprint.pressed.emit()
 	_expect(blueprint.disabled and screen.world.progression.capture_state().has("ship"),
 		"Pressing the authored blueprint button buys it through progression")
@@ -414,8 +414,8 @@ func _check_endless_voyage(world: World) -> void:
 	add_child(restored)
 	_expect(SessionSave.apply(restored, snapshot) and restored.progression.capture_state() == world.progression.capture_state(),
 		"Endless restores the ship and production purchases")
-	_expect(restored.tasks.can_build_feast() and restored.tasks.refusal_orders().size() == 2,
-		"An endless save keeps the feast and its available replacements")
+	_expect(restored.tasks.can_build_feast() and restored.build_controller.options.has(restored.tasks.deck.feast),
+		"An endless save keeps the feast building option")
 	restored.free()
 	world.voyage.complete_departure()
 	var departure := SessionSave.capture(world)
@@ -423,9 +423,8 @@ func _check_endless_voyage(world: World) -> void:
 	var next := world.voyage.travel(0)
 	_expect(next.get("endless", false) and next.get("queen_timer") == world.match_controller.countdown_enabled,
 		"Sailing preserves endless mode and its countdown setting")
-	_expect(not next.is_empty() and next.journey.upgrades == world.progression.capture_state(true),
-		"Sailing carries the permanent purchases to the next island")
-	_expect(next.journey.feast_permit, "The feast permit survives sailing to another endless island")
+	_expect(not next.is_empty() and not next.journey.has("upgrades") and not next.journey.has("feast_permit"),
+		"Sailing starts a new Endless progression tree and commission ladder")
 
 func _check_legacy_endless_orders(world: World) -> void:
 	var layout: Dictionary = SessionSave.capture(world).layout
@@ -454,6 +453,6 @@ func _check_legacy_endless_orders(world: World) -> void:
 	var sites := migrated.construction_service.sites
 	_expect(loaded and sites.size() == 1 and sites[0].order != null and sites[0].order.task.id == task.id,
 		"An older endless save keeps its active statue commission")
-	_expect(migrated.tasks.deck == world.endless_task_deck and migrated.tasks.slots.size() == 1,
-		"An older endless save discards unstarted legacy offers")
+	_expect(migrated.tasks.deck == world.endless_task_deck and migrated.tasks.slots.size() == 5,
+		"An older endless save keeps the paid legacy offer alongside both new boards")
 	migrated.free()

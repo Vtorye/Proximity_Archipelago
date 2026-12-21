@@ -9,12 +9,14 @@ signal info_requested(option: BuildOption)
 
 const OFFER: PackedScene = preload("res://game/tasks/ui/task_offer.tscn")
 var task: TaskSpec
+var _director: TaskDirector
 var _controller: BuildController
 var _offers: Array[TaskOffer] = []
 var _placed: TaskBuildOrder
 
 func configure(director: TaskDirector, definition: TaskSpec, number: int, order_filter := Callable()) -> void:
 	task = definition
+	_director = director
 	_controller = director.world.build_controller
 	%Title.text = tr(task.title) if director.world.uses_tribute_ladder() else tr("ui.task.numbered_title") % [director.level, number]
 	_placed = director.placed_order(task)
@@ -23,7 +25,7 @@ func configure(director: TaskDirector, definition: TaskSpec, number: int, order_
 			continue
 		var offer: TaskOffer = OFFER.instantiate()
 		%Offers.add_child(offer)
-		var order := TaskBuildOrder.new(task, variant)
+		var order := director.make_order(task, variant)
 		offer.configure(order, director.world.art, director.time_reward(order))
 		offer.refresh_price(_controller)
 		offer.set_available(director.can_place(offer.order))
@@ -35,6 +37,15 @@ func configure(director: TaskDirector, definition: TaskSpec, number: int, order_
 		offer.order_requested.connect(order_requested.emit)
 		offer.info_requested.connect(info_requested.emit)
 		_offers.append(offer)
+	if director.can_build_feast():
+		var cost := director.deck.replacement_cost
+		%ReplaceOrder.text = tr("ui.task.replace_order") % cost.amount
+		%ReplaceOrder.tooltip_text = tr("ui.task.replace_order_hint")
+		%ReplaceOrder.icon = cost.type.icon
+		%ReplaceOrder.pressed.connect(AppSettings.play_click)
+		%ReplaceOrder.pressed.connect(director.replace_order.bind(task))
+		%ReplaceOrder.show()
+		_refresh_replacement()
 
 func set_selection(selection: TaskBuildOrder) -> void:
 	var selected := _placed if _placed != null else selection
@@ -44,7 +55,13 @@ func set_selection(selection: TaskBuildOrder) -> void:
 func refresh_prices(pending: Dictionary[String, int] = {}) -> void:
 	for offer in _offers:
 		offer.refresh_price(_controller, pending)
+	_refresh_replacement()
 
 func refresh_availability(director: TaskDirector) -> void:
 	for offer in _offers:
 		offer.set_available(director.can_place(offer.order))
+	_refresh_replacement()
+
+func _refresh_replacement() -> void:
+	if %ReplaceOrder.visible:
+		%ReplaceOrder.disabled = not _director.can_replace_order(task)

@@ -10,7 +10,7 @@ const CARDINALS: Array[Vector2i] = [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP, 
 
 ## A negative extent selects the authored default. Negative budgets use their authored values.
 static func generate_data(template: World, seed_value: int, difficulty := 0, biome := 0, extent := -1, budgets := Vector3i(-1, -1, -1)) -> LevelData:
-	var rules := template.island_generation
+	var rules := template.generation_rules()
 	var map := template.map as TerrainMap
 	if rules == null or not rules.is_valid() or map == null or map.catalog == null:
 		return null

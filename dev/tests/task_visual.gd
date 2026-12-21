@@ -36,14 +36,16 @@ func _run() -> void:
 	screen.world.build_controller.construction = screen.world.construction_service
 	await _check_endless_draft()
 	var tasks: TaskDirector = screen.world.tasks
-	expect(tasks != null and tasks.slots.size() == 1 and not tasks.can_build_feast(), "endless starts with one commission and a locked feast")
+	expect(tasks != null and tasks.slots.size() == 4 and not tasks.can_build_feast(), "endless starts with two commissions on each board and a locked feast")
 	await _show_tasks()
 	var requests: Node = screen.hud.task_panel.get_node("%Requests")
-	expect(requests.get_child_count() == 1, "the board renders the first commission")
+	expect(requests.get_child_count() == 2, "Requests I renders both basic commissions")
 	for request: TaskRequest in requests.get_children():
 		expect(request._offers.size() == 1 and not request.has_node("%Refusal"), "the request only offers its commissioned building")
 	_check_task_bounds()
 	await capture("01-first-endless-request", 30)
+	var advanced_tab: Button = screen.hud.task_panel.get_node("%AdvancedRequests")
+	expect(advanced_tab.disabled, "Requests II starts locked")
 	var stable_button: Button = requests.get_child(0)._offers[0].placement
 	screen.world.inventory.add(screen.world.inventory.type_by_id(&"wood"), 1)
 	screen.world.match_controller.time_changed.emit(179)
@@ -57,19 +59,29 @@ func _run() -> void:
 	var completed: TaskBuildOrder = await action(false)
 	screen.world.match_controller.countdown_suspended = false
 	expect(completed != null and is_equal_approx(screen.world.match_controller.time_remaining, before + completed.time_reward())
-		and tasks.level == 2 and tasks.closed == 0 and screen.world.inventory.quantity(royal) > quantity,
+		and tasks.level == 1 and tasks.closed == 1 and screen.world.inventory.quantity(royal) > quantity,
 		"committing the requested building grants its authored time and rare-resource rewards")
+	expect(advanced_tab.disabled and not tasks.can_build_feast(), "one basic commission leaves Requests II and feasts locked")
+	await action(false, true)
+	expect(tasks.level == 2 and tasks.closed == 0 and not advanced_tab.disabled, "finishing two basic commissions opens Requests II")
+	await _show_tasks()
+	await click(advanced_tab)
+	expect(requests.get_child_count() == 2 and tasks.is_advanced_order(requests.get_child(0).task),
+		"Requests II renders the advanced commissions independently")
+	await capture("01b-advanced-endless-requests", 30)
 	expect(not screen.world.build_controller.options.has(load("res://game/colony/workplaces/sawmill.tres")), "earning regalia leaves the purchase to the player")
 	await capture("02-time-and-rare-reward", 30)
 	# Controlled progression stock only; production balance and request definitions stay unchanged.
-	for type in screen.world.inventory.registered_types(): screen.world.inventory.add(type, 1000)
+	for type in screen.world.inventory.registered_types():
+		if type != tasks.deck.feast_reward.type:
+			screen.world.inventory.add(type, 1000)
 	await frames(5)
 	await action(true)
 	await capture("03-cancelled-uncommitted-request", 30)
 	await _check_feast()
 	await _show_tasks()
 	var panel: TaskPanel = screen.hud.task_panel
-	expect(not panel.get_node("%Heading").tooltip_text.is_empty(), "the tier heading previews the production blueprints")
+	expect(panel.get_node("%Heading").tooltip_text.is_empty(), "the next commission tier leaves production purchases in the tree")
 	await click(panel.get_node("%Upgrades"))
 	var upgrades: ProgressionPanel = panel.get_node("%ProgressionPanel")
 	var tree := upgrades.skill_tree
@@ -96,9 +108,15 @@ func _run() -> void:
 	expect(not controller.options.has(mill) and not controller.options.has(stonecutter), "processing blueprints can be purchased early")
 	var before_tier_three: int = screen.world.inventory.quantity(royal)
 	await _finish_stage()
-	expect(controller.options.has(mill) and controller.options.has(stonecutter)
+	expect(not controller.options.has(mill) and not controller.options.has(stonecutter)
 		and screen.world.inventory.quantity(royal) == before_tier_three + 4,
-		"tier three grants both processing blueprints without spending crowns")
+		"tier three pays crowns and leaves both processing blueprints available for purchase")
+	await _show_tasks()
+	if not panel.get_node("%Upgrades").button_pressed:
+		await click(panel.get_node("%Upgrades"))
+	await click(tree.get_skill_icon(&"plank_sawmill"))
+	await click(tree.get_skill_icon(&"stonecutter"))
+	expect(controller.options.has(mill) and controller.options.has(stonecutter), "both processing blueprints can be bought in the tree")
 	await _finish_stage()
 	expect(tasks.level == 4, "orders continue as the final stage repeats")
 	await _show_tasks()
@@ -171,11 +189,13 @@ func _check_task_text() -> void:
 		var control: Control = item
 		if not control.is_visible_in_tree() or not (control is Label or control is Button): continue
 		var pixels := control.get_theme_font_size(&"font_size")
-		# The authored information and fold icons deliberately use 10px/9px symbols.
-		var symbol: bool = control is Button and ((control.text == "i" and pixels == 10) or (control.text == "−" and pixels == 9))
+		var symbol: bool = (control is Label and control.name == &"Handle" and control.text.is_empty() and pixels == 9) \
+			or (control is Button and ((control.text == "i" and pixels == 10)
+			or (control.text in ["+", "−"] and pixels == 9)
+			or (control.name in [&"ZoomIn", &"ZoomOut"] and control.text in ["+", "-"] and pixels == 12)))
 		expect((pixels in allowed or symbol) and control.get_theme_font(&"font") == ColonyStyle.THEME.default_font
 			and control.get_global_transform().get_scale().is_equal_approx(Vector2.ONE),
-			"task text uses the selected pixel font and unscaled theme sizes or authored symbols")
+			"%s uses the selected pixel font and unscaled theme sizes or authored symbols (%d px)" % [control.name, pixels])
 
 func _apply_plan(menu: ConstructionMenu) -> void:
 	var controller: BuildController = screen.world.build_controller
@@ -217,7 +237,7 @@ func action(cancel: bool, fund_order := false) -> TaskBuildOrder:
 		"previewing a task does not pay costs or grant rewards")
 	# Close the offer strip to expose the map; selection remains active.
 	await click(screen.hud.task_panel.get_node("%Category"))
-	var cell := _placement_cell(order)
+	var cell := _placement_cell(order.variant.building, order)
 	await click_at(cell_point(cell))
 	expect(menu.draft.size() == 1 and menu.draft.budget_check().allowed(), "a task offer creates a funded placement draft through map input")
 	if cancel:
@@ -233,7 +253,7 @@ func action(cancel: bool, fund_order := false) -> TaskBuildOrder:
 	units.process_mode = previous_mode
 	return order
 
-func _placement_cell(order: TaskBuildOrder) -> Vector2i:
+func _placement_cell(option: BuildOption, order: TaskBuildOrder = null) -> Vector2i:
 	var cells: Array[Vector2i] = screen.world.map.get_used_cells()
 	cells.sort_custom(func(a: Vector2i, b: Vector2i): return a.distance_squared_to(Vector2i(26, 22)) < b.distance_squared_to(Vector2i(26, 22)))
 	var area: Rect2 = get_viewport().get_visible_rect().grow(-8.0)
@@ -250,7 +270,7 @@ func _placement_cell(order: TaskBuildOrder) -> Vector2i:
 			if bounds.has_point(point):
 				blocked = true
 				break
-		if not blocked and screen.world.build_controller.placement_check(order.variant.building, cell, removed, order).allowed():
+		if not blocked and screen.world.build_controller.placement_check(option, cell, removed, order).allowed():
 			return cell
 	expect(false, "the selected task has a visible legal map placement")
 	return Vector2i(26, 22)
@@ -266,15 +286,20 @@ func _finish_stage() -> void:
 func _check_feast() -> void:
 	await _show_tasks()
 	var tasks: TaskDirector = screen.world.tasks
-	var offers := tasks.refusal_orders()
-	expect(offers.size() == 2, "the second tier offers two different commissions")
-	if offers.size() < 2:
+	expect(tasks.slots.size() == 4, "both commission boards remain populated after unlocking feasts")
+	if tasks.slots.size() < 2:
 		return
-	var first := TaskBuildOrder.new(offers[0].task, offers[0].task.request_variants()[0])
-	var second := TaskBuildOrder.new(offers[1].task, offers[1].task.request_variants()[0])
+	var original := tasks.slots[0]
+	var first := TaskBuildOrder.new(original, original.request_variants()[0])
+	var second := TaskBuildOrder.new(tasks.slots[1], tasks.slots[1].request_variants()[0])
 	expect(ResourceAmount.pack(first.variant.building.costs) != ResourceAmount.pack(second.variant.building.costs)
 		and first.time_reward() == second.time_reward()
 		and first.resources()[0].amount == second.resources()[0].amount, "different commissions give equal rewards")
+	var requests: HBoxContainer = screen.hud.task_panel.get_node("%Requests")
+	expect(requests.get_child(0).get_node("%ReplaceOrder").disabled, "the replacement button requires stars")
+	var stock: WorldInventory = screen.world.inventory
+	var star := tasks.deck.feast_reward.type
+	expect(screen.hud.stock_chips.has(star.id), "the HUD displays stars alongside regalia")
 	await key(KEY_B)
 	var menu: ConstructionMenu = screen._construction
 	menu.toggle_picker()
@@ -282,22 +307,24 @@ func _check_feast() -> void:
 	var category := menu.category_buttons[ConstructionMenu.FEAST_CATEGORY]
 	expect(category.visible and not category.disabled, "the feast opens in construction at the second endless tier")
 	await click(category)
-	var selector: OptionButton = menu.get_node("%FeastOrder")
-	selector.select(1)
-	selector.item_selected.emit(1)
-	var order := menu.order
-	expect(order != null and order.is_refusal(), "the construction picker targets the chosen order")
-	if order == null:
-		return
-	var cell := _placement_cell(order)
-	var crowns: ResourceType = screen.world.inventory.type_by_id(&"royal")
-	var balance: int = screen.world.inventory.quantity(crowns)
+	await click(menu.controls[tasks.deck.feast.id])
+	var cell := _placement_cell(tasks.deck.feast)
+	var crowns := stock.type_by_id(&"royal")
+	var balance := stock.quantity(crowns)
 	await click_at(cell_point(cell))
+	expect(menu.draft.size() == 1 and menu.order == null and stock.quantity(star) == 0,
+		"drafting a feast is independent of commissions and gives no star")
 	await capture("03b-endless-feast-construction", 1)
 	await _apply_plan(menu)
-	expect(screen.world.inventory.quantity(crowns) == balance - 2 and tasks.skipped_count == 1
-		and tasks.closed == 0 and tasks.completed_count == 1 and not tasks.slots.has(order.task),
-		"building the feast spends crowns and replaces the order without completion credit")
+	expect(stock.quantity(star) == 1 and tasks.slots[0] == original, "completing a feast grants one star and keeps the order")
+	await _show_tasks()
+	var replace: Button = requests.get_child(0).get_node("%ReplaceOrder")
+	expect(not replace.disabled and replace.icon == star.icon, "the card shows the star price and enables replacement")
+	await click(replace)
+	expect(stock.quantity(star) == 0 and stock.quantity(crowns) == balance and tasks.skipped_count == 1
+		and tasks.closed == 0 and tasks.completed_count == 2 and not tasks.slots.has(original)
+		and not tasks.is_advanced_order(tasks.slots[0]),
+		"one star replaces the selected order without completion credit")
 
 func _check_resource_facilities() -> void:
 	var world: World = screen.world
@@ -333,7 +360,7 @@ func _check_resource_facilities() -> void:
 	# harvests while their home storage is full. Return goods to authored stock.
 	var surplus: Array[ResourceAmount] = []
 	for entry in world.get_starting_resources():
-		if entry.type.id == WorldInventory.CURRENCY_ID: continue
+		if entry.type.is_currency: continue
 		var amount := world.inventory.quantity(entry.type) - entry.amount
 		if amount > 0:
 			var excess := ResourceAmount.new()

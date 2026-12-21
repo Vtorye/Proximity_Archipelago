@@ -9,6 +9,8 @@
 [ext_resource type="PackedScene" path="res://game/building/options/feast.tscn" id="feast"]
 [ext_resource type="Texture2D" path="res://graphics/sprites/picnic/picnic_red_marker.svg" id="feast_art"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/star.tres" id="star"]
+[ext_resource type="Resource" path="res://game/building/options/feast.tres" id="feast_option"]
 [ext_resource type="Resource" path="res://game/campaign/tributes/wayside_effigy.tres" id="wayside_effigy"]
 [ext_resource type="Resource" path="res://game/campaign/tributes/gilded_plinth.tres" id="gilded_plinth"]
 [ext_resource type="Resource" path="res://game/campaign/tributes/parade_square.tres" id="parade_square"]
@@ -18,14 +20,21 @@
 [ext_resource type="Resource" path="res://game/campaign/tributes/procession_gate.tres" id="procession_gate"]
 [ext_resource type="Resource" path="res://game/campaign/tributes/royal_mausoleum.tres" id="royal_mausoleum"]
 [ext_resource type="Resource" path="res://game/campaign/tributes/vanity_pavilion.tres" id="vanity_pavilion"]
-[ext_resource type="Script" path="res://game/building/build_option.gd" id="build_option"]
-[ext_resource type="Resource" path="res://game/colony/workplaces/plank_sawmill.tres" id="plank_sawmill"]
-[ext_resource type="Resource" path="res://game/colony/workplaces/stonecutter.tres" id="stonecutter"]
 
 [sub_resource type="Resource" id="reward"]
 script = ExtResource("amount")
 type = ExtResource("royal")
 amount = 2
+
+[sub_resource type="Resource" id="feast_reward"]
+script = ExtResource("amount")
+type = ExtResource("star")
+amount = 1
+
+[sub_resource type="Resource" id="replacement_cost"]
+script = ExtResource("amount")
+type = ExtResource("star")
+amount = 1
 
 [sub_resource type="Resource" id="price_1"]
 script = ExtResource("amount")
@@ -245,7 +254,7 @@ refusal = SubResource("refusal_3")
 script = ExtResource("stage")
 upgrade = 1
 visible_orders = 1
-completed_to_advance = 1
+completed_to_advance = 2
 tasks = Array[ExtResource("task")]([SubResource("order_wayside_effigy"), SubResource("order_gilded_plinth")])
 
 [sub_resource type="Resource" id="tier_2"]
@@ -260,12 +269,18 @@ script = ExtResource("stage")
 upgrade = 1
 visible_orders = 3
 completed_to_advance = 2
-endless_blueprints = Array[ExtResource("build_option")]([ExtResource("plank_sawmill"), ExtResource("stonecutter")])
 tasks = Array[ExtResource("task")]([SubResource("order_crown_obelisk"), SubResource("order_procession_gate"), SubResource("order_royal_mausoleum"), SubResource("order_vanity_pavilion")])
 
 [resource]
 script = ExtResource("deck")
+feast = ExtResource("feast_option")
+feast_reward = SubResource("feast_reward")
+replacement_cost = SubResource("replacement_cost")
 feast_unlock_tier = 2
 loop_last_stage = false
 requests = Array[ExtResource("task")]([SubResource("order_wayside_effigy"), SubResource("order_gilded_plinth"), SubResource("order_parade_square"), SubResource("order_banquet_pavilion"), SubResource("order_royal_gallery"), SubResource("order_crown_obelisk"), SubResource("order_procession_gate"), SubResource("order_royal_mausoleum"), SubResource("order_vanity_pavilion")])
 stages = Array[ExtResource("stage")]([SubResource("tier_1"), SubResource("tier_2"), SubResource("tier_3")])
+endless_basic_orders = Array[ExtResource("task")]([SubResource("order_wayside_effigy"), SubResource("order_gilded_plinth"), SubResource("order_parade_square"), SubResource("order_banquet_pavilion"), SubResource("order_royal_gallery")])
+endless_advanced_orders = Array[ExtResource("task")]([SubResource("order_crown_obelisk"), SubResource("order_procession_gate"), SubResource("order_royal_mausoleum"), SubResource("order_vanity_pavilion")])
+endless_orders_per_board = 2
+endless_advanced_reward_multiplier = 2.5

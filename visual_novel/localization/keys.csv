@@ -227,7 +227,7 @@ ui.voyage.ship,Ship,Корабль
 ui.voyage.ship_unlocked,Ship unlocked. Build it on the coast.,Доступен корабль. Постройте его у берега.
 ui.ship.depart,Set sail,Отплыть
 ui.ship.loading,Wait until the cargo reaches the minimums and the one-time orders are complete.,Дождитесь минимального запаса на борту и выполнения разовых заказов.
-ui.ship.carry_over,"Cargo, royal coins and permanent upgrades travel with you. Buy a new ship blueprint on the next island.","Груз, королевские монеты и постоянные улучшения отправятся с вами. На новом острове понадобится новый чертёж корабля."
+ui.ship.carry_over,"Cargo adds to the next island's supplies. Crowns and stars carry over. Buy new blueprints on each island as prices rise.","Груз дополнит стартовые припасы. Короны и звёзды сохранятся. На каждом острове чертежи придётся покупать заново по растущим ценам."
 ui.voyage.level_complete,Level %d complete,Уровень %d завершён
 ui.voyage.choose_reward,Choose one upgrade. Keep it on future islands.,Выберите одно улучшение. Оно останется на следующих островах.
 ui.voyage.road,Fast trail,Быстрая тропинка
@@ -321,12 +321,15 @@ ui.window.nest,Nest,Муравейник
 ui.window.result,Match result,Итог матча
 ui.window.navigation,Navigation,Навигация
 ui.window.tasks,Requests,Запросы
+ui.window.requests_i,Requests I,Заказы I
+ui.window.requests_ii,Requests II,Заказы II
 ui.window.campaign,Voyage,Путешествие
 ui.window.waves,Waves,Волны
 ui.settings.text_normal,Normal,Обычный
 ui.settings.text_large,Large,Крупный
 ui.settings.text_xlarge,Very large,Очень крупный
 ui.resource.royal,Regalia,Регалии
+ui.resource.star,Stars,Звёзды
 ui.hud.match_timer,Execution in %d:%02d,До казни осталось: %d:%02d
 ui.hud.wave_timer,Wave %d:%02d,Волна %d:%02d
 ui.colony.population,Ants: %d,Муравьи: %d
@@ -351,6 +354,7 @@ ui.task.cancel_notice,Declined: no time or reward,Отказ: без време�
 ui.task.time_reward,+%d seconds,+%d секунд
 ui.task.time_reward_short,+%d s,+%d с
 ui.task.level_progress,Level %d · %d/%d,Уровень %d · %d/%d
+ui.task.advanced_unlock,Complete %d orders from Requests I to unlock Requests II.,Заказов I тира для открытия II тира — %d.
 ui.task.numbered_title,Lvl %d (%d),Ур.%d (%d)
 ui.task.cancel_hint,Decline: %s. No reward.,Отказ: %s. Без награды.
 ui.task.submit_hint,Submit: %s. Reward: %s and %d s.,Сдать: %s. Награда: %s и %d с.
@@ -731,10 +735,10 @@ ui.campaign.carry_over,The cargo and permanent upgrades travel with the colony.,
 ui.campaign.sail,Sail to Crown Reach,Отплыть к Королевскому мысу
 ui.construction.category.feast,Feast,Пир
 ui.construction.feast_unlock,Feast unlocks at royal tier %d,Пир открывается на %d-м тире королевы
-ui.construction.feast_select,Choose the order to replace,Выбрать заказ для замены
-ui.construction.feast_no_orders,No orders can be replaced now,Сейчас заменять нечего
-ui.campaign.refusal_detail,Build a feast to buy a replacement. It provides no time or tier progress.,Постройте пир для замены приказа. Отказ не даёт времени и не приближает повышение тира.
-ui.campaign.order_refused,The feast bought a different demand.,Пир оплатил замену заказа.
+ui.task.replace_order,Replace · %d,Заменить · %d
+ui.task.replace_order_hint,Build feasts to earn stars. Spend stars to draw a new order from the current tier.,Стройте пиры и получайте звёзды. За звёзды можно взять новый заказ текущего тира.
+ui.campaign.refusal_detail,A feast offered to the Queen in exchange for a different order.,Пир для королевы в обмен на другой заказ.
+ui.campaign.order_refused,The Queen issued a different order.,Королева выдала другой заказ.
 ui.campaign.royal_protected,The Queen forbids dismantling a commissioned building.,Королева запрещает сносить заказанную постройку.
 ui.campaign.supplies,%s %d/%d,%s %d/%d
 ui.campaign.tribute.wayside_effigy,Roadside effigy,Путевое изваяние

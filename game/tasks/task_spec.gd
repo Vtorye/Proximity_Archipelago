@@ -6,7 +6,7 @@ extends Resource
 @export var rewards: Array[ResourceAmount] = []
 @export var unlocks: Array[BuildOption] = []
 @export var variants: Array[TaskVariant] = []
-## A separate building paid to close this request without fulfilling it.
+## Legacy refusal variant kept for completed feasts and paid sites in older saves.
 @export var refusal: TaskVariant
 
 func request_variants() -> Array[TaskVariant]:

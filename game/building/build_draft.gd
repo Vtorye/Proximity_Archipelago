@@ -120,6 +120,19 @@ func task_orders() -> Array[TaskBuildOrder]:
 			result.append(command.order)
 	return result
 
+func forget_order(task: TaskSpec) -> void:
+	var keep := func(command: BuildCommand) -> bool:
+		return command.order == null or command.order.task != task
+	_stroke = _stroke.filter(keep)
+	for index in _history.size():
+		_history[index] = _history[index].filter(keep)
+	var remaining := _commands.filter(keep)
+	if remaining != _commands:
+		_commands = remaining
+		_reindex()
+		last_result = PlacementCheck.new()
+		changed.emit()
+
 func budget_check() -> PlacementCheck:
 	return controller.funding_check(_commands, removals())
 

@@ -80,13 +80,14 @@ func _build_hud() -> void:
 	colony_summary.configure(world)
 	colony_summary.nest_selected.connect(nest_selected.emit)
 	colony_summary.expanded_changed.connect(_on_colony_expanded)
-	var currency := world.inventory.type_by_id(WorldInventory.CURRENCY_ID)
-	if currency != null:
+	for currency in world.inventory.registered_types():
+		if not currency.is_currency:
+			continue
 		var chip: ResourceChip = preload("res://game/match/hud/hud_resource_chip.tscn").instantiate()
 		chip.configure(currency)
 		stock_chips[currency.id] = chip
 		%Counters.add_child(chip)
-		%Counters.move_child(chip, 0)
+		%Counters.move_child(chip, stock_chips.size() - 1)
 	var goals: VBoxContainer = %Goals
 	%GoalTitle.text = tr("ui.hud.goal") % world.match_controller.target_amount
 	for type in world.match_controller.tracked_types:

@@ -2,8 +2,9 @@
 
 [node name="ZoomOut" type="Button"]
 theme_type_variation = &"CompactButton"
+theme_override_font_sizes/font_size = 12
 mouse_default_cursor_shape = 2
 text = "-"
-custom_minimum_size = Vector2(18, 18)
+custom_minimum_size = Vector2(24, 24)
 size_flags_horizontal = 4
 size_flags_vertical = 4

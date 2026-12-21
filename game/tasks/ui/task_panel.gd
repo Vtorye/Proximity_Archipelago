@@ -16,11 +16,13 @@ var _queued := false
 var _selection: TaskBuildOrder
 var _bottom_inset := 0.0
 var _pan_mode := false
+var _showing_advanced := false
 var _pending_prices: Dictionary[String, int] = {}
 @onready var _requests: HBoxContainer = %Requests
 @onready var _waiting: Label = %Waiting
 @onready var _categories: PanelContainer = %Categories
 @onready var _category: Button = %Category
+@onready var _advanced: Button = %AdvancedRequests
 @onready var _strip: PanelContainer = %TaskStrip
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _upgrades: Button = %Upgrades
@@ -29,14 +31,16 @@ var _pending_prices: Dictionary[String, int] = {}
 func _ready() -> void:
 	%CategoryHeader.collapsed_changed.connect(func(_collapsed: bool): _layout_windows())
 	%StripHeader.collapsed_changed.connect(func(_collapsed: bool): _layout_windows())
-	_category.pressed.connect(AppSettings.play_click)
-	_category.toggled.connect(_toggle_tab.bind(_upgrades))
+	for tab: Button in [_category, _advanced, _upgrades]:
+		tab.pressed.connect(AppSettings.play_click)
+		tab.toggled.connect(_toggle_tab.bind(tab))
 	_category.visible = director.presents_orders()
+	if director.has_parallel_orders():
+		_category.text = "ui.window.requests_i"
+		_advanced.show()
 	var progression := director.world.progression
 	if progression != null:
 		_upgrades.show()
-		_upgrades.pressed.connect(AppSettings.play_click)
-		_upgrades.toggled.connect(_toggle_tab.bind(_category))
 		_progression_panel.configure(progression, director.world.art)
 		_progression_panel.buy_requested.connect(progression.try_buy)
 		_progression_panel.construction_requested.connect(upgrade_construction_requested.emit)
@@ -72,15 +76,22 @@ func set_pan_mode(enabled: bool) -> void:
 	_pan_mode = enabled
 	_update_strip_visibility()
 
-func _toggle_tab(pressed: bool, other: Button) -> void:
+func _toggle_tab(pressed: bool, tab: Button) -> void:
 	if pressed:
-		other.set_pressed_no_signal(false)
+		for other: Button in [_category, _advanced, _upgrades]:
+			if other != tab:
+				other.set_pressed_no_signal(false)
+	var advanced := _advanced.button_pressed and director.advanced_orders_unlocked()
+	if advanced != _showing_advanced:
+		_showing_advanced = advanced
+		_refresh()
+		tab_closed.emit()
 	_update_strip_visibility()
 
 func _update_strip_visibility() -> void:
 	var was_open := _strip.visible
 	var upgrades_were_open := _progression_panel.visible
-	_strip.visible = _category.button_pressed and not _pan_mode
+	_strip.visible = (_category.button_pressed or _showing_advanced) and not _pan_mode
 	_progression_panel.visible = _upgrades.button_pressed and not _pan_mode
 	_refresh_upgrades()
 	if (was_open and not _strip.visible) or (upgrades_were_open and not _progression_panel.visible):
@@ -129,11 +140,17 @@ func set_order_filter(filter: Callable) -> void:
 
 func _refresh() -> void:
 	_queued = false
+	if _selection != null and not director.slots.has(_selection.task):
+		_selection = null
 	var scroll_position := _scroll.scroll_horizontal
 	for child in _requests.get_children():
 		_requests.remove_child(child)
 		child.queue_free()
 	%Heading.text = tr("ui.task.level_progress") % [director.level, director.closed, director.required_completions()]
+	if director.has_parallel_orders():
+		_advanced.disabled = not director.advanced_orders_unlocked()
+		_advanced.tooltip_text = tr("ui.task.advanced_unlock") % director.required_completions() if _advanced.disabled else ""
+		%Heading.visible = _advanced.disabled
 	var next_blueprints := PackedStringArray()
 	if director.world.endless and director.level < director.deck.stages.size():
 		for option in director.deck.stages[director.level].endless_blueprints:
@@ -141,7 +158,7 @@ func _refresh() -> void:
 	%Heading.tooltip_text = tr("ui.task.unlocks") % ", ".join(next_blueprints) if not next_blueprints.is_empty() else ""
 	for index in director.slots.size():
 		var task := director.slots[index]
-		if task == null:
+		if task == null or director.is_advanced_order(task) != _showing_advanced:
 			continue
 		if _order_filter.is_valid() and not task.request_variants().any(
 				func(variant: TaskVariant): return variant != null and _order_filter.call(task.id, variant.id)):

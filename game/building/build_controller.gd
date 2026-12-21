@@ -27,7 +27,6 @@ var options: Array[BuildOption]:
 		return _options.duplicate()
 var _options: Array[BuildOption] = []
 var can_place_order: Callable
-var can_place_refusals: Callable
 ## Optional session restriction for player-initiated building and demolition.
 var placement_allowed: Callable
 ## Optional limit for the current player demolition plan. Zero allows any number of targets.
@@ -290,7 +289,6 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 	var terrain: Dictionary[Vector2i, bool] = {}
 	var planned_instances: Dictionary[StringName, int] = {}
 	var planned_tasks: Dictionary[TaskSpec, bool] = {}
-	var planned_refusals := 0
 	var candidates: Array[Building] = []
 	for command in placements:
 		var cell: Vector2i = command.cell
@@ -299,11 +297,6 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 		if not last_result.allowed():
 			break
 		if command.order != null:
-			if command.order.is_refusal():
-				planned_refusals += 1
-				if not can_place_refusals.is_valid() or not can_place_refusals.call(planned_refusals):
-					last_result = PlacementCheck.result(PlacementCheck.Code.INSTANCE_LIMIT)
-					break
 			if planned_tasks.has(command.order.task):
 				last_result = PlacementCheck.result(PlacementCheck.Code.INSTANCE_LIMIT)
 				break

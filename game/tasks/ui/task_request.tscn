@@ -35,3 +35,11 @@ text = "Lvl 1 (1)"
 unique_name_in_owner = true
 alignment = 1
 theme_override_constants/separation = 4
+
+[node name="ReplaceOrder" type="Button" parent="Content"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"CompactButton"
+theme_override_constants/icon_max_width = 16
+size_flags_horizontal = 4
+text = "ui.task.replace_order"

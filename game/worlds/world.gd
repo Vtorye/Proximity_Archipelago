@@ -12,7 +12,10 @@ class_name World
 @export var task_deck: TaskDeck
 @export var endless_task_deck: TaskDeck
 @export var tribute_effects: TributeEffects
-@export var voyage_rules: VoyageRules
+@export var voyage_rules: VoyageRules:
+	get:
+		return endless_voyage_rules if endless and endless_voyage_rules != null else voyage_rules
+@export var endless_voyage_rules: VoyageRules
 @export var satiety_rules: SatietyRules
 @export var island_generation: IslandGenerationRules
 @export var chapter_rules: FirstChapterRules
@@ -51,6 +54,11 @@ var ready_for_play := false
 var _navigation_update_queued := false
 
 func _ready() -> void:
+	if voyage_rules != null:
+		prices.base_multiplier = voyage_rules.construction_price_multiplier
+		population.starting_main_nest_carriers = voyage_rules.starting_carriers
+		if voyage_rules.waves != null:
+			waves.rules = voyage_rules.waves
 	if waves.enabled:
 		var errors: Array[String] = waves.validate()
 		if not errors.is_empty():
@@ -172,12 +180,18 @@ func _prepare_initial_routes() -> void:
 		ant.refresh_meal_reservation()
 
 func get_starting_resources() -> Array[ResourceAmount]:
-	var entries := starting_resources if not starting_resources.is_empty() or starting_stock == null else starting_stock.entries
-	if not uses_progression():
+	var preset := voyage_rules.starting_stock if voyage_rules != null and voyage_rules.starting_stock != null else starting_stock
+	var entries := starting_resources if not starting_resources.is_empty() or preset == null else preset.entries
+	var deck := active_task_deck()
+	var has_feast := deck != null and deck.feast != null and deck.feast_reward != null
+	var has_progression := uses_progression()
+	if not has_progression and not has_feast:
 		return entries
-	var products := voyage_rules.additional_products.duplicate()
-	if voyage_rules.plank_delivery != null:
+	var products: Array[ResourceType] = voyage_rules.additional_products.duplicate() if has_progression else []
+	if has_progression and voyage_rules.plank_delivery != null:
 		products.push_front(voyage_rules.plank_delivery.type)
+	if has_feast:
+		products.append(deck.feast_reward.type)
 	entries = entries.duplicate()
 	for product in products:
 		if product == null or entries.any(func(entry: ResourceAmount) -> bool:
@@ -208,6 +222,9 @@ func task_decks_for_save() -> Array[TaskDeck]:
 
 func supports_voyage() -> bool:
 	return active_task_deck() != null and voyage_rules != null and voyage_rules.ship != null
+
+func generation_rules() -> IslandGenerationRules:
+	return voyage_rules.island_generation if voyage_rules != null and voyage_rules.island_generation != null else island_generation
 
 func start() -> void:
 	if not ready_for_play:

@@ -2,6 +2,7 @@
 
 [ext_resource type="Resource" uid="uid://d2kl5l2u8nls1" path="res://graphics/catalog/colony_art.tres" id="art"]
 [ext_resource type="Resource" path="res://game/campaign/default_voyage.tres" id="voyage"]
+[ext_resource type="Resource" path="res://game/campaign/endless_voyage.tres" id="endless_voyage"]
 [ext_resource type="Resource" path="res://game/campaign/tributes/tribute_deck.tres" id="endless_tasks"]
 [ext_resource type="Script" path="res://game/campaign/tribute_effects.gd" id="tribute_effects"]
 [ext_resource type="Resource" path="res://game/colony/ants/default_satiety.tres" id="satiety"]
@@ -165,6 +166,7 @@ task_deck = ExtResource("tasks")
 endless_task_deck = ExtResource("endless_tasks")
 tribute_effects = NodePath("TributeEffects")
 voyage_rules = ExtResource("voyage")
+endless_voyage_rules = ExtResource("endless_voyage")
 satiety_rules = ExtResource("satiety")
 island_generation = ExtResource("islands")
 waves = NodePath("Waves")

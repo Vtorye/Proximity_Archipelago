@@ -189,6 +189,7 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 	for key in ["amounts", "main", "transit"]:
 		if not _counts(data.stock.get(key)): return false
 	var resource_ids: Array[StringName] = []
+	var deck := probe.active_task_deck()
 	for entry in probe.get_starting_resources():
 		if entry == null or entry.type == null: return false
 		var id := entry.type.id
@@ -198,7 +199,10 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 			var new_product: bool = entry.amount == 0 and not data.stock.amounts.has(id) and not data.stock.main.has(id) \
 				and probe.uses_progression() and probe.voyage_rules.additional_products.any(func(product: ResourceType) -> bool:
 					return product != null and product.id == id)
-			if not legacy_planks and not new_product: return false
+			var new_feast_currency: bool = entry.amount == 0 and not data.stock.amounts.has(id) and not data.stock.main.has(id) \
+				and deck != null and deck.feast != null and deck.feast_reward != null \
+				and deck.feast_reward.type != null and deck.feast_reward.type.id == id
+			if not legacy_planks and not new_product and not new_feast_currency: return false
 		resource_ids.append(id)
 	if not _number(data.prices.get("multiplier")) or data.prices.multiplier <= 0.0 or not _counts(data.prices.get("counts")): return false
 	for id in data.options:
@@ -690,6 +694,7 @@ static func _definitions(world: World) -> Dictionary:
 			options.append(unlock.option)
 	for deck in world.task_decks_for_save():
 		options.append(deck.unlocked_road)
+		options.append(deck.feast)
 		for task in deck.requests:
 			for variant in task.variants:
 				if variant != null: options.append(variant.building)

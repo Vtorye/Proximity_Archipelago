@@ -297,6 +297,8 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 				if option is WorkplaceUpgradeOption:
 					improvements[str(option.id)] = option
 	for deck in world.task_decks_for_save():
+		if deck.feast != null:
+			catalog["build/" + str(deck.feast.id)] = deck.feast
 		for stage in deck.stages:
 			if stage == null: continue
 			for task in stage.tasks:

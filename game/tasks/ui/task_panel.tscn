@@ -36,6 +36,12 @@ unique_name_in_owner = true
 toggle_mode = true
 text = "ui.window.tasks"
 
+[node name="AdvancedRequests" parent="Categories/WindowContents/Content" instance=ExtResource("entry")]
+unique_name_in_owner = true
+toggle_mode = true
+text = "ui.window.requests_ii"
+visible = false
+
 [node name="Upgrades" parent="Categories/WindowContents/Content" instance=ExtResource("entry")]
 unique_name_in_owner = true
 toggle_mode = true

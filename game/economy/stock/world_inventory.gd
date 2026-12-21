@@ -10,12 +10,11 @@ var quantities_known := true:
 			_notify()
 
 func display_amount(type: ResourceType, amount: int) -> String:
-	return str(amount) if quantities_known or type.id == CURRENCY_ID else "∞"
+	return str(amount) if quantities_known or type.is_currency else "∞"
 
-const CURRENCY_ID := &"royal"
 const FOOD_ID := &"food"
 
-## Goods one base nest can hold; set in nest_defaults.tres. Royal is currency, not counted.
+## Goods one base nest can hold; set in nest_defaults.tres. Currency uses no space.
 static func base_capacity() -> int:
 	return NestDefaults.load_defaults().base_capacity
 
@@ -357,12 +356,13 @@ func depot_fill(building: Building) -> int:
 		count += amount
 	return count
 
-## Physical goods held by one base (null is the first base). Royal is currency, not cargo.
+## Physical goods held by one base (null is the first base).
 func storage_load(house: House) -> int:
 	var stock: Dictionary = _main_stock if house == null else _depots.get(house, {})
 	var total := 0
 	for id: StringName in stock:
-		if id != CURRENCY_ID:
+		var type := type_by_id(id)
+		if type == null or not type.is_currency:
 			total += stock[id]
 	return total
 

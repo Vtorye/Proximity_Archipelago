@@ -155,7 +155,7 @@ func store_of(house: House) -> House:
 func _order_types() -> Array[ResourceType]:
 	var list: Array[ResourceType] = []
 	for type in inventory.registered_types():
-		if type.id != WorldInventory.CURRENCY_ID:
+		if not type.is_currency:
 			list.append(type)
 	return list
 
@@ -276,7 +276,7 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, o
 			var sources: Dictionary[Warehouse, int] = surplus_by_type[type]
 			var priority: bool = target is CargoShip and target.required_need(type) > 0
 			for source in sources:
-				if not priority and (best_priority or pending.has(source)):
+				if not priority and (best_priority or (source is House and pending.has(source))):
 					continue
 				var need := mini(transfer_amount(source, target, type), capacity)
 				if need <= 0:

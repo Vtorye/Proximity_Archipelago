@@ -8,3 +8,4 @@ script = ExtResource("type")
 id = &"royal"
 display_name = "ui.resource.royal"
 icon = ExtResource("icon")
+is_currency = true

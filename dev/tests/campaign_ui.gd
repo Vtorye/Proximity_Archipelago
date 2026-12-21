@@ -120,24 +120,35 @@ func _run() -> void:
 	await key(KEY_B)
 	var menu: ConstructionMenu = screen._construction
 	expect(menu.category_buttons[ConstructionMenu.FEAST_CATEGORY].disabled and world.tasks.start_order(first.id, &"refuse") == null, "feast is locked in the catalog and build rules before the first commission")
-	var built := world.tasks.start_order(first.id, &"build")
-	var cell := _place(world, built)
-	expect(cell != TileGrid.NO_CELL, "the new commission begins physical construction")
-	if cell == TileGrid.NO_CELL:
-		get_tree().quit(1)
-		return
 	var scale := Engine.time_scale
-	Engine.time_scale = 8.0
-	for index in range(600):
-		if world.tasks.level == 2 or not world.match_controller.is_active():
-			break
-		await frames(1)
-	Engine.time_scale = scale
-	expect(world.tasks.level == 2 and world.tasks.slots.size() == 2, "completing a commission opens the next authored tier")
-	expect(world.build_controller.demolition_check(cell).code == PlacementCheck.Code.ROYAL_PROTECTED, "commissions are protected from player demolition")
-	expect(world.build_controller.options.has(built.variant.building), "the completed tribute becomes available for free placement after promotion")
+	var feast_cell := world.logistics.main_nest.cell + Vector2i(3, 0)
+	var completed_options: Array[BuildOption] = []
+	for index in range(2):
+		var task := world.tasks.slots[0] as TaskSpec
+		var built := world.tasks.start_order(task.id, &"build")
+		var cell := _place(world, built, feast_cell)
+		expect(cell != TileGrid.NO_CELL, "the new commission begins physical construction")
+		if cell == TileGrid.NO_CELL:
+			get_tree().quit(1)
+			return
+		Engine.time_scale = 8.0
+		for frame in range(600):
+			if world.tasks.completed_count > index or not world.match_controller.is_active():
+				break
+			await frames(1)
+		Engine.time_scale = scale
+		expect(world.tasks.completed_count == index + 1, "the commission is delivered and built")
+		expect(world.build_controller.demolition_check(cell).code == PlacementCheck.Code.ROYAL_PROTECTED, "commissions are protected from player demolition")
+		completed_options.append(built.variant.building)
+		if index == 0:
+			expect(world.tasks.level == 1 and world.tasks.closed == 1 and world.tasks.slots[0] != first
+				and not world.tasks.can_build_feast(), "the first completion unlocks the second commission within tier one")
+	expect(world.tasks.level == 2 and world.tasks.slots.size() == 2, "completing both commissions opens the next authored tier")
+	for option in completed_options:
+		expect(world.build_controller.options.has(option), "completed tributes become available for free placement after promotion")
 	var refused_task := world.tasks.slots[0] as TaskSpec
 	var treasury_type := world.inventory.type_by_id(&"royal")
+	var star := world.tasks.deck.feast_reward.type
 	var before := world.inventory.quantity(treasury_type)
 	if not menu.is_picker_open():
 		menu.toggle_picker()
@@ -145,22 +156,30 @@ func _run() -> void:
 	var feast_category := menu.category_buttons[ConstructionMenu.FEAST_CATEGORY]
 	expect(not feast_category.disabled, "promotion unlocks the feast category")
 	await click(feast_category)
-	var selector: OptionButton = menu.get_node("%FeastOrder")
-	expect(selector.is_visible_in_tree() and selector.item_count == 3, "the construction selector lists both eligible orders")
-	selector.select(1)
-	selector.item_selected.emit(1)
-	var refusal := menu.order
-	expect(refusal != null and refusal.is_refusal() and refusal.task == refused_task, "the construction selector chooses which order to replace")
-	if refusal == null:
-		get_tree().quit(1)
-		return
-	var feast_cell := world.logistics.main_nest.cell + Vector2i(3, 0)
+	await click(menu.controls[world.tasks.deck.feast.id])
 	await click_at(cell_point(feast_cell))
 	expect(menu.draft.size() == 1, "the feast is drawn as a construction plan")
 	await _capture_campaign("04-feast-in-construction")
 	await click(menu.controls[&"apply"])
-	expect(world.tasks.skipped_count == 1 and world.tasks.closed == 0 and world.tasks.completed_count == 1, "the feast replaces the demand without tier credit")
-	expect(world.inventory.quantity(treasury_type) == before - 2 and world.tasks.slots[0] != refused_task, "refusal charges the displayed crowns and exposes a replacement")
+	expect(world.inventory.quantity(star) == 0, "placing a physical feast has no reward until construction finishes")
+	Engine.time_scale = 8.0
+	for index in range(600):
+		if world.inventory.quantity(star) > 0 or not world.match_controller.is_active():
+			break
+		await frames(1)
+	Engine.time_scale = scale
+	expect(world.inventory.quantity(star) == 1 and world.tasks.slots[0] == refused_task,
+		"carriers finish the feast and earn one star while the original order stays")
+	await key(KEY_T)
+	var panel: TaskPanel = screen.hud.task_panel
+	if not panel.get_node("%Category").button_pressed:
+		await click(panel.get_node("%Category"))
+	var replace: Button = panel.get_node("%Requests").get_child(0).get_node("%ReplaceOrder")
+	await click(replace)
+	expect(world.tasks.skipped_count == 1 and world.tasks.closed == 0 and world.tasks.completed_count == 2, "the replacement leaves tier progress unchanged")
+	expect(world.inventory.quantity(star) == 0 and world.inventory.quantity(treasury_type) == before and world.tasks.slots[0] != refused_task,
+		"replacing the order spends the star and keeps the regalia")
+	await key(KEY_T)
 	if not await _finish_tributes(world):
 		get_tree().quit(1)
 		return
@@ -219,13 +238,15 @@ func _capture_campaign(label: String) -> void:
 	if DisplayServer.get_name() != "headless":
 		await capture(label, 3)
 
-func _place(world: World, order: TaskBuildOrder) -> Vector2i:
+func _place(world: World, order: TaskBuildOrder, reserved_cell := TileGrid.NO_CELL) -> Vector2i:
 	if order == null:
 		return TileGrid.NO_CELL
 	var origin := world.logistics.main_nest.cell
 	for radius in range(3, 8):
 		for offset in [Vector2i(-radius, 0), Vector2i(radius, 0), Vector2i(0, -radius), Vector2i(0, radius), Vector2i(radius, radius)]:
 			var cell: Vector2i = origin + offset
+			if cell == reserved_cell:
+				continue
 			if world.build_controller.try_build(order.variant.building, cell, order):
 				return cell
 	return TileGrid.NO_CELL

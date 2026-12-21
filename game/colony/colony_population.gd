@@ -16,6 +16,7 @@ var construction: ConstructionService
 @export var carrier_scene: PackedScene
 @export var warrior_scene: PackedScene
 var allow_warriors := false
+var starting_main_nest_carriers := 1
 var satiety_multiplier := 1.0
 var _recruiting := false
 var _removing := false
@@ -37,8 +38,10 @@ func _on_building_added(building: Building) -> void:
 	if not navigation.walkable(entry):
 		return
 	var initial_count: int = mini(house.capacity, house.resident_limit())
+	var carrier_count := starting_main_nest_carriers if house.is_main_nest else 1
+	carrier_count = mini(carrier_count, initial_count - 1)
 	for index in range(initial_count):
-		var role: AntAgent.Role = AntAgent.Role.CARRIER if initial_count > 1 and index == initial_count - 1 else AntAgent.Role.WORKER
+		var role: AntAgent.Role = AntAgent.Role.CARRIER if index >= initial_count - carrier_count else AntAgent.Role.WORKER
 		var ant: AntAgent = _create_resident(house, role)
 		if ant == null:
 			push_error("Nest scene must contain an AntAgent root")

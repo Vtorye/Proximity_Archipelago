@@ -11,6 +11,7 @@ var _purchased: Array[String] = []
 var _available: Array[ProgressionUnlock] = []
 var _campaign: CampaignIsland
 var _prices: PriceService
+var _price_scale := 1.0
 
 func configure(definitions: VoyageRules, inventory: WorldInventory, build: BuildController, match_controller: MatchController, has_voyage: bool, campaign: CampaignIsland = null, prices: PriceService = null) -> void:
 	rules = definitions
@@ -36,10 +37,28 @@ func offers(unlock: ProgressionUnlock) -> bool:
 func is_mysterious(unlock: ProgressionUnlock) -> bool:
 	return unlock.mystery and (_campaign == null or _campaign.finale == null or not _campaign.finale.revealed)
 
+func set_island(number: int) -> void:
+	_price_scale = minf(rules.blueprint_price_limit, 1.0 + maxi(0, number - 1) * rules.blueprint_price_growth)
+	changed.emit()
+
+func purchase_price(unlock: ProgressionUnlock) -> Array[ResourceAmount]:
+	if _price_scale == 1.0:
+		return unlock.cost
+	var scaled: Array[ResourceAmount] = []
+	for item in unlock.cost:
+		scaled.append(_scaled_price(item) if item != null else null)
+	return scaled
+
+func _scaled_price(item: ResourceAmount) -> ResourceAmount:
+	var price := ResourceAmount.new()
+	price.type = item.type
+	price.amount = ceili(item.amount * _price_scale)
+	return price
+
 func can_buy(unlock: ProgressionUnlock) -> bool:
 	if unlock == null or unlock.purchase_construction or has_purchase(unlock):
 		return false
-	return _match.is_active() and _meets_requirements(unlock) and _inventory.can_afford_all(unlock.cost)
+	return _match.is_active() and _meets_requirements(unlock) and _inventory.can_afford_all(purchase_price(unlock))
 
 func construction_price(unlock: ProgressionUnlock, pending: Dictionary[String, int] = {}) -> Array[ResourceAmount]:
 	return _prices.quote(unlock.option, pending) if _prices != null else unlock.option.costs
@@ -83,7 +102,7 @@ func try_buy(unlock: ProgressionUnlock) -> bool:
 	if not can_buy(unlock):
 		return false
 	_inventory.begin_update()
-	if not _inventory.try_spend_all(unlock.cost):
+	if not _inventory.try_spend_all(purchase_price(unlock)):
 		_inventory.end_update()
 		return false
 	_grant(unlock)
