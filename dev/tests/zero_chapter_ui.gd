@@ -446,8 +446,11 @@ func _paint_plan(id: StringName, cells: Array[Vector2i]) -> void:
 			await choose_demolition(menu)
 	else:
 		await choose_building(menu, id)
+	# The demolition catalog must expose all three targets without moving the
+	# camera for each click, including when the player zoomed out earlier.
 	for cell in cells:
-		await screen._focus_chapter_cell(cell)
+		if _zero_chapter.phase != ZeroChapter.Phase.REMOVE_WALL or id != &"demolish":
+			await screen._focus_chapter_cell(cell)
 		await frames(2)
 		await click_at(cell_point(cell))
 		if not menu.draft.last_result.allowed():
