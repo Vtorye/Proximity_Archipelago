@@ -401,6 +401,17 @@ func _refresh_chapter_ui() -> void:
 	hud.set_section(&"")
 	_section = &""
 
+func _frame_lesson_sites() -> void:
+	if not _chapter_active:
+		return
+	# Wait for the HUD to reserve the plan bar before measuring the catalog.
+	await get_tree().process_frame
+	if not is_instance_valid(_construction) or not _construction.is_editing():
+		return
+	var sites := chapter.guide_cells()
+	if not sites.is_empty():
+		_focus_chapter_cell(sites.front(), true)
+
 func _focus_chapter_cell(cell: Vector2i, frame_guides := false) -> void:
 	# Let native containers settle before choosing a clear map point between windows.
 	await get_tree().process_frame
@@ -634,6 +645,7 @@ func _select_section(section: StringName) -> void:
 			_create_construction_panel()
 		_activate_build_catalog()
 		_construction.show_catalog(_last_build_category, chapter.preferred_option() if _chapter_active else &"")
+		_frame_lesson_sites()
 		return
 	var already_open := _section == section
 	_section = &"" if already_open else section
@@ -742,8 +754,7 @@ func _begin_royal_order(task_id: StringName, variant_id: StringName) -> void:
 	hud.set_section(_section)
 	_construction.select_order(order)
 	hud.set_task_selection(order)
-	if _chapter_active and chapter.guide_cell() != TileGrid.NO_CELL:
-		_focus_chapter_cell(chapter.guide_cell(), true)
+	_frame_lesson_sites()
 	camera.dragging = false
 	camera.enabled_input = false
 	selection.clear()
