@@ -8,7 +8,7 @@ ui.credits.technical_artist,Technical artist,Технический художн
 ui.credits.assets,Asset credits,Авторы ассетов
 ui.credits.asset_artist,Artist — Ася Кутищева,Художник — Ася Кутищева
 ui.credits.assets_placeholder,"UI sounds by Qvantor, made in Chisper (CC0 1.0).","Звуки интерфейса: Qvantor, созданы в Chisper (CC0 1.0)."
-ui.credits.music,Music — Dylann Taylor (Buzzy Bits),Музыка — Dylann Taylor (Buzzy Bits)
+ui.credits.music,"Music — Dylann Taylor (Buzzy Bits and «Dew» from Blippy Bits, Standard License)","Музыка — Dylann Taylor (Buzzy Bits и «Dew» из Blippy Bits, стандартная лицензия)"
 ui.menu.quit,Quit,Выйти
 ui.menu.tutorial,Tutorial,Обучение
 ui.common.main_menu,Main menu,В меню

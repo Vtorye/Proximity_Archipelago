@@ -5,6 +5,7 @@
 [node name="AppSettings" type="Node"]
 process_mode = 3
 script = ExtResource("script")
+menu_music_path = "res://game/application/audio/blippy_bits/BlippyBits_Dew_Loop.ogg"
 background_music_paths = Array[String]([
 "res://game/application/audio/buzzy_bits/BuzzyBits_Bloom_Loop.ogg",
 "res://game/application/audio/buzzy_bits/BuzzyBits_GoldenGrove_Loop.ogg",
@@ -14,7 +15,10 @@ background_music_paths = Array[String]([
 "res://game/application/audio/buzzy_bits/BuzzyBits_SunnySprites_Loop.ogg"
 ])
 
-[node name="Music" type="AudioStreamPlayer" parent="."]
+[node name="MenuMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Music"
+
+[node name="GameplayMusic" type="AudioStreamPlayer" parent="."]
 bus = &"Music"
 
 [node name="Click" type="AudioStreamPlayer" parent="."]
@@ -22,3 +26,5 @@ bus = &"Music"
 [node name="Hover" type="AudioStreamPlayer" parent="."]
 
 [node name="Popup" type="AudioStreamPlayer" parent="."]
+
+[connection signal="finished" from="GameplayMusic" to="." method="_play_next_gameplay_track"]

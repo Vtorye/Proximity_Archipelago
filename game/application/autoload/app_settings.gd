@@ -7,8 +7,18 @@ signal dialogue_text_shake_changed
 const PATH := "user://settings.cfg"
 @export var defaults: AppDefaults = preload("res://game/application/app_defaults.tres")
 @export var sounds: SoundCatalog = preload("res://game/application/audio/sound_catalog.tres")
-## Optional OGG tracks in playback order. The playlist repeats after the last available track.
+
+@export_group("Music")
+## Optional menu track. Enable looping in its import settings.
+@export_file("*.ogg") var menu_music_path: String
+## Optional gameplay tracks in playback order. Disable individual loops to advance the playlist.
 @export_file("*.ogg") var background_music_paths: Array[String] = []
+## Time for the menu and gameplay tracks to crossfade when switching screens.
+@export_range(0.0, 3.0, 0.01, "suffix:s") var music_crossfade_duration := 0.65
+## Playback speed during a player-initiated pause, relative to normal speed.
+@export_range(0.1, 1.0, 0.01) var paused_music_speed := 0.75
+@export_range(0.0, 2.0, 0.01, "suffix:s") var music_speed_transition := 0.35
+
 var master_volume: float
 var music_volume: float
 var fullscreen: bool
@@ -23,10 +33,17 @@ var text_size: int = clampi(TYPOGRAPHY.default_index, 0, TYPOGRAPHY.minimum_size
 @onready var _click: AudioStreamPlayer = $Click
 @onready var _hover: AudioStreamPlayer = $Hover
 @onready var _popup: AudioStreamPlayer = $Popup
-@onready var _music: AudioStreamPlayer = $Music
+@onready var _menu_music: AudioStreamPlayer = $MenuMusic
+@onready var _gameplay_music: AudioStreamPlayer = $GameplayMusic
 var _applied_text_size := text_size
 var _applied_show_grid := show_grid
 var _applied_dialogue_text_shake := dialogue_text_shake
+var _music_in_menu := false
+var _music_crossfade: Tween
+var _gameplay_tracks: Array[AudioStreamOggVorbis] = []
+var _gameplay_track_index := -1
+var _music_speed_target := 1.0
+var _music_speed_tween: Tween
 
 func _ready() -> void:
 	_click.stream = sounds.ui_click
@@ -60,29 +77,69 @@ func _ready() -> void:
 		text_size = int(config.get_value("interface", "text_size", migrated))
 	apply()
 
-func play_background_music() -> void:
-	if _music.playing:
+func play_background_music(in_menu: bool) -> void:
+	var incoming := _menu_music if in_menu else _gameplay_music
+	var outgoing := _gameplay_music if in_menu else _menu_music
+	if quitting or (_music_in_menu == in_menu and incoming.playing):
 		return
-	var playlist := AudioStreamPlaylist.new()
-	# The loop versions end on the loop boundary and have no audio tail for a crossfade.
-	playlist.fade_time = 0.0
+	_music_in_menu = in_menu
+	if _music_crossfade != null:
+		_music_crossfade.kill()
+	if not incoming.playing:
+		incoming.volume_linear = 0.0
+		if in_menu:
+			_menu_music.stream = _load_music_track(menu_music_path)
+			if _menu_music.stream != null:
+				_menu_music.play()
+		else:
+			_start_gameplay_music()
+
+	_music_crossfade = create_tween().set_ignore_time_scale(true).set_parallel()
+	_music_crossfade.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_music_crossfade.tween_property(incoming, "volume_linear", 1.0, music_crossfade_duration)
+	_music_crossfade.tween_property(outgoing, "volume_linear", 0.0, music_crossfade_duration)
+	_music_crossfade.chain().tween_callback(_stop_faded_music.bind(outgoing))
+
+func _stop_faded_music(player: AudioStreamPlayer) -> void:
+	player.stop()
+	player.stream = null
+	if player == _gameplay_music:
+		_gameplay_tracks.clear()
+
+func _start_gameplay_music() -> void:
+	# AudioStreamPlaylist mixes at a fixed speed. Play each track directly so pitch_scale works.
+	_gameplay_tracks.clear()
 	for path in background_music_paths:
-		# In an editor checkout the .import file may exist without the optional OGG.
-		if path.is_empty() or (OS.has_feature("editor") and not FileAccess.file_exists(path)):
-			continue
-		if not ResourceLoader.exists(path, "AudioStream"):
-			continue
-		var track := load(path) as AudioStreamOggVorbis
-		if track == null:
-			continue
-		var index := playlist.stream_count
-		playlist.stream_count += 1
-		playlist.set_list_stream(index, track)
-		if playlist.stream_count == AudioStreamPlaylist.MAX_STREAMS:
-			break
-	if playlist.stream_count > 0:
-		_music.stream = playlist
-		_music.play()
+		var track := _load_music_track(path)
+		if track != null:
+			_gameplay_tracks.append(track)
+	_gameplay_track_index = -1
+	_play_next_gameplay_track()
+
+func _play_next_gameplay_track() -> void:
+	if quitting or _gameplay_tracks.is_empty():
+		return
+	_gameplay_track_index = (_gameplay_track_index + 1) % _gameplay_tracks.size()
+	_gameplay_music.stream = _gameplay_tracks[_gameplay_track_index]
+	_gameplay_music.play()
+
+func set_music_paused(paused: bool) -> void:
+	var target := paused_music_speed if paused else 1.0
+	if quitting or is_equal_approx(target, _music_speed_target):
+		return
+	_music_speed_target = target
+	if _music_speed_tween != null:
+		_music_speed_tween.kill()
+	_music_speed_tween = create_tween().set_ignore_time_scale(true)
+	_music_speed_tween.tween_property(_gameplay_music, "pitch_scale", target, music_speed_transition)
+
+func _load_music_track(path: String) -> AudioStreamOggVorbis:
+	# In an editor checkout the .import file may exist without the optional OGG.
+	if path.is_empty() or (OS.has_feature("editor") and not FileAccess.file_exists(path)):
+		return null
+	if not ResourceLoader.exists(path, "AudioStream"):
+		return null
+	return load(path) as AudioStreamOggVorbis
 
 func minimum_text_size() -> int:
 	return TYPOGRAPHY.minimum_sizes[text_size]
@@ -92,7 +149,7 @@ func apply() -> void:
 	if locale_changed:
 		TranslationServer.set_locale(language)
 	_apply_bus_volume(0, master_volume)
-	var music_bus := AudioServer.get_bus_index(_music.bus)
+	var music_bus := AudioServer.get_bus_index(_gameplay_music.bus)
 	if music_bus > 0:
 		_apply_bus_volume(music_bus, music_volume)
 	if DisplayServer.get_name() != "headless":
@@ -170,7 +227,11 @@ func _bind_hover_feedback(node: Node) -> void:
 var quitting := false
 
 func stop_audio() -> void:
-	for player: AudioStreamPlayer in [_click, _hover, _popup, _music]:
+	if _music_crossfade != null:
+		_music_crossfade.kill()
+	if _music_speed_tween != null:
+		_music_speed_tween.kill()
+	for player: AudioStreamPlayer in [_click, _hover, _popup, _menu_music, _gameplay_music]:
 		if is_instance_valid(player):
 			player.stop()
 			player.stream = null
