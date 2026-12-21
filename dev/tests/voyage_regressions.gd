@@ -21,6 +21,7 @@ func run(test: Node) -> void:
 	test.expect(first != LevelLayout.encode(IslandGenerator.generate_data(template, 8124, 0, 0, 50)), "different seeds create different maps")
 	_test_generation_rules(test, template)
 	_test_mainland_generation(test, template)
+	_test_endless_starting_map(test)
 	template.free()
 	var world: World = LevelLayout.create_world(first)
 	test.expect(LevelValidator.validate_world(world, "generated").is_empty(), "generated starter colony has valid terrain, entrances and resources")
@@ -172,6 +173,21 @@ func run(test: Node) -> void:
 	restored.free()
 	next.free()
 	await test.get_tree().process_frame
+
+func _test_endless_starting_map(test: Node) -> void:
+	var screen := preload("res://game/match/match.tscn").instantiate()
+	screen.payload = LevelStore.load_level("builtin/tidal_shards")
+	screen.payload["endless"] = true
+	screen.payload["save_on_start"] = true
+	test.add_child(screen)
+	var world: World = screen.world
+	var grid := TileGrid.new()
+	grid.setup(world.map, [])
+	test.expect(grid.component_count() == 1, "an authored Endless starting map keeps only the starting island")
+	test.expect(world.logistics.main_nest != null and world.logistics.main_nest.cell == Vector2i(68, 44),
+		"the Endless start keeps the authored main nest")
+	test.expect(LevelValidator.validate_world(world, "Endless start").is_empty(), "the remaining Endless terrain and buildings are playable")
+	screen.free()
 
 func _test_mainland_generation(test: Node, template: World) -> void:
 	var original := template.island_generation

@@ -59,9 +59,11 @@ func _ready() -> void:
 			return
 	else:
 		waves.process_mode = Node.PROCESS_MODE_DISABLED
-	var build_options: Array[BuildOption] = build_controller.initial_options()
+	var build_options: Array[BuildOption] = build_controller.initial_options(endless)
 	if waves.enabled:
-		build_options.append_array(waves.rules.defenses.options)
+		for option in waves.rules.defenses.options:
+			if not build_options.has(option):
+				build_options.append(option)
 	if art == null or not art.validate().is_empty():
 		push_error("Invalid world art catalog")
 		return

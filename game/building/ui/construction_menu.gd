@@ -103,7 +103,6 @@ func _update_windows() -> void:
 	_layout_windows.call_deferred()
 
 func show_catalog(category: String, selected_id: StringName = &"") -> void:
-	_refresh_catalog_options()
 	if _task_mode:
 		_task_mode = false
 		_select(null)
@@ -245,6 +244,7 @@ func _ready() -> void:
 		context.controller.registry.removed.connect(draft.forget_removal)
 	context.controller.registry.changed.connect(_queue_refresh)
 	context.controller.changed.connect(_queue_refresh)
+	context.controller.options_changed.connect(_refresh_catalog_options)
 	AppSettings.language_changed.connect(_queue_refresh)
 	draft.changed.connect(_queue_refresh)
 	_refresh()
@@ -271,6 +271,15 @@ func _refresh_catalog_options() -> void:
 	category_buttons.clear()
 	_populate_categories()
 	_category_list.move_child(%Demolish, -1)
+	if not category_buttons.has(_active_category):
+		_active_category = ALL_CATEGORY
+	if category_buttons.has(_active_category):
+		category_buttons[_active_category].set_pressed_no_signal(true)
+	if _selected != null and order == null and _tool == &"build" and controls.has(_selected.id):
+		controls[_selected.id].set_pressed_no_signal(true)
+	description_panel.hide()
+	_update_category_cards()
+	_queue_refresh()
 
 func _populate_categories() -> void:
 	_palette_options = _available_palette_options()

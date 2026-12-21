@@ -1,6 +1,6 @@
 class_name AntVisual
 extends Node2D
-## Draw the unit and its status indicators from the current simulation state.
+## Poses the unit and draws status indicators from the current simulation state.
 const FloatingFeedback := preload("res://game/economy/stock/feedback/stock_transfer.gd")
 
 @export var worker_appearance: WorkerAppearance = preload("res://graphics/ants/worker_appearance.tres")
@@ -16,16 +16,28 @@ const FloatingFeedback := preload("res://game/economy/stock/feedback/stock_trans
 @export_range(1.0, 60.0, 0.1, "suffix:s") var no_work_interval := 4.0
 
 var ant: AntAgent
-var direction := Vector2.UP
 var elapsed := 0.0
 var carrying := false
 var _next_no_work_feedback := 0.0
+@onready var _body: AntBody = $Body
 
 func update_pose(agent: AntAgent, forward: Vector2, time: float, has_cargo: bool) -> void:
 	ant = agent
-	direction = forward
 	elapsed = time
 	carrying = has_cargo
+	var sprite := agent.authored_sprite()
+	var active := agent.status not in [AntAgent.Status.HOME, AntAgent.Status.DEAD]
+	if sprite != null:
+		sprite.visible = active
+		sprite.rotation = forward.angle() + PI * 0.5
+	_body.visible = active and sprite == null
+	if _body.visible:
+		var leg_phase := sin(elapsed * stride_frequency) if agent.status == AntAgent.Status.WALKING else 0.0
+		var abdomen := worker_appearance.abdomen_color
+		match agent.role:
+			AntAgent.Role.WARRIOR: abdomen = ColonyStyle.color(&"warrior_abdomen")
+			AntAgent.Role.CARRIER: abdomen = ColonyStyle.color(&"carrier_abdomen")
+		_body.set_pose(forward, leg_phase, abdomen)
 	if agent.is_wandering_for_work():
 		_show_no_work_feedback()
 	queue_redraw()
@@ -39,33 +51,8 @@ func _show_no_work_feedback() -> void:
 	_next_no_work_feedback = elapsed + no_work_interval
 
 func _draw() -> void:
-	if ant == null:
+	if ant == null or ant.status in [AntAgent.Status.HOME, AntAgent.Status.DEAD]:
 		return
-	var sprite: Node2D = ant.authored_sprite()
-	# Pixel-native ant art remains crisp at every integer camera zoom.
-	if sprite != null:
-		sprite.visible = ant.status not in [AntAgent.Status.HOME, AntAgent.Status.DEAD]
-		sprite.rotation = direction.angle() + PI * 0.5
-	if ant.status == AntAgent.Status.HOME or ant.status == AntAgent.Status.DEAD:
-		return
-	var forward: Vector2 = direction
-	var side := Vector2(-forward.y, forward.x)
-	if sprite == null:
-		var leg_phase: float = sin(elapsed * stride_frequency) if ant.status == AntAgent.Status.WALKING else 0.0
-		for pair in range(3):
-			var origin: Vector2 = forward * (pair - 1) * 2.0
-			for sign_value in [-1.0, 1.0]:
-				var foot: Vector2 = origin + side * sign_value * 3.5 + forward * leg_phase * sign_value
-				draw_line(origin, foot.round(), ColonyStyle.color(&"map_ant_legs"), 1.0)
-		var abdomen: Color = worker_appearance.abdomen_color
-		match ant.role:
-			AntAgent.Role.WARRIOR: abdomen = ColonyStyle.color(&"warrior_abdomen")
-			AntAgent.Role.CARRIER: abdomen = ColonyStyle.color(&"carrier_abdomen")
-		draw_circle(-forward * 3.0, 2.0, abdomen)
-		draw_circle(Vector2.ZERO, 1.5, ColonyStyle.color(&"map_ant_thorax"))
-		draw_circle(forward * 3.0, 1.7, ColonyStyle.color(&"map_ant_head"))
-		for sign_value in [-1.0, 1.0]:
-			draw_line(forward * 4.0, (forward * 6.0 + side * sign_value * 2.0).round(), ColonyStyle.color(&"map_ant_thorax"), 1.0)
 	if carrying:
 		draw_rect(cargo_marker, ColonyStyle.color(&"carried_goods"))
 	if ant.health < ant.max_health:

@@ -52,6 +52,8 @@ func configure(colony: World, definition: WaveRules) -> void:
 	spawner.director = self
 	spawner.interval_seconds = rules.wave_interval_seconds
 	spawner.remaining = rules.first_wave_seconds
+	if world.endless and rules.endless_first_wave_seconds > 0.0:
+		spawner.remaining = rules.endless_first_wave_seconds
 	world.registry.added.connect(_register)
 	world.registry.removed.connect(_unregister)
 	world.population.spawned.connect(_configure_ant)

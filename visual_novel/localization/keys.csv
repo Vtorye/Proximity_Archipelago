@@ -2,11 +2,11 @@ KEYS,en,ru
 ui.menu.play,Play,Играть
 ui.menu.settings,Settings,Настройки
 ui.menu.credits,Credits,Титры
-ui.credits.lead_roles,Game designer · Project manager · Original concept · Team lead · Programmer,Геймдизайнер · ПМ · Автор идеи · Тимлид · Программист
-ui.credits.developers,Developers,Разработчики
-ui.credits.technical_artist,Technical artist,Техартист
-ui.credits.programmer,Programmer,Программист
+ui.credits.lead_roles,Team lead · Game designer · Designer · Programmer · Tester · Original concept,Тимлид · Геймдизайнер · Дизайнер · Программист · Тестер · Автор идеи
+ui.credits.programmers,Programmers,Программисты
+ui.credits.technical_artist,Technical artist,Технический художник
 ui.credits.assets,Asset credits,Авторы ассетов
+ui.credits.asset_artist,Artist — Ася Кутищева,Художник — Ася Кутищева
 ui.credits.assets_placeholder,"UI sounds by Qvantor, made in Chisper (CC0 1.0).","Звуки интерфейса: Qvantor, созданы в Chisper (CC0 1.0)."
 ui.menu.quit,Quit,Выйти
 ui.menu.tutorial,Tutorial,Обучение

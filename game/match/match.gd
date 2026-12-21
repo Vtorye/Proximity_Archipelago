@@ -75,6 +75,8 @@ func _ready() -> void:
 			template.free()
 	if world == null:
 		world = LevelLayout.DEFAULT_WORLD.instantiate()
+	if snapshot.is_empty() and layout.get("endless", false) and layout.get("save_on_start", false):
+		LevelLayout.keep_starting_island(world)
 	if world.chapter_rules is ZeroChapterRules:
 		chapter = zero_chapter
 		zero_chapter.skip_lessons = payload.get("skip_lessons", false)

@@ -563,6 +563,10 @@ static func apply(world: World, data: Variant) -> bool:
 	# Gates are a starting option, including for voyages saved before they were added.
 	if catalog_ids.has("gate") and not data.options.has("gate"):
 		options.append(definitions["gate"])
+	if world.endless and world.build_controller.catalog != null:
+		for option in world.build_controller.catalog.endless_options:
+			if not options.has(option):
+				options.append(option)
 	if world.chapter_rules != null:
 		for option in world.chapter_rules.wishes:
 			if data.options.has(str(option.id)) and not options.has(option):
@@ -671,7 +675,7 @@ static func _saved_order(director: TaskDirector, task_id: String, variant_id: St
 static func _definitions(world: World) -> Dictionary:
 	var result := {}
 	var options: Array[BuildOption] = world.build_controller.options
-	options.append_array(world.build_controller.initial_options())
+	options.append_array(world.build_controller.initial_options(world.endless))
 	if world.chapter_rules != null:
 		options.append_array(world.chapter_rules.wishes)
 		options.append(world.chapter_rules.ship)

@@ -2,6 +2,8 @@ class_name WaveRules
 extends Resource
 ## All experimental combat numbers are editable without changing agent logic.
 @export_range(1.0, 600.0) var first_wave_seconds := 45.0
+## Delay before the first wave in endless mode. Zero uses the regular delay.
+@export_range(0.0, 600.0, 1.0, "suffix:s") var endless_first_wave_seconds := 0.0
 @export_range(1.0, 600.0) var wave_interval_seconds := 60.0
 @export_range(1.0, 100.0) var minimum_shore_distance_cells := 8.0
 @export_range(1.0, 300.0) var maximum_shore_approach_seconds := 30.0
@@ -37,6 +39,8 @@ func validate() -> Array[String]:
 	for field in ["first_wave_seconds", "wave_interval_seconds", "minimum_shore_distance_cells", "maximum_shore_approach_seconds", "initial_spiders", "maximum_spiders", "warrior_health", "spider_health", "attack_damage", "spawn_retry_seconds", "melee_reach_cells", "warrior_rethink_seconds", "flee_rethink_seconds", "spider_retarget_seconds", "attack_seconds", "spider_speed", "detection_cells", "wall_health", "tower_health", "nest_health", "building_health", "tower_range_cells", "tower_shot_seconds"]:
 		var value: float = float(get(field))
 		if not is_finite(value) or value <= 0: errors.append("%s must be finite and positive" % field)
+	if not is_finite(endless_first_wave_seconds) or endless_first_wave_seconds < 0.0:
+		errors.append("endless_first_wave_seconds must be finite and non-negative")
 	if spiders_per_wave < 0 or maximum_spiders < initial_spiders: errors.append("invalid wave population limits")
 	if defenses == null or defenses.options.is_empty(): errors.append("missing defense catalog")
 	for item in trap_removal_costs:

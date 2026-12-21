@@ -314,10 +314,18 @@ func _check_match_ui(endless: bool) -> void:
 	blueprint.pressed.emit()
 	_expect(blueprint.disabled and screen.world.progression.capture_state().has("ship"),
 		"Pressing the authored blueprint button buys it through progression")
-	screen._select_section(&"build")
-	_expect(screen._construction.controls.has(&"quarry"), "Reopening an existing palette shows the newly purchased upgrade")
-	_expect(screen._construction.controls.has(&"road_plus") and not screen._construction.controls.has(&"road"),
-		"The purchased trail takes the ordinary road's place in the construction palette")
+	screen._hover_build_catalog()
+	var menu: ConstructionMenu = screen._construction
+	menu.category_buttons["ui.construction.category.production"].pressed.emit()
+	var quarry_card: Button = menu.controls.get(&"quarry")
+	_expect(quarry_card != null and quarry_card.is_visible_in_tree(),
+		"The construction category picker shows the purchased quarry immediately")
+	menu.category_buttons["ui.construction.category.terrain"].pressed.emit()
+	var trail_card: Button = menu.controls.get(&"road_plus")
+	_expect(trail_card != null and trail_card.is_visible_in_tree() and not menu.controls.has(&"road"),
+		"The construction category picker shows the fast trail in place of the ordinary road")
+	_expect(menu.category_buttons.has("ui.construction.category.voyage"),
+		"The construction category picker adds the voyage category after buying the ship")
 	if endless:
 		_check_endless_voyage(screen.world)
 	screen.free()

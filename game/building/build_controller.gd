@@ -6,6 +6,7 @@ signal built(option: BuildOption, cell: Vector2i)
 signal order_placed
 signal order_completed(order: TaskBuildOrder)
 signal changed
+signal options_changed
 
 @export var catalog: BuildCatalog
 @export var physical_construction := true
@@ -41,9 +42,12 @@ func configure(tile_map: TileMapLayer, building_root: Node2D, stock: WorldInvent
 	set_available_options(available_options)
 
 func set_available_options(available_options: Array[BuildOption]) -> void:
+	var availability_changed := _options != available_options
 	_options = available_options.duplicate()
 	if prices != null:
 		prices.track_options(_options)
+	if availability_changed:
+		options_changed.emit()
 
 ## Returns true only when the option was added. An upgrade may take an existing slot.
 func unlock_option(option: BuildOption, replaces: BuildOption = null) -> bool:
@@ -58,12 +62,18 @@ func unlock_option(option: BuildOption, replaces: BuildOption = null) -> bool:
 		_options.append(option)
 	if prices != null:
 		prices.track_options(_options)
+	options_changed.emit()
 	return true
 
-func initial_options() -> Array[BuildOption]:
+func initial_options(endless := false) -> Array[BuildOption]:
 	if catalog == null:
 		return []
-	return catalog.options.duplicate()
+	var available := catalog.options.duplicate()
+	if endless:
+		for option in catalog.endless_options:
+			if not available.has(option):
+				available.append(option)
+	return available
 
 func footprint_at(option: BuildOption, cell: Vector2i) -> Array[Vector2i]:
 	return _footprint(option, cell)
