@@ -39,6 +39,15 @@ func _run() -> void:
 	var bay_order := world.tasks.start_order(&"wayside_effigy", &"build")
 	expect(bay_order != null and world.tasks.time_reward(bay_order) == 0.0, "the Bay request can be taken without a time reward")
 	var old_bay_save := SessionSave.capture(world)
+	# Original Bay snapshots predate the ship. Keep the saved building rows
+	# aligned while removing the one new, empty hold.
+	var berth := world.campaign_island.ship.cell
+	for index in range(old_bay_save.layout.objects.size()):
+		var row: Array = old_bay_save.layout.objects[index]
+		if Vector2i(row[0], row[1]) == berth:
+			old_bay_save.layout.objects.remove_at(index)
+			old_bay_save.buildings.remove_at(index)
+			break
 	old_bay_save.tasks.slots = []
 	old_bay_save.tasks.pool = []
 	await _load(old_bay_save)
