@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bhprivuhphuyu"
+path="res://.godot/imported/campaign.dialogue-07f0e6f927ab75b79f80f72677d77b04.tres"
+
+[deps]
+
+source_file="res://visual_novel/chapters/campaign/campaign.dialogue"
+dest_files=["res://.godot/imported/campaign.dialogue-07f0e6f927ab75b79f80f72677d77b04.tres"]
+
+[params]
+
+defaults=true

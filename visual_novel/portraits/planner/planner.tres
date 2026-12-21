@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="StoryCharacter" format=3 uid="uid://burjf4nx3lqe5"]
+
+[ext_resource type="PackedScene" path="res://visual_novel/portraits/planner/portrait.tscn" id="portrait"]
+[ext_resource type="Script" uid="uid://d2k7ymcr08bl5" path="res://visual_novel/characters/story_character.gd" id="script"]
+
+[ext_resource type="PackedScene" path="res://visual_novel/portraits/planner/last_words.tscn" id="last_words"]
+
+[resource]
+script = ExtResource("script")
+id = &"Planner"
+display_name = "ui.chapter.planner"
+default_portrait = ExtResource("portrait")
+portraits = Dictionary[StringName, PackedScene]({&"execution": ExtResource("last_words")})
+characters_per_second = 52.0
+voice_pitch = 1.12
+topic = &"planner_topic"

@@ -1,0 +1,42 @@
+~ intro
+Queen: ui.story.tutorial.wake
+Queen: ui.story.tutorial.ask_name [#name_input, portrait=thinking]
+Queen: ui.story.tutorial.never_mind
+Queen: ui.story.tutorial.given_name
+Queen: ui.story.tutorial.purpose
+Protagonist: ui.story.tutorial.before
+Queen: ui.story.tutorial.my_fault [#portrait=thinking]
+Queen: ui.story.tutorial.colony [#portrait=thinking]
+Protagonist: ui.story.tutorial.delivery
+=> road
+
+~ road
+Queen: ui.story.tutorial.road_hint [#action=road]
+=> END
+
+~ after_road
+Queen: ui.story.tutorial.road_done
+Queen: ui.story.tutorial.choice [#portrait=eating]
+Protagonist: ui.story.tutorial.choice_cost
+=> order
+
+~ order
+Queen: ui.story.tutorial.order_hint [#action=order]
+=> END
+
+~ first_reprimand
+Queen: ui.story.tutorial.first_reprimand [#portrait=angry]
+=> END
+
+~ ending_build
+Queen: ui.story.tutorial.feast [#portrait=eating]
+=> handoff
+
+~ ending_diversion
+Queen: ui.story.tutorial.statue
+=> handoff
+
+~ handoff
+Protagonist: ui.story.tutorial.more_time
+Queen: ui.story.tutorial.farewell
+=> END

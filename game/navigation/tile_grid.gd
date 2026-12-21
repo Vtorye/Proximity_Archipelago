@@ -2,6 +2,9 @@ class_name TileGrid
 extends RefCounted
 ## Snapshot of the navigable map. The only class that reads TileMapLayer and tile custom data.
 ## Algorithms query cells through this class and never touch the TileMapLayer.
+## IEEE-754 float32 has 24 significant binary digits, including the implicit bit.
+const FLOAT32_UNIT_ROUNDOFF := 1.0 / 16777216.0
+const NO_CELL := Vector2i.MAX
 const OFFSETS: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 var _rect := Rect2i()
 var _ids: Dictionary[Vector2i, int] = {}
@@ -11,6 +14,8 @@ var _neighbors := PackedInt32Array()
 var _components := PackedInt32Array()
 var _starts := PackedInt32Array()
 var _sizes := PackedInt32Array()
+## Conservative lower bound on entry costs; weight increases need not raise it.
+var minimum_cost := INF
 
 ## Replace the snapshot completely. Cells without a tile, with a non-positive
 ## `move_cost`, or listed in `blocked_cells` are not walkable.
@@ -35,10 +40,13 @@ func configure(region: Rect2i, costs: PackedFloat32Array) -> void:
 
 func configure_sparse(region: Rect2i, values: Dictionary[Vector2i, float]) -> void:
 	_rect = region
-	_ids.clear()
-	_cells.clear()
-	_starts.clear()
-	_sizes.clear()
+	_ids = {}
+	_cells = []
+	_starts = PackedInt32Array()
+	_sizes = PackedInt32Array()
+	_neighbors = PackedInt32Array()
+	_components = PackedInt32Array()
+	_costs = PackedFloat32Array()
 	# Group adjacent land into contiguous ranges. Fields share this immutable index.
 	for seed in values:
 		if _ids.has(seed) or not _valid(values[seed]) or not region.has_point(seed): continue
@@ -56,6 +64,7 @@ func configure_sparse(region: Rect2i, values: Dictionary[Vector2i, float]) -> vo
 			cursor += 1
 		_starts.append(start)
 		_sizes.append(_cells.size() - start)
+	minimum_cost = INF
 	_costs.resize(_cells.size())
 	_components.resize(_cells.size())
 	_neighbors.resize(_cells.size() * 4)
@@ -64,6 +73,7 @@ func configure_sparse(region: Rect2i, values: Dictionary[Vector2i, float]) -> vo
 		for id in range(_starts[component], _starts[component] + _sizes[component]):
 			_components[id] = component
 			_costs[id] = values[_cells[id]]
+			minimum_cost = minf(minimum_cost, _costs[id])
 			for direction in range(4): _neighbors[id * 4 + direction] = index(_cells[id] + OFFSETS[direction])
 
 static func _valid(value: float) -> bool:
@@ -103,7 +113,7 @@ func neighbors(cell: Vector2i) -> Array[Vector2i]:
 			if next >= 0: result.append(_cells[next])
 	return result
 func packed_costs() -> PackedFloat32Array:
-	# Packed arrays use copy-on-write; a caller cannot mutate this snapshot through the returned value.
+	# Search algorithms read these arrays without mutating the snapshot.
 	return _costs
 func packed_neighbors() -> PackedInt32Array:
 	return _neighbors
@@ -122,6 +132,21 @@ func component_size(id: int) -> int:
 	return _sizes[id]
 func connected(a: Vector2i, b: Vector2i) -> bool:
 	return walkable(a) and walkable(b) and component(a) == component(b)
+## Every intervening step pays at least the minimum, and the last pays the goal.
+func path_lower_bound(from_cell: Vector2i, to_cell: Vector2i) -> float:
+	if not connected(from_cell, to_cell): return INF
+	if from_cell == to_cell: return 0.0
+	var offset := to_cell - from_cell
+	var estimate := (absi(offset.x) + absi(offset.y) - 1) * minimum_cost + cost(to_cell)
+	# Fields accumulate in float32. A simple path has at most component_size - 1
+	# additions; Bernoulli's bound accounts for their worst downward rounding.
+	var steps := component_size(component(from_cell)) - 1
+	return estimate * maxf(0.0, 1.0 - steps * FLOAT32_UNIT_ROUNDOFF)
+
+## Weight-only snapshots share the immutable cell-to-point mapping.
+func shares_topology(other: TileGrid) -> bool:
+	return is_same(_ids, other._ids)
+
 func neighbor_id(id: int, direction: int) -> int:
 	return _neighbors[id * 4 + direction]
 func node_cost(id: int) -> float:
@@ -130,6 +155,32 @@ func with_cost(cell: Vector2i, value: float) -> TileGrid:
 	return with_costs({cell: value})
 ## A construction plan copies the grid once, regardless of the number of painted cells.
 func with_costs(values: Dictionary[Vector2i, float]) -> TileGrid:
+	var topology_changed := false
+	var changed_costs: Dictionary[int, float] = {}
+	for cell in values:
+		if not in_bounds(cell): continue
+		var id := index(cell)
+		if (id >= 0) != _valid(values[cell]):
+			topology_changed = true
+			break
+		if id >= 0 and not is_equal_approx(_costs[id], values[cell]):
+			changed_costs[id] = values[cell]
+	if not topology_changed:
+		if changed_costs.is_empty(): return self
+		var result := TileGrid.new()
+		result._rect = _rect
+		result._ids = _ids
+		result._cells = _cells
+		result._costs = _costs.duplicate()
+		result._neighbors = _neighbors
+		result._components = _components
+		result._starts = _starts
+		result._sizes = _sizes
+		result.minimum_cost = minimum_cost
+		for id in changed_costs:
+			result._costs[id] = changed_costs[id]
+			result.minimum_cost = minf(result.minimum_cost, result._costs[id])
+		return result
 	var changed: Dictionary[Vector2i, float] = {}
 	for id in range(_cells.size()): changed[_cells[id]] = _costs[id]
 	for cell in values:

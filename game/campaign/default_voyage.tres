@@ -1,15 +1,106 @@
-[gd_resource type="Resource" script_class="VoyageRules" format=3]
+[gd_resource type="Resource" script_class="VoyageRules" format=3 uid="uid://crvlloq10r60w"]
 
-[ext_resource type="Script" path="res://game/campaign/voyage_rules.gd" id="rules"]
-[ext_resource type="Resource" path="res://game/campaign/ship.tres" id="ship"]
+[ext_resource type="Script" uid="uid://dohq4yj0b3afb" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Script" path="res://game/economy/stock/resource_type.gd" id="type"]
+[ext_resource type="Resource" uid="uid://dr0o3v3n5o1dt" path="res://game/colony/workplaces/sawmill.tres" id="hut"]
+[ext_resource type="Resource" uid="uid://bplwj3mm25agi" path="res://game/colony/workplaces/plank_sawmill.tres" id="mill"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/planks.tres" id="planks"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/polished_stone.tres" id="polished"]
+[ext_resource type="Resource" uid="uid://bkba8o70hl54c" path="res://game/colony/workplaces/quarry.tres" id="quarry"]
+[ext_resource type="Resource" uid="uid://xbva3bw7pxdj" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
+[ext_resource type="Script" uid="uid://b8lpplwn8oxbn" path="res://game/campaign/voyage_rules.gd" id="rules"]
+[ext_resource type="Resource" uid="uid://copapubq0gp67" path="res://game/campaign/ship.tres" id="ship"]
+[ext_resource type="Resource" path="res://game/colony/workplaces/stonecutter.tres" id="stonecutter"]
+[ext_resource type="Script" uid="uid://c5tlp0146leql" path="res://game/campaign/progression_unlock.gd" id="unlock"]
+[ext_resource type="Resource" uid="uid://b3bspiavx16wa" path="res://game/terrain/options/road.tres" id="road"]
+[ext_resource type="Resource" uid="uid://cv3ygwvsnayd2" path="res://game/terrain/options/road_plus.tres" id="road_plus"]
+[ext_resource type="Resource" path="res://game/campaign/speed_figurine_unlock.tres" id="speed_figurine"]
+[ext_resource type="Resource" path="res://game/campaign/satiety_figurine_unlock.tres" id="satiety_figurine"]
+
+[sub_resource type="Resource" id="delivery"]
+script = ExtResource("amount")
+type = ExtResource("planks")
+amount = 4
+
+[sub_resource type="Resource" id="reward"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+
+[sub_resource type="Resource" id="cost_woodcutters"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+
+[sub_resource type="Resource" id="woodcutters"]
+script = ExtResource("unlock")
+id = &"woodcutters"
+option = ExtResource("hut")
+cost = Array[ExtResource("amount")]([SubResource("cost_woodcutters")])
+
+[sub_resource type="Resource" id="cost_quarry"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+
+[sub_resource type="Resource" id="quarry"]
+script = ExtResource("unlock")
+id = &"quarry"
+option = ExtResource("quarry")
+cost = Array[ExtResource("amount")]([SubResource("cost_quarry")])
+
+[sub_resource type="Resource" id="cost_plank_sawmill"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 2
+
+[sub_resource type="Resource" id="plank_sawmill"]
+script = ExtResource("unlock")
+id = &"plank_sawmill"
+option = ExtResource("mill")
+cost = Array[ExtResource("amount")]([SubResource("cost_plank_sawmill")])
+prerequisites = Array[Resource]([SubResource("woodcutters")])
+
+[sub_resource type="Resource" id="cost_road_plus"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+
+[sub_resource type="Resource" id="road_plus"]
+script = ExtResource("unlock")
+id = &"road_plus"
+option = ExtResource("road_plus")
+replaces = ExtResource("road")
+cost = Array[ExtResource("amount")]([SubResource("cost_road_plus")])
+
+[sub_resource type="Resource" id="cost_ship"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 4
+
+[sub_resource type="Resource" id="ship"]
+script = ExtResource("unlock")
+id = &"ship"
+title = "ui.progression.ship"
+option = ExtResource("ship")
+cost = Array[ExtResource("amount")]([SubResource("cost_ship")])
+prerequisites = Array[Resource]([SubResource("plank_sawmill"), SubResource("quarry")])
+carries_to_next_island = false
+requires_voyage = true
+
+[sub_resource type="Resource" id="cost_stonecutter"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 2
+
+[sub_resource type="Resource" id="stonecutter"]
+script = ExtResource("unlock")
+id = &"stonecutter"
+option = ExtResource("stonecutter")
+cost = Array[ExtResource("amount")]([SubResource("cost_stonecutter")])
+prerequisites = Array[Resource]([SubResource("quarry")])
 
 [resource]
 script = ExtResource("rules")
 ship = ExtResource("ship")
-ship_unlock_level = 5
-points_per_task = 100
-points_per_island = 500
-match_time_reduction = 10.0
-minimum_match_time = 90.0
-wave_interval_reduction = 5.0
-minimum_wave_interval = 20.0
+upgrades = Array[ExtResource("unlock")]([SubResource("woodcutters"), SubResource("quarry"), SubResource("plank_sawmill"), SubResource("road_plus"), SubResource("stonecutter"), ExtResource("speed_figurine"), ExtResource("satiety_figurine"), SubResource("ship")])
+additional_products = Array[ExtResource("type")]([ExtResource("polished")])
+plank_mill = ExtResource("mill")
+plank_delivery = SubResource("delivery")
+plank_reward = SubResource("reward")

@@ -6,6 +6,7 @@ signal built(option: BuildOption, cell: Vector2i)
 signal order_placed
 signal order_completed(order: TaskBuildOrder)
 signal changed
+signal options_changed
 
 @export var catalog: BuildCatalog
 @export var physical_construction := true
@@ -26,6 +27,10 @@ var options: Array[BuildOption]:
 		return _options.duplicate()
 var _options: Array[BuildOption] = []
 var can_place_order: Callable
+## Optional session restriction for player-initiated building and demolition.
+var placement_allowed: Callable
+## Optional limit for the current player demolition plan. Zero allows any number of targets.
+var demolition_limit := 0
 var _committing := false
 var last_result := PlacementCheck.new()
 
@@ -36,9 +41,12 @@ func configure(tile_map: TileMapLayer, building_root: Node2D, stock: WorldInvent
 	set_available_options(available_options)
 
 func set_available_options(available_options: Array[BuildOption]) -> void:
+	var availability_changed := _options != available_options
 	_options = available_options.duplicate()
 	if prices != null:
 		prices.track_options(_options)
+	if availability_changed:
+		options_changed.emit()
 
 ## Returns true only when the option was added. An upgrade may take an existing slot.
 func unlock_option(option: BuildOption, replaces: BuildOption = null) -> bool:
@@ -53,12 +61,18 @@ func unlock_option(option: BuildOption, replaces: BuildOption = null) -> bool:
 		_options.append(option)
 	if prices != null:
 		prices.track_options(_options)
+	options_changed.emit()
 	return true
 
-func initial_options() -> Array[BuildOption]:
+func initial_options(endless := false) -> Array[BuildOption]:
 	if catalog == null:
 		return []
-	return catalog.options.duplicate()
+	var available := catalog.options.duplicate()
+	if endless:
+		for option in catalog.endless_options:
+			if not available.has(option):
+				available.append(option)
+	return available
 
 func footprint_at(option: BuildOption, cell: Vector2i) -> Array[Vector2i]:
 	return _footprint(option, cell)
@@ -74,6 +88,8 @@ func check(option: BuildOption, cell: Vector2i) -> PlacementCheck:
 func placement_check(option: BuildOption, cell: Vector2i, removed: Array[Building] = [], order: TaskBuildOrder = null) -> PlacementCheck:
 	if _committing:
 		return PlacementCheck.result(PlacementCheck.Code.BUSY)
+	if placement_allowed.is_valid() and not placement_allowed.call(option, cell, order):
+		return PlacementCheck.result(PlacementCheck.Code.TUTORIAL_RESTRICTED)
 	if option == null:
 		return PlacementCheck.result(PlacementCheck.Code.INVALID_OPTION)
 	if order != null and (not can_place_order.is_valid() or not can_place_order.call(order) or order.variant.building != option):
@@ -144,12 +160,20 @@ func can_build(option: BuildOption, cell: Vector2i) -> bool:
 func funding_check(commands: Array[BuildCommand], removed: Array[Building]) -> PlacementCheck:
 	return PlacementCheck.result(_funding(_quote_orders(commands), removed).code)
 
+func plan_costs(commands: Array[BuildCommand]) -> Array[ResourceAmount]:
+	var result: Array[ResourceAmount] = []
+	for quote: Array in _quote_orders(commands).values():
+		result.append_array(quote)
+	return result
+
 func _quote_orders(commands: Array[BuildCommand]) -> Dictionary:
 	if prices != null:
 		return prices.quote_commands(commands)
 	var quotes := {}
 	for command in commands:
-		if not command.is_removal():
+		if command.is_courier_demolition():
+			quotes[command] = command.removed_building.demolition_rules.costs
+		elif not command.is_removal():
 			quotes[command] = command.option.costs
 	return quotes
 
@@ -157,23 +181,51 @@ func _funding(quotes: Dictionary, removed: Array[Building]) -> Dictionary:
 	var costs: Array[ResourceAmount] = []
 	for quote: Array in quotes.values():
 		costs.append_array(quote)
-	if not inventory.can_afford_all(costs, true, true):
+	if construction == null:
+		for command: BuildCommand in quotes:
+			if command != null and command.is_courier_demolition():
+				return {"code": PlacementCheck.Code.NO_BUILD_COVERAGE}
+	if not inventory.can_afford_all(costs, construction == null, true):
 		return {"code": PlacementCheck.Code.RESOURCES}
 	var allocations := {}
 	if construction != null:
-		var planned := {}
+		var immediate: Array[ResourceAmount] = []
 		for command: BuildCommand in quotes:
-			if not ConstructionService.needs_builders(command.option, quotes[command]):
+			if not _uses_couriers(command, quotes[command]):
+				immediate.append_array(quotes[command])
+		if not inventory.can_afford_all(immediate, true, true):
+			return {"code": PlacementCheck.Code.RESOURCES}
+		# Instant purchases still need the treasury. Reserve their share before allocating crates.
+		var treasury := {}
+		for item in immediate:
+			treasury[item.type.id] = int(treasury.get(item.type.id, 0)) + item.amount
+		var suppliers := {}
+		for command: BuildCommand in quotes:
+			if not _uses_couriers(command, quotes[command]):
 				continue
-			var entries: Array[Vector2i] = [command.cell]
-			if command.option is SceneBuildOption:
-				entries = command.option.entries_at(command.cell)
-			var sources: Array[House] = logistics.construction_sources(entries, removed)
-			var crates: Variant = inventory.allocate_build_materials(quotes[command], logistics.main_nest, sources, planned)
-			if crates == null:
-				return {"code": PlacementCheck.Code.NO_BUILD_SUPPLY}
-			allocations[command] = crates
+			var entries := command.removed_building.entry_cells() if command.is_courier_demolition() else construction_entries(command.option, command.cell)
+			var homes := construction.serving_homes(entries, removed)
+			if homes.is_empty():
+				return {"code": PlacementCheck.Code.NO_BUILD_COVERAGE}
+			suppliers[command] = construction.supply_sources(homes, removed)
+		var batch: Variant = inventory.allocate_build_batch(quotes, suppliers, logistics.main_nest, treasury)
+		if batch == null:
+			return {"code": PlacementCheck.Code.NO_BUILD_SUPPLY}
+		allocations = batch
 	return {"code": PlacementCheck.Code.OK, "crates": allocations, "costs": costs}
+
+func _uses_couriers(command: BuildCommand, quote: Array[ResourceAmount]) -> bool:
+	return command.is_courier_demolition() or ConstructionService.needs_builders(command.option, quote)
+
+func construction_entries(option: BuildOption, cell: Vector2i) -> Array[Vector2i]:
+	if option is SceneBuildOption:
+		return option.entries_at(cell)
+	if option is WorkplaceUpgradeOption:
+		var workplace := registry.at(cell) as Workplace
+		if workplace != null:
+			return workplace.entry_cells()
+		return []
+	return [cell]
 
 func try_build(option: BuildOption, cell: Vector2i, order: TaskBuildOrder = null) -> bool:
 	return try_build_plan([BuildCommand.create(cell, option, order)])
@@ -193,20 +245,37 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 		return true
 	var removed: Array[Building] = []
 	var removed_improvements: Array[Workplace] = []
+	var demolition_orders: Dictionary[Building, BuildCommand] = {}
 	var placements: Array[BuildCommand] = []
 	for command in commands:
 		if command == null:
 			last_result = PlacementCheck.result(PlacementCheck.Code.INVALID_OPTION)
 			return false
 		if command.is_removal():
+			if demolition_limit > 0 and removed.size() + removed_improvements.size() + demolition_orders.size() >= demolition_limit:
+				last_result = PlacementCheck.result(PlacementCheck.Code.INSTANCE_LIMIT)
+				return false
+			if placement_allowed.is_valid() and not placement_allowed.call(null, command.cell, null):
+				last_result = PlacementCheck.result(PlacementCheck.Code.TUTORIAL_RESTRICTED)
+				return false
 			var building: Building = command.removed_building
-			if not is_instance_valid(building) or demolition_target(command.cell) != building or removed.has(building) or (building is Workplace and removed_improvements.has(building)):
+			if not is_instance_valid(building) or demolition_target(command.cell) != building \
+					or removed.has(building) or demolition_orders.has(building) \
+					or (building is Workplace and removed_improvements.has(building)):
 				last_result = PlacementCheck.result(PlacementCheck.Code.NO_BUILDING)
 				return false
 			if building is House and logistics != null and not logistics.can_remove(building):
 				last_result = PlacementCheck.result(PlacementCheck.Code.STOCK_DEPOT)
 				return false
-			if building is Workplace and building.improvement != null:
+			if building.royal_order:
+				last_result = PlacementCheck.result(PlacementCheck.Code.ROYAL_PROTECTED)
+				return false
+			if command.is_courier_demolition():
+				last_result = _courier_demolition_check(building)
+				if not last_result.allowed():
+					return false
+				demolition_orders[building] = command
+			elif building is Workplace and building.improvement != null:
 				removed_improvements.append(building)
 			else:
 				removed.append(building)
@@ -254,6 +323,8 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 				last_result = PlacementCheck.result(PlacementCheck.Code.INVALID_BUILDING)
 				break
 			var building: Building = candidate as Building
+			building.colony_owned = true
+			building.royal_order = option is TributeBuildOption and command.order != null
 			candidates.append(building)
 			if not building.setup(cell, option):
 				last_result = PlacementCheck.result(PlacementCheck.Code.INVALID_BUILDING)
@@ -321,6 +392,8 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 		if prices != null: prices.record(GameEvents.Kind.BUILDING_DEMOLISHED, building.option.id if building.option != null else &"initial")
 		building.free()
 	var candidate_index := 0
+	for command: BuildCommand in demolition_orders.values():
+		construction.enqueue_demolition(command.removed_building, quotes[command], allocations[command])
 	for command in placements:
 		var candidate: Building
 		if command.option is SceneBuildOption:
@@ -333,7 +406,7 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 	_evacuate_ants(safety.exits)
 	var blocked: Array[Vector2i] = registry.blocked_cells()
 	for candidate in candidates:
-		if candidate.option.blocks_movement:
+		if candidate.blocks_movement():
 			blocked.append_array(candidate.footprint())
 	# New residents must see the final grid when the registry announces their home.
 	route_service.update_cells(cells, blocked)
@@ -362,16 +435,31 @@ func _evacuate_ants(exits: Dictionary[AntAgent, Vector2i]) -> void:
 		if is_instance_valid(ant):
 			ant.step_clear_of_construction(exits[ant])
 
+func toggle_gate(gate: Gate) -> bool:
+	if _committing or registry.at(gate.cell) != gate or not gate.colony_owned:
+		return false
+	gate.set_open(not gate.is_open())
+	if not gate.is_open():
+		var safety := _safety()
+		if safety.check([], [gate]) != PlacementCheck.Code.OK:
+			gate.set_open(true)
+			return false
+		_evacuate_ants(safety.exits)
+	route_service.update_cells(gate.footprint(), registry.blocked_cells())
+	return true
+
 func _start_lifetime(building: Building, seconds: float) -> void:
-	var timer := get_tree().create_timer(seconds)
-	timer.timeout.connect(func():
-		if not is_instance_valid(building) or building.is_queued_for_deletion(): return
-		var cells: Array[Vector2i] = building.footprint()
-		building.demolish()
-		building.queue_free()
-		route_service.update_cells(cells, registry.blocked_cells())
-		changed.emit()
-	)
+	if not building.lifetime_expired.is_connected(_expire_building):
+		building.lifetime_expired.connect(_expire_building, CONNECT_ONE_SHOT)
+	building.start_lifetime(seconds)
+
+func _expire_building(building: Building) -> void:
+	if not is_instance_valid(building) or building.is_queued_for_deletion(): return
+	var cells := building.footprint()
+	building.demolish()
+	building.queue_free()
+	route_service.update_cells(cells, registry.blocked_cells())
+	changed.emit()
 
 func finish_construction(site: ConstructionSite) -> bool:
 	return construction.complete(site)
@@ -391,30 +479,57 @@ func demolition_target(cell: Vector2i) -> Building:
 func demolition_check(cell: Vector2i) -> PlacementCheck:
 	if _committing:
 		return PlacementCheck.result(PlacementCheck.Code.BUSY)
+	if placement_allowed.is_valid() and not placement_allowed.call(null, cell, null):
+		return PlacementCheck.result(PlacementCheck.Code.TUTORIAL_RESTRICTED)
 	var building: Building = demolition_target(cell)
-	if construction != null and (construction.at(cell) != null or construction.at(cell, true) != null): return PlacementCheck.new()
+	if building is ConstructionSite: return PlacementCheck.new()
+	if building != null and building.royal_order:
+		return PlacementCheck.result(PlacementCheck.Code.ROYAL_PROTECTED)
 	if building is House and logistics != null and not logistics.can_remove(building):
 		return PlacementCheck.result(PlacementCheck.Code.STOCK_DEPOT)
 	if not _safety().can_remove_food(building):
 		return PlacementCheck.result(PlacementCheck.Code.NO_ESCAPE)
+	if building != null and building.requires_courier_demolition():
+		return _courier_demolition_check(building)
 	return PlacementCheck.result(PlacementCheck.Code.OK if building != null else PlacementCheck.Code.NO_BUILDING)
 
-## Demolishes the building on the cell. No confirmation; residents die with DEMOLISHED.
-## The presentation requests confirmation; this command has no UI dependencies.
+func _courier_demolition_check(building: Building) -> PlacementCheck:
+	if construction == null: return PlacementCheck.result(PlacementCheck.Code.NO_BUILD_COVERAGE)
+	if not building.option is SceneBuildOption or building is Workplace:
+		return PlacementCheck.result(PlacementCheck.Code.INVALID_BUILDING)
+	return PlacementCheck.new()
+
+## Cancels a site, orders courier demolition, or immediately removes an ordinary building.
 func demolish_at(cell: Vector2i) -> bool:
 	last_result = demolition_check(cell)
 	if not last_result.allowed():
 		return false
-	var building: Building = registry.at(cell)
-	if construction != null:
-		var site: ConstructionSite = construction.at(cell)
-		if site == null: site = construction.at(cell, true)
-		if site != null:
-			_remove_site(site)
-			changed.emit()
-			return true
+	var building := demolition_target(cell)
+	if building is ConstructionSite:
+		_remove_site(building)
+		changed.emit()
+		return true
+	if building.requires_courier_demolition():
+		return try_build_plan([BuildCommand.remove(building)])
+	return _demolish_building(building)
+
+func finish_demolition(site: ConstructionSite) -> bool:
+	if _committing or not site.active or not site.supplied() or site.progress < site.work_seconds():
+		return false
+	var building := site.demolition_target
+	if not is_instance_valid(building) or registry.at(building.cell) != building:
+		_remove_site(site)
+		return true
+	if building is House and logistics != null and not logistics.can_remove(building): return false
+	if not _safety().can_remove_food(building): return false
+	return _demolish_building(building, site)
+
+func _demolish_building(building: Building, site: ConstructionSite = null) -> bool:
 	_committing = true
 	inventory.begin_update()
+	if site != null:
+		construction.finished(site)
+		_remove_site(site)
 	if building is Workplace and building.improvement != null:
 		var definition: WorkplaceUpgradeOption = building.improvement
 		building.remove_improvement()
@@ -459,7 +574,7 @@ func _footprint(option: BuildOption, origin: Vector2i) -> Array[Vector2i]:
 func _safety() -> ConstructionSafety:
 	return ConstructionSafety.new(map, registry, population, route_service)
 
-func price(option: BuildOption, cell := Vector2i(2147483647, 2147483647), pending: Dictionary[String, int] = {}) -> Array[ResourceAmount]:
+func price(option: BuildOption, cell := TileGrid.NO_CELL, pending: Dictionary[String, int] = {}) -> Array[ResourceAmount]:
 	return prices.quote_at(option, cell, pending) if prices != null else option.costs
 
 func apply_surface(option: TileBuildOption, cell: Vector2i) -> void:

@@ -4,10 +4,18 @@ extends RefCounted
 ## Load lazily because world components also use level layout APIs.
 static var DEFAULT_WORLD: PackedScene:
 	get:
-		return load("res://game/worlds/world_1.tscn") as PackedScene
+		return load("res://game/worlds/maps/starter_island.tscn") as PackedScene
 const VERSION := 1
+const ZERO_ISLAND_ID := "zero_island"
+const HONOUR_ISLAND_ID := "honour_island"
+const CAMPAIGN_ISLAND_IDS := ["supply_island", "tribute_island", "crown_island"]
 const CELL_LIMIT := 32768
-const TILE_LIMIT := 262144
+## Maximum decoded tiles, including water. Allows a 1000-cell island and its shoreline.
+const TILE_LIMIT := 1024 * 1024
+## Keep the readable version-one rows for the sizes that already used them.
+const TEXT_TILE_LIMIT := 262144
+const TILE_RECORD_INTS := 6
+const INT32_BYTES := 4
 
 static func prototypes(world: World) -> Dictionary[String, Building]:
 	var buildings: Array[Building] = world.placed_buildings()
@@ -22,7 +30,7 @@ static func editor_prototypes(world: World) -> Dictionary[String, Building]:
 	for building in result.values():
 		if building is House:
 			building.is_main_nest = false
-			building.option = load("res://game/building/options/house.tres")
+			building.option = load("res://game/colony/nests/barracks.tres")
 	for option in world.build_controller.initial_options():
 		if not option is SceneBuildOption or option.scene == null:
 			continue
@@ -54,6 +62,7 @@ static func capture_data(map: TileMapLayer, buildings: Array[Node]) -> LevelData
 		if building is Workplace:
 			placement.finite_supply = building.finite_supply
 			placement.remaining_supply = building.remaining_supply
+			placement.supply_bonus = building.supply_bonus
 			if building.improvement != null:
 				placement.improvement_id = building.improvement.id
 		data.objects.append(placement)
@@ -67,6 +76,8 @@ static func encode(data: LevelData) -> Dictionary:
 		var row: Array = [placement.cell.x, placement.cell.y, placement.kind]
 		if placement.remaining_supply >= 0:
 			var supply := {"finite_supply": placement.finite_supply, "remaining_supply": placement.remaining_supply}
+			if placement.supply_bonus > 0:
+				supply["supply_bonus"] = placement.supply_bonus
 			if placement.improvement_id != &"":
 				supply["improvement"] = str(placement.improvement_id)
 			row.append(supply)
@@ -88,9 +99,11 @@ static func decode(layout: Dictionary) -> LevelData:
 	var tiles: Variant = layout.get("tiles")
 	var objects: Variant = layout.get("objects")
 	var underlays: Variant = layout.get("underlays", [])
-	if layout.get("version") != VERSION or not tiles is Array or not objects is Array or not underlays is Array:
+	if layout.get("version") != VERSION or not objects is Array:
 		return null
-	if tiles.size() > TILE_LIMIT or objects.size() > tiles.size() or underlays.size() > tiles.size():
+	var tile_count := _tile_count(tiles)
+	var underlay_count := _tile_count(underlays)
+	if tile_count < 0 or tile_count > TILE_LIMIT or objects.size() > tile_count or underlay_count < 0 or underlay_count > tile_count:
 		return null
 	var data := LevelData.new()
 	if not _decode_tiles(tiles, data.tiles) or not _decode_tiles(underlays, data.underlays):
@@ -116,12 +129,27 @@ static func decode(layout: Dictionary) -> LevelData:
 
 static func create_world(layout: Dictionary) -> World:
 	var data: LevelData = decode(layout)
-	return instantiate_world(data) if data != null else null
+	var template := DEFAULT_WORLD
+	match layout.get("chapter"):
+		"first_island": template = load("res://visual_novel/chapters/first/first_island.tscn")
+		ZERO_ISLAND_ID: template = load("res://visual_novel/chapters/zero/zero_island.tscn")
+		HONOUR_ISLAND_ID: template = load("res://visual_novel/chapters/honour/honour_island.tscn")
+		_:
+			var campaign_number := CAMPAIGN_ISLAND_IDS.find(layout.get("chapter")) + 1
+			if campaign_number > 0:
+				template = campaign_scene(campaign_number)
+	return instantiate_world(data, template, layout.get("endless", false) == true) if data != null else null
 
-static func instantiate_world(data: LevelData) -> World:
+static func campaign_scene(number: int) -> PackedScene:
+	if number < 1 or number > CAMPAIGN_ISLAND_IDS.size():
+		return null
+	return load("res://game/campaign/islands/%s.tscn" % CAMPAIGN_ISLAND_IDS[number - 1]) as PackedScene
+
+static func instantiate_world(data: LevelData, template: PackedScene = null, endless := false) -> World:
 	if data == null or data.tiles.size() > TILE_LIMIT or data.objects.size() > data.tiles.size():
 		return null
-	var world: World = DEFAULT_WORLD.instantiate()
+	var world: World = (template if template != null else DEFAULT_WORLD).instantiate()
+	world.endless = endless
 	var map: TileMapLayer = world.map
 	if map is TerrainMap:
 		map.prepare_terrain()
@@ -132,17 +160,96 @@ static func instantiate_world(data: LevelData) -> World:
 		return null
 	return world
 
+## Prepare a fresh Endless world before buildings register and navigation starts.
+static func keep_starting_island(world: World) -> void:
+	var map := world.map as TerrainMap
+	var buildings := world.placed_buildings()
+	var home: House
+	for building in buildings:
+		if building is House and (home == null or building.is_main_nest):
+			home = building
+			if home.is_main_nest:
+				break
+	if map == null or map.catalog == null or home == null:
+		return
+	var water := map.catalog.by_id(&"water")
+	if water == null:
+		return
+
+	map.prepare_terrain()
+	var grid := TileGrid.new()
+	grid.setup(map, [])
+	if grid.component_count() <= 1:
+		return
+	home.cell = map.local_to_map(map.to_local(home.global_position))
+	var island := grid.component(home.cell)
+	for entry in home.entry_cells():
+		if island >= 0:
+			break
+		island = grid.component(entry)
+	if island < 0:
+		return
+
+	for building in buildings:
+		building.cell = map.local_to_map(map.to_local(building.global_position))
+		var component := grid.component(building.cell)
+		if component == island:
+			continue
+		# A shore building can stand in water and still belong to the starting island.
+		if component < 0 and building.entry_cells().any(func(cell: Vector2i) -> bool: return grid.component(cell) == island):
+			continue
+		building.free()
+	for cell in grid.walkable_cells():
+		if grid.component(cell) != island:
+			map.paint_tile(cell, water.tile, true)
+
 static func supports_cell(cell: Vector2i) -> bool:
 	return cell.x >= -CELL_LIMIT and cell.y >= -CELL_LIMIT and cell.x < CELL_LIMIT and cell.y < CELL_LIMIT
 
-static func _encode_tiles(tiles: Dictionary[Vector2i, Vector4i]) -> Array:
+static func _encode_tiles(tiles: Dictionary[Vector2i, Vector4i]) -> Variant:
+	if tiles.size() > TEXT_TILE_LIMIT:
+		var records := PackedInt32Array()
+		records.resize(tiles.size() * TILE_RECORD_INTS)
+		var offset := 0
+		for cell in tiles:
+			var key: Vector4i = tiles[cell]
+			records[offset] = cell.x
+			records[offset + 1] = cell.y
+			records[offset + 2] = key.x
+			records[offset + 3] = key.y
+			records[offset + 4] = key.z
+			records[offset + 5] = key.w
+			offset += TILE_RECORD_INTS
+		var compressed := records.to_byte_array().compress(FileAccess.COMPRESSION_DEFLATE)
+		return {"count": tiles.size(), "deflate_s32": Marshalls.raw_to_base64(compressed)}
 	var rows: Array = []
 	for cell in tiles:
 		var key: Vector4i = tiles[cell]
 		rows.append([cell.x, cell.y, key.x, key.y, key.z, key.w])
 	return rows
 
-static func _decode_tiles(rows: Array, result: Dictionary[Vector2i, Vector4i]) -> bool:
+static func _tile_count(encoded: Variant) -> int:
+	if encoded is Array:
+		return encoded.size()
+	if not encoded is Dictionary or not encoded.get("deflate_s32") is String:
+		return -1
+	var count: Variant = encoded.get("count")
+	return int(count) if _integers([count], 1) and count > 0 else -1
+
+static func _decode_tiles(rows: Variant, result: Dictionary[Vector2i, Vector4i]) -> bool:
+	if rows is Dictionary:
+		var count: int = int(rows.count)
+		var size := count * TILE_RECORD_INTS * INT32_BYTES
+		var compressed := Marshalls.base64_to_raw(rows.deflate_s32)
+		if compressed.is_empty(): return false
+		var bytes := compressed.decompress(size, FileAccess.COMPRESSION_DEFLATE)
+		if bytes.size() != size: return false
+		var records := bytes.to_int32_array()
+		for offset in range(0, records.size(), TILE_RECORD_INTS):
+			var cell := Vector2i(records[offset], records[offset + 1])
+			if not supports_cell(cell) or result.has(cell): return false
+			result[cell] = Vector4i(records[offset + 2], records[offset + 3], records[offset + 4], records[offset + 5])
+		return true
 	for row in rows:
 		if not row is Array or row.size() != 6 or not _integers(row, 6):
 			return false
@@ -182,25 +289,46 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 	var originals: Dictionary[String, Building] = prototypes(world)
 	var catalog: Dictionary[String, SceneBuildOption] = {}
 	var improvements: Dictionary[String, WorkplaceUpgradeOption] = {}
-	if world.task_deck != null:
-		for stage in world.task_deck.stages:
+	var build_catalog := world.build_controller.catalog
+	if build_catalog != null:
+		for category in build_catalog.categories:
+			if category == null: continue
+			for option in category.options:
+				if option is WorkplaceUpgradeOption:
+					improvements[str(option.id)] = option
+	for deck in world.task_decks_for_save():
+		if deck.feast != null:
+			catalog["build/" + str(deck.feast.id)] = deck.feast
+		for stage in deck.stages:
 			if stage == null: continue
 			for task in stage.tasks:
 				if task == null: continue
 				for variant in task.variants:
 					if variant != null and variant.building is SceneBuildOption:
 						catalog["build/" + str(variant.building.id)] = variant.building
+				if task.refusal != null and task.refusal.building is SceneBuildOption:
+					catalog["build/" + str(task.refusal.building.id)] = task.refusal.building
 				for option in task.unlocks:
 					if option is WorkplaceUpgradeOption:
 						improvements[str(option.id)] = option
-	var definitions: Array[BuildOption] = world.build_controller.initial_options()
+	var definitions: Array[BuildOption] = world.build_controller.initial_options(world.endless)
+	if world.chapter_rules != null:
+		definitions.append_array(world.chapter_rules.wishes)
+		for option in world.chapter_rules.wishes:
+			if option is WorkplaceUpgradeOption:
+				improvements[str(option.id)] = option
 	if world.waves.rules != null and world.waves.rules.defenses != null:
 		definitions.append_array(world.waves.rules.defenses.options)
-	if world.voyage_rules != null and world.voyage_rules.ship != null:
-		definitions.append(world.voyage_rules.ship)
+	if world.voyage_rules != null:
+		if world.voyage_rules.ship != null:
+			definitions.append(world.voyage_rules.ship)
+		for unlock in world.voyage_rules.upgrades:
+			definitions.append(unlock.option)
 	for option in definitions:
 		if option is SceneBuildOption:
 			catalog["build/" + str(option.id)] = option
+		elif option is WorkplaceUpgradeOption and not improvements.has(str(option.id)):
+			improvements[str(option.id)] = option
 	var occupied: Dictionary[Vector2i, bool] = {}
 	for placement in objects:
 		var kind: String = placement.kind
@@ -217,19 +345,23 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 				return false
 			building = instance as Building
 			building.option = catalog[kind]
+			building.colony_owned = true
 		else:
 			building = originals[kind].duplicate()
 			# Legacy Home rows mean a starter nest followed by small local nests.
 			if building is House:
 				building.is_main_nest = false
-				building.option = load("res://game/building/options/house.tres")
+				building.option = load("res://game/colony/nests/barracks.tres")
 		if placement.remaining_supply >= 0:
 			var workplace := building as Workplace
 			if workplace == null:
 				building.free()
 				return false
-			workplace.finite_supply = placement.finite_supply
+			var inexhaustible_timber := world.chapter_rules is ZeroChapterRules and workplace.output != null \
+				and workplace.output.id == &"wood" and not workplace.finite_supply
+			workplace.finite_supply = placement.finite_supply and not inexhaustible_timber
 			workplace.remaining_supply = placement.remaining_supply
+			workplace.supply_bonus = placement.supply_bonus
 			if placement.improvement_id != &"":
 				var improvement: WorkplaceUpgradeOption = improvements.get(str(placement.improvement_id))
 				if improvement == null or not workplace.matches_improvement(improvement):
@@ -250,16 +382,21 @@ static func _restore_objects(world: World, map: TileMapLayer, objects: Array[Lev
 	return true
 
 static func _decode_supply(data: Variant, placement: LevelData.Placement) -> bool:
-	if not data is Dictionary or data.size() not in [2, 3] or not data.get("finite_supply") is bool:
+	if not data is Dictionary or not data.get("finite_supply") is bool:
 		return false
-	if data.size() == 3 and (not data.get("improvement") is String or data.improvement.is_empty()):
+	var improvement: Variant = data.get("improvement", "")
+	if data.has("improvement") and (not improvement is String or improvement.is_empty()):
 		return false
 	var amount: Variant = data.get("remaining_supply")
-	if not (amount is int or amount is float) or not is_finite(float(amount)) or amount != floorf(float(amount)) or amount < 0 or amount > 1000000:
+	var bonus: Variant = data.get("supply_bonus", 0)
+	if data.size() != 2 + int(data.has("improvement")) + int(data.has("supply_bonus")):
+		return false
+	if not _integers([amount, bonus], 2) or amount < 0 or bonus < 0 or amount - bonus > 1000000:
 		return false
 	placement.finite_supply = data.finite_supply
 	placement.remaining_supply = int(amount)
-	placement.improvement_id = StringName(data.get("improvement", ""))
+	placement.supply_bonus = int(bonus)
+	placement.improvement_id = StringName(improvement)
 	return true
 
 static func _integers(row: Array, count: int) -> bool:

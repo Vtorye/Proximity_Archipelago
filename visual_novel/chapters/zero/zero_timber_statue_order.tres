@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TaskSpec" format=3]
+
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_timber_statue.tres" id="building"]
+[ext_resource type="Script" path="res://game/tasks/task_spec.gd" id="spec"]
+[ext_resource type="Script" path="res://game/tasks/task_variant.gd" id="variant"]
+
+[sub_resource type="Resource" id="construction"]
+script = ExtResource("variant")
+id = &"statue"
+building = ExtResource("building")
+
+[resource]
+script = ExtResource("spec")
+id = &"zero_statue_timber"
+title = "ui.task.request_statue"
+reward_seconds = 0.0
+variants = Array[ExtResource("variant")]([SubResource("construction")])

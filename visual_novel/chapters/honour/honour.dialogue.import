@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bes13djvlrmnj"
+path="res://.godot/imported/honour.dialogue-13af473aab4afbe667c37874afd9767e.tres"
+
+[deps]
+
+source_file="res://visual_novel/chapters/honour/honour.dialogue"
+dest_files=["res://.godot/imported/honour.dialogue-13af473aab4afbe667c37874afd9767e.tres"]
+
+[params]
+
+defaults=true

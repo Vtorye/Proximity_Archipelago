@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="ZeroChapterRules" format=3 uid="uid://bedxhuuecqec8"]
+
+[ext_resource type="Script" uid="uid://dohq4yj0b3afb" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Script" uid="uid://d2k7ymcr08bl5" path="res://visual_novel/characters/story_character.gd" id="character"]
+[ext_resource type="Resource" uid="uid://dwddm1nh8rgeu" path="res://visual_novel/portraits/courier/courier.tres" id="courier"]
+[ext_resource type="Resource" uid="uid://r6nyu05iexo2" path="res://visual_novel/chapters/zero/zero_chapter.tres" id="dialogue"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_followup_order.tres" id="followup"]
+[ext_resource type="Resource" uid="uid://bc4vd8o7qyldd" path="res://game/economy/stock/resource_types/food.tres" id="food"]
+[ext_resource type="Resource" uid="uid://bwanb45ketron" path="res://game/terrain/options/ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://visual_novel/portraits/military/military.tres" id="military"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_opening_order.tres" id="opening"]
+[ext_resource type="Script" uid="uid://cdmimrfnsanfy" path="res://game/building/build_option.gd" id="option"]
+[ext_resource type="Resource" uid="uid://burjf4nx3lqe5" path="res://visual_novel/portraits/planner/planner.tres" id="planner"]
+[ext_resource type="Resource" uid="uid://bkba8o70hl54c" path="res://game/colony/workplaces/quarry.tres" id="quarry"]
+[ext_resource type="Resource" uid="uid://bhari4e88unla" path="res://visual_novel/portraits/queen/queen.tres" id="queen"]
+[ext_resource type="Resource" uid="uid://b3bspiavx16wa" path="res://game/terrain/options/road.tres" id="road"]
+[ext_resource type="Resource" uid="uid://cwx3i125wuhxc" path="res://visual_novel/chapters/zero/zero_road_order.tres" id="road_order"]
+[ext_resource type="Script" uid="uid://t7k4sx6xqjum" path="res://visual_novel/chapters/zero/zero_chapter_rules.gd" id="rules"]
+[ext_resource type="PackedScene" path="res://visual_novel/chapters/zero/military_runner.tscn" id="runner"]
+[ext_resource type="Resource" uid="uid://dr0o3v3n5o1dt" path="res://game/colony/workplaces/sawmill.tres" id="sawmill"]
+[ext_resource type="Resource" uid="uid://copapubq0gp67" path="res://game/campaign/ship.tres" id="ship"]
+[ext_resource type="Resource" uid="uid://br12nyrxoow6n" path="res://visual_novel/portraits/protagonist/shuti.tres" id="shuti"]
+[ext_resource type="Resource" path="res://visual_novel/portraits/spider/spider.tres" id="spider"]
+[ext_resource type="Resource" uid="uid://bhy6cadrn6nk0" path="res://game/building/options/queen_statue.tres" id="statue"]
+[ext_resource type="Resource" uid="uid://bx0kgbpahyrw5" path="res://visual_novel/chapters/zero/zero_statue_order.tres" id="statue_order"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_timber_statue_order.tres" id="timber_statue_order"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_stone_statue_order.tres" id="stone_statue_order"]
+[ext_resource type="Script" uid="uid://bmf8btgjq0fm3" path="res://game/tasks/task_spec.gd" id="task"]
+[ext_resource type="Resource" uid="uid://dnvvlsc4kjs1t" path="res://game/economy/stock/resource_types/stone.tres" id="stone"]
+[ext_resource type="Resource" uid="uid://b1cb1yi67d0ms" path="res://game/combat/defenses/wall.tres" id="wall"]
+[ext_resource type="Resource" uid="uid://l5njmd21d5yr" path="res://visual_novel/chapters/zero/zero_wall_order.tres" id="wall_order"]
+[ext_resource type="Resource" uid="uid://btsdqgmh3ee22" path="res://game/economy/stock/resource_types/wood.tres" id="wood"]
+[ext_resource type="Resource" uid="uid://d2y324qio0tqh" path="res://visual_novel/portraits/worker/worker.tres" id="worker"]
+
+[sub_resource type="Resource" id="food_cargo"]
+script = ExtResource("amount")
+type = ExtResource("food")
+amount = 50
+
+[sub_resource type="Resource" id="wood_cargo"]
+script = ExtResource("amount")
+type = ExtResource("wood")
+amount = 50
+
+[sub_resource type="Resource" id="stone_cargo"]
+script = ExtResource("amount")
+type = ExtResource("stone")
+amount = 50
+
+[sub_resource type="Resource" id="food_stock"]
+script = ExtResource("amount")
+type = ExtResource("food")
+amount = 130
+
+[sub_resource type="Resource" id="wood_stock"]
+script = ExtResource("amount")
+type = ExtResource("wood")
+amount = 90
+
+[sub_resource type="Resource" id="stone_stock"]
+script = ExtResource("amount")
+type = ExtResource("stone")
+amount = 88
+
+[resource]
+script = ExtResource("rules")
+wall = ExtResource("wall")
+road_order = ExtResource("road_order")
+wall_order = ExtResource("wall_order")
+statue_orders = Array[ExtResource("task")]([ExtResource("statue_order"), ExtResource("timber_statue_order"), ExtResource("stone_statue_order")])
+wall_cell = Vector2i(23, 21)
+demolition_wall_cells = Array[Vector2i]([Vector2i(28, 25), Vector2i(28, 26), Vector2i(28, 27)])
+statue_cells = Array[Vector2i]([Vector2i(25, 21), Vector2i(24, 20), Vector2i(26, 20)])
+timber_cell = Vector2i(21, 22)
+stone_cell = Vector2i(25, 20)
+finite_stone_cell = Vector2i(34, 15)
+quarry_target = 2
+quarry_roads = Array[Vector2i]([Vector2i(32, 21), Vector2i(32, 20), Vector2i(32, 19), Vector2i(32, 18), Vector2i(32, 17), Vector2i(32, 16), Vector2i(32, 15), Vector2i(33, 15), Vector2i(34, 15)])
+preparation_stock = Array[ExtResource("amount")]([SubResource("food_stock"), SubResource("wood_stock"), SubResource("stone_stock")])
+protected_walls = Rect2i(14, 17, 21, 16)
+quarry_depot_cell = Vector2i(32, 24)
+military_scene = ExtResource("runner")
+military_entry = Vector2i(35, 31)
+military_destination = Vector2i(24, 26)
+breach_cell = Vector2i(14, 26)
+spider_entry = Vector2i(10, 26)
+dialogue = ExtResource("dialogue")
+characters = Array[ExtResource("character")]([ExtResource("queen"), ExtResource("planner"), ExtResource("courier"), ExtResource("worker"), ExtResource("shuti"), ExtResource("military"), ExtResource("spider")])
+wishes = Array[ExtResource("option")]([ExtResource("statue"), ExtResource("sawmill"), ExtResource("quarry")])
+road = ExtResource("road")
+opening_order = ExtResource("opening")
+followup_order = ExtResource("followup")
+ground = ExtResource("ground")
+ship = ExtResource("ship")
+minimum_cargo = Array[ExtResource("amount")]([SubResource("food_cargo"), SubResource("wood_cargo"), SubResource("stone_cargo")])
+route_cells = Array[Vector2i]([Vector2i(35, 28)])

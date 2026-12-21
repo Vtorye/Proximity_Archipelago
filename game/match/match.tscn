@@ -1,0 +1,99 @@
+[gd_scene format=3 uid="uid://be2ypvwrx3kfg"]
+[ext_resource type="Script" path="res://game/match/match.gd" id="screen"]
+[ext_resource type="Script" path="res://game/ui/map/world_camera.gd" id="camera"]
+[ext_resource type="Script" path="res://game/navigation/ui/navigation_overlay.gd" id="navigation"]
+[ext_resource type="Script" path="res://game/ui/map/tile_selection.gd" id="selection"]
+[ext_resource type="PackedScene" path="res://graphics/evening/evening_atmosphere.tscn" id="evening"]
+[ext_resource type="PackedScene" path="res://graphics/evening/day_night_cycle.tscn" id="day_night"]
+[ext_resource type="PackedScene" path="res://graphics/evening/evening_grade.tscn" id="grade"]
+[ext_resource type="PackedScene" path="res://graphics/evening/night_lanterns.tscn" id="lanterns"]
+[ext_resource type="PackedScene" path="res://game/match/hud/match_hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://game/campaign/ui/campaign_panel.tscn" id="campaign"]
+[ext_resource type="PackedScene" path="res://game/campaign/ui/island_objectives.tscn" id="island_objectives"]
+[ext_resource type="PackedScene" path="res://visual_novel/ui/story_overlay.tscn" id="story"]
+[ext_resource type="Script" path="res://visual_novel/chapters/zero/zero_chapter.gd" id="zero_chapter"]
+[ext_resource type="Script" path="res://visual_novel/chapters/first/first_chapter.gd" id="chapter"]
+[ext_resource type="PackedScene" path="res://visual_novel/ui/conversations.tscn" id="conversations"]
+[ext_resource type="Script" path="res://visual_novel/chapters/honour/honour_chapter.gd" id="prologue"]
+
+[ext_resource type="PackedScene" path="res://visual_novel/chapters/zero/road_miracle.tscn" id="miracle"]
+
+[node name="Match" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("screen")
+pausable = true
+process_mode = 3
+
+[node name="ColonyCamera" type="Camera2D" parent="."]
+process_mode = 3
+script = ExtResource("camera")
+
+[node name="Navigation" type="Node2D" parent="."]
+z_index = 19
+script = ExtResource("navigation")
+
+[node name="Selection" type="Node2D" parent="."]
+z_index = 20
+script = ExtResource("selection")
+
+[node name="EveningAtmosphere" parent="." instance=ExtResource("evening")]
+
+[node name="DayNightCycle" parent="." instance=ExtResource("day_night")]
+
+[node name="NightLanterns" parent="." instance=ExtResource("lanterns")]
+
+[node name="GradeLayer" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="ColorGrade" parent="GradeLayer" instance=ExtResource("grade")]
+
+[node name="Interface" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Hud" parent="Interface" instance=ExtResource("hud")]
+
+[node name="IslandObjectives" parent="Interface" instance=ExtResource("island_objectives")]
+
+[node name="Campaign" parent="Interface" instance=ExtResource("campaign")]
+
+[node name="ConstructionLayer" type="CanvasLayer" parent="."]
+layer = 6
+
+[node name="PopupLayer" type="CanvasLayer" parent="."]
+layer = 11
+
+[node name="NestPopups" type="Control" parent="PopupLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="StoryLayer" type="CanvasLayer" parent="."]
+layer = 9
+
+[node name="Story" parent="StoryLayer" instance=ExtResource("story")]
+
+[node name="Chapter" type="Node" parent="."]
+script = ExtResource("chapter")
+
+[node name="ZeroChapter" type="Node" parent="."]
+script = ExtResource("zero_chapter")
+
+[node name="RoadMiracle" parent="ZeroChapter" instance=ExtResource("miracle")]
+visible = false
+
+[node name="Prologue" type="Node" parent="."]
+process_mode = 4
+script = ExtResource("prologue")
+
+[node name="Conversations" parent="Interface" instance=ExtResource("conversations")]
+
+[connection signal="night_amount_changed" from="DayNightCycle" to="GradeLayer/ColorGrade" method="set_night_amount"]
+[connection signal="night_amount_changed" from="DayNightCycle" to="EveningAtmosphere" method="set_night_amount"]
+[connection signal="night_amount_changed" from="DayNightCycle" to="NightLanterns" method="set_night_amount"]

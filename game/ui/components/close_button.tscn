@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://graphics/ui/icons/close.svg" id="close_icon"]
+
+[sub_resource type="StyleBoxEmpty" id="glyph_focus"]
+
+[node name="CloseButton" type="Button"]
+custom_minimum_size = Vector2(28, 28)
+mouse_default_cursor_shape = 2
+texture_filter = 2
+tooltip_text = "ui.window.close"
+accessibility_name = "ui.window.close"
+theme_override_colors/icon_focus_color = Color(1, 0.86, 0.55, 1)
+theme_override_colors/icon_hover_color = Color(1, 0.93, 0.73, 1)
+theme_override_colors/icon_pressed_color = Color(0.86, 0.8, 0.65, 1)
+theme_override_styles/focus = SubResource("glyph_focus")
+theme_override_constants/icon_max_width = 14
+flat = true
+icon = ExtResource("close_icon")
+icon_alignment = 1

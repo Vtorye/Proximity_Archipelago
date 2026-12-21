@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/campaign/ui/progression_panel.gd" id="panel"]
+[ext_resource type="StyleBox" path="res://graphics/ui/theme/dialog_panel.tres" id="style"]
+[ext_resource type="Resource" path="res://game/campaign/default_voyage.tres" id="rules"]
+[ext_resource type="PackedScene" path="res://addons/skill_tree/skill_tree_view.tscn" id="tree"]
+[ext_resource type="PackedScene" path="res://game/campaign/ui/progression_tree_slot.tscn" id="slot"]
+
+[sub_resource type="StyleBoxEmpty" id="tree_background"]
+
+[node name="Progression" type="PanelContainer" node_paths=PackedStringArray("skill_tree")]
+theme_override_styles/panel = ExtResource("style")
+script = ExtResource("panel")
+preview_rules = ExtResource("rules")
+skill_tree = NodePath("Scroll/SkillTree")
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+custom_minimum_size = Vector2(292, 196)
+layout_mode = 2
+follow_focus = true
+
+[node name="SkillTree" parent="Scroll" instance=ExtResource("tree")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = null
+theme_type_variation = &"SkillTreeView"
+theme_override_colors/connection_color = Color(0.39, 0.30, 0.21, 1)
+theme_override_styles/panel = SubResource("tree_background")
+slot_scene = ExtResource("slot")
+slot_spacing = Vector2(24, 12)
+layout_margin = Vector2(8, 8)
+
+[node name="Slot_woodcutters" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 8.0
+offset_top = 136.0
+offset_right = 84.0
+offset_bottom = 188.0
+skill_id = &"woodcutters"
+
+[node name="Slot_quarry" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 108.0
+offset_top = 136.0
+offset_right = 184.0
+offset_bottom = 188.0
+skill_id = &"quarry"
+
+[node name="Slot_road_plus" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 208.0
+offset_top = 136.0
+offset_right = 284.0
+offset_bottom = 188.0
+skill_id = &"road_plus"
+
+[node name="Slot_plank_sawmill" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 8.0
+offset_top = 72.0
+offset_right = 84.0
+offset_bottom = 124.0
+skill_id = &"plank_sawmill"
+
+[node name="Slot_stonecutter" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 108.0
+offset_top = 72.0
+offset_right = 184.0
+offset_bottom = 124.0
+skill_id = &"stonecutter"
+
+[node name="Slot_ship" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 58.0
+offset_top = 8.0
+offset_right = 134.0
+offset_bottom = 60.0
+skill_id = &"ship"
+
+[node name="Slot_speed_figurine" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 208.0
+offset_top = 72.0
+offset_right = 284.0
+offset_bottom = 124.0
+skill_id = &"speed_figurine"
+
+[node name="Slot_satiety_figurine" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 208.0
+offset_top = 8.0
+offset_right = 284.0
+offset_bottom = 60.0
+skill_id = &"satiety_figurine"

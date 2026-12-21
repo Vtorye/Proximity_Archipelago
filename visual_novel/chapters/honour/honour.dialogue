@@ -1,0 +1,81 @@
+~ intro
+Queen: ui.honour.story.intro_1
+Protagonist: ui.honour.story.intro_2
+Queen: ui.story.tutorial.ask_name [#name_input, portrait=thinking]
+Queen: ui.story.tutorial.never_mind
+Queen: ui.story.tutorial.given_name
+Queen: ui.honour.story.intro_3
+Queen: ui.honour.story.intro_7
+Worker: ui.honour.story.work
+Courier: ui.honour.story.stores
+Queen: ui.honour.story.intro_9
+Queen: ui.honour.story.intro_10
+=> END
+
+~ stocks
+Planner: ui.honour.story.stocks_1
+Protagonist: ui.honour.story.stocks_2
+Planner: ui.honour.story.stocks_3
+Protagonist: ui.honour.story.stocks_4
+Planner: ui.honour.story.stocks_5
+Courier: ui.honour.story.stocks_6
+Planner: ui.honour.story.stocks_7
+=> END
+
+~ miracle
+Queen: ui.honour.story.miracle_1
+Protagonist: ui.honour.story.miracle_2
+Queen: ui.honour.story.miracle_3
+Queen: ui.honour.story.miracle_4
+Protagonist: ui.honour.story.miracle_5
+Queen: ui.honour.story.miracle_6 [#cue=move_deposit]
+Protagonist: ui.honour.story.miracle_7
+Queen: ui.honour.story.miracle_8
+Worker: ui.honour.story.miracle_11
+Courier: ui.honour.story.miracle_12
+Planner: ui.honour.story.miracle_9
+=> END
+
+~ feast
+Queen: ui.honour.story.feast_1
+Protagonist: ui.honour.story.feast_2
+Queen: ui.honour.story.feast_3
+Protagonist: ui.honour.story.feast_4
+Queen: ui.honour.story.feast_5
+Planner: ui.honour.story.feast_6
+Queen: ui.honour.story.feast_7
+Planner: ui.honour.story.feast_8
+Queen: ui.honour.story.feast_9 [#portrait=angry]
+Planner: ui.honour.story.last_words [#portrait=execution]
+Protagonist: ui.honour.story.feast_10
+Queen: ui.honour.story.feast_11
+Courier: ui.honour.story.feast_15
+Courier: ui.honour.story.feast_17
+Courier: ui.honour.story.feast_19
+Courier: ui.honour.story.feast_21
+Military: ui.honour.story.feast_22
+Courier: ui.honour.story.feast_23
+Military: ui.honour.story.feast_24
+Protagonist: ui.honour.story.feast_25
+Military: ui.honour.story.feast_26
+Protagonist: ui.honour.story.feast_27
+=> END
+
+~ boarding
+Queen: ui.honour.story.boarding_1
+Queen: ui.zero.run
+Courier: ui.honour.story.boarding_2
+Protagonist: ui.honour.story.boarding_3
+=> END
+
+~ at_sea
+Worker: ui.honour.story.at_sea_1
+Protagonist: ui.honour.story.at_sea_2
+Worker: ui.honour.story.at_sea_3
+Courier: ui.honour.story.at_sea_4
+Protagonist: ui.honour.story.at_sea_5
+Queen: ui.story.tutorial.farewell
+Queen: ui.honour.story.at_sea_6
+Protagonist: ui.honour.story.at_sea_7
+Queen: ui.honour.story.at_sea_8
+=> END

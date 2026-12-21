@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxEmpty" id="glyph"]
+
+[node name="ConstructionInfoButton" type="Button"]
+custom_minimum_size = Vector2(16, 16)
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("glyph")
+theme_override_styles/hover = SubResource("glyph")
+theme_override_styles/pressed = SubResource("glyph")
+theme_override_styles/focus = SubResource("glyph")
+theme_override_styles/disabled = SubResource("glyph")
+text = "i"
+tooltip_text = "ui.construction.details"

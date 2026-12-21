@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="IslandGenerationRules" format=3]
+
+[ext_resource type="Script" path="res://game/worlds/generation/island_generation_rules.gd" id="rules"]
+
+[resource]
+script = ExtResource("rules")
+default_extent = 60
+central_radius_ratio = 0.19
+coast_noise_strength = 0.2
+deposit_distance = Vector2i(4, 7)
+first_berry_distance = Vector2i(2, 3)
+favored_deposit_distance = 4
+max_distance_difficulty = 1
+starter_supply_range = Vector2i(155, 225)
+minimum_starter_supply = 130
+starter_supply_loss_per_island = 5
+extra_deposit_chance = 0.035
+minimum_extra_supply = 80
+extra_supply_loss_per_island = 5

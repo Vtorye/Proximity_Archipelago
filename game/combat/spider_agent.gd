@@ -2,20 +2,27 @@ class_name SpiderAgent
 extends Node2D
 ## Mobile predator; target selection and world damage are owned by CombatDirector.
 var director: CombatDirector
-var health := 6
+var health: int
 var motion := AntMotion.new()
 var _target: Node2D
 var _retarget := 0.0
 var _attack := 0.0
-var _sabotage := 0.0
-var _last_target_cell := Vector2i(2147483647, 2147483647)
+var _last_target_cell := TileGrid.NO_CELL
 var _revision := -1
+@export_group("Appearance")
+@export var body_shape := Rect2(-3, -4, 6, 7)
+@export var marking_shape := Rect2(-2, -3, 4, 3)
+@export var head_shape := Rect2(-2, 3, 4, 3)
+@export var eyes: Array[Rect2] = [Rect2(-2, 5, 1, 1), Rect2(1, 5, 1, 1)]
+@export var health_bar := Rect2(-5, -8, 10, 1)
+@export_range(0.0, 32.0, 0.1, "or_greater") var stride_frequency := 12.0
+@export_range(0.0, 8.0, 0.1, "or_greater") var stride_amplitude := 1.5
+
 var _animation := 0.0
 
 func _ready() -> void:
 	motion.navigation = director.world.route_service
 	health = director.rules.spider_health
-	_sabotage = director.rules.sabotage_seconds
 
 func take_damage(amount: int) -> void:
 	if health <= 0 or amount <= 0: return
@@ -29,21 +36,15 @@ func _physics_process(delta: float) -> void:
 	if health <= 0 or not director.running(): return
 	_animation += delta
 	_attack = maxf(0.0, _attack - delta)
-	_sabotage -= delta
 	var navigation: RouteService = director.world.route_service
 	var cell: Vector2i = navigation.world_to_cell(global_position)
-	if _sabotage <= 0:
-		if navigation.entry_cost(cell) > 0 and navigation.entry_cost(cell) < 0.5:
-			if director.traps.has(cell): director.ruin_road(cell)
-			else: director.place_trap(cell)
-			_sabotage = director.rules.sabotage_seconds
 	_retarget -= delta
-	if _retarget <= 0 or not director.alive(_target):
-		var next_target: Node2D = director.prey(cell)
-		if next_target != _target: _last_target_cell = Vector2i(2147483647, 2147483647)
+	if _retarget <= 0 or not director.is_spider_target(_target):
+		var next_target := director.prey(cell)
+		if next_target != _target: _last_target_cell = TileGrid.NO_CELL
 		_target = next_target
-		_retarget = 1.0
-	if not director.alive(_target): return
+		_retarget = director.rules.spider_retarget_seconds
+	if not director.is_spider_target(_target): return
 	if director.can_melee(global_position, _target):
 		if _attack <= 0:
 			director.damage(_target, director.rules.attack_damage)
@@ -61,22 +62,21 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	for side in [-1, 1]:
 		for index in range(4):
-			var stride: int = roundi(sin(_animation * 12 + index) * 1.5)
-			draw_line(Vector2(side * 2, index * 2 - 3), Vector2(side * 6, index * 3 - 5 + stride), Color("302326"), 1)
-	draw_rect(Rect2(-3, -4, 6, 7), Color("45303c"))
-	draw_rect(Rect2(-2, -3, 4, 3), Color("765068"))
-	draw_rect(Rect2(-2, 3, 4, 3), Color("31252a"))
-	draw_rect(Rect2(-2, 5, 1, 1), Color("f49a80"))
-	draw_rect(Rect2(1, 5, 1, 1), Color("f49a80"))
+			var stride: int = roundi(sin(_animation * stride_frequency + index) * stride_amplitude)
+			draw_line(Vector2(side * 2, index * 2 - 3), Vector2(side * 6, index * 3 - 5 + stride), ColonyStyle.color(&"spider_legs"), 1)
+	draw_rect(body_shape, ColonyStyle.color(&"spider_body"))
+	draw_rect(marking_shape, ColonyStyle.color(&"spider_marking"))
+	draw_rect(head_shape, ColonyStyle.color(&"spider_head"))
+	for eye in eyes:
+		draw_rect(eye, ColonyStyle.color(&"spider_eyes"))
 	if health >= director.rules.spider_health: return
-	draw_rect(Rect2(-5, -8, 10, 1), Color("292a27"))
-	draw_rect(Rect2(-5, -8, 10.0 * health / maxi(1, director.rules.spider_health), 1), Color("e58b76"))
+	draw_rect(health_bar, ColonyStyle.color(&"enemy_bar_background"))
+	draw_rect(Rect2(health_bar.position, Vector2(health_bar.size.x * health / maxi(1, director.rules.spider_health), health_bar.size.y)), ColonyStyle.color(&"health_fill"))
 
 func capture_state() -> Dictionary:
-	return {"scene": scene_file_path, "position": position, "health": health, "_attack": _attack, "_sabotage": _sabotage}
+	return {"scene": scene_file_path, "position": position, "health": health, "_attack": _attack}
 
 func restore_state(state: Dictionary) -> void:
 	position = state.position
 	health = state.health
 	_attack = state._attack
-	_sabotage = state._sabotage

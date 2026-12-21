@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WaveRules" format=3]
+
+[ext_resource type="Script" path="res://game/combat/waves/wave_rules.gd" id="rules"]
+[ext_resource type="Resource" path="res://game/combat/defenses/defense_catalog.tres" id="defenses"]
+[ext_resource type="Script" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/wood.tres" id="wood"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/stone.tres" id="stone"]
+
+[sub_resource type="Resource" id="wood_cost"]
+script = ExtResource("amount")
+type = ExtResource("wood")
+amount = 2
+
+[sub_resource type="Resource" id="stone_cost"]
+script = ExtResource("amount")
+type = ExtResource("stone")
+
+[resource]
+script = ExtResource("rules")
+first_wave_seconds = 300.0
+wave_interval_seconds = 125.0
+initial_spiders = 1
+maximum_spiders = 6
+spider_health = 5
+ship_health = 24
+tower_range_cells = 8.0
+trap_removal_costs = Array[ExtResource("amount")]([SubResource("wood_cost"), SubResource("stone_cost")])
+defenses = ExtResource("defenses")

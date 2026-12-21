@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://graphics/evening/evening_grade.gdshader" id="1_shader"]
+[ext_resource type="Script" path="res://graphics/evening/evening_grade.gd" id="2_grade"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grade"]
+resource_name = "Evening Grade"
+shader = ExtResource("1_shader")
+shader_parameter/night_brightness = 0.63
+
+[node name="ColorGrade" type="ColorRect"]
+self_modulate = Color(1, 1, 1, 0)
+material = SubResource("ShaderMaterial_grade")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_grade")

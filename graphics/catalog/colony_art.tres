@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ArtCatalog" format=3 uid="uid://d2kl5l2u8nls1"]
+
+[ext_resource type="Texture2D" path="res://graphics/sprites/buildings/canteen_picnic_house.svg" id="2_dmlrr"]
+[ext_resource type="Texture2D" uid="uid://d31fehkeqbli4" path="res://graphics/sprites/resources/berries.svg" id="berries"]
+[ext_resource type="Texture2D" uid="uid://c46nj7ke08ktq" path="res://graphics/terrain/tiles/grass.png" id="grass"]
+[ext_resource type="Texture2D" uid="uid://c3svnje4dj580" path="res://graphics/sprites/buildings/nest.svg" id="nest"]
+[ext_resource type="Texture2D" path="res://graphics/terrain/tiles/road_pebbles.svg" id="road"]
+[ext_resource type="Script" uid="uid://cp68nt7h0pc5t" path="res://graphics/catalog/art_catalog.gd" id="script"]
+[ext_resource type="Texture2D" uid="uid://bitlc3a4akicr" path="res://graphics/terrain/tiles/soil.png" id="soil"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/resources/stone_cutout_1x1.svg" id="stone"]
+[ext_resource type="Texture2D" uid="uid://clk7nlv07r0pt" path="res://graphics/sprites/resources/timber_1x1.svg" id="timber"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/resources/stone_cutout_1x2.svg" id="stone_1x2"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/resources/stone_cutout_2x1.svg" id="stone_2x1"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/resources/stone_cutout_2x2.svg" id="stone_2x2"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/resources/stone_cutout_3x1.svg" id="stone_3x1"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/resources/timber_1x2.svg" id="timber_1x2"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/resources/timber_2x1.svg" id="timber_2x1"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/resources/timber_2x2.svg" id="timber_2x2"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/resources/timber_3x1.svg" id="timber_3x1"]
+[ext_resource type="Texture2D" uid="uid://bvfjp2yfxo6bi" path="res://graphics/terrain/tiles/water.png" id="water"]
+
+[resource]
+script = ExtResource("script")
+grass = ExtResource("grass")
+soil = ExtResource("soil")
+road = ExtResource("road")
+water = ExtResource("water")
+nest = ExtResource("nest")
+canteen = ExtResource("2_dmlrr")
+berries = ExtResource("berries")
+timber = ExtResource("timber")
+stone = ExtResource("stone")
+timber_by_size = Dictionary[Vector2i, Texture2D]({Vector2i(1, 2): ExtResource("timber_1x2"), Vector2i(2, 1): ExtResource("timber_2x1"), Vector2i(2, 2): ExtResource("timber_2x2"), Vector2i(3, 1): ExtResource("timber_3x1")})
+stone_by_size = Dictionary[Vector2i, Texture2D]({Vector2i(1, 2): ExtResource("stone_1x2"), Vector2i(2, 1): ExtResource("stone_2x1"), Vector2i(2, 2): ExtResource("stone_2x2"), Vector2i(3, 1): ExtResource("stone_3x1")})

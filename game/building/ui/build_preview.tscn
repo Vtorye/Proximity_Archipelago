@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/building/ui/build_preview.gd" id="preview"]
+
+[node name="BuildPreview" type="Node2D"]
+script = ExtResource("preview")

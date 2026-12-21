@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/building/base_building.gd" id="building"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/statues/queen_statue_seated_1x1.svg" id="preview"]
+
+[node name="RoyalDisplay" type="Node2D" node_paths=PackedStringArray("appearance_sprite")]
+script = ExtResource("building")
+appearance_sprite = NodePath("Sprite")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("preview")

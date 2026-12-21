@@ -7,12 +7,10 @@ extends Node
 ## Only one result is ever produced per match.
 
 enum Result { WIN, LOSS }
-enum Reason { TARGET_REACHED, TIME_UP, COLONY_DESTROYED }
+enum Reason { TARGET_REACHED, TIME_UP, COLONY_DESTROYED, QUEEN_DEFEATED, UNPAID_COMMISSION }
 
 ## Emitted once per whole second left (and once at start).
 signal time_changed(seconds_left: int)
-signal match_won(reason: Reason)
-signal match_lost(reason: Reason)
 signal completed(summary: MatchSummary)
 
 @export var match_duration: float = 180.0
@@ -20,6 +18,9 @@ signal completed(summary: MatchSummary)
 @export var tracked_types: Array[ResourceType] = []
 
 var task_mode := false
+var countdown_enabled := true
+var countdown_suspended := false
+var countdown_rate := 1.0
 var time_remaining: float = 0.0
 var _finished := false
 var _started := false
@@ -61,7 +62,8 @@ func start(stock: WorldInventory) -> bool:
 		if type == null or not stock.is_registered(type):
 			return false
 	_inventory = stock
-	_inventory.changed.connect(_on_inventory_changed)
+	if not _inventory.changed.is_connected(_on_inventory_changed):
+		_inventory.changed.connect(_on_inventory_changed)
 	time_remaining = starting_duration()
 	_started = true
 	_last_seconds = ceili(time_remaining)
@@ -72,13 +74,19 @@ func start(stock: WorldInventory) -> bool:
 
 
 func _process(delta: float) -> void:
-	if _finished or not _started:
+	reduce_time(delta * countdown_rate)
+
+
+func reduce_time(seconds: float) -> void:
+	if not is_countdown_running():
 		return
-	time_remaining = maxf(0.0, time_remaining - delta)
-	var seconds := ceili(time_remaining)
-	if seconds != _last_seconds:
-		_last_seconds = seconds
-		time_changed.emit(seconds)
+	if seconds <= 0.0 or not is_finite(seconds):
+		return
+	time_remaining = maxf(0.0, time_remaining - seconds)
+	var remaining := ceili(time_remaining)
+	if remaining != _last_seconds:
+		_last_seconds = remaining
+		time_changed.emit(remaining)
 	if time_remaining <= 0.0:
 		# Victory wins over timeout if both hold in the same frame.
 		if _targets_met():
@@ -119,15 +127,19 @@ func _finish(result: Result, reason: Reason) -> void:
 	_started = false
 	set_process(false)
 	var cause: StringName = &"colony_destroyed" if reason == Reason.COLONY_DESTROYED else (&"target_reached" if reason == Reason.TARGET_REACHED else &"time_up")
+	if reason == Reason.QUEEN_DEFEATED:
+		cause = &"queen_defeated"
+	elif reason == Reason.UNPAID_COMMISSION:
+		cause = &"unpaid_commission"
 	var summary: MatchSummary = MatchSummary.capture(result == Result.WIN, cause, time_remaining, _inventory)
-	if result == Result.WIN:
-		match_won.emit(reason)
-	else:
-		match_lost.emit(reason)
 	completed.emit(summary)
 
 func lose_colony() -> void:
 	if _started and not _finished: _finish(Result.LOSS, Reason.COLONY_DESTROYED)
+
+func lose_unpaid_commission() -> void:
+	if is_active():
+		_finish(Result.LOSS, Reason.UNPAID_COMMISSION)
 
 func add_time(seconds: float) -> void:
 	if _finished or not _started or seconds < 0 or not is_finite(seconds): return
@@ -135,8 +147,19 @@ func add_time(seconds: float) -> void:
 	_last_seconds = ceili(time_remaining)
 	time_changed.emit(_last_seconds)
 
+func reset_countdown(seconds: float) -> void:
+	time_remaining = seconds
+	_last_seconds = ceili(seconds)
+	time_changed.emit(_last_seconds)
+
 func complete_objective() -> void:
 	if _started and not _finished: _finish(Result.WIN, Reason.TARGET_REACHED)
 
+func complete_campaign() -> void:
+	if _started and not _finished: _finish(Result.WIN, Reason.QUEEN_DEFEATED)
+
 func is_active() -> bool:
 	return _started and not _finished
+
+func is_countdown_running() -> bool:
+	return is_active() and countdown_enabled and not countdown_suspended

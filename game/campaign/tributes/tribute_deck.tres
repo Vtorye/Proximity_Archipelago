@@ -1,0 +1,286 @@
+[gd_resource type="Resource" script_class="TaskDeck" format=3]
+
+[ext_resource type="Script" path="res://game/tasks/task_deck.gd" id="deck"]
+[ext_resource type="Script" path="res://game/tasks/task_spec.gd" id="task"]
+[ext_resource type="Script" path="res://game/tasks/task_stage.gd" id="stage"]
+[ext_resource type="Script" path="res://game/tasks/task_variant.gd" id="variant"]
+[ext_resource type="Script" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Script" path="res://game/building/scene_build_option.gd" id="option"]
+[ext_resource type="PackedScene" path="res://game/building/options/feast.tscn" id="feast"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/picnic/picnic_red_marker.svg" id="feast_art"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/star.tres" id="star"]
+[ext_resource type="Resource" path="res://game/building/options/feast.tres" id="feast_option"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/wayside_effigy.tres" id="wayside_effigy"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/gilded_plinth.tres" id="gilded_plinth"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/parade_square.tres" id="parade_square"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/banquet_pavilion.tres" id="banquet_pavilion"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/royal_gallery.tres" id="royal_gallery"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/crown_obelisk.tres" id="crown_obelisk"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/procession_gate.tres" id="procession_gate"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/royal_mausoleum.tres" id="royal_mausoleum"]
+[ext_resource type="Resource" path="res://game/campaign/tributes/vanity_pavilion.tres" id="vanity_pavilion"]
+
+[sub_resource type="Resource" id="reward"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 2
+
+[sub_resource type="Resource" id="feast_reward"]
+script = ExtResource("amount")
+type = ExtResource("star")
+amount = 1
+
+[sub_resource type="Resource" id="replacement_cost"]
+script = ExtResource("amount")
+type = ExtResource("star")
+amount = 1
+
+[sub_resource type="Resource" id="price_1"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 1
+
+[sub_resource type="Resource" id="feast_1"]
+script = ExtResource("option")
+id = &"campaign_feast_1"
+display_name = "ui.building.feast"
+description = "ui.campaign.refusal_detail"
+scene = ExtResource("feast")
+icon = ExtResource("feast_art")
+lifetime_seconds = 10.0
+terrain_price_exempt = true
+entry_offsets = Array[Vector2i]([Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)])
+costs = Array[ExtResource("amount")]([SubResource("price_1")])
+
+[sub_resource type="Resource" id="refusal_1"]
+script = ExtResource("variant")
+id = &"refuse"
+building = SubResource("feast_1")
+
+[sub_resource type="Resource" id="price_2"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 2
+
+[sub_resource type="Resource" id="feast_2"]
+script = ExtResource("option")
+id = &"campaign_feast_2"
+display_name = "ui.building.feast"
+description = "ui.campaign.refusal_detail"
+scene = ExtResource("feast")
+icon = ExtResource("feast_art")
+lifetime_seconds = 10.0
+terrain_price_exempt = true
+entry_offsets = Array[Vector2i]([Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)])
+costs = Array[ExtResource("amount")]([SubResource("price_2")])
+
+[sub_resource type="Resource" id="refusal_2"]
+script = ExtResource("variant")
+id = &"refuse"
+building = SubResource("feast_2")
+
+[sub_resource type="Resource" id="price_3"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 3
+
+[sub_resource type="Resource" id="feast_3"]
+script = ExtResource("option")
+id = &"campaign_feast_3"
+display_name = "ui.building.feast"
+description = "ui.campaign.refusal_detail"
+scene = ExtResource("feast")
+icon = ExtResource("feast_art")
+lifetime_seconds = 10.0
+terrain_price_exempt = true
+entry_offsets = Array[Vector2i]([Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)])
+costs = Array[ExtResource("amount")]([SubResource("price_3")])
+
+[sub_resource type="Resource" id="refusal_3"]
+script = ExtResource("variant")
+id = &"refuse"
+building = SubResource("feast_3")
+
+[sub_resource type="Resource" id="price_4"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 4
+
+[sub_resource type="Resource" id="feast_4"]
+script = ExtResource("option")
+id = &"campaign_feast_4"
+display_name = "ui.building.feast"
+description = "ui.campaign.refusal_detail"
+scene = ExtResource("feast")
+icon = ExtResource("feast_art")
+lifetime_seconds = 10.0
+terrain_price_exempt = true
+entry_offsets = Array[Vector2i]([Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)])
+costs = Array[ExtResource("amount")]([SubResource("price_4")])
+
+[sub_resource type="Resource" id="refusal_4"]
+script = ExtResource("variant")
+id = &"refuse"
+building = SubResource("feast_4")
+
+[sub_resource type="Resource" id="build_wayside_effigy"]
+script = ExtResource("variant")
+id = &"build"
+building = ExtResource("wayside_effigy")
+
+[sub_resource type="Resource" id="order_wayside_effigy"]
+script = ExtResource("task")
+id = &"wayside_effigy"
+title = "ui.campaign.tribute.wayside_effigy"
+reward_seconds = 60.0
+rewards = Array[ExtResource("amount")]([SubResource("reward")])
+variants = Array[ExtResource("variant")]([SubResource("build_wayside_effigy")])
+refusal = SubResource("refusal_1")
+
+[sub_resource type="Resource" id="build_gilded_plinth"]
+script = ExtResource("variant")
+id = &"build"
+building = ExtResource("gilded_plinth")
+
+[sub_resource type="Resource" id="order_gilded_plinth"]
+script = ExtResource("task")
+id = &"gilded_plinth"
+title = "ui.campaign.tribute.gilded_plinth"
+reward_seconds = 60.0
+rewards = Array[ExtResource("amount")]([SubResource("reward")])
+variants = Array[ExtResource("variant")]([SubResource("build_gilded_plinth")])
+refusal = SubResource("refusal_1")
+
+[sub_resource type="Resource" id="build_parade_square"]
+script = ExtResource("variant")
+id = &"build"
+building = ExtResource("parade_square")
+
+[sub_resource type="Resource" id="order_parade_square"]
+script = ExtResource("task")
+id = &"parade_square"
+title = "ui.campaign.tribute.parade_square"
+reward_seconds = 60.0
+rewards = Array[ExtResource("amount")]([SubResource("reward")])
+variants = Array[ExtResource("variant")]([SubResource("build_parade_square")])
+refusal = SubResource("refusal_2")
+
+[sub_resource type="Resource" id="build_banquet_pavilion"]
+script = ExtResource("variant")
+id = &"build"
+building = ExtResource("banquet_pavilion")
+
+[sub_resource type="Resource" id="order_banquet_pavilion"]
+script = ExtResource("task")
+id = &"banquet_pavilion"
+title = "ui.campaign.tribute.banquet_pavilion"
+reward_seconds = 60.0
+rewards = Array[ExtResource("amount")]([SubResource("reward")])
+variants = Array[ExtResource("variant")]([SubResource("build_banquet_pavilion")])
+refusal = SubResource("refusal_2")
+
+[sub_resource type="Resource" id="build_royal_gallery"]
+script = ExtResource("variant")
+id = &"build"
+building = ExtResource("royal_gallery")
+
+[sub_resource type="Resource" id="order_royal_gallery"]
+script = ExtResource("task")
+id = &"royal_gallery"
+title = "ui.campaign.tribute.royal_gallery"
+reward_seconds = 60.0
+rewards = Array[ExtResource("amount")]([SubResource("reward")])
+variants = Array[ExtResource("variant")]([SubResource("build_royal_gallery")])
+refusal = SubResource("refusal_2")
+
+[sub_resource type="Resource" id="build_crown_obelisk"]
+script = ExtResource("variant")
+id = &"build"
+building = ExtResource("crown_obelisk")
+
+[sub_resource type="Resource" id="order_crown_obelisk"]
+script = ExtResource("task")
+id = &"crown_obelisk"
+title = "ui.campaign.tribute.crown_obelisk"
+reward_seconds = 60.0
+rewards = Array[ExtResource("amount")]([SubResource("reward")])
+variants = Array[ExtResource("variant")]([SubResource("build_crown_obelisk")])
+refusal = SubResource("refusal_3")
+
+[sub_resource type="Resource" id="build_procession_gate"]
+script = ExtResource("variant")
+id = &"build"
+building = ExtResource("procession_gate")
+
+[sub_resource type="Resource" id="order_procession_gate"]
+script = ExtResource("task")
+id = &"procession_gate"
+title = "ui.campaign.tribute.procession_gate"
+reward_seconds = 60.0
+rewards = Array[ExtResource("amount")]([SubResource("reward")])
+variants = Array[ExtResource("variant")]([SubResource("build_procession_gate")])
+refusal = SubResource("refusal_3")
+
+[sub_resource type="Resource" id="build_royal_mausoleum"]
+script = ExtResource("variant")
+id = &"build"
+building = ExtResource("royal_mausoleum")
+
+[sub_resource type="Resource" id="order_royal_mausoleum"]
+script = ExtResource("task")
+id = &"royal_mausoleum"
+title = "ui.campaign.tribute.royal_mausoleum"
+reward_seconds = 60.0
+rewards = Array[ExtResource("amount")]([SubResource("reward")])
+variants = Array[ExtResource("variant")]([SubResource("build_royal_mausoleum")])
+refusal = SubResource("refusal_4")
+
+[sub_resource type="Resource" id="build_vanity_pavilion"]
+script = ExtResource("variant")
+id = &"build"
+building = ExtResource("vanity_pavilion")
+
+[sub_resource type="Resource" id="order_vanity_pavilion"]
+script = ExtResource("task")
+id = &"vanity_pavilion"
+title = "ui.campaign.tribute.vanity_pavilion"
+reward_seconds = 60.0
+rewards = Array[ExtResource("amount")]([SubResource("reward")])
+variants = Array[ExtResource("variant")]([SubResource("build_vanity_pavilion")])
+refusal = SubResource("refusal_3")
+
+[sub_resource type="Resource" id="tier_1"]
+script = ExtResource("stage")
+upgrade = 1
+visible_orders = 1
+completed_to_advance = 2
+tasks = Array[ExtResource("task")]([SubResource("order_wayside_effigy"), SubResource("order_gilded_plinth")])
+
+[sub_resource type="Resource" id="tier_2"]
+script = ExtResource("stage")
+upgrade = 1
+visible_orders = 2
+completed_to_advance = 2
+tasks = Array[ExtResource("task")]([SubResource("order_parade_square"), SubResource("order_banquet_pavilion"), SubResource("order_royal_gallery")])
+
+[sub_resource type="Resource" id="tier_3"]
+script = ExtResource("stage")
+upgrade = 1
+visible_orders = 3
+completed_to_advance = 2
+tasks = Array[ExtResource("task")]([SubResource("order_crown_obelisk"), SubResource("order_procession_gate"), SubResource("order_royal_mausoleum"), SubResource("order_vanity_pavilion")])
+
+[resource]
+script = ExtResource("deck")
+feast = ExtResource("feast_option")
+feast_reward = SubResource("feast_reward")
+replacement_cost = SubResource("replacement_cost")
+feast_unlock_tier = 2
+loop_last_stage = false
+requests = Array[ExtResource("task")]([SubResource("order_wayside_effigy"), SubResource("order_gilded_plinth"), SubResource("order_parade_square"), SubResource("order_banquet_pavilion"), SubResource("order_royal_gallery"), SubResource("order_crown_obelisk"), SubResource("order_procession_gate"), SubResource("order_royal_mausoleum"), SubResource("order_vanity_pavilion")])
+stages = Array[ExtResource("stage")]([SubResource("tier_1"), SubResource("tier_2"), SubResource("tier_3")])
+endless_basic_orders = Array[ExtResource("task")]([SubResource("order_wayside_effigy"), SubResource("order_gilded_plinth"), SubResource("order_parade_square"), SubResource("order_banquet_pavilion"), SubResource("order_royal_gallery")])
+endless_advanced_orders = Array[ExtResource("task")]([SubResource("order_crown_obelisk"), SubResource("order_procession_gate"), SubResource("order_royal_mausoleum"), SubResource("order_vanity_pavilion")])
+endless_orders_per_board = 2
+endless_advanced_reward_multiplier = 2.5

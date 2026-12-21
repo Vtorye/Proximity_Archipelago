@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://dev/tests/endless_playtest.gd" id="playtest"]
+
+[node name="EndlessPlaytest" type="Node"]
+process_mode = 3
+script = ExtResource("playtest")

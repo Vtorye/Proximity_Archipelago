@@ -1,0 +1,325 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/dialogue_abdomen.png" id="abdomen"]
+[ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/dialogue_body.png" id="body"]
+[ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/dialogue_head.png" id="head"]
+[ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/dialogue_irises.png" id="irises"]
+[ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/dialogue_left_earring.png" id="left_earring"]
+[ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/dialogue_left_wings.png" id="left_wings"]
+[ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/dialogue_lower_arms.png" id="lower_arms"]
+[ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/dialogue_right_earring.png" id="right_earring"]
+[ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/dialogue_right_wings.png" id="right_wings"]
+[ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/dialogue_upper_arms.png" id="upper_arms"]
+[ext_resource type="Script" uid="uid://cfqqx81nl1uui" path="res://visual_novel/portraits/worker/portrait_layers.gd" id="layers"]
+[ext_resource type="Script" uid="uid://cyeo1fxpr2bta" path="res://visual_novel/portraits/static_portrait.gd" id="layout"]
+[ext_resource type="Shader" uid="uid://b1p6i40eohymy" path="res://visual_novel/portraits/worker/portrait_outline.gdshader" id="outline"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_outline"]
+resource_local_to_scene = true
+shader = ExtResource("outline")
+shader_parameter/outline_color = Color(0.98, 0.84, 0.63, 0.9)
+shader_parameter/outline_width = 11.0
+shader_parameter/outline_shake = 1.75
+shader_parameter/outline_phase = 0.0
+
+[sub_resource type="Animation" id="Animation_reset"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Silhouette/Irises:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(512, 255)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Silhouette/Abdomen:rotation_degrees")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("LeftWings:rotation_degrees")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("RightWings:rotation_degrees")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Silhouette/LowerArms:rotation_degrees")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Silhouette/LeftEarring:rotation_degrees")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Silhouette/RightEarring:rotation_degrees")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Silhouette:material:shader_parameter/outline_phase")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+
+[sub_resource type="Animation" id="Animation_idle"]
+resource_name = "idle"
+length = 5.2
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Silhouette/Irises:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.35, 1.61, 3.12, 3.45, 5.2),
+"transitions": PackedFloat32Array(1, 0.5, 1, 0.5, 1, 1),
+"update": 0,
+"values": [Vector2(512, 255), Vector2(512, 255), Vector2(505, 260), Vector2(505, 260), Vector2(512, 255), Vector2(512, 255)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Silhouette/Abdomen:rotation_degrees")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1.26, 2.45, 3.76, 4.65, 5.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.9, -0.42, -0.8, 0.22, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("LeftWings:rotation_degrees")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.8, 1.68, 2.55, 3.45, 4.36, 5.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -1.6, 0.65, -0.5, 1.43, -0.78, 0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("RightWings:rotation_degrees")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.98, 1.82, 2.8, 3.63, 4.42, 5.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 1.5, -0.65, 0.5, -1.4, 0.66, 0.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Silhouette/LowerArms:rotation_degrees")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 1.49, 2.8, 3.94, 4.72, 5.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.55, -0.22, -0.42, 0.14, 0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Silhouette/LeftEarring:rotation_degrees")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.95, 1.71, 2.66, 3.45, 4.49, 5.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 1.6, -0.9, 0.5, -1.4, 0.65, 0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Silhouette/RightEarring:rotation_degrees")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 1.15, 1.95, 2.9, 3.65, 4.65, 5.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -1.8, 0.9, -0.5, 1.35, -0.6, 0.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Silhouette:material:shader_parameter/outline_phase")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 5.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 26.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_queen"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"idle": SubResource("Animation_idle")
+}
+
+[node name="QueenPortrait" type="AspectRatioContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+ratio = 1.03
+alignment_horizontal = 0
+alignment_vertical = 2
+script = ExtResource("layout")
+texture = ExtResource("body")
+
+[node name="Image" type="TextureRect" parent="."]
+unique_name_in_owner = true
+self_modulate = Color(1, 1, 1, 0)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("body")
+expand_mode = 1
+
+[node name="Artwork" type="Node2D" parent="Image" node_paths=PackedStringArray("image")]
+editor_description = "Портрет из koroleva32(1).clip. Опорные точки крыльев, серёг, брюшка и нижних рук заданы в Position, а картинка смещена через Offset."
+texture_filter = 2
+script = ExtResource("layers")
+image = NodePath("..")
+body = ExtResource("body")
+
+[node name="LeftWings" type="Sprite2D" parent="Image/Artwork"]
+position = Vector2(441, 239)
+texture = ExtResource("left_wings")
+centered = false
+offset = Vector2(-396, -24)
+
+[node name="RightWings" type="Sprite2D" parent="Image/Artwork"]
+position = Vector2(623, 292)
+texture = ExtResource("right_wings")
+centered = false
+offset = Vector2(-72, -28)
+
+[node name="Silhouette" type="CanvasGroup" parent="Image/Artwork"]
+editor_description = "Обводка фигуры и украшений. Полупрозрачные крылья отрисовываются за этой группой."
+material = SubResource("ShaderMaterial_outline")
+fit_margin = 16.0
+clear_margin = 16.0
+
+[node name="Abdomen" type="Sprite2D" parent="Image/Artwork/Silhouette"]
+position = Vector2(615, 740)
+texture = ExtResource("abdomen")
+centered = false
+offset = Vector2(-97, -93)
+
+[node name="Body" type="Sprite2D" parent="Image/Artwork/Silhouette"]
+texture = ExtResource("body")
+centered = false
+
+[node name="LowerArms" type="Sprite2D" parent="Image/Artwork/Silhouette"]
+position = Vector2(383, 793)
+texture = ExtResource("lower_arms")
+centered = false
+offset = Vector2(-363, -133)
+
+[node name="Irises" type="Sprite2D" parent="Image/Artwork/Silhouette"]
+position = Vector2(512, 255)
+texture = ExtResource("irises")
+centered = false
+
+[node name="Head" type="Sprite2D" parent="Image/Artwork/Silhouette"]
+position = Vector2(116, 7)
+texture = ExtResource("head")
+centered = false
+
+[node name="UpperArms" type="Sprite2D" parent="Image/Artwork/Silhouette"]
+position = Vector2(48, 365)
+texture = ExtResource("upper_arms")
+centered = false
+
+[node name="LeftEarring" type="Sprite2D" parent="Image/Artwork/Silhouette"]
+position = Vector2(471, 228)
+texture = ExtResource("left_earring")
+centered = false
+offset = Vector2(-44, -13)
+
+[node name="RightEarring" type="Sprite2D" parent="Image/Artwork/Silhouette"]
+position = Vector2(639, 293)
+texture = ExtResource("right_earring")
+centered = false
+offset = Vector2(-45, -9)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Image/Artwork"]
+libraries/ = SubResource("AnimationLibrary_queen")
+autoplay = &"idle"
+
+[connection signal="texture_applied" from="." to="Image/Artwork" method="fit_to_image"]
+[connection signal="resized" from="Image" to="Image/Artwork" method="fit_to_image"]

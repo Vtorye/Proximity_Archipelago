@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TaskDeck" format=3 uid="uid://buxx7jbgi6ovq"]
+
+[ext_resource type="Script" uid="uid://bbv8cv7briafs" path="res://game/tasks/task_deck.gd" id="deck"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_followup_order.tres" id="followup"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_opening_order.tres" id="opening"]
+[ext_resource type="Resource" uid="uid://cwx3i125wuhxc" path="res://visual_novel/chapters/zero/zero_road_order.tres" id="road"]
+[ext_resource type="Script" uid="uid://bwgiil82r4a20" path="res://game/tasks/task_stage.gd" id="stage"]
+[ext_resource type="Resource" uid="uid://bx0kgbpahyrw5" path="res://visual_novel/chapters/zero/zero_statue_order.tres" id="statue"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_timber_statue_order.tres" id="timber_statue"]
+[ext_resource type="Resource" path="res://visual_novel/chapters/zero/zero_stone_statue_order.tres" id="stone_statue"]
+[ext_resource type="Script" uid="uid://bmf8btgjq0fm3" path="res://game/tasks/task_spec.gd" id="task"]
+[ext_resource type="Resource" uid="uid://l5njmd21d5yr" path="res://visual_novel/chapters/zero/zero_wall_order.tres" id="wall"]
+
+[sub_resource type="Resource" id="chapter_stage"]
+script = ExtResource("stage")
+tasks = Array[ExtResource("task")]([ExtResource("road"), ExtResource("opening"), ExtResource("statue"), ExtResource("timber_statue"), ExtResource("stone_statue")])
+upgrade = 1
+
+[resource]
+script = ExtResource("deck")
+requests = Array[ExtResource("task")]([ExtResource("road"), ExtResource("wall"), ExtResource("opening"), ExtResource("followup"), ExtResource("statue"), ExtResource("timber_statue"), ExtResource("stone_statue")])
+stages = Array[ExtResource("stage")]([SubResource("chapter_stage")])
+visible_order_count = 5
+development_tints = null

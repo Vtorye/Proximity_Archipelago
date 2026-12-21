@@ -1,0 +1,263 @@
+~ intro
+Queen: ui.story.tutorial.wake
+Queen: ui.story.tutorial.ask_name [#name_input, portrait=thinking]
+Queen: ui.story.tutorial.never_mind
+Queen: ui.story.tutorial.given_name
+Queen: ui.story.tutorial.purpose
+Protagonist: ui.story.tutorial.before
+Queen: ui.story.tutorial.my_fault [#portrait=thinking]
+Queen: ui.story.controls.pause_intro
+Queen: ui.story.controls.pause [#action=pause]
+=> END
+
+~ after_pause
+Queen: ui.zero.camera_intro
+Queen: ui.zero.camera_intro [#action=move_camera]
+=> END
+
+~ after_movement
+Queen: ui.story.controls.zoom_intro
+Queen: ui.story.controls.zoom [#action=zoom]
+=> END
+
+~ after_zoom
+Queen: ui.story.tutorial.colony [#portrait=thinking]
+Queen: ui.chapter.infinite_claim [#cue=show_colony]
+Protagonist: ui.story.road.ask_advice
+Queen: ui.story.controls.talk [#action=talk]
+=> END
+
+~ road
+Queen: ui.zero.road_order_goal [#action=road]
+=> END
+
+~ road_advice
+Courier: ui.zero.road_advice
+Protagonist: ui.story.road.why_build
+Courier: ui.story.road.also_build
+Protagonist: ui.story.road.why_not_builders
+Courier: ui.story.road.better_fed
+=> road
+
+~ order
+Queen: ui.zero.gift_goal [#action=order]
+=> END
+
+~ ending_build
+Queen: ui.story.tutorial.feast [#portrait=eating]
+Courier: ui.chapter.feast_expires
+Queen: ui.chapter.distraction
+=> after_both
+
+~ ending_diversion
+Queen: ui.story.tutorial.statue
+Protagonist: ui.chapter.statue_blocks
+Queen: ui.chapter.statue_whatever
+=> after_both
+
+~ handoff
+Queen: ui.zero.other_request
+Queen: ui.zero.next_goal [#action=second_order]
+=> END
+
+~ second_feast
+Queen: ui.story.tutorial.feast [#portrait=eating]
+Courier: ui.chapter.feast_expires
+Queen: ui.chapter.distraction
+=> after_both
+
+~ second_statue
+Queen: ui.story.tutorial.statue
+Protagonist: ui.chapter.statue_blocks
+Queen: ui.chapter.statue_whatever
+=> after_both
+
+~ after_road
+Queen: ui.story.tutorial.road_done
+=> early_requests
+
+~ early_requests
+Queen: ui.zero.choice
+Protagonist: ui.zero.order_question
+Courier: ui.zero.gift_cost
+=> order
+
+~ after_both
+Queen: ui.zero.more_hands
+Queen: ui.chapter.ask_worker [#action=worker_advice]
+=> END
+
+~ build_advice
+Worker: ui.chapter.worker_improvements
+Worker: ui.zero.hire
+Worker: ui.chapter.worker_info
+Protagonist: ui.chapter.upgrade_reply
+Worker: ui.zero.worker_upgrades
+Queen: ui.zero.upgrades_goal [#action=free]
+=> END
+
+~ queen_topic
+Protagonist: ui.chapter.resource_question
+Queen: ui.chapter.resource_answer
+=> END
+
+~ orders
+Worker: ui.zero.stone_home
+Courier: ui.chapter.carry_command
+Worker: ui.chapter.no
+Worker: ui.chapter.home
+Courier: ui.zero.source_target
+Courier: ui.zero.order_example
+Courier: ui.zero.set_max [#action=orders]
+=> END
+
+~ wall
+Queen: ui.zero.wall_line
+Queen: ui.zero.wall_goal [#action=wall]
+=> END
+
+~ statues
+Queen: ui.zero.statues_line
+Courier: ui.zero.statue_price
+Queen: ui.zero.statues_instruction [#action=statues]
+=> END
+
+~ planner
+Planner: ui.zero.planner_shock
+Protagonist: ui.chapter.infinite_question
+Planner: ui.zero.real_stock
+Planner: ui.zero.remove_wall_line
+Planner: ui.zero.remove_wall_goal [#action=remove_wall]
+=> END
+
+~ remove_statue
+Planner: ui.zero.remove_statue_line
+Planner: ui.zero.remove_statue_goal [#action=remove_statue]
+=> END
+
+~ caught
+Queen: ui.zero.caught
+Planner: ui.zero.blocked
+Queen: ui.zero.remove_source_line
+Queen: ui.zero.remove_source_goal [#action=remove_source]
+=> END
+
+~ mentor
+Queen: ui.zero.mentor_order
+Protagonist: ui.zero.stone_question
+Worker: ui.zero.work_topic
+Planner: ui.zero.shortcut
+Planner: ui.zero.navigation_goal
+Planner: ui.zero.quarry_goal [#action=quarry]
+=> END
+
+~ quarry_ready
+Planner: ui.zero.finite_explain
+Planner: ui.zero.housing
+=> END
+
+~ briefing
+Courier: ui.zero.order_delivered
+Planner: ui.zero.briefing
+Planner: ui.zero.plan
+Courier: ui.zero.load
+Planner: ui.zero.ship_goal [#action=preparation]
+=> END
+
+~ military
+Military: ui.honour.story.feast_22
+Courier: ui.honour.story.feast_23
+Military: ui.honour.story.feast_24
+Protagonist: ui.honour.story.feast_25
+Military: ui.honour.story.feast_26
+Protagonist: ui.honour.story.feast_27 [#action=breach]
+=> END
+
+~ spider
+Spider: ui.zero.spider_first
+Spider: ui.zero.spider_last
+Queen: ui.zero.run
+Courier: ui.zero.board_goal [#action=evacuation]
+=> END
+
+~ farewell
+Worker: ui.zero.on_board
+Queen: ui.zero.leave
+Queen: ui.zero.leave [#action=depart]
+=> END
+
+~ courier_topic
+Courier: ui.zero.source_target
+Courier: ui.zero.min_explain
+Courier: ui.zero.max_explain
+Courier: ui.zero.once_explain
+=> END
+
+~ worker_topic
+Worker: ui.zero.work_topic
+Worker: ui.chapter.recruit_intro
+=> END
+
+~ worker_advice_topic
+Worker: ui.chapter.worker_info
+=> END
+
+~ planner_topic
+Planner: ui.zero.finite_explain
+Planner: ui.zero.housing
+Planner: ui.zero.plan
+=> END
+
+~ opening
+Queen: ui.story.tutorial.wake
+Queen: ui.story.tutorial.ask_name [#name_input, portrait=thinking]
+Queen: ui.story.tutorial.never_mind
+Queen: ui.story.tutorial.given_name
+Queen: ui.story.tutorial.purpose
+Courier: ui.zero.opening_courier
+=> road
+
+~ opening_order
+Queen: ui.story.tutorial.road_done
+=> early_requests
+
+~ opening_feast
+Queen: ui.story.tutorial.feast [#portrait=eating]
+=> opening_briefing
+
+~ opening_statue
+Queen: ui.story.tutorial.statue
+=> opening_briefing
+
+~ opening_briefing
+Planner: ui.zero.opening_stock
+Planner: ui.zero.opening_barge
+Courier: ui.zero.opening_supply
+Planner: ui.zero.opening_ready
+Planner: ui.zero.ship_goal [#action=preparation]
+=> END
+
+~ execution
+Planner: ui.zero.execution_report
+Queen: ui.zero.fountain
+Protagonist: ui.honour.story.feast_4
+Queen: ui.honour.story.feast_5
+Planner: ui.honour.story.feast_6
+Queen: ui.honour.story.feast_7
+Planner: ui.honour.story.feast_8
+Queen: ui.honour.story.feast_9 [#portrait=angry]
+Planner: ui.honour.story.last_words [#portrait=execution]
+Protagonist: ui.honour.story.feast_10
+Queen: ui.honour.story.feast_11
+Courier: ui.honour.story.feast_15
+Protagonist: ui.zero.crack
+Protagonist: ui.zero.repair [#action=miracle]
+=> END
+
+~ healed
+Courier: ui.honour.story.feast_17
+Protagonist: ui.honour.story.feast_18
+Courier: ui.honour.story.feast_19
+Courier: ui.honour.story.feast_21
+Courier: ui.honour.story.feast_21 [#action=execution_complete]
+=> END

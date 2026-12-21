@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/skill_tree/skill_slot.gd" id="slot"]
+[ext_resource type="Script" path="res://game/campaign/ui/progression_tree_icon.gd" id="icon"]
+[ext_resource type="PackedScene" path="res://game/building/ui/construction_card.tscn" id="card"]
+
+[node name="ProgressionTreeSlot" type="Control" node_paths=PackedStringArray("button")]
+layout_mode = 0
+offset_right = 76.0
+offset_bottom = 52.0
+mouse_filter = 2
+script = ExtResource("slot")
+button = NodePath("Purchase")
+
+[node name="Purchase" parent="." instance=ExtResource("card")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+toggle_mode = false
+script = ExtResource("icon")

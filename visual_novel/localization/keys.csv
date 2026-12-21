@@ -1,0 +1,884 @@
+KEYS,en,ru
+ui.menu.play,Play,Играть
+ui.menu.settings,Settings,Настройки
+ui.menu.credits,Credits,Титры
+ui.credits.lead_roles,Team lead · Game designer · Designer · Programmer · Tester · Original concept,Тимлид · Геймдизайнер · Дизайнер · Программист · Тестер · Автор идеи
+ui.credits.programmers,Programmers,Программисты
+ui.credits.technical_artist,Technical artist,Технический художник
+ui.credits.assets,Asset credits,Авторы ассетов
+ui.credits.asset_artist,Artist — Ася Кутищева,Художник — Ася Кутищева
+ui.credits.assets_placeholder,"UI sounds by Qvantor, made in Chisper (CC0 1.0).","Звуки интерфейса: Qvantor, созданы в Chisper (CC0 1.0)."
+ui.credits.music,Music — Dylann Taylor (Buzzy Bits),Музыка — Dylann Taylor (Buzzy Bits)
+ui.menu.quit,Quit,Выйти
+ui.menu.tutorial,Tutorial,Обучение
+ui.common.main_menu,Main menu,В меню
+ui.common.back,Back,Назад
+ui.common.next,Next,Далее
+ui.story.queen,Queen,Королева
+ui.story.protagonist,Jesty,Шути
+ui.story.skip,Skip,Пропустить
+ui.story.skip_tutorial,Skip tutorial,Пропустить обучение
+ui.settings.volume,Master volume,Общая громкость
+ui.settings.music_volume,Music,Музыка
+ui.settings.dialogue_text_shake,Dialogue text shake,Тряска текста диалогов
+ui.settings.fullscreen,Fullscreen,Полный экран
+ui.settings.grid,Tile grid,Сетка клеток
+ui.settings.saved,Saved,Сохранено
+ui.settings.reset,Reset,Сбросить
+ui.common.done,Done,Готово
+ui.settings.save_error,Save failed,Ошибка сохранения
+ui.pause.title,Paused,Пауза
+ui.pause.resume,Resume,Продолжить
+ui.pause.restart,Restart,Заново
+ui.result.victory,Victory,Победа
+ui.result.defeat,Defeat,Поражение
+ui.result.goal_reached,Goal reached,Цель достигнута
+ui.result.time_up,Time is up,Время вышло
+ui.result.time_left,Time left: %02d:%02d,Осталось %02d:%02d
+ui.result.new_game,New game,Новая игра
+ui.hud.ants,Ants,Муравьи
+ui.hud.ants_short,ants,м.
+ui.hud.menu,Menu (Esc),Меню (Esc)
+ui.hud.goal,Goal: %d each,Цель: по %d
+ui.hud.controls,LMB: pan · Space: pause · B: build,ЛКМ: камера · Пробел: пауза · B: стройка
+ui.hud.routes,Routes [N],Пути [N]
+ui.hud.routes_cells,Cells: ms [N],Клетки: мс [N]
+ui.hud.routes_priority,Priorities [N],Приоритеты [N]
+ui.hud.routes_reach,Reach [N],Дальность [N]
+ui.hud.routes_zones,Zones [N],Зоны [N]
+ui.hud.zoom,Zoom,Масштаб
+ui.hud.saved_plan_one,Plan saved · 1 tile,План сохранён · 1 клетка
+ui.hud.saved_plan_many,Plan saved · Tiles: %d,План сохранён · Клеток: %d
+ui.hud.workload,%d+%d / %d · working + incoming,%d+%d / %d · работают + идут
+ui.hud.build,Construction [B],Строительство [B]
+ui.hud.stock,"%s: %d, available %d","%s: %d, свободно %d"
+ui.hud.waiting,Waiting for slots: %d,Ждут мест: %d
+ui.hud.no_safe_work,No safe work: %d,Нет безопасной работы: %d
+ui.hud.need_food,Food needed,Нужна пища
+ui.cost.invalid,Invalid cost,Некорректная цена
+ui.cost.free,Free,Бесплатно
+ui.build.demolish,Demolish,Снести
+ui.build.cancel_demolition,Cancel demolition,Отменить снос
+ui.build.title,Construction,Строительство
+ui.build.workers,Working+en route: %d+%d/%d,Работают+идут: %d+%d/%d
+ui.build.water,Water,Вода
+ui.build.spawn_help,. +%d ants; requires %d food portions.,. +%d муравьёв; нужно %d порций.
+ui.build.completed,%s: complete,%s: готово
+ui.build.confirm_residents,Residents will die: %d. Demolish the nest?,Жители погибнут: %d. Снести муравейник?
+ui.build.confirm_demolition,Demolish the building without a refund?,Снести здание без возврата ресурсов?
+ui.build.confirm,"Yes, demolish","Да, снести"
+ui.build.demolished,Building demolished,Здание снесено
+ui.construction.move,Move: LMB pans the map,Перемещение: ЛКМ двигает карту
+ui.construction.drag,Pan map,Перетаскивание
+ui.construction.demolish,Demolish: mark a building or road,Снос: отметить здание или дорогу
+ui.construction.undo,Undo stroke (Ctrl+Z),Отменить ход (Ctrl+Z)
+ui.construction.cancel,Cancel all,Отменить всё
+ui.construction.apply,Apply plan (Enter),Применить план (Enter)
+ui.construction.build_hint,LMB: build · RMB: remove layer,ЛКМ: строить · ПКМ: убрать слой
+ui.construction.move_hint,LMB/MMB: pan · wheel: zoom,ЛКМ/СКМ: камера · колесо: зум
+ui.construction.demolish_hint,LMB: demolish · RMB: unmark,ЛКМ: снос · ПКМ: убрать отметку
+ui.construction.cost,Plan: %d · Cost: %s,План: %d · Цена: %s
+ui.construction.plan_reward,Reward: %s,Награда: %s
+ui.placement.busy,Wait for construction to finish,Дождитесь завершения строительства
+ui.placement.invalid_option,This object is unavailable,Этот объект недоступен
+ui.placement.resources,Not enough available resources,Не хватает свободных ресурсов
+ui.placement.invalid_tile,Invalid terrain,Недопустимое покрытие
+ui.placement.already_placed,This terrain is already placed,Это покрытие уже уложено
+ui.placement.outside_map,Cannot build outside the map,За пределами карты строить нельзя
+ui.placement.occupied,Demolish the existing building first,Сначала снесите существующее здание
+ui.placement.ant_present,Wait for the ant to leave the tile,"Подождите, пока муравей освободит клетку"
+ui.placement.invalid_building,Invalid building definition,Ошибка определения здания
+ui.placement.no_building,There is no building on this tile,На клетке нет здания
+ui.placement.no_escape,This would block the ants' safe route to food,Это лишит муравьёв безопасного пути к еде
+ui.placement.no_entrance,The plan blocks every entrance to one of the buildings,План перекрывает все входы в одну из построек
+ui.placement.unavailable,Action unavailable,Действие недоступно
+ui.resource.wood,Wood,Древесина
+ui.resource.stone,Stone,Камень
+ui.resource.food,Food,Пища
+ui.building.berries,Berry bush,Ягодный куст
+ui.building.nest,Ant nest,Муравейник
+ui.building.ground,Soil,Почва
+ui.building.road,Path,Тропинка
+ui.building.generic,Building,Строение
+ui.building.timber,Timber grove,Участок древесины
+ui.building.stone,Stone deposit,Каменная россыпь
+ui.building.canteen,Canteen,Столовая
+ui.menu.language,Language: English,Язык: Русский
+ui.hud.missing_inputs,Waiting for inputs: %d,Ждут сырья: %d
+ui.hud.storage_full,Base storage full: %d,Склады баз полны: %d
+ui.placement.unbuildable,This terrain cannot be built on,Это покрытие запрещает строительство
+ui.placement.impassable,Tile is impassable,Клетка непроходима
+ui.menu.maps,Maps,Карты
+ui.map.new,New,Новая
+ui.map.name,Map name,Имя карты
+ui.map.save,Save,Сохранить
+ui.map.load,Load,Загрузить
+ui.map.move_object,Move object,Перенести объект
+ui.map.controls,LMB: edit · RMB: erase · MMB/arrows: pan · wheel: zoom,ЛКМ: правка · ПКМ: стереть · СКМ/стрелки: камера · колесо: зум
+ui.map.default,Starter map,Стартовая карта
+ui.map.dirty,Unsaved changes,Есть несохранённые правки
+ui.map.discard,Repeat the action to discard edits,"Повторите действие, чтобы отбросить правки"
+ui.map.load_failed,Could not open the map,Не удалось открыть карту
+ui.map.loaded,Map loaded,Карта загружена
+ui.map.bundled,Bundled,Встроенная
+ui.map.name_needed,Enter a map name,Введите имя карты
+ui.map.save_failed,Could not save: %s,Не удалось сохранить: %s
+ui.map.saved,Map saved,Карта сохранена
+ui.map.save_first,Save the map before playing,Сохраните карту перед запуском
+ui.map.move_target,Choose the destination tile,Выберите клетку назначения
+ui.map.invalid_object_cell,Choose a free land tile,Выберите свободную клетку суши
+Трава,Grass,Трава
+Почва,Soil,Почва
+Дорога,Path,Дорога
+Быстрая тропинка,Fast path,Быстрая тропинка
+Вода,Water,Вода
+ui.storage.main,Base nest,Базовый муравейник
+ui.storage.local,Barracks,Казарма
+ui.storage.fill,Storage %d / %d,Заполнено %d / %d
+ui.nest.orders,Orders,Заказы
+ui.nest.funds_construction,Stock here is used for construction,Ресурсы используются для строительства
+ui.order.min,Min,Мин.
+ui.order.once,Once,Однократно
+ui.order.range,Min %d · Max %d,Мин %d · Макс %d
+ui.order.owed,Requested: %d,Запрошено: %d
+ui.order.arriving,On the way: %d,В пути: %d
+ui.order.max,Max,Макс.
+ui.order.min_hint,"Below this amount, the warehouse requests a refill. Carriers leave this amount at the source.","Если запас ниже этого числа, склад заказывает пополнение. У отправителя носильщики оставляют этот остаток."
+ui.order.max_hint,"Refills aim for this amount. Above it, carriers redistribute stock to warehouses below their maximum.","До этого количества склад пополняется. Если запас выше, носильщики развозят излишки на склады, где запас ещё ниже максимума."
+ui.canteen.min_hint,"The canteen requests a refill when its food stock drops below this amount.","Если запас еды падает ниже этого числа, столовая заказывает пополнение."
+ui.canteen.max_hint,"Automatic refills and deliveries of surplus food stop at this amount.","Автопополнение и доставка излишков доводят запас еды до этого количества."
+ui.canteen.once_hint,"Amount of food still to be delivered. Decreases as food arrives.","Сколько еды ещё нужно привезти. Значение уменьшается по мере доставки."
+ui.storage.in_main,In main nest %d,В главном складе %d
+ui.storage.protected,The starter base and nonempty stores cannot be demolished,Стартовый или непустой склад нельзя снести
+ui.terrain.entry,Entry %d ms,Вход %d мс
+ui.terrain.impassable,Impassable,Непроходимо
+ui.terrain.coast,Coast,Побережье
+ui.nest.inventory,Inventory,Запасы
+ui.nest.residents,Ants,Муравьи
+ui.nest.buy,Recruit,Нанять
+ui.nest.population,Residents %d / %d,Жители %d / %d
+ui.nest.worker,Workers,Рабочие
+ui.nest.carrier,Carriers,Носильщики
+ui.nest.assigned,Assigned residents include ants currently away,Учтены все жители этого муравейника
+ui.nest.full,No free resident slots,Нет свободных мест
+ui.nest.unaffordable,Insufficient resources in base nests,В базовых муравейниках не хватает ресурсов
+ui.nest.from_main,Paid from base nest inventories,Оплата из базовых муравейников
+ui.nest.kill,Kill,Убить
+ui.nest.kill_hint,Kill one assigned ant of this type. Its cargo is lost.,Убить одного жителя этого типа. Его груз будет потерян.
+ui.source.remaining,Supply: %d,Запас: %d
+ui.source.infinite,Supply: unlimited,Запас: бесконечный
+ui.source.finite,Finite source,Конечный источник
+ui.source.amount,Supply,Запас
+ui.building.sawmill,Woodcutting Hut,Хижина дровосеков
+ui.building.quarry,Quarry,Каменоломня
+ui.building.farm,Farm,Ферма
+ui.placement.resource_site,Requires a matching unupgraded resource source with remaining supply,Нужен подходящий источник с запасом и без улучшения
+ui.task.unlocks,Unlocks: %s,Откроет: %s
+ui.site.title,Construction: %s,Стройка: %s
+ui.site.demolition_title,Demolition: %s,Демонтаж: %s
+ui.site.demolition_progress,Dismantling: %d%%,Демонтаж: %d%%
+ui.site.assembly,Assembly: %d%%,Сборка: %d%%
+ui.site.delivery,Waiting for material delivery,Ожидает доставку материалов
+ui.menu.waves,Spider waves,Волны пауков
+ui.defense.wall,Wall,Стена
+ui.defense.gate,Gate,Ворота
+ui.defense.gate_blocked,The passage cannot be closed right now.,Сейчас проход нельзя закрыть.
+ui.defense.tower,Battle tower,Боевая вышка
+ui.nest.warrior,Warriors,Боевые муравьи
+ui.warrior.hint,%d HP; %d damage. Hunts spiders or staffs a tower. Eats at its nest; never gathers resources.,%d HP; %d урон. Ищет пауков или служит на вышке. Ест дома; ресурсы не добывает.
+ui.tower.active,Active: one warrior on duty,Работает: один боец на посту
+ui.tower.inactive,Offline: needs a warrior on duty,Отключена: нужен боевой муравей
+ui.combat.health,HP: %d / %d,HP: %d / %d
+ui.trap.title,Spider trap,Паучья ловушка
+ui.trap.hint,Kills civilian ants. Remains after triggering.,Убивает мирных муравьёв. Не исчезает после срабатывания.
+ui.trap.clear,Remove: %s,Убрать: %s
+ui.waves.next,Wave %d in %d:%02d,Волна %d через %d:%02d
+ui.waves.enemies,Spiders: %d,Пауков: %d
+ui.waves.hint,Recruit warriors in a nest. Build staffed towers and walls before the next wave.,Покупайте бойцов в муравейнике. До волны стройте стены и вышки с бойцами.
+ui.result.colony_destroyed,All nests were destroyed,Все муравейники уничтожены
+ui.result.unpaid_commission,Unpaid penalty for a destroyed commission.,Штраф за уничтоженный заказ не оплачен.
+ui.terrain.grass,Grass,Трава
+ui.terrain.soil,Soil,Почва
+ui.terrain.road,Road,Дорога
+ui.terrain.road_plus,Improved road,Быстрая тропинка
+ui.terrain.water,Water,Вода
+ui.terrain.fertile,Fertile soil,Плодородная почва
+ui.terrain.rocky,Rocky soil,Каменистая почва
+ui.terrain.dry,Dry soil,Сухая почва
+ui.terrain.wet,Wet soil,Влажная почва
+ui.terrain.sand,Sand,Песок
+ui.placement.soil_restricted,This soil forbids this construction,На этой почве нельзя это строить
+ui.terrain.generate,Soils,Почвы
+ui.terrain.generated,Soils distributed over %d cells. Save the map.,Почвы распределены по %d клеткам. Сохраните карту.
+ui.terrain.allowed,yes,да
+ui.terrain.forbidden,no,нет
+ui.terrain.permissions,Roads: %s · berries: %s\nNests: %s,Дороги: %s · кусты: %s\nМуравейники: %s
+ui.terrain.harvest,Berry yield: %d%%,Урожай ягод: %d%%
+ui.terrain.build_price,Construction price: %d%%,Стоимость строительства: %d%%
+ui.terrain.nest_price,Nest price: %d%%,Цена муравейника: %d%%
+ui.terrain.road_price,Road price: %d%%,Цена дороги: %d%%
+ui.terrain.adjacency,Adjacent nest capacity: +%d%%\nRadius: %d; does not stack,Вместимость рядом: +%d%%\nРадиус: %d; не суммируется
+ui.terrain.base,Ground: %s,Почва: %s
+ui.terrain.capacity_bonus,Wet-soil capacity bonus: +%d%%,Влажная почва: +%d%% к вместимости
+ui.voyage.continue,Continue,Продолжить
+ui.voyage.save,Save game,Сохранить игру
+ui.voyage.saved,Game saved,Игра сохранена
+ui.voyage.save_failed,Save failed,Не удалось сохранить
+ui.voyage.ship,Ship,Корабль
+ui.voyage.ship_unlocked,Ship unlocked. Build it on the coast.,Доступен корабль. Постройте его у берега.
+ui.ship.depart,Set sail,Отплыть
+ui.ship.loading,Wait until the cargo reaches the minimums and the one-time orders are complete.,Дождитесь минимального запаса на борту и выполнения разовых заказов.
+ui.ship.carry_over,"Cargo adds to the next island's supplies. Crowns and stars carry over. Buy new blueprints on each island as prices rise.","Груз дополнит стартовые припасы. Короны и звёзды сохранятся. На каждом острове чертежи придётся покупать заново по растущим ценам."
+ui.voyage.level_complete,Level %d complete,Уровень %d завершён
+ui.voyage.choose_reward,Choose one upgrade. Keep it on future islands.,Выберите одно улучшение. Оно останется на следующих островах.
+ui.voyage.road,Fast trail,Быстрая тропинка
+ui.voyage.road_detail,"Replaces the ordinary trail. Faster movement, same price.","Заменяет обычную тропинку. Движение быстрее, цена прежняя."
+ui.voyage.discount,Efficient construction,Бережливое строительство
+ui.voyage.discount_detail,All new buildings cost %s%% less.,Все новые постройки на %s%% дешевле.
+ui.voyage.speed,Quick feet,Быстрые лапки
+ui.voyage.speed_detail,All ants move %s%% faster.,Все муравьи двигаются на %s%% быстрее.
+ui.voyage.satiety,Deep reserves,Большой запас сил
+ui.voyage.satiety_detail,All ants gain %s%% satiety capacity.,Запас сытости всех муравьёв увеличен на %s%%.
+ui.voyage.departure,Ship ready. Victory!,Корабль готов. Победа!
+ui.voyage.score,Score: %d,Счёт: %d
+ui.voyage.next_island,Island %d: choose a shore for your next colony.,Остров %d: выберите берег для новой колонии.
+ui.voyage.fertile_island,Green shore · more fertile ground,Зелёный берег · больше плодородной земли
+ui.voyage.dry_island,Dry plateau · cheaper nests,Сухое плато · дешёвые муравейники
+ui.voyage.rocky_island,Stone islands · harder road building,Каменные острова · труднее строить дороги
+ui.voyage.carry_over,"Keep resources and production upgrades. Buy a new ship blueprint on the next island.","Запасы и производственные улучшения сохранятся. На новом острове понадобится новый чертёж корабля."
+ui.voyage.seed,Seed,Зерно
+ui.voyage.generate,Generate islands,Создать острова
+ui.voyage.generate_confirm,Unsaved changes. Save them or press Generate islands again.,Есть несохранённые изменения. Сохраните их или нажмите «Создать острова» ещё раз.
+ui.voyage.generated,"Islands generated. Edit, save and play.","Острова созданы. Можно редактировать, сохранить и играть."
+ui.map.starting_maps,Starting maps,Стартовые карты
+ui.map.mode_title,%s · %s,%s · %s
+ui.map.starting_saved,Starting map selected,Стартовая карта выбрана
+ui.map.starting_requires_nest,Add a nest before using this as a starting map,Добавьте муравейник на стартовую карту
+ui.placement.water_required,Build the ship on water,Корабль строится на воде
+ui.placement.shore_required,Choose water next to a walkable shore,Выберите воду рядом с проходимым берегом
+ui.placement.no_build_supply,Not enough materials at warehouses within courier range,На складах в зоне курьеров не хватает материалов
+ui.placement.no_build_coverage,No nest can send a courier to this site,Стройплощадка вне зоны доступных курьерам гнёзд
+ui.trap.inspect,Right-click to select and remove,ПКМ: выбрать и убрать
+ui.voyage.fertile_short,Green shore,Зелёный берег
+ui.voyage.dry_short,Dry plateau,Сухое плато
+ui.voyage.rocky_short,Stone islands,Каменные острова
+ui.construction.inspect_hint,Click: inspect · Drag: pan · Wheel: zoom,Клик: осмотр · Перетаскивание: камера · Колесо: зум
+ui.map.normal_mode,Standard,Обычная
+ui.construction.category.all,All,Всё
+ui.construction.category.terrain,Terrain,Поверхности
+ui.construction.category.colony,Colony,Колония
+ui.construction.category.production,Production,Добыча
+ui.construction.category.defense,Defense,Оборона
+ui.construction.category.voyage,Voyage,Путешествие
+ui.construction.category.other,Other,Прочее
+ui.construction.title,Construction,Строительство
+ui.construction.details,Building details,О постройке
+ui.construction.price,Cost: %s,Цена: %s
+ui.construction.time,Assembly: %s s,Сборка: %s с
+ui.construction.instant,Instant placement,Мгновенная постройка
+ui.construction.water,Requires water,Требует воды
+ui.construction.slots,Work slots: +%d,Рабочие места: +%d
+ui.construction.footprint,Tiles: %d,Клеток: %d
+ui.construction.speed,Movement cost: %s,Стоимость перемещения: %s
+ui.construction.fast_trail,Fast trail,Быстрая тропинка
+ui.construction.category_caption,Categories,Категории
+ui.construction.empty,Choose a building to see its details.,Выберите постройку для просмотра.
+ui.construction.description.road,A trail speeds up movement for the colony.,Тропа ускоряет перемещение муравьёв.
+ui.construction.description.ground,Remove the trail and restore the underlying terrain.,Убирает тропу и восстанавливает покрытие под ней.
+ui.construction.description.road_plus,An upgraded trail for faster trips.,Улучшенная тропа для быстрых переходов.
+ui.construction.description.house,A barracks houses workers and has its own stockpile.,Казарма размещает жителей и хранит припасы на своём складе.
+ui.construction.description.base_nest,An additional base with a large stockpile and room for recruits.,Дополнительная база с большим складом и местами для найма.
+ui.construction.description.canteen,Ants come here to eat and restore satiety.,Муравьи приходят сюда поесть и восстановить сытость.
+ui.construction.description.building,A general purpose colony structure.,Обычная постройка колонии.
+ui.construction.description.apple_tree,Workers harvest food here.,Рабочие собирают здесь пищу.
+ui.construction.description.farm,Improves food production at a compatible source.,Улучшает добычу пищи на подходящем источнике.
+ui.construction.description.sawmill,Improves timber production at a compatible source.,Улучшает добычу древесины на подходящем источнике.
+ui.building.plank_sawmill,Plank Workshop,Доскоделка
+ui.construction.description.plank_sawmill,Workers saw delivered timber into planks. Couriers bring timber and collect planks.,Рабочие пилят доставленную древесину на доски. Курьеры привозят древесину и забирают доски.
+ui.resource.planks,Planks,Доски
+ui.building.stonecutter,Stonecutter,Камнерезка
+ui.construction.description.stonecutter,Workers polish delivered stone. Couriers bring raw stone and collect polished blocks.,Рабочие шлифуют камень. Курьеры привозят сырьё и забирают шлифованные блоки.
+ui.resource.polished_stone,Polished Stone,Шлифованный камень
+ui.progression.title,Upgrades,Улучшения
+ui.progression.ship,Ship Blueprint,Чертёж корабля
+ui.progression.purchased,Purchased,Куплено
+ui.progression.requires,Requires %s,Требуется %s
+ui.figurine.speed_figurine,Speed Figurine,Статуэтка скорости
+ui.figurine.satiety_figurine,Satiety Figurine,Статуэтка сытости
+ui.figurine.description,The bonus applies to all ants while the figurine stands.,Бонус действует на всех муравьёв пока статуэтка стоит.
+ui.figurine.speed_bonus,Ant movement speed +%s%%,Скорость муравьёв +%s%%
+ui.figurine.satiety_bonus,Maximum satiety +%s%%,Максимальная сытость +%s%%
+ui.task.deliver_planks,Deliver planks (%d),Сдать доски (%d)
+ui.workplace.local_input,%s in storage: %d / %d,%s на складе: %d / %d
+ui.workplace.local_output,Planks awaiting pickup: %d,Доски к вывозу: %d
+ui.construction.description.quarry,Improves stone production at a compatible source.,Улучшает добычу камня на подходящем источнике.
+ui.construction.description.wall,Blocks paths and protects the colony from spiders.,Перекрывает проход и защищает колонию от пауков.
+ui.construction.description.gate,Left-click the finished gate to open or close the passage.,"Нажмите левой кнопкой на готовые ворота, чтобы открыть или закрыть проход."
+ui.construction.description.tower,A stationed warrior fires on nearby spiders.,Воин на вышке обстреливает ближайших пауков.
+ui.construction.description.ship,Build at the water to depart for the next island.,Строится на воде для перехода на следующий остров.
+ui.window.collapse,Collapse window,Свернуть окно
+ui.window.expand,Expand window,Развернуть окно
+ui.window.nest,Nest,Муравейник
+ui.window.result,Match result,Итог матча
+ui.window.navigation,Navigation,Навигация
+ui.window.tasks,Requests,Запросы
+ui.window.requests_i,Requests I,Заказы I
+ui.window.requests_ii,Requests II,Заказы II
+ui.window.campaign,Voyage,Путешествие
+ui.window.waves,Waves,Волны
+ui.settings.text_normal,Normal,Обычный
+ui.settings.text_large,Large,Крупный
+ui.settings.text_xlarge,Very large,Очень крупный
+ui.resource.royal,Regalia,Регалии
+ui.resource.star,Stars,Звёзды
+ui.hud.match_timer,Execution in %d:%02d,До казни осталось: %d:%02d
+ui.hud.wave_timer,Wave %d:%02d,Волна %d:%02d
+ui.colony.population,Ants: %d,Муравьи: %d
+ui.colony.store,%s (%d / %d),%s (%d / %d)
+ui.colony.amount,%s: %d,%s: %d
+ui.colony.summary_hint,Toggle colony stockpiles,Показать или скрыть склады колонии
+ui.colony.focus_hint,Center the camera on this nest,Навести камеру на этот муравейник
+ui.world.generated_title,Island %d,Остров %d
+ui.result.level,Level: %d,Уровень: %d
+ui.result.task_counts,Completed: %d · declined: %d,Выполнено: %d · пропущено: %d
+ui.building.statue_placeholder,Statue of the Queen,Статуя королевы
+ui.building.feast,Royal feast,Королевский пир
+ui.construction.description.statue,"A monument that blocks movement. Demolition requires materials and a courier. Losing it to enemies costs time on the queen's countdown.","Монумент преграждает проход. Для демонтажа нужны материалы и курьер. Если статую разрушат враги, время королевы сократится."
+ui.construction.description.feast,"A temporary royal feast. It disappears ten seconds after construction.","Временный королевский пир. Исчезает через 10 секунд после постройки."
+ui.task.request_statue,A royal monument is requested,Королева требует установить монумент
+ui.placement.instance_limit,Building limit reached,Достигнут лимит построек
+ui.task.request_feast,A royal feast is requested,Королева требует устроить пир
+ui.task.build,Build requested,Построить требуемое
+ui.task.diversion,Arrange a diversion,Отвлечь внимание
+ui.task.cancel,Decline,Отказ
+ui.task.cancel_notice,Declined: no time or reward,Отказ: без времени и награды
+ui.task.time_reward,+%d seconds,+%d секунд
+ui.task.time_reward_short,+%d s,+%d с
+ui.task.level_progress,Level %d · %d/%d,Уровень %d · %d/%d
+ui.task.advanced_unlock,Complete %d orders from Requests I to unlock Requests II.,Заказов I тира для открытия II тира — %d.
+ui.task.numbered_title,Lvl %d (%d),Ур.%d (%d)
+ui.task.cancel_hint,Decline: %s. No reward.,Отказ: %s. Без награды.
+ui.task.submit_hint,Submit: %s. Reward: %s and %d s.,Сдать: %s. Награда: %s и %d с.
+ui.task.waiting,Waiting for space: %d · for supplies: %d,Ждут мест: %d · сырья: %d
+ui.task.trail_upgrade,Trails upgraded,Тропинка заменена на быструю
+ui.task.cheap_building,Construction costs less,Строительство дешевле
+ui.task.faster_ants,Ants move faster,Муравьи быстрее
+ui.nav.priority_help,Lower numbers have higher priority,Меньше число — выше приоритет
+ui.nav.terrain,Terrain,Земля
+ui.nav.work,Work,Работа
+ui.nav.home,Home,Дом
+ui.nav.food,Food,Еда
+ui.nav.hover,Point at a workplace,Наведите курсор на предприятие
+ui.nav.formula,Travel time + %s s × ants working,Время пути + %s с × число работающих
+ui.nav.entry,Cell entry · ms,Вход в клетку · мс
+ui.nav.priority,Priority · seconds,Приоритеты · секунды
+ui.nav.reach,Satiety available for work,Запас сытости на работу
+ui.nav.zones,Ant zones,Зоны муравьёв
+ui.nav.zones_help,Assignment ranges from nest entrances.,Радиусы назначений от входов в муравейники.
+ui.nav.zone_carrier,Carriers,Курьеры
+ui.nav.zone_warrior,Warriors,Военные
+ui.nav.zone_worker_carrier,Workers + carriers,Рабочие + курьеры
+ui.nav.zone_worker_warrior,Workers + warriors,Рабочие + военные
+ui.nav.zone_carrier_warrior,Carriers + warriors,Курьеры + военные
+ui.nav.zone_all,All three roles,Все три роли
+ui.nav.reach_source,Nest (%d / %d) · %.0f,Муравейник (%d / %d) · %.0f
+ui.nav.reach_no_entrance,No accessible nest entrance,Нет доступного входа в муравейник
+ui.nav.reach_canteen,Nearest canteen (%d / %d),Ближайшая столовая (%d / %d)
+ui.nav.reach_no_canteen,No route to a canteen,Пути до столовой нет
+ui.nav.reach_return,Work budget available,Есть запас на работу
+ui.nav.reach_risk,Insufficient budget or job blocked,Мало сытости или работа недоступна
+ui.nav.reach_trails,Solid · current route\nDashed · route preview,Сплошная · текущий путь\nПунктир · путь под курсором
+ui.nav.reach_help,Right click a nest. The worker starts with full satiety.,ПКМ по муравейнику. Старт с полной сытостью.
+ui.nav.reach_budget,Can spend on the cell · %.1f,Можно потратить на клетке · %.1f
+ui.nav.reach_storage,No room in the nest storage,На складе муравейника нет места
+ui.nav.reach_inputs,No inputs or deposit left,Нет сырья или запаса для добычи
+ui.nav.reach_short,Too little satiety for one cycle,Не хватает сытости на один цикл работы
+ui.nav.reach_slots,No free work slots,Нет свободных рабочих мест
+ui.nav.reach_unreachable,Out of reach,Рабочий не дойдёт
+ui.nav.origin,From (%d / %d) · speed %.1f,От (%d / %d) · скорость %.1f
+ui.nav.no_path,No route,Пути нет
+ui.nav.path,Route: %.2f s,Путь: %.2f с
+ui.nav.unreachable,No route from the selected cell,Из выбранной точки пути нет
+ui.nav.breakdown,%.2f s + %s × %d = %.2f%s,%.2f с + %s × %d = %.2f%s
+ui.nav.no_slots, · no slots, · мест нет
+ui.nav.howto,Click: inspect workplace\nRight click: set origin\nDrag or use arrows to pan,Клик — нагрузка предприятия\nПКМ — выбрать начало\nЛКМ / стрелки — камера
+ui.nav.hidden,Estimates hidden,Оценки скрыты
+ui.nav.entry_help,Cell entry time in ms. Speed: %.1f. Zoom in to see values.,Время входа в клетку в мс. Скорость: %.1f. Приблизьте карту для чисел.
+ui.nav.routes_help,Right click sets origin. Drag or use arrows to pan.,ПКМ задаёт начало. ЛКМ и стрелки двигают камеру.
+ui.task.request_1_1,Request 1.1,Запрос 1.1
+ui.task.request_1_2,Request 1.2,Запрос 1.2
+ui.task.request_1_3,Request 1.3,Запрос 1.3
+ui.task.request_1_4,Request 1.4,Запрос 1.4
+ui.task.request_1_5,Request 1.5,Запрос 1.5
+ui.task.request_2_1,Request 2.1,Запрос 2.1
+ui.task.request_2_2,Request 2.2,Запрос 2.2
+ui.task.request_2_3,Request 2.3,Запрос 2.3
+ui.task.request_2_4,Request 2.4,Запрос 2.4
+ui.task.request_2_5,Request 2.5,Запрос 2.5
+ui.task.request_3_1,Request 3.1,Запрос 3.1
+ui.task.request_3_2,Request 3.2,Запрос 3.2
+ui.task.request_3_3,Request 3.3,Запрос 3.3
+ui.task.request_3_4,Request 3.4,Запрос 3.4
+ui.task.request_3_5,Request 3.5,Запрос 3.5
+ui.world.tidal_shards,Tidal Shards,Осколки прилива
+ui.world.tidal_shards_description,Link the central islands with trails. Stone lies to the north and timber to the west. The eastern islands supply food. Remote islands need bases. Add canteens in the northwest and by the eastern quarry.,"Соедините тропами центральные острова. Север — камень, запад — лес, восток — пища. Дальним островам нужны базы; северо-западу и восточному карьеру — столовые."
+ui.world.five_soils,Five Soils,Пять земель
+ui.world.five_soils_description,Fertile valleys alternate with dry hills and rocky deposits. Wet banks expand nearby nests. Sandy beaches make trails more expensive. Painted terrain is saved with the map.,"Плодородные долины, сухие возвышенности и каменистые месторождения. Влажные берега расширяют соседние муравейники; песчаные пляжи удорожают дороги. Нарисованные почвы сохраняются вместе с картой."
+ui.window.close,Close,Закрыть
+ui.hud.pause,Pause [Space],Пауза [Пробел]
+ui.hud.unpause,Resume [Space],Продолжить [Пробел]
+ui.hud.tab_build,Build (B),Стройка (B)
+ui.hud.tab_colony,Colony (C),Колония (C)
+ui.hud.tab_tasks,Progression (T),Прогрессия (T)
+ui.construction.demolish_short,Demolish,Снос
+ui.construction.size,Size: %dx%d,Размер: %dx%d
+ui.construction.residents,Residents: %d,Вместимость: %d муравьёв
+ui.construction.storage,Storage: %d goods,Склад: %d ед.
+ui.construction.price_constant,Building another does not change the price,Цена не меняется с каждой постройкой
+ui.construction.price_multiplier,Price after each build: ×%s,Цена после каждой постройки: ×%s
+ui.construction.price_add,Added to the price after each build: +%s,Прибавка к цене после каждой постройки: +%s
+ui.construction.price_partial_multiplier,Part of the price changes by ×%s after each build,Часть цены умножается на %s после каждой постройки
+ui.construction.price_partial_add,Part of the price increases by %s after each build,Часть цены растёт на %s после каждой постройки
+ui.construction.next_price,Next build: %s,Следующая постройка: %s
+ui.construction.production_resource,Resource:,Ресурс:
+ui.construction.production_slots,Work slots: %d,Рабочие места: %d
+ui.construction.production_rate,Output per second: %s,Добыча в секунду: %s
+ui.construction.supply_multiplier,Completing construction multiplies the remaining deposit supply by %s once.,При завершении строительства оставшийся запас залежи однократно умножается на %s.
+ui.construction.source_target,Hover over a compatible source to see its output and supply.,"Наведите курсор на подходящий источник, чтобы увидеть добычу и запас."
+ui.construction.speed_multiplier,Movement speed: ×%s of base,Скорость движения: ×%s от базовой
+ui.trap.clear_action,Remove trap,Убрать ловушку
+ui.task.building_variant,Under construction: %s,Строится: %s
+ui.story.tutorial.wake,"Ah, you're awake. Come closer. Let me see how those eyes turned out.","А, проснулась. Подойди поближе. Дай посмотрю, какие у тебя получились глаза."
+ui.story.tutorial.purpose,"I made you to build statues of me and throw me feasts. You'll be running the kingdom, too.","Я тебя слепила, чтобы ты ставила мне статуи да устраивала пиры. Ну и королевством заодно управлять будешь."
+ui.story.tutorial.before,"Who ran the kingdom before me?","А кто до меня управлял королевством?"
+ui.story.tutorial.my_fault,"I did. Hence the vacancy. I'd show you around, but you've already seen the main attraction.","Я. Вот почему эта работа теперь твоя. Я бы показала тебе колонию, но главную достопримечательность ты уже видишь."
+ui.story.tutorial.colony,"The nest is full of ants. We've got a canteen, timber, stone and berries. I started a path to the canteen, then remembered queens don't lay paths.","В муравейнике полно жителей. Есть столовая, лес, камень и ягоды. Я начала прокладывать тропинку к столовой, а потом вспомнила, что королевы тропинки не кладут."
+ui.story.tutorial.delivery,"I'll mark the path and apply the plan. Then the ants can bring the materials and finish it. It'll be quicker to get to the canteen.","Намечу тропинку и применю план. Муравьи принесут материалы и достроят её. До столовой можно будет добраться быстрее."
+ui.story.tutorial.road_hint,"Open Build (B) and choose Path. Click the gold tile by the nest, then press Enter to apply the plan.","Открой Стройку (B) и выбери тропинку. Нажми на золотую клетку у муравейника, затем примени план клавишей Enter."
+ui.story.tutorial.road_done,"There, a shortcut to the canteen! I can stop pretending it was a royal secret.","Вот и короткий путь к столовой! Теперь можно не притворяться, будто это королевская тайна."
+ui.story.tutorial.choice,"First royal order. I want a statue of myself where the whole colony can see it.","Первый королевский заказ. Поставь мою статую там, где её увидит вся колония."
+ui.story.tutorial.choice_cost,"We'll need stone and wood. I'll take the request in Progression and apply the plan.","Понадобятся камень и древесина. Выберу заказ в Прогрессии и применю план."
+ui.story.tutorial.order_hint,"Open Progression (T), then Requests. Choose the first request and place the statue on the gold tile. Press Enter to apply the plan.","Открой Прогрессию (T) и перейди в Запросы. Выбери первый заказ и поставь статую на золотую клетку. Примени план клавишей Enter."
+ui.story.tutorial.feast,"I saved you a seat beside me. And the last berry. Well, the seat's still free.","Я приберегла тебе место рядом со мной. И последнюю ягоду. Ну, место ещё свободно."
+ui.story.tutorial.statue,"You made me taller! Now I'll have to stand on tiptoe to live up to it.","Ты даже сделала меня повыше! Теперь придётся ходить на цыпочках, чтобы никто не заметил разницы."
+ui.story.tutorial.more_time,"The countdown starts now. Each completed request buys more time. I'll check Progression for the next one.","Отсчёт пошёл. Каждый выполненный заказ даёт ещё немного времени. Посмотрю в Прогрессии, что дальше."
+ui.story.tutorial.farewell,"If you pull this off, it was my brilliant plan. If you don't, come find me. We'll think of someone to blame.","Если справишься, это был мой гениальный план. Если нет… приходи ко мне, придумаем, на кого свалить."
+ui.story.guided.wait,"The ants are delivering materials. Let them finish.","Муравьи несут материалы. Дай им закончить стройку."
+ui.story.guided.impatient,"Queen: Let them finish! Shouting only works when I do it.","Королева: Дай им достроить! Кричать на рабочих можно только мне."
+ui.story.guided.road_only,"Queen: Excuse me, who ordered that? I asked for a road to the canteen.","Королева: И кто это заказал? Я просила дорогу к столовой."
+ui.story.guided.order_only,"The other orders can wait. I want my statue first!","Остальные дела подождут. Сначала моя статуя!"
+ui.story.guided.cell,"Queen: The gold tile. I even pointed it out for you!","Королева: На золотую клетку. Я же тебе её подсветила!"
+ui.story.tutorial.first_reprimand,"Eyes here! All that work making a genius, and she gets distracted just like I do. Try again.","Эй, соберись! Столько сил потратила, чтобы слепить гения, а ты отвлекаешься точь-в-точь как я. Попробуй ещё раз."
+ui.story.name.title,"Your name","Твоё имя"
+ui.story.name.placeholder,"Enter your name…","Введи своё имя…"
+ui.story.tutorial.ask_name,"Now... what should I call you...","Так… как тебя назвать…"
+ui.story.tutorial.never_mind,"Oh, I know!","О, придумала!"
+ui.story.tutorial.given_name,"Jesty. My very own court jester. Go on, give your queen something to smile about.","Будешь Шути. Моя придворная шутиха. Ну, порадуй свою королеву."
+ui.chapter.planner,"Planner","Управляющая"
+ui.chapter.courier,"Courier","Логистка"
+ui.chapter.worker,"Worker","Рабочая"
+ui.chapter.conversations,"Talk","Разговоры"
+ui.chapter.colony_intro,"Look at my kingdom! Nests, woodcutting huts, walls, towers. Impressive, isn't it? You may improve it. First, let me show you the pause button. Space. Even I need a break.","Посмотри на моё королевство! Муравейники, хижины дровосеков, стены, башни. Впечатляет? Можешь немного обустроить его. Для начала — Пробел ставит мир на паузу. Даже мне нужен отдых."
+ui.chapter.food_intro,"Everyone eats in the canteen because I said so. Watch that hungry ant. No one has to tell her where lunch is.","Все едят в столовой, потому что я так решила. Вон та уже проголодалась. Посмотри, как она сама пойдёт обедать."
+ui.chapter.observe_food,"Watch the hungry worker go to the canteen.","Посмотри, как голодная рабочая идёт в столовую."
+ui.chapter.worker_appears,"Oh! That's Worker. She can build just about anything. Say hello.","О!!! Это Рабочая. Она почти всё умеет строить. Поздоровайся."
+ui.chapter.worker_hello,"Hi. I work, I eat, I go home. Where else would I go? My home's here.","Привет. Работаю, ем, домой хожу. А куда попрёшь? Дом-то здесь."
+ui.chapter.free_intro,"Now upgrade the timber grove with a woodcutting hut and the stone deposit with a quarry. Pick the spots yourself. And roads! Make it look like I planned it.","Теперь улучши лес хижиной дровосеков и каменную россыпь каменоломней. Места выбирай сама. И дороги! Пусть выглядит так, будто я всё спланировала."
+ui.chapter.wish_hint,"Build the queen's three wishes. Roads are optional.","Выполни три строительных пожелания королевы. Дороги можно прокладывать по желанию."
+ui.chapter.wish,"Wish %d / %d — %s. Open Build (B) and place it.","Пожелание %d / %d — %s. Открой стройку (B) и выбери место."
+ui.chapter.planner_shock,"What... who let you build all this? I calculated the remaining supplies yesterday!","Что… кто разрешил тебе всё это строить? Я только вчера сводила остатки!"
+ui.chapter.planner_reply,"The queen asked me to—","Королева попросила меня—"
+ui.chapter.planner_materials,"We can't afford this pace. Soon we won't have enough to repair even the walls. Stop building. You need to demolish the new structures. I'll show you which ones.","Материалов на всё это не хватит. Скоро нечем будет чинить даже стены. Прекрати стройку. Снеси новые постройки сама. Я покажу какие."
+ui.chapter.demolition_goal,"Open Build (B) and choose Demolish. Mark the highlighted new structure, then apply the plan. Only remove the marked structures.","Открой Стройку (B) и включи режим сноса. Отметь подсвеченную новую постройку и примени план. Сноси только подсвеченные постройки."
+ui.chapter.queen_accuses,"Are you saying my kingdom cannot afford my plans?","Ты говоришь, что моё королевство не может позволить себе мои планы?"
+ui.chapter.planner_truth,"I'm saying our supplies are finite. The spent materials are gone. I stopped the new projects to save what's left for—","Я говорю, что запасы конечны. Потраченное уже не вернуть. Я убрала новые постройки, чтобы сохранить остатки для—"
+ui.chapter.execution,"Execute her. I don't need news that spoils my mood.","Казнить её. Мне не нужны новости, которые портят настроение."
+ui.chapter.execution_reaction,"She was trying to help us. The queen didn't even let her finish.","Она ведь пыталась помочь. Королева даже не дала ей договорить."
+ui.chapter.work_intro,"Rebuild the woodcutting hut first. Then the workers can get back to producing wood.","Для начала верни хижину дровосеков. Тогда рабочие смогут снова добывать дерево."
+ui.chapter.observe_work,"Watch a worker gather resources and return to her own nest.","Проследи за рабочей до предприятия и обратно к её муравейнику."
+ui.chapter.carry_command,"Worker, take this to the next storehouse.","Рабочая, отнеси это на соседний склад."
+ui.chapter.no,"No.","Нет."
+ui.chapter.not_question,"That wasn't a question.","Это не вопрос."
+ui.chapter.home,"I've done my shift. I'm going home.","Я уже отработала. Теперь домой."
+ui.chapter.always,"She always does this.","Она всегда так делает."
+ui.chapter.find_me,"At least you always know where to find me.","Зато ты всегда знаешь, где меня искать."
+ui.chapter.job,"I know where to find everyone. It's my job.","Я знаю, где искать всех. Это моя работа."
+ui.chapter.coffee,"Sure. Can you find coffee too?","Конечно. И кофе ты тоже найдёшь?"
+ui.chapter.no_coffee,"No. The queen banned everything except berries.","Нет. Королева запретила всё, кроме ягод."
+ui.chapter.berry,"Then I'll bring you a berry. Home, obviously.","Тогда я принесу тебе ягоду. Домой, конечно."
+ui.chapter.explain_transport,"Workers bring what they gather back to their own nest. The barracks is full. A negative One-time order sends goods away. Start by setting it to −6 for wood.","Рабочие несут добычу в свой муравейник. Казарма уже полна. Если в Заказах поставить отрицательное число в поле Однократно, груз вывезут. Для начала поставь у древесины −6."
+ui.chapter.observe_transport,"Wait for six wood to arrive at the western barracks.","Дождись доставки шести древесины в западную казарму."
+ui.chapter.work_choice,"A worker compares travel time and workload. A nearby full workplace can lose to a farther free one. And she needs enough food to get back.","Рабочая учитывает путь и загрузку. Близкое занятое предприятие может проиграть дальнему свободному. И сил на возвращение должно хватить."
+ui.chapter.work_return,"I go where there's work. Then home.","Я иду туда, где работа. Потом домой."
+ui.chapter.recruit_intro,"Open a nest, go to the Ants tab and hire a worker. It costs food and materials, and the nest needs room for one more ant.","Открой муравейник, перейди на вкладку Муравьи и найми рабочего. Понадобятся еда, материалы и свободное место в муравейнике."
+ui.chapter.recruit_goal,"Open a nest and hire one worker.","Открой муравейник и найми одного рабочего."
+ui.chapter.magic_intro,"I don't build roads around inconvenient land. I order the land to make room. A little regalia and there's a nest on the spot.","Я не обхожу неудобные места. Я велю им подвинуться. Немного регалий, и муравейник готов."
+ui.chapter.magic_command,"Watch the queen change the island.","Посмотри, как королева меняет остров."
+ui.chapter.magic_failed,"The queen needs a crown and a clear place for her miracle.","Для чуда королеве нужна корона и свободное место."
+ui.chapter.supplies_intro,"Let's stock up before anything happens. We need at least fifty food, wood and stone for the ship, plus materials for building it and completing the road. The goal includes a food reserve.","Давай подготовим запасы, пока ничего не случилось. На корабль нужны хотя бы по пятьдесят еды, дерева и камня. Ещё нужны материалы на сам корабль, дорогу и еда рабочим. Всё учтено в цели."
+ui.chapter.supplies_worker,"I'll gather what I can. Then home.","Добуду, что смогу. Потом домой."
+ui.chapter.stock_goal,"Prepare supplies and construction materials.","Накопи припасы и материалы для эвакуации."
+ui.chapter.spiders_warning,"Spiders at the western shore. They tried to talk before. Something about drying up the island. The queen wouldn't listen.","Пауки у западного берега. Они и раньше пытались говорить. Что-то про высохший остров. Королева не слушала."
+ui.chapter.defend,"Towers, stop them! Walls, hold formation! ...Why is everything falling apart?","Башни, остановить их! Стены, держать строй! …Почему всё разваливается?"
+ui.chapter.spiders_target,"They're not coming for us.","Они не идут к нам."
+ui.chapter.queen_target,"No. They're coming for her. Those old defenses won't hold.","Нет. Они идут к ней. Эта старая оборона их не задержит."
+ui.chapter.queen_fear,"Why are they looking at me? Build a ship. A big, beautiful one. Immediately.","Почему они смотрят на меня? Постройте корабль. Большой. Красивый. И немедленно."
+ui.chapter.ship_plan,"I've marked the coast. Build the ship and let the carriers load it with fifty food, wood and stone. The ship holds 150 units in total.","Я отметила берег. Построй корабль, и носильщики загрузят по пятьдесят еды, дерева и камня. Всего на борт помещается 150 единиц."
+ui.chapter.and_road,"And the road?","А дорогу?"
+ui.chapter.what_road,"What road?","Какую дорогу?"
+ui.chapter.road_rule,"You only walk on roads. We need a continuous path to the ship. Once the cargo is ready, Shuti gives the evacuation order.","Ты ходишь только по дорогам. Нужен непрерывный путь к кораблю. Когда припасы будут на борту, Шути отдаст приказ об эвакуации."
+ui.chapter.royal_road,"I walk on royal roads.","Я хожу по королевским дорогам."
+ui.chapter.build_ship,"Build the ship on the marked coast and connect the golden road tiles.","Построй корабль на отмеченном берегу и соедини золотые клетки дорогой."
+ui.chapter.evacuate_goal,"Ship, cargo, road, then the queen.","Корабль, припасы, дорога, затем королева."
+ui.chapter.road_missing,"Complete a continuous road to the landing.","Дострой непрерывную дорогу к причалу."
+ui.chapter.evacuate,"Lead the queen aboard","Вести королеву на борт"
+ui.chapter.escort_hint,"The Queen is on her way to the ship. Keep the route clear.","Королева идёт к кораблю. Не перекрывай ей дорогу."
+ui.chapter.strategic,"That was a strategic evacuation. Exactly as I planned.","Это была стратегическая эвакуация. Именно так я и планировала."
+ui.chapter.of_course,"Of course.","Разумеется."
+ui.chapter.can_home,"Can I go home now?","Можно теперь домой?"
+ui.chapter.no_home,"We don't have a home anymore.","У нас больше нет дома."
+ui.chapter.closer,"Then I'll go wherever's closer.","Тогда пойду туда, где ближе."
+ui.chapter.board,"Get aboard, you stubborn ant. I'm not leaving you here.","Залезай на борт, упрямица. Я тебя здесь не оставлю."
+ui.chapter.depart,"All aboard. We're leaving.","Все на борт. Отплываем."
+ui.chapter.wrong_action,"Queen: Focus, Jesty. Follow the current task before inventing another one.","Королева: Соберись, Шути. Сначала текущее поручение, потом выдумывай новые."
+ui.chapter.nest_secret,"Don't think about it :)","Не думай об этом :)"
+ui.chapter.resource_question,"Where do all the supplies come from?","А откуда вообще берутся все материалы?"
+ui.chapter.resource_answer,"How should I know? They just turn up. What else are subjects for?","Понятия не имею. Сами появляются. Для чего ещё нужны подданные?"
+ui.chapter.shuti_topic,"Newly born, immediately employed as a jester. I keep wondering why I can create ants too.","Только родилась, а уже работаю шутихой. Интересно, почему я тоже могу создавать муравьёв?"
+ui.chapter.planner_topic,"I used to keep the accounts on paper. Then Her Majesty decided the numbers looked depressing.","Раньше я вела расчёты на бумаге. Потом Её Величество решило, что цифры выглядят уныло."
+ui.chapter.courier_topic,"I like horror stories about wasps. At least fictional wasps don't need their warehouse routes explained twice.","Люблю ужастики про ос. Хотя бы выдуманным осам не надо дважды объяснять маршрут до склада."
+ui.chapter.worker_topic,"I like romance novels. The kind where both of them get to come home.","Я люблю романтические книжки. Такие, где обе в конце возвращаются домой."
+ui.chapter.rebuild_sawmill,"Rebuild the woodcutting hut at a timber source. Wait for construction to finish.","Восстанови хижину дровосеков на участке древесины. Дождись, пока её достроят."
+ui.chapter.request_delivery,"Open the western barracks and go to Orders. In the Wood row, set One-time to −6.","Открой западную казарму и перейди в Заказы. В строке Древесина поставь −6 в поле Однократно."
+ui.chapter.place_base,"Open Build and choose Base nest. Place it on the gold tile. It goes up instantly and costs regalia.","Открой Стройку и выбери базовый муравейник. Поставь его на золотую клетку. Он строится сразу за регалии."
+ui.chapter.ship_not_ready,"Load at least 50 of each supply and complete the road to enable evacuation in the ship window.","Загрузи хотя бы по 50 припасов и дострой дорогу. После этого в окне корабля станет доступна эвакуация."
+ui.story.controls.pause_intro,"First, a royal privilege. Stop time for me. Use Space or the pause button.","Начнём с королевской привилегии. Останови для меня время. Нажми пробел или кнопку паузы."
+ui.story.controls.pause,"Press Space or click the highlighted pause button.","Нажми пробел или подсвеченную кнопку паузы."
+ui.story.controls.resume,"Time is standing still. Press Space or click the highlighted Resume button to continue.","Время остановилось. Чтобы продолжить, нажми пробел или подсвеченную кнопку ▶."
+ui.story.controls.move_intro,"Drag the map or move it with WASD or the arrow keys. I want you to see the whole kingdom I'm putting you in charge of.","Потяни карту мышью или сдвинь её клавишами WASD или стрелками. Хочу, чтобы ты увидела всё королевство, которым будешь управлять."
+ui.story.controls.move,"Drag the map with the left or middle mouse button, or use WASD or the arrow keys. Then click Done.","Потяни карту левой или средней кнопкой мыши либо сдвинь её клавишами WASD или стрелками. Затем нажми Готово."
+ui.story.controls.zoom_intro,"Try the mouse wheel or the + and − buttons below. Surely you want a closer look at me.","Попробуй колёсико мыши или кнопки + и − внизу. Уж меня-то тебе захочется рассмотреть поближе."
+ui.story.controls.zoom,"Change the zoom with the mouse wheel or the + and − buttons. Then click Done.","Измени масштаб колёсиком мыши или кнопками + и −. Затем нажми Готово."
+ui.story.controls.talk,"Open Talk and select Courier to ask how to build a path.","Открой Разговоры и нажми на Логистку. Она подскажет, как проложить тропинку."
+ui.story.road.ask_advice,"Who can show me how to lay a path?","А кто покажет мне, как проложить тропинку?"
+ui.story.road.advice,"Press B to open Build and choose Path. Mark the gold tile by the nest, then press Enter to apply the plan. We'll bring the materials and finish the path.","Открой Стройку клавишей B и выбери тропинку. Отметь золотую клетку у муравейника, затем примени план клавишей Enter. Мы принесём материалы и достроим тропинку."
+ui.story.road.why_build,"Wait, you carry supplies and build, too?","Погоди, вы ещё и строите? Я думала, вы только грузы носите."
+ui.story.road.also_build,"We carry them to the site. And once we're there, it usually turns out there's nobody to do the building.","Доносим до стройки. А там обычно выясняется, что строить-то некому."
+ui.story.road.why_not_builders,"Then why aren't you called builders?","Так почему вас не зовут строителями?"
+ui.story.road.better_fed,"They'd feed builders better...","Строителей бы лучше кормили…"
+ui.chapter.board_ready,"Cargo loaded. Open the ship and choose Lead the queen aboard.","Припасы загружены. Открой корабль и выбери «Вести королеву на борт»."
+"ui.chapter.statue_blocks","What about the statue? Doesn't it block the way?","А статуя проход не перекрывает?"
+"ui.chapter.statue_whatever","Of course it does. It's a monument. They'll go around.","Перекрывает, конечно. Это же памятник. Обойдут."
+"ui.chapter.feast_expires","Feasts disappear after a while. Then she wants another one.","Пир скоро закончится, и она попросит ещё один."
+"ui.chapter.distraction","Feasts keep me amused. You wouldn't want your queen getting bored, would you?","Пиры меня веселят. Ты же не хочешь, чтобы твоя королева заскучала?"
+"ui.chapter.other_request","Now build another statue. Open Progression again.","А теперь поставь ещё одну статую. Снова открой Прогрессию."
+"ui.chapter.second_order","The Queen requested %s. Place it on the gold tile.","Заказ королевы — %s. Поставь постройку на золотую клетку."
+"ui.chapter.upgrade_request","Worker! Come explain what to do with the timber grove.","Рабочая! Подойди, объясни ей, что делать с лесом."
+"ui.chapter.worker_where","I should ask the Worker what this improvement is for.","Спрошу у Рабочей, зачем это улучшение."
+"ui.chapter.worker_called","Here. Open Talk below. I can explain why we need a woodcutting hut.","Я тут. Открой Разговоры внизу. Расскажу, зачем нам хижина дровосеков."
+"ui.chapter.ask_worker","Open Talk and select Worker to ask about production upgrades.","Открой Разговоры и нажми на Рабочую. Она расскажет, как улучшить добычу."
+"ui.chapter.worker_improvements","A woodcutting hut gives more of us room to work at a timber source, so we can bring more wood home. A quarry does the same for stone. Both go on sources we already have.","С хижиной дровосеков на вырубке смогут работать больше муравьёв и домой принесут больше древесины. С каменоломней так же, только для камня. Обе постройки ставят на уже существующие источники."
+"ui.chapter.worker_info","See the i button on each building card? It shows the description, cost, jobs and output. Handy to check before you spend anything.","Видишь кнопку i на карточке постройки? Там описание, цена, рабочие места и объём добычи. Можно всё проверить до того, как потратишь материалы."
+"ui.chapter.upgrade_reply","Instructions? We actually have those?","Инструкция? У нас и такое есть?"
+"ui.chapter.worker_upgrade_task","Yes. Open Build, find the woodcutting hut, check i, then improve a wood source.","Бывают. Открой стройку, найди хижину дровосеков, загляни в i и улучши источник дерева."
+"ui.storage.signed_request","Positive: receive goods. Negative: send goods to another nest. Counts down toward zero.","Плюс: получить. Минус: отправить в другой муравейник. Значение уменьшается по мере перевозки."
+ui.chapter.wait_export,"Order placed. Wait for the carriers to deliver 6 units of wood to another nest.","Заказ принят. Дождись, пока носильщики отвезут 6 единиц древесины в другой муравейник."
+"ui.chapter.infinite_claim","See that infinity symbol? That means the supplies will never run out, obviously. Build whatever I ask for.","Видишь знак бесконечности? Значит, запасы никогда не кончатся. Строй всё, что я попрошу."
+"ui.chapter.infinite_question","But she said we'd never run out. It even said so on the stock display.","Но она сказала, что запасы не кончатся. В запасах даже знак бесконечности стоял."
+"ui.chapter.finite_truth","She ordered that sign put there. These are the real figures. Almost nothing is left. The island deposits are finite too.","Она велела поставить этот значок. А вот настоящие цифры. Почти ничего не осталось. И залежи на острове тоже конечные."
+"ui.storage.unlimited","Supplies: ∞","Запасы: ∞"
+ui.chapter.demolition_wait,"Wait for the work on the marked tile to finish. Then remove the next highlighted structure.","Дождись завершения работ на отмеченной клетке. Затем убери следующую подсвеченную постройку."
+ui.story.controls.done,Done,Готово
+ui.play.saves,Saved games,Сохранения
+ui.play.new,New game,Новая игра
+ui.play.add,+ New game,+ Новая игра
+ui.play.campaign,Campaign,Кампания
+ui.play.endless,Endless,Бесконечно
+ui.play.waves,Enemy waves,Волны врагов
+ui.play.timer,Queen timer,Таймер королевы
+ui.play.start,Start,Начать
+ui.play.legacy,Previous save,Прежнее сохранение
+ui.play.island_saves,Island autosaves,Автосохранения по островам
+ui.play.island_number,Island %d,Остров %d
+ui.play.delete,Delete save,Удалить сохранение
+ui.play.confirm_delete,Delete this save and all its island snapshots?,Удалить это сохранение и снимки всех его островов?
+ui.play.delete_failed,Could not delete the save (%s).,Не удалось удалить сохранение (%s).
+ui.zero.skip_lines,"Skip lines","Пропустить реплики"
+ui.zero.military,"Scout","Скаут"
+ui.zero.spider,"Spider","Паук"
+ui.zero.old_stone,"Northern outcrop","Северный камень"
+ui.zero.finite_stone,"Distant quarry","Дальний камень"
+ui.zero.power,"I made you to entertain me. I meant to give you a little authority, but it was fiddly. So you get the whole colony. I'm keeping the crown.","Я создала тебя для развлечений. Хотела выдать тебе чуточку власти, но там столько возни. В общем, колония твоя. Корона моя."
+ui.zero.berries,"Another basket of berries. Anyone want to trade?","Ещё корзина ягод. Никто махнуться не хочет?"
+ui.zero.shortcut,"Look where their tracks lead. Berries every time. Nobody goes as far as the other stone deposit. Where would you lay a path?","Посмотри, куда ведут следы. Опять к ягодам. До дальней залежи камня никто не доходит. Где бы ты проложила тропинку?"
+ui.zero.navigation_goal,"Press N to see how long it takes to enter each tile, then N again for work priorities. Lower numbers come first. Zoom in to read them and press Esc to hide the layer.","Нажми N, чтобы увидеть время входа в каждую клетку, и ещё раз N, чтобы увидеть приоритеты работы. Чем меньше число, тем выше приоритет. Приблизь карту, чтобы прочесть числа. Esc скроет слой."
+ui.zero.stone_home,"I've taken the stone back to my nest. If you need it somewhere else, ask her.","Я отнесла камень к себе в муравейник. Если он нужен ещё где-то, это к ней."
+ui.zero.source_target,"We need stone at the west barracks. Place the order there and I'll find a store that has some to spare.","Камень нужен в западной казарме. Оформи заказ там, а я найду склад, который может поделиться."
+ui.zero.min_explain,"If stock falls below Min, the store calls for a delivery. At the store I'm taking from, I leave its Min behind.","Если запас падает ниже значения в поле Мин., склад заказывает доставку. Когда я забираю груз с другого склада, оставляю там его минимальный запас."
+ui.zero.max_explain,"Max is how much I bring the stock up to. Anything above Max can go to another store that's still below its own.","Поле Макс. показывает, до какого количества я пополняю запас. Излишки можно отвезти на другой склад, где запас ещё ниже максимума."
+ui.zero.once_explain,"For a single shipment, use Once. A positive number brings goods to this store. A negative number sends goods from here to another store.","Для разовой перевозки есть поле Однократно. Число с плюсом заказывает доставку сюда, с минусом — вывоз с этого склада на другой."
+ui.zero.order_delivered,"There, delivered. A little less at one store, a little more at the other.","Вот и довезла. На одном складе убыло, на другом прибавилось."
+ui.zero.wall_line,"A wall, about here. A queen ought to have something to stand in front of.","Поставь мне здесь стенку. У королевы должно быть что-нибудь за спиной, когда она позирует."
+ui.zero.road_order_goal,"Open Build (B) and choose Path. Fill the gap on the gold tile and press Enter to apply the plan.","Открой Стройку (B) и выбери тропинку. Отметь золотую клетку в разрыве и примени план клавишей Enter."
+ui.zero.wall_goal,Progression (T) → Requests. Place the wall on the gold tile and press Enter.,Прогрессия (T) → Запросы. Поставь стену на золотую клетку и нажми Enter.
+ui.zero.statues_line,"It looks bare over there. Put three statues of me by the stone. That way every angle is my good angle.","У камня как-то пусто. Поставь там три мои статуи. С какой стороны ни подойди, везде я в лучшем ракурсе."
+ui.zero.statues_instruction,"Open Progression and choose one of the three statue requests for each marked spot.","Открой Прогрессию. Выбери отдельный заказ на статую для каждой отмеченной клетки."
+ui.zero.statues_goal,"Open Progression (T), then Requests. Choose a statue, place it on an empty gold tile, and press Enter to confirm the plan. Do this for all three requests.","Открой Прогрессию (T) и перейди в Запросы. Выбери статую, поставь её на свободную золотую клетку и нажми Enter. Так нужно выполнить все три заказа."
+ui.zero.statue_price,"Check the prices. Each order needs a different mix of wood and stone.","Посмотри на цены. Для каждого заказа нужно разное количество дерева и камня."
+ui.zero.planner_shock,"Who put three statues in front of a working quarry? We needed that stone in the stores. Now it's up on pedestals.","Кто поставил три статуи перед работающей каменоломней? Этот камень нужен был на складе, а теперь стоит на постаментах."
+ui.zero.real_stock,"Her Majesty told me to put up that infinity symbol. Here's what we actually have. I'd set that stone aside for wall repairs.","Поставить знак бесконечности велела королева. Вот сколько у нас на самом деле. Этот камень я откладывала на ремонт стен."
+ui.zero.remove_wall_line,"See the three sections in the middle? Mark all three for demolition, then apply the plan together.","Видишь три секции стены посередине? Отметь все три на снос и примени план целиком."
+ui.zero.remove_wall_goal,"Open Build (B) to enter demolition mode. Mark all three highlighted wall sections and press Enter.","Открой Стройку (B), чтобы включить снос. Отметь три подсвеченные секции стены и нажми Enter."
+ui.zero.remove_statue_line,"Let's take down one statue. That'll open a way through. A carrier will bring the materials and dismantle it.","Разберём одну статую, чтобы освободить проход. Носильщик принесёт материалы и займётся разборкой."
+ui.zero.remove_statue_goal,"Open Build (B) to enter demolition mode. Mark one statue, press Enter, then wait for a carrier to take it down.","Открой Стройку (B), чтобы включить снос. Отметь одну статую, нажми Enter и дождись, пока носильщик её разберёт."
+ui.zero.caught,"Why am I one statue short? I was gone for one minute.","Где ещё одна моя статуя? Я же на минуту отошла."
+ui.zero.blocked,"Your statues blocked every way in. In all my years here, that deposit had never run out.","Твои статуи перекрыли все подходы. Сколько я здесь живу, камень в этой залежи ни разу не кончался."
+ui.zero.remove_source_line,"So the stone was in the way. Shu, remove it. Leave my statues where they are.","Значит, мешал камень. Шу, убери его. Остальных меня не трогай."
+ui.zero.remove_source_goal,"Open Build (B) to enter demolition mode. Mark the northern stone deposit and press Enter.","Открой Стройку (B), чтобы включить снос. Отметь северную залежь камня и нажми Enter."
+ui.zero.mentor_order,"On second thought, Planner, keep an eye on Shu. I can't spend all day explaining what I meant.","Вот ещё что. Управляющая, возьми Шу к себе. Я не могу весь день объяснять, что имела в виду."
+ui.zero.mentor_reply,"I've got two ledgers waiting. Come here a moment. Watch where they're going.","Мне ещё два склада сводить. Подойди на минутку. Посмотри, куда они идут."
+ui.zero.finite_explain,"That deposit can run out. Its card shows how much stone is left. It's a long walk back, too.","Камень в этой залежи может кончиться. В карточке видно, сколько его осталось. И обратно отсюда далеко идти."
+ui.zero.quarry_ask,"I need a fresh batch from that outcrop. I'll keep count in the ledger.","Мне нужна партия камня оттуда. Сколько добудут, я запишу."
+ui.zero.quarry_goal,"Build (B) → Path. Connect the gold tiles and press Enter. Drag with the middle mouse button to pan. Stone mined %d/%d.","В Стройке (B) выбери тропинку. Соедини золотые клетки и нажми Enter. Чтобы сдвинуть карту, потяни её средней кнопкой мыши. Добыто камня %d/%d."
+ui.zero.briefing,"For the inspection, I need a loaded barge at the eastern landing. I've set aside some supplies. You'll have to produce the rest.","К проверке нужна гружёная баржа у восточного причала. Часть припасов я отложила. Остальное придётся добыть."
+ui.zero.plan,"You can clear a passage straight through the yard, or take the longer road around the wall. Check what you can afford before you start knocking things down.","Можешь открыть проход через двор или обойти стену по старой дороге. Прежде чем сносить, посмотри, на что хватит запасов."
+ui.zero.load,"Once the barge is built, the carriers will load it. The east barracks is keeping some stone in reserve. We can only take what's above its Min.","Как только баржу построят, носильщики начнут её грузить. В восточной казарме часть камня держат про запас. Забрать можно только то, что сверх минимума."
+ui.zero.ship_goal,"Open Build (B) and choose Ship. Place the barge at the marked eastern landing and press Enter to apply the plan.","Открой Стройку (B) и выбери корабль. Поставь баржу у отмеченного восточного причала и примени план клавишей Enter."
+ui.zero.ship_done,"Barge built","Баржа построена"
+ui.zero.escape_road_goal,"Lay a continuous path from camp to the eastern landing.","Проложи непрерывную тропинку от лагеря до восточного причала."
+ui.zero.road_done,"The landing is connected","Дорога к причалу готова"
+ui.zero.report,"Something big is coming up to the west wall. Where's the guard?","К западной стене идёт что-то здоровое. Где караул?"
+ui.zero.watch,"I have three towers on the map.","На карте у меня три башни."
+ui.zero.no_watch,"I ran past all three. They're empty.","Я мимо всех трёх пробежала. Пустые."
+ui.zero.spider_first,"I smelled a crown.","Чую корону."
+ui.zero.spider_last,"Send out your queen.","Отдайте королеву."
+ui.zero.run,"Shu. The barge. Now.","Шу. На баржу. Сейчас."
+ui.zero.board_goal,"Open the loaded barge and choose Lead the queen aboard. She will follow the path to board it.","Открой гружёную баржу и выбери «Вести королеву на борт». Королева дойдёт до баржи по тропинке."
+ui.zero.on_board,"All aboard. I checked.","Все на борту. Я проверила."
+ui.zero.leave,"Well, at least I told you to build that path.","Ну вот. Хорошо, что я велела тебе проложить тропинку."
+ui.zero.check_goal,"Check the current objective.","Сверься с текущей задачей."
+ui.zero.work_topic,I pick a job I can reach. A quicker trip gives it higher priority. I carry what I gather back to my nest.,"Я выбираю работу, до которой могу добраться. Чем быстрее путь, тем выше приоритет. Всё, что добуду, несу домой."
+ui.zero.order_question,"How much would each gift cost us?","А сколько припасов нужно на каждый подарок?"
+ui.zero.stone_question,"Why are they still bringing berries? Where are we getting stone now?","Почему все так и носят ягоды? Откуда теперь брать камень?"
+ui.zero.worker_upgrades,"Yes. See the marked timber and stone? Mark a woodcutting hut on the timber and a quarry on the stone in the same plan.","Бывают. Видишь отмеченные лес и камень? Отметь хижину дровосеков на лесном участке, а каменоломню — на камне. Внеси обе постройки в один план."
+ui.zero.upgrades_goal,"In Build (B), place a Woodcutting Hut on the marked timber source and a Quarry on the marked stone. Press Enter to apply the plan.","В Стройке (B) поставь хижину дровосеков на отмеченный участок древесины, а каменоломню — на отмеченную залежь камня. Примени план клавишей Enter."
+ui.zero.sawmill_upgrade_goal,"Place a Woodcutting Hut on the marked timber source and press Enter to apply the plan.","Поставь хижину дровосеков на отмеченный участок древесины и примени план клавишей Enter."
+ui.zero.quarry_upgrade_goal,"Place a Quarry on the marked stone deposit and press Enter to apply the plan.","Поставь каменоломню на отмеченную залежь камня и примени план клавишей Enter."
+ui.zero.set_max,"Open the west barracks. Under Orders, find Stone. Set Max to %d first, then Min to %d.","Открой западную казарму и найди строку Камень в разделе Заказы. В поле Макс. поставь %d, затем в поле Мин. поставь %d."
+ui.zero.set_min,"Now set Min to %d. When stock drops below it, the store requests a delivery.","Теперь поставь %d в поле Мин. Если камня меньше этого числа, склад закажет доставку."
+ui.zero.wait_transfer,Order placed. Waiting for pickup. Check the route and carrier range if it takes too long.,"Заказ принят. Камень ещё не забрали. Если долго ждёшь, проверь путь и зону работы носильщиков."
+ui.zero.reserve_hint,"Stone staying in storage? Check Min at the east barracks.","Камень остаётся на складе? Проверь, какое значение стоит в поле Мин. в восточной казарме."
+ui.zero.housing,"If the walk is still too long, build barracks near the deposit. The crew will live there. For a bigger store and more room to hire, build a base nest. It goes up instantly and costs regalia.","Если идти всё ещё далеко, поставь казарму у залежи. Там будут жить рабочие. Если нужен склад побольше и места для найма, поставь базовый муравейник. Он строится сразу за регалии."
+ui.zero.opening_courier,"While Her Majesty was deciding on a name, I marked the gap in the road to the canteen. Confirm the plan and we'll build it.","Пока Её Величество выбирала имя, я отметила разрыв на дороге к столовой. Утверди план, а мы построим."
+ui.zero.opening_road_hint,"Open Build (B) and choose Path. Fill the gap on the marked tile and apply the plan. Drag the map to pan, scroll to zoom, and press Space to pause.","Открой Стройку (B), выбери тропинку и заполни разрыв на отмеченной клетке. Примени план. Карту можно перетаскивать мышью, масштаб менять колёсиком, а игру ставить на паузу пробелом."
+ui.zero.opening_stock,"Shu, look at the stores. That infinity sign was Her Majesty's idea. The old quarry is closing, and there's only so much stone at the eastern outcrop.","Шу, посмотри на склады. Знак бесконечности придумала Её Величество. Старую выработку закрывают, а на востоке камень рано или поздно кончится."
+ui.zero.opening_barge,"I want an emergency barge at the eastern landing. Get food, wood and stone aboard. The Queen will need a road all the way to it.","У восточного причала нужна запасная баржа. Собери на ней еду, дерево и камень. Королеве понадобится дорога до самого причала."
+ui.zero.opening_supply,"Workers bring what they gather home. We carriers take it from the stores to construction sites and the barge. Click a nest to see who's there and what's in stock.","Рабочие несут добычу домой. Мы, носильщики, возим её со складов на стройки и на баржу. Нажми на муравейник, чтобы посмотреть, кто там живёт и что лежит на складе."
+ui.zero.opening_ready,"The yard's yours, Shu. Try whatever makes the work easier. Call me when the barge is loaded and you're ready to show the Queen.","Теперь двор в твоём распоряжении, Шу. Устраивай хозяйство как тебе удобно. Позови меня, когда загрузишь баржу и захочешь показать её королеве."
+ui.zero.preparation_ready,"The barge is loaded and the path to the landing is ready. Keep building if you like, or click Call the Planner.","Баржа загружена, тропинка до причала готова. Можешь ещё похозяйничать или нажать кнопку Позвать управляющую."
+ui.zero.preparation_ship_hint,"Load the barge and finish the path to the landing. Then you can call the Planner.","Загрузи баржу и дострой тропинку до причала. Тогда сможешь позвать управляющую."
+ui.zero.call_planner,Call the Planner,Позвать управляющую
+ui.zero.execution_report,"The barge has enough supplies for an evacuation. But if your next commission uses up what's left in the stores, we won't have enough to repair the walls.","Для эвакуации припасов на барже хватит. Но если отдать оставшиеся запасы на ваш следующий заказ, стены чинить будет нечем."
+ui.zero.execution_accusation,"I asked you to keep the books. Who told you to cross out my orders?","Я велела тебе вести ведомости. Кто позволил вычёркивать из них мои заказы?"
+ui.zero.execution_answer,"Walk the western wall with me. I'll show you where the cracks are widening.","Пройдёмте вдоль западной стены. Я покажу, где трещины стали шире."
+ui.zero.execution_aftermath,"Shu, the guards just came back. They carried out the sentence at the west gate.","Шу, стража вернулась. Приговор исполнили у западных ворот."
+ui.zero.execution_ledger,"Bring her ledger aboard. If we have to start over, I want to know what really happened here.","Возьми её ведомость на баржу. Если придётся начинать заново, я хочу знать, что здесь произошло на самом деле."
+ui.campaign.supply.title,Sheltered Bay,Тихая бухта
+ui.campaign.tribute.title,Island of Tributes,Остров податей
+ui.campaign.crown.title,Crown Reach,Королевский мыс
+ui.campaign.supply.objective,Prepare food for the voyage and choose extra cargo.,Приготовьте еду на дорогу и выберите дополнительный груз.
+ui.campaign.tribute.objective,"Fulfil the Queen's demands before the time runs out.","Выполните требования королевы до истечения срока."
+ui.campaign.crown.objective,Hold the nest against the spiders. The Courier has the ledger.,Переживите набеги пауков. У Логистки ведомость Управляющей.
+ui.campaign.reveal,Hear the Courier,Выслушать Логистку
+ui.campaign.final_routes,Progression → Upgrades. Assault needs warriors (%d/%d). Plot needs a road to the blue marker.,"Прогрессия → Улучшения. Штурм требует воинов (%d/%d), заговор — дороги к синей метке."
+ui.campaign.assault_action,Order the assault,Начать штурм
+ui.campaign.plot_action,Invite the Queen,Позвать королеву
+ui.campaign.assault_active,The warriors are marching on the Queen.,Воины идут к королеве.
+ui.campaign.plot_active,The Queen is walking to the meeting.,Королева идёт к месту встречи.
+ui.campaign.regroup,Call off the meeting,Отменить встречу
+ui.campaign.rendezvous,Show the meeting place,Показать место встречи
+ui.campaign.upgrade.assault,Storm the royal residence,Штурм резиденции
+ui.campaign.upgrade.plot,Conspire with the Spider,Сговор с Пауком
+ui.campaign.unlock_island,Island %d,Остров %d
+ui.campaign.unlock_build,Build %d × %s on this island,Постройте на этом острове %d × %s
+ui.campaign.victory,Campaign victory,Кампания пройдена
+ui.campaign.victory_detail,The Queen is dead. The colony is free.,Королева мертва. Колония свободна.
+ui.campaign.retry_finale,Replay the finale,Переиграть финал
+ui.campaign.retry_island,Retry the island,Переиграть остров
+ui.campaign.story.bay_courier,"We reached a quiet shore. I'll mark the timber and the stone. What we pack here will shape the next landing.","Добрались до тихого берега. Я отмечу лес и камень. От нашего груза зависит, с чего начнём на следующем острове."
+ui.campaign.story.bay_worker,"Let the colony eat first. I'll work where the roads end.","Сначала накормим колонию. Я начну работать там, где заканчиваются дороги."
+ui.campaign.story.bay_queen,I’m taking a nap. Wake me when you’ve found a shore worthy of my palace.,"Пойду вздремну. Разбудите, когда найдёте берег, достойный моего дворца."
+ui.campaign.story.tribute_queen,"See the sand, Jesty? Each monument earns a little more. When the last grain falls, you’ll join your predecessor.","Видишь песок, Шути? За каждый памятник досыплю ещё немного. Упадёт последняя песчинка — отправишься вслед за Управляющей."
+ui.campaign.story.tribute_worker,"That's the stone we needed for our own work. If we give it up we will have to reopen the quarry.","Этот камень нужен нам для своей стройки. Если отдадим его, придётся снова идти в карьер."
+ui.campaign.story.tribute_courier,Her Majesty gets fickle after her first present. A feast might change her mind about an order. It won’t slow the sand.,После первого подарка Её Величество капризничает. За пиром она может передумать и сменить заказ. Только песок всё равно сыплется.
+ui.campaign.story.cape_queen,"I will choose what we build here. Send the Courier away.","Я сама решу, что мы здесь построим. Отошлите Логистку."
+ui.campaign.story.cape_courier,"The spiders are back. As soon as the palace guard rushes to the shore, we’ll have our chance. I’ve got the ledger.","Пауки вернулись. Когда дворцовая стража уйдёт на берег, у нас появится шанс. Ведомость у меня."
+ui.campaign.story.records,"There was enough for everyone until she took it for the monuments. The same thing happened on the first shore.","Всем хватало, пока она не забрала запасы на памятники. На первом берегу было то же самое."
+ui.campaign.story.spider_offer,"We want our river back. When the guard leaves, invite her to the blue stone. I’ll meet her there.","Мы хотим вернуть свою реку. Когда стража уйдёт, пригласи королеву к синему камню. Я её там встречу."
+ui.campaign.story.military_offer,Or we can take the gate ourselves. I’ve left my helmet with the little ones. They sleep better in it.,А можем сами взять ворота. Каску я малышкам оставила. Они в ней лучше спят.
+ui.campaign.story.heir,She made me to build her a palace. I know every way in.,Она слепила меня строить дворцы. Я знаю в них каждый вход.
+ui.campaign.story.assault_end,"The Queen has fallen. The road to the settlement is open again.","Королева пала. Дорога в поселение снова открыта."
+ui.campaign.story.worker_end,"We can use what is left to feed and house our own colony.","Теперь на оставшиеся запасы можно накормить колонию и построить жильё."
+ui.campaign.story.plot_end,"We kept our word. The Queen is dead and the guard has left the cape.","Мы сдержали слово. Королева мертва. Охрана ушла с мыса."
+ui.campaign.story.courier_end,"For the first time I can write down what is actually in the stores.","Впервые я могу записать в ведомость то, что на самом деле лежит на складах."
+ui.campaign.story.final_word,"Put the paper hat on the water. When the river runs again, it’ll be our first boat.","Пустим бумажную шапочку по воде. Когда вернём реку, это будет наш первый кораблик."
+ui.campaign.story.queen_topic,This colony still answers to me.,Эта колония всё ещё подчиняется мне.
+ui.campaign.story.courier_topic,I can help you trace the cargo and the orders.,Я помогу разобраться с грузом и приказами.
+ui.campaign.story.worker_topic,Keep the workers supplied before opening another site.,"Снабди рабочих, прежде чем открывать новую стройку."
+ui.campaign.story.bay_worker_progression,"Have a look in Progression (T). You can buy new building plans in the Upgrades tab.",Загляни в «Прогрессию» (T). Во вкладке «Улучшения» можно купить новые чертежи.
+ui.campaign.story.bay_worker_woodcutters,"Try the Woodcutting Hut. Build it on a timber source, and there'll be more wood to gather there.","Начни с хижины дровосеков. Построй её на участке древесины, и запас дерева на нём увеличится."
+ui.campaign.story.military_topic,Warriors need food and an open route to their target.,Воинам нужна еда и открытая дорога к цели.
+ui.campaign.story.spider_topic,Join the blue marker to her road and I'll handle the guard.,"Соедини синюю метку с её дорогой, и я отвлеку охрану."
+ui.campaign.load,Load %s %d/%d,Погрузить %s %d/%d
+ui.campaign.ready_to_sail,Ready to sail,Готовы к отплытию
+ui.campaign.next_chapter,Next chapter · Island %d,Следующая глава · Остров %d
+ui.campaign.carry_over,The cargo and permanent upgrades travel with the colony.,Груз и постоянные улучшения перейдут на следующий остров.
+ui.campaign.sail,Sail to Crown Reach,Отплыть к Королевскому мысу
+ui.construction.category.feast,Feast,Пир
+ui.construction.feast_unlock,Feast unlocks at royal tier %d,Пир открывается на %d-м тире королевы
+ui.task.replace_order,Replace · %d,Заменить · %d
+ui.task.replace_order_hint,Build feasts to earn stars. Spend stars to draw a new order from the current tier.,Стройте пиры и получайте звёзды. За звёзды можно взять новый заказ текущего тира.
+ui.campaign.refusal_detail,A feast offered to the Queen in exchange for a different order.,Пир для королевы в обмен на другой заказ.
+ui.campaign.order_refused,The Queen issued a different order.,Королева выдала другой заказ.
+ui.campaign.royal_protected,The Queen forbids dismantling a commissioned building.,Королева запрещает сносить заказанную постройку.
+ui.campaign.supplies,%s %d/%d,%s %d/%d
+ui.campaign.tribute.wayside_effigy,Roadside effigy,Путевое изваяние
+ui.campaign.tribute.wayside_effigy.detail,An effigy to greet the Queen on every walk.,Изваяние приветствует королеву на каждой прогулке.
+ui.campaign.tribute.gilded_plinth,Gilded plinth,Позолоченный постамент
+ui.campaign.tribute.gilded_plinth.detail,The Queen expects offerings at the plinth.,У постамента ждут подношений для королевы.
+ui.campaign.tribute.parade_square,Parade square,Парадная площадь
+ui.campaign.tribute.parade_square.detail,Room for a parade and the Queen's inspection.,Здесь будут проходить парады и королевские смотры.
+ui.campaign.tribute.banquet_pavilion,Feasting pavilion,Павильон для приёмов
+ui.campaign.tribute.banquet_pavilion.detail,A private pavilion for royal guests.,Павильон для гостей королевы.
+ui.campaign.tribute.royal_gallery,Portrait gallery,Галерея портретов
+ui.campaign.tribute.royal_gallery.detail,A gallery of portraits of the same monarch.,Галерея портретов одной и той же королевы.
+ui.campaign.tribute.crown_obelisk,Crown obelisk,Обелиск короны
+ui.campaign.tribute.crown_obelisk.detail,The polished crown is meant to be seen from offshore.,Полированную корону должно быть видно с воды.
+ui.campaign.tribute.procession_gate,Procession arch,Триумфальная арка
+ui.campaign.tribute.procession_gate.detail,The arch gives royal processions a place to start.,От этой арки начинаются королевские шествия.
+ui.campaign.tribute.royal_mausoleum,Royal mausoleum,Королевский мавзолей
+ui.campaign.tribute.royal_mausoleum.detail,A mausoleum the Queen expects to inspect herself.,Королева желает лично осмотреть свой будущий мавзолей.
+ui.campaign.tribute.vanity_pavilion,Hall of vanity,Зал тщеславия
+ui.campaign.tribute.vanity_pavilion.detail,A hall dedicated to the Queen's titles.,Зал посвящён титулам королевы.
+ui.campaign.detail.pressure,Commission timer speed +%s%%,Заказная постройка ускоряет таймер на %s%%
+ui.campaign.detail.ant_slowdown,Ant movement speed −%s%%,Скорость муравьёв −%s%%
+ui.campaign.detail.ant_walk_energy_saving,Satiety spent per second while walking −%s%%,Расход сытости в секунду при ходьбе −%s%%
+ui.building.destruction_time,If destroyed the countdown loses %s seconds.,При уничтожении с таймера снимется %s с.
+ui.building.destruction_effects_end,If destroyed its effects end.,При уничтожении эффекты постройки исчезнут.
+ui.campaign.detail.lost_crowns,Destruction costs %d regalia. If the treasury falls short you lose immediately.,"Уничтожение стоит %d регалий. Если их не хватит, матч сразу закончится поражением."
+ui.honour.statue,"Progression (T) → Requests. Choose the effigy, click the marked path and confirm with Enter.","Прогрессия (T) → Запросы. Выбери изваяние, нажми на отмеченную тропу и подтверди стройку клавишей Enter."
+ui.honour.clearance,"Construction (B) → Demolish. Mark the effigy. Enter applies a plan, right-click removes a mark.","Стройка (B) → Снос. Отметь изваяние. Enter применяет план, правая кнопка мыши снимает отметку."
+ui.honour.orders,Two requests remain. A canteen near the eastern vein helps workers get home. N shows their range and food budget.,Осталось два запроса. Столовая у восточной жилы поможет рабочим вернуться домой. Клавиша N показывает дальность и сытость.
+ui.honour.boat_wait,"The barge is moored at the quay.","Баржа стоит у причала."
+ui.honour.load,"Load the barge. Carriers collect supplies from reachable stores.","Загрузи баржу. Носильщицы берут припасы с доступных складов."
+ui.honour.road,Clear the old wall and finish the road to the quay. The Queen needs a continuous path.,Снеси старую стену и дострой дорогу до причала. Королеве нужен непрерывный путь.
+ui.honour.sail,"Ready to depart. Open the barge and choose Lead the queen aboard.","Всё готово. Открой баржу и выбери «Вести королеву на борт»."
+ui.honour.boarding,"The Queen is on her way to the quay.","Королева идёт к причалу."
+ui.honour.story.intro_1,"Two little feet at the bottom, two little hands at the top... The rest of the dough is for your bow. Done! Open your eyes.","Так, две лапки снизу, две сверху… Остальное тесто уйдёт на бантик. Готово! Открывай глазки."
+ui.honour.story.intro_2,"What am I?","А что я такое?"
+ui.honour.story.intro_3,I made you for the lovely things. Monuments in my honour. Fountains in my honour. And feasts! I do love a feast.,"Я тебя слепила для красоты. Будешь ставить памятники в мою честь, фонтаны в мою честь… Ой, а ещё пиры! Обожаю пиры."
+ui.honour.story.intro_4,"What about that gallery?","А вон та галерея?"
+ui.honour.story.intro_5,"Oh, I gave myself that. One snap and there it was. I hadn't even closed my eyes.","Ой, я её сама себе подарила. Щёлкнула, и готово. Даже глаза закрыть не успела."
+ui.honour.story.intro_6,"How do I snap like that?","А мне как щёлкнуть?"
+ui.honour.story.intro_7,Who runs the nest? Ask the ants. I tried it once. They woke me up before noon.,Кто управляет муравейником? У муравьёв спроси. Я как-то попробовала. Они меня до полудня разбудили.
+ui.honour.story.intro_8,"What should I ask for?","Что попросить?"
+ui.honour.story.intro_9,"Build whatever you want. Wood, stone, as much as you like. We'll never run out.","Делай что хочешь. Дерева, камня — сколько угодно. У нас этого добра никогда не кончится."
+ui.honour.story.intro_10,"Put my statue right on that path. I'll open my window in the morning and see myself. Curl the ends of the antennae, like this.","А статую поставь прямо на той тропинке. Утром открою окно и сразу увижу себя. Усики загни на концах, вот так."
+ui.honour.story.stocks_1,"Is that your statue in the middle of the road to the quarry?","Это твоя статуя посреди дороги на каменоломню?"
+ui.honour.story.stocks_2,"The Queen wanted to see it from her window. Why?","Королева хотела видеть её из окна. А что?"
+ui.honour.story.stocks_3,"I came to show you how much stone you took. Here. These are the latest stock counts.","Хотела показать, сколько камня вы взяли. На, держи. Тут остатки по складам."
+ui.honour.story.stocks_4,"But the Queen said we had an endless supply of stone. She said we'd never run out.","Но королева сказала, что камня у нас бесконечно много и он никогда не кончится."
+ui.honour.story.stocks_5,"She also thought this was a garden path. See what's left of the stone? And this is the food.","Она и эту тропу принимала за садовую. Смотри, вот сколько камня осталось, а вот сколько еды."
+ui.honour.story.stocks_6,"I'm from the east bank. I came to get lunch for my crew. Do I have to carry it all the way around again?","Я с востока. За обедом для своих пришла. С полным грузом опять по низу обходить?"
+ui.honour.story.stocks_7,"Hang on. Shu, take down the old partitions by the store. See what else we can spare. The shortest route is straight through where you're standing.","Погоди. Шу, посноси старые перегородки у склада. Глянь, чем ещё можно пожертвовать. Если освободишь саму тропу, ходить будет быстрее всего."
+ui.honour.story.miracle_1,"Shu! Why are you taking a swing at me?","Шу! Ты это зачем на меня замахнулась?"
+ui.honour.story.miracle_2,"The statue blocks the quarry road. I was trying to clear the way.","Статуя закрыла дорогу на каменоломню. Я хотела освободить проход."
+ui.honour.story.miracle_3,"You even made me taller. I'll have to stand on tiptoe whenever you look at me. And you want to take her down?","Ты даже сделала меня выше. Теперь мне придётся вставать на цыпочки, когда ты на меня смотришь. А ты её сносить."
+ui.honour.story.miracle_4,"Oh, some little path. I can't even see it from my window. Would that rock up there do?","Ой, тропа какая-то. Я же её из окна даже не вижу. Вон тот камень наверху вам подойдёт?"
+ui.honour.story.miracle_5,"It's a whole vein, but nobody can get to it...","Там целая жила, только к ней никто не может…"
+ui.honour.story.miracle_6,"Snap. Now it's down there. Leave my statue alone or I'll have to make a new Shu.","Щёлк. Теперь внизу. Мою статую больше не трогай. А то надо будет лепить новую Шу."
+ui.honour.story.miracle_7,"Then what do we do with all this stone?","А с этим камнем что делать?"
+ui.honour.story.miracle_8,"A plinth. And a parade square beside it, so they can see me from far away. They gave you crowns, didn't they? Go make it pretty.","На постамент его. И площадь рядом, чтобы меня было видно издалека. Тебе же дали короны? Вот и сделай красиво."
+ui.honour.story.miracle_9,Set aside crowns for a canteen if you need one. A quarry gets more stone out of the same vein. The rest is up to you.,"Если решишь строить столовую, прибереги на неё короны. А каменоломня даст больше камня из той же жилы. Дальше решай сама."
+ui.honour.story.miracle_10,"Think the workers will go to this vein?","Думаешь, рабочие теперь пойдут к этой жиле?"
+ui.honour.story.miracle_11,"I live in the east barracks. I can reach the vein, but I’ll faint on my way back to lunch.","Я из восточной казармы. До жилы дойду, а на обратном пути к обеду свалюсь."
+ui.honour.story.miracle_12,A canteen on the east bank would change that. A shorter road could work too.,"Была бы столовая на восточном берегу, успела бы. А можно сократить путь дорогой."
+ui.honour.story.miracle_13,"The Queen moved the stone. We still have to figure out how to get it home.","Камень-то королева подвинула. Как нам его отсюда таскать, разбираемся мы."
+ui.honour.story.feast_1,"Well? Which one of us is real?","Ну? Которая из нас настоящая?"
+ui.honour.story.feast_2,"The one who keeps asking.","Та, которая уже третий раз спрашивает."
+ui.honour.story.feast_3,"Cheeky! I'll sit here while you make me a fountain. See me up at the top with a little jug, pouring water over everybody!","Ах ты! Ладно, теперь я посижу, а вы пока сделайте мне фонтан. Смотрите, я там наверху с кувшинчиком, и из него прямо на всех льётся вода!"
+ui.honour.story.feast_4,"Where will the water come from?","А воду откуда взять?"
+ui.honour.story.feast_5,"That waterfall below my balcony. It always helped me get to sleep.","Да вон из того водопада под моим балконом. Я под него так хорошо засыпала."
+ui.honour.story.feast_6,"Your Majesty, the waterfall is gone.","Ваше Величество, водопада больше нет."
+ui.honour.story.feast_7,"Where did it go?","Куда он делся?"
+ui.honour.story.feast_8,"When we took stone for the palace, we broke through the riverbed. The water drained underground. We walk through there now.","Когда брали камень на дворец, пробили дно реки. Вся вода ушла под землю. Мы теперь по руслу ходим."
+ui.honour.story.feast_9,You ruined my waterfall. Come closer. I’ll carry out the sentence myself.,Ты испортила мне водопад. Подойди поближе. Я сама тебя казню.
+ui.honour.story.feast_10,You killed her. She was standing right here.,Ты её убила. Она же вот здесь стояла.
+ui.honour.story.feast_11,And now you’re in charge. When we start on my new palace I’ll turn the hourglass. Miss a deadline and you’re next.,"А теперь управляешь ты. Начнём новый дворец — переверну часы. Не успеешь с моими подарками, казню и тебя."
+ui.honour.story.feast_12,"I meant to speak up for her. By the time I caught up with the Queen, she was asleep.","Я хотела попросить за неё. Пока шла за королевой, она уже уснула."
+ui.honour.story.feast_13,"Too late. They executed her.","Поздно. Её казнили."
+ui.honour.story.feast_14,"What have you got there?","А это у тебя что?"
+ui.honour.story.feast_15,"Here. Her paper hat. I'll tuck it into the ledger to mark the page.","Вот её бумажная шапочка. Вложу её в ведомость вместо закладки."
+ui.honour.story.feast_16,"I'll do it.","Давай я."
+ui.honour.story.feast_17,"Shu, you just snapped your fingers and the crack closed. Is that dough on your hands? Where did you get it?","Шу, ты щёлкнула, и трещина затянулась. Это у тебя на лапках тесто? Откуда оно?"
+ui.honour.story.feast_18,"It's the same stuff my bow is made of.","Из него же сделан мой бантик."
+ui.honour.story.feast_19,"The Queen was made of the very same dough. You can build with a snap, too. That makes you her heir.","Из такого же теста слепили королеву. И ты тоже умеешь строить одним щелчком. Шу, ты её наследница."
+ui.honour.story.feast_20,"Why keep it?","А зачем его хранить?"
+ui.honour.story.feast_21,"When we’re strong enough, you could take her throne. We’d finally get to build something of our own.","Когда наберёмся сил, ты сможешь свергнуть её. Тогда мы наконец построим что-нибудь для себя."
+ui.honour.story.feast_22,"Everybody here? I’ve got two little ones asleep in my helmet. Quiet voices, please.",Все здесь? У меня в каске две малышки уснули. Давайте тихонечко.
+ui.honour.story.feast_23,"Everyone's here. What's happening by the wall?","Все тут. Что там, у стены?"
+ui.honour.story.feast_24,"The spiders are back. Every island we strip bare costs them a home. This time one came up the dry riverbed and asked where the Queen was.","Пауки вернулись. Мы на каждом острове срываем холмы под дворец и оставляем их без дома. На этот раз один пришёл по сухому руслу и спросил, где королева."
+ui.honour.story.feast_25,"And you showed him where to find her?","И ты показала ему, где её искать?"
+ui.honour.story.feast_26,"I pointed him toward the statue. With luck, he'll waste time looking for the Queen in the square.","Я указала ему на статую. Пусть поищет королеву на площади — вдруг выиграем время."
+ui.honour.story.feast_27,"Get the Queen onto the barge. I'll get everyone from the west bank and check them off in the ledger.","Ведите королеву на баржу. Я заберу всех с западного берега и сверю имена по ведомости."
+ui.honour.story.boarding_1,"My statue! What if he chips her nose? Oh, never mind. We’ll make a bigger one on the next island.","Моя статуя! А если он ей нос отколет? А, ладно. На следующем острове поставим побольше."
+ui.honour.story.boarding_2,Carriers are loading the barge. Her Majesty only walks on roads. There’s an old wall across hers and a gap by the quay.,"Носильщики грузят баржу. Её Величество ходит только по дорогам. Поперёк её дороги стоит старая стена, а у причала не хватает нескольких плит."
+ui.honour.story.boarding_3,We’ll stay in Sheltered Bay while we gather supplies. No palace there. No hourglass either.,"Переждём в Тихой бухте, наберём припасов. Там пока ни дворца, ни часов."
+ui.honour.story.at_sea_1,"Look, you can see the square so well from the water. I can pick out our white vein from here.","Смотри, с моря вон как хорошо площадь видно. Даже отсюда узнаю нашу белую жилу."
+ui.honour.story.at_sea_2,"Which one?","Какую?"
+ui.honour.story.at_sea_3,"That stripe across the stones. It used to run down the hillside from our home to the water.","Вон та полоска поперёк. Раньше она по склону шла, от нашего дома до самой воды."
+ui.honour.story.at_sea_4,"Shu, I've added the west bank. Where shall I put the ledger?","Шу, я западных вписала. Куда теперь ведомость?"
+ui.honour.story.at_sea_5,"Keep it. First thing ashore, we'll decide where everybody eats.","Оставь у себя. На берегу первым делом решим, где все будут есть."
+ui.honour.story.at_sea_6,"Shu! Can you see that past the woods?","Шу-у! Видишь, там, за лесом?"
+ui.honour.story.at_sea_7,"I see it. A waterfall.","Вижу. Водопад."
+ui.honour.story.at_sea_8,"That's how high I want my little jug!","Вот такой высоты я и хочу кувшинчик!"
+ui.honour.camera,"Zoom in with the wheel or +. Pan with WASD, arrows or a mouse drag. Space pauses the colony.","Приблизь карту колёсиком или кнопкой +. Сдвинь камеру мышью, WASD или стрелками. Пробел ставит игру на паузу."
+ui.honour.recruit,"Click the marked nest. Under Ants, recruit a carrier for food. Carriers deliver supplies and build.","Нажми на отмеченный муравейник. Во вкладке Муравьи найми носильщика за еду. Носильщики возят грузы и строят."
+ui.honour.story.work,"I pick a free job near home. A fast road helps, a crowd slows me down. I need enough food in me to work, haul it back and reach a canteen.","Я сама ищу свободную работу в округе. По дороге быстрее, в толпе дольше. Сытости должно хватить на работу, путь домой с грузом и до столовой."
+ui.honour.story.stores,"We take the harvest home. Carriers move it between stores. Under Orders, Min calls for a refill, Max sets the target. A positive Once brings a single shipment.","Добычу несём домой. Между складами груз возят носильщики. В Заказах склад просит пополнить запас до максимума, когда тот падает ниже минимума. Положительное число в поле Однократно заказывает разовую доставку сюда."
+ui.honour.story.last_words,"Shu, the ledger! The names on the last page are—","Шу, ведомость! На последней странице имена тех, кто…"
+ui.campaign.diversion,Raids until the guard leaves  ·  %d,До ухода стражи осталось волн  ·  %d
+ui.campaign.tribute.stage,Tier %d/%d  ·  Requests %d/%d,Уровень %d/%d  ·  Запросы %d/%d
+ui.campaign.tribute.fulfilled,The palace is complete. The Queen has put away the hourglass.,Дворец достроен. Королева убрала часы.
+ui.campaign.execution,The last grain fell. The Queen executed Jesty.,Упала последняя песчинка. Королева казнила Шути.
+ui.zero.gifts,A statue for the Queen,Статуя для королевы
+ui.zero.road_advice,"Her Majesty wants the path to the canteen finished. In Build, hover over a card to see its name. Choose Path and mark the gap by the nest. Apply the plan and we'll bring the materials.","Её Величество велела достроить тропинку к столовой. В Стройке наведи курсор на карточку, чтобы увидеть название. Выбери тропинку и отметь разрыв у муравейника. Примени план, а мы принесём материалы."
+ui.zero.choice,"I want a statue of myself. A little one will do, but I'll pay more for a grand one.","Хочу свою статую. Подойдёт и маленькая, но за большую я заплачу больше."
+ui.zero.gift_cost,"Both take stone and wood. Either statue makes our ants walk more slowly. They use less energy on the move, especially with the grand statue. You can compare the details on the cards.","Для обеих нужны камень и древесина. С любой из них муравьи ходят медленнее, зато в пути позже проголодаются. Большая статуя сильнее снижает расход сытости. Сравни параметры на карточках."
+ui.zero.gift_goal,"Open Progression (T) → Requests. In A statue for the Queen, choose a statue. Place it on either gold tile and press Enter.","Открой Прогрессию (T) и перейди в Запросы. В заказе «Статуя для королевы» выбери статую. Поставь её на любую из двух золотых клеток и нажми Enter."
+ui.zero.compact_statue,Small statue,Малая статуя
+ui.zero.compact_statue.detail,A small statue of the Queen that blocks the tile it stands on.,Малая статуя королевы перекрывает проход через занятую клетку.
+ui.zero.grand_statue,Grand statue,Большая статуя
+ui.zero.grand_statue.detail,A grand statue of the Queen that blocks two tiles.,Большая статуя королевы перекрывает проход через две клетки.
+ui.zero.other_request,"Now give me the one you didn't pick. A queen needs variety.","А теперь подари мне то, что не выбрала в первый раз. Королеве нужно разнообразие."
+ui.zero.next_goal,"Open Progression (T), then Requests. The Queen requested %s. Place it on the gold tile and press Enter.","Открой Прогрессию (T) и перейди в Запросы. Заказ королевы — %s. Поставь постройку на золотую клетку и нажми Enter."
+ui.zero.plan_accepted,Plan confirmed. Watch the carriers bring materials and finish construction.,План принят. Проследи за носильщиками. Они доставят материалы и закончат стройку.
+ui.zero.more_hands,"That was lovely. I want more! Ask the Worker how we can get more wood and stone.","Чудесно. Хочу ещё! Спроси у Рабочей, как нам добывать больше древесины и камня."
+ui.zero.hire,"Short of hands? Click a nest and open the Ants tab. You can hire workers and carriers there for food.","Лапок не хватает? Нажми на муравейник и открой вкладку Муравьи. Там за пищу можно нанять рабочих и носильщиков."
+ui.zero.fountain,"The wall can wait. I want a fountain. Picture me up there with a little jug, pouring water over everyone!","Стена подождёт. Хочу фонтан. Представь, я там наверху с кувшинчиком, и из него прямо на всех льётся вода!"
+ui.zero.quarry_wait,"Path ready. Wait for the workers to mine stone (%d/%d). A nest near the deposit shortens the walk.","Тропинка готова. Дождись, пока рабочие добудут камень (%d/%d). Муравейник у залежи сократит им путь."
+ui.zero.camera_intro,"Hold the left mouse button and drag the map, or move it with WASD. Then zoom in with the mouse wheel. Go on, get a good look at me.","Зажми левую кнопку мыши и потяни карту или сдвинь её клавишами WASD. Потом приблизь колёсиком. Ну же, рассмотри меня хорошенько."
+ui.zero.camera_goal,"%s Drag the map or move it with WASD or the arrow keys. %s Zoom with the wheel or the + and − buttons. Then click Done.","%s Потяни карту мышью или сдвинь её клавишами WASD или стрелками. %s Измени масштаб колёсиком или кнопками + и −. Затем нажми Готово."
+ui.zero.upgrades_building,Plan accepted. Carriers are supplying the sites. Upgrades ready %d/2.,План принят. Носильщики снабжают стройки. Готово улучшений %d/2.
+ui.zero.order_example,"When a store drops below Min, it requests enough to reach Max. We always leave the source store its own Min.","Если запас падает ниже минимума, склад заказывает пополнение до максимума. На складе, откуда берём груз, оставляем его минимальный запас."
+ui.zero.in_transit,Stone in transit to the west barracks (%d). The moving square marks the carrier.,В западную казарму везут камень (%d). Движущаяся рамка отмечает носильщика.
+ui.zero.lower_reserve,"The marked store has %d stone and its Min is %d. Open Orders there and set Stone Min to 0.","На отмеченном складе %d ед. камня. В поле Мин. сейчас стоит %d. Открой там Заказы и поставь у камня 0 в поле Мин."
+ui.zero.no_space,"The west barracks is full. To make room, pick a resource with stock above Min and enter a negative number in Once. Another store needs room to take it.","Западная казарма полна. Чтобы освободить место, выбери ресурс, запас которого выше минимума, и поставь отрицательное число в поле Однократно. На другом складе должно быть место для груза."
+ui.zero.stocked,"The west barracks already has enough stone. Set Stone → Once to 1 there to see a delivery.","В западной казарме уже достаточно камня. Чтобы увидеть доставку, поставь 1 в поле Однократно у камня."
+ui.zero.cancel_export,"To cancel the rest of the stone export order, go to the west barracks and set Stone → Once to 0.","Чтобы отменить остаток заказа на вывоз, открой западную казарму и поставь 0 в поле Однократно у камня."
+ui.zero.no_stone,No free stone yet. Check the quarry and the workers bringing stone home.,"Свободного камня пока нет. Проверь залежь и рабочих, которые несут добычу домой."
+ui.zero.no_carrier,No carriers. Open a nest → Ants and hire a carrier.,"Нет носильщиков. Открой муравейник и найми носильщика на вкладке Муравьи."
+ui.zero.crack,"That's the path I built by the nest. It's split right down the middle.","Это же моя первая тропинка, у муравейника. Трещина прямо посередине."
+ui.zero.repair,"Click the crack in the marked path to mend it.","Нажми на трещину на отмеченной тропинке, чтобы её заделать."
+ui.zero.cargo_reserve,"%s is being held back at the marked store (%s). Open Orders there and lower Min from %d.","%s пока в резерве. Отмеченный склад — %s. Открой там Заказы и снизь значение в поле Мин. Сейчас там %d."
+ui.zero.ship_building,Barge under construction,Баржа строится

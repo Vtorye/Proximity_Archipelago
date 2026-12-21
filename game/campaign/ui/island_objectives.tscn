@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/campaign/ui/island_objectives.gd" id="script"]
+[ext_resource type="StyleBox" path="res://graphics/ui/theme/dialog_panel.tres" id="paper"]
+[ext_resource type="PackedScene" path="res://game/ui/components/window_header.tscn" id="header"]
+
+[node name="IslandObjectives" type="PanelContainer"]
+visible = false
+offset_left = 8.0
+offset_top = 82.0
+offset_right = 270.0
+theme_override_styles/panel = ExtResource("paper")
+script = ExtResource("script")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 4
+
+[node name="Header" parent="Layout" node_paths=PackedStringArray("panel", "body") instance=ExtResource("header")]
+unique_name_in_owner = true
+title_style = &"Label"
+action = 1
+draggable = false
+dock = 3
+panel_width = 262.0
+inset = Vector2(8, 82)
+panel = NodePath("../..")
+body = NodePath("../Content")
+
+[node name="Content" type="VBoxContainer" parent="Layout"]
+theme_override_constants/separation = 4
+
+[node name="Objective" type="Label" parent="Layout/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+theme_type_variation = &"Caption"
+autowrap_mode = 3
+
+[node name="First" type="Button" parent="Layout/Content"]
+unique_name_in_owner = true
+theme_type_variation = &"CompactButton"
+
+[node name="Second" type="Button" parent="Layout/Content"]
+unique_name_in_owner = true
+theme_type_variation = &"CompactButton"
+
+[node name="Rendezvous" type="Button" parent="Layout/Content"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"CompactButton"
+text = "ui.campaign.rendezvous"

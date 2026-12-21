@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ceybhp0p3x834"]
+
+[ext_resource type="Shader" uid="uid://bhhwpudhmu6nr" path="res://graphics/ui/theme/paper_outline.gdshader" id="shader"]
+[ext_resource type="Texture2D" uid="uid://enyw10c8fail" path="res://graphics/ui/theme/paper_strokes.tres" id="strokes"]
+
+[resource]
+resource_name = "Fine Paper — Dialogue"
+shader = ExtResource("shader")
+shader_parameter/stroke_texture = ExtResource("strokes")
+shader_parameter/outline_color = Color(0.94, 0.8, 0.58, 0.95)
+shader_parameter/outline_width = 0.8
+shader_parameter/outline_roughness = 0.65
+shader_parameter/outline_corner_radius = 3.0
+shader_parameter/outline_pixel_snap = false
+shader_parameter/outline_wobble = 0.2
+shader_parameter/outline_wobble_rate = 4.0
+shader_parameter/outline_wobble_scale = 4.0

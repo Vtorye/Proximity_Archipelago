@@ -6,8 +6,16 @@ extends Resource
 @export var rewards: Array[ResourceAmount] = []
 @export var unlocks: Array[BuildOption] = []
 @export var variants: Array[TaskVariant] = []
+## Legacy refusal variant kept for completed feasts and paid sites in older saves.
+@export var refusal: TaskVariant
+
+func request_variants() -> Array[TaskVariant]:
+	return variants.filter(func(variant: TaskVariant) -> bool:
+		return variant != null and not variant.legacy_only)
 
 func variant_by_id(variant_id: StringName) -> TaskVariant:
+	if refusal != null and refusal.id == variant_id:
+		return refusal
 	for variant in variants:
 		if variant != null and variant.id == variant_id:
 			return variant

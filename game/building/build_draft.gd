@@ -57,7 +57,7 @@ func paint(option: BuildOption, cell: Vector2i, order: TaskBuildOrder = null) ->
 		for command in _commands:
 			if command != previous and command != prior_order and command.option != null and command.option.id == option.id:
 				planned += 1
-		if not controller.allows_another(option, _removed, planned):
+		if not controller.allows_another(option, removals(), planned):
 			last_result = PlacementCheck.result(PlacementCheck.Code.INSTANCE_LIMIT)
 			return false
 		for target in controller.footprint_at(option, cell):
@@ -109,17 +109,32 @@ func clear() -> void:
 	changed.emit()
 
 func costs() -> Array[ResourceAmount]:
-	return controller.prices.quote_plan(_commands) if controller.prices != null else controller._base_plan_price(_commands)
+	return controller.plan_costs(_commands)
 
 func task_orders() -> Array[TaskBuildOrder]:
 	var result: Array[TaskBuildOrder] = []
+	var included: Dictionary[TaskSpec, bool] = {}
 	for command in _commands:
-		if command.order != null:
+		if command.order != null and not included.has(command.order.task):
+			included[command.order.task] = true
 			result.append(command.order)
 	return result
 
+func forget_order(task: TaskSpec) -> void:
+	var keep := func(command: BuildCommand) -> bool:
+		return command.order == null or command.order.task != task
+	_stroke = _stroke.filter(keep)
+	for index in _history.size():
+		_history[index] = _history[index].filter(keep)
+	var remaining := _commands.filter(keep)
+	if remaining != _commands:
+		_commands = remaining
+		_reindex()
+		last_result = PlacementCheck.new()
+		changed.emit()
+
 func budget_check() -> PlacementCheck:
-	return controller.funding_check(_commands, _removed)
+	return controller.funding_check(_commands, removals())
 
 func commit() -> bool:
 	end_stroke()
@@ -156,7 +171,8 @@ func _erase(command: BuildCommand) -> void:
 			_occupied.erase(target)
 
 func removals() -> Array[Building]:
-	return _removed.duplicate()
+	return _removed.filter(func(building: Building) -> bool:
+		return is_instance_valid(building) and not building.requires_courier_demolition())
 
 func footprint(command: BuildCommand) -> Array[Vector2i]:
 	if not command.is_removal():
@@ -168,7 +184,9 @@ func footprint(command: BuildCommand) -> Array[Vector2i]:
 func demolition_check(cell: Vector2i) -> PlacementCheck:
 	var building: Building = controller.demolition_target(cell)
 	if building != null:
-		if removals().has(building): return PlacementCheck.result(PlacementCheck.Code.ALREADY_PLACED)
+		if _removed.has(building): return PlacementCheck.result(PlacementCheck.Code.ALREADY_PLACED)
+		if controller.demolition_limit > 0 and _removed.size() >= controller.demolition_limit:
+			return PlacementCheck.result(PlacementCheck.Code.INSTANCE_LIMIT)
 		return controller.demolition_check(cell)
 	if controller.map is TerrainMap:
 		var surface: TerrainType = controller.map.surface_at(cell)
@@ -181,7 +199,7 @@ func demolition_check(cell: Vector2i) -> PlacementCheck:
 func demolish(cell: Vector2i) -> bool:
 	# Repeated brush visits must not peel layers or toggle demolition marks.
 	var building: Building = controller.demolition_target(cell)
-	if building != null and removals().has(building): return true
+	if building != null and _removed.has(building): return true
 	last_result = demolition_check(cell)
 	if not last_result.allowed(): return false
 	if building != null:
