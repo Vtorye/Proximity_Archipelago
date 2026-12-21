@@ -39,3 +39,27 @@ func run(test: Node) -> void:
 		var authored: Building = load(path).instantiate()
 		test.expect(authored.get("appearance_sprite") != null, path + " exposes its authored visual reference")
 		authored.free()
+	_test_source_size(test, art)
+
+
+func _test_source_size(test: Node, art: ArtCatalog) -> void:
+	var source: Workplace = preload("res://game/colony/workplaces/resource_source.tscn").instantiate()
+	source.output = preload("res://game/economy/stock/resource_types/stone.tres")
+	source.expanded_deposit_offsets = [Vector2i.ZERO, Vector2i.UP]
+	source.appearance_sprite.texture = art.stone_by_size[Vector2i(1, 2)]
+	test.add_child(source)
+	source.configure_appearance(art, 16.0)
+	test.expect(source.preview_texture() == art.stone_by_size[Vector2i(1, 2)], "a large source uses the texture for its actual orientation")
+	test.expect(source.appearance_sprite.position == Vector2(0, -8), "source art centers over offsets on either side of the anchor")
+	source.remaining_supply = source.expanded_deposit_threshold
+	test.expect(source.preview_texture() == art.stone and source.appearance_sprite.position == Vector2.ZERO, "a shrinking deposit restores its one-tile art even when the scene starts with a larger texture")
+	source.free()
+
+	var timber: Workplace = preload("res://game/colony/workplaces/resource_source.tscn").instantiate()
+	timber.output = preload("res://game/economy/stock/resource_types/wood.tres")
+	timber.expanded_deposit_type = timber.output
+	timber.expanded_deposit_offsets = [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]
+	timber.configure_appearance(art, 16.0)
+	var texture := timber.preview_texture()
+	test.expect(texture == art.timber_by_size[Vector2i(2, 2)] and timber.appearance_sprite.scale * texture.get_size() == Vector2(32, 32), "a large wood source selects dedicated artwork at two tiles square")
+	timber.free()

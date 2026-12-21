@@ -3,6 +3,7 @@ class_name ProgressionPanel
 extends PanelContainer
 
 signal buy_requested(unlock: ProgressionUnlock)
+signal construction_requested(option: BuildOption)
 signal info_requested(unlock: ProgressionUnlock)
 
 ## Rules shown when editing this scene. The running game uses its world's rules.
@@ -18,6 +19,8 @@ var _progression: Progression
 var _art: ArtCatalog
 var _upgrades: Dictionary[StringName, ProgressionUnlock] = {}
 var _locale := ""
+var _preview: TranslationDomain
+var _pending_prices: Dictionary[String, int] = {}
 
 func _ready() -> void:
 	skill_tree.button_display_requested.connect(_show_card)
@@ -34,9 +37,10 @@ func configure(progression: Progression, art: ArtCatalog) -> void:
 	if progression.rules != preview_rules:
 		skill_tree.sync_layout()
 
-func refresh() -> void:
+func refresh(pending: Dictionary[String, int] = {}) -> void:
 	if _progression == null:
 		return
+	_pending_prices = pending
 	if _locale != TranslationServer.get_locale():
 		_show_rules(_progression.rules)
 	skill_tree.refresh()
@@ -51,7 +55,7 @@ func _sync_editor_layout() -> void:
 func _show_rules(rules: VoyageRules) -> void:
 	_upgrades.clear()
 	_locale = TranslationServer.get_locale()
-	var preview := _preview_translations() if Engine.is_editor_hint() else null
+	_preview = _preview_translations() if Engine.is_editor_hint() else null
 	var definition := SkillTreeDefinition.new()
 	if rules != null:
 		for unlock in rules.upgrades:
@@ -66,7 +70,7 @@ func _show_rules(rules: VoyageRules) -> void:
 				skill.icon = _art.build_icon(unlock.option) if _art != null else unlock.option.get(&"icon") as Texture2D
 			else:
 				skill.icon = unlock.icon
-			skill.title = _display_text(unlock.display_title(), preview)
+			skill.title = _display_text(unlock.display_title())
 			for required in unlock.required_upgrades():
 				skill.prerequisites.append(required.id if required != null else &"")
 			definition.skills.append(skill)
@@ -76,7 +80,11 @@ func _show_card(button: Button, skill: SkillDefinition, state: SkillManager.Skil
 	var card := button as ProgressionTreeIcon
 	if card == null:
 		return
-	card.show_upgrade(_upgrades[skill.id], skill, state)
+	var upgrade := _upgrades[skill.id]
+	var cost := upgrade.cost
+	if upgrade.purchase_construction and upgrade.option != null:
+		cost = _progression.construction_price(upgrade, _pending_prices) if _progression != null else upgrade.option.get(&"costs")
+	card.show_upgrade(upgrade, skill, state, cost, _display_text)
 	if not Engine.is_editor_hint():
 		var handler := _on_info_requested.bind(skill.id)
 		if not card.info_requested.is_connected(handler):
@@ -95,8 +103,8 @@ func _preview_translations() -> TranslationDomain:
 			domain.add_translation(translation)
 	return domain
 
-func _display_text(key: String, preview: TranslationDomain) -> String:
-	return str(preview.translate(key)) if preview != null else tr(key)
+func _display_text(key: String) -> String:
+	return str(_preview.translate(key)) if _preview != null else tr(key)
 
 func _skill_state(id: StringName) -> SkillManager.SkillState:
 	var unlock := _upgrades.get(id) as ProgressionUnlock
@@ -106,10 +114,15 @@ func _skill_state(id: StringName) -> SkillManager.SkillState:
 		return SkillManager.SkillState.UNKNOWN
 	if _progression.has_purchase(unlock):
 		return SkillManager.SkillState.UNLOCKED
-	return SkillManager.SkillState.AVAILABLE if _progression.can_buy(unlock) else SkillManager.SkillState.LOCKED
+	var available := _progression.can_buy_construction(unlock, _pending_prices) if unlock.purchase_construction else _progression.can_buy(unlock)
+	return SkillManager.SkillState.AVAILABLE if available else SkillManager.SkillState.LOCKED
 
 func _on_skill_pressed(id: StringName) -> void:
 	var unlock := _upgrades.get(id) as ProgressionUnlock
 	if unlock != null:
 		AppSettings.play_click()
-		buy_requested.emit(unlock)
+		if unlock.purchase_construction:
+			if _progression.can_buy_construction(unlock, _pending_prices):
+				construction_requested.emit(unlock.option)
+		else:
+			buy_requested.emit(unlock)

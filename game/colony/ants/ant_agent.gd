@@ -485,8 +485,9 @@ func capture_state(buildings: Array[Building], sites: Array[ConstructionSite]) -
 		"_waiting_reason": _waiting_reason,
 	}
 	state["home"] = buildings.find(home)
-	state["satiety"] = needs.satiety
-	state["capacity"] = needs.capacity
+	# Standing figurines are restored from the island layout.
+	state["satiety"] = needs.satiety / needs.capacity_multiplier
+	state["capacity"] = needs.capacity / needs.capacity_multiplier
 	state["meal"] = _meal != null and _meal.active
 	work.capture_state(state, buildings)
 	transport.capture_state(state, buildings)
@@ -505,8 +506,8 @@ func capture_state(buildings: Array[Building], sites: Array[ConstructionSite]) -
 func restore_state(state: Dictionary, buildings: Array[Building], sites: Array[ConstructionSite]) -> void:
 	planner.inventory.release(_meal)
 	_meal = planner.inventory.reserve(planner.food_type, 1, true) if state.meal else null
-	needs.capacity = state.capacity
-	needs.satiety = state.satiety
+	needs.capacity = state.capacity * needs.capacity_multiplier
+	needs.satiety = state.satiety * needs.capacity_multiplier
 	transport.restore_state(state, buildings)
 	work.restore_state(state, buildings)
 	if state.has("route"):

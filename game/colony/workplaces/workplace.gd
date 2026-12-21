@@ -42,6 +42,7 @@ var supply_bonus := 0
 @export var expanded_deposit_offsets: Array[Vector2i] = [Vector2i.ZERO, Vector2i.RIGHT]
 @export_group("")
 var _source_texture: Texture2D
+var _source_art: ArtCatalog
 var _improvement_slots := 0
 var _pending_output: Array[ResourceAmount] = []
 var _workers: Array[Node2D] = []
@@ -149,7 +150,12 @@ func refresh_appearance(source: Texture2D = null) -> void:
 		_source_texture = source
 	elif _source_texture == null:
 		_source_texture = sprite.texture
-	sprite.texture = improvement.icon if improvement != null else _source_texture
+	if improvement != null:
+		sprite.texture = improvement.icon
+	elif _source_art != null and recipe == null and output != null:
+		sprite.texture = _source_art.source_texture_for_size(output, _appearance_cell_bounds().size, _source_texture)
+	else:
+		sprite.texture = _source_texture
 	sprite.visible = improvement != null or not finite_supply or remaining_supply > 0
 	_fit_appearance(sprite)
 
@@ -319,6 +325,10 @@ func capture_production() -> Dictionary:
 func restore_production(state: Dictionary, output_items: Array[ResourceAmount]) -> void:
 	_pending_output = output_items
 	_local_inputs.assign(state.get("local_inputs", {}))
+
+func configure_appearance(art: ArtCatalog, tile_size: float) -> void:
+	_source_art = art
+	super.configure_appearance(art, tile_size)
 
 func _apply_default_appearance(sprite: Sprite2D, art: ArtCatalog) -> void:
 	if _source_texture != null:

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ConstructionRequirement" format=3]
+
+[ext_resource type="Script" path="res://game/campaign/construction_requirement.gd" id="requirement"]
+[ext_resource type="Script" path="res://game/building/build_option.gd" id="option"]
+[ext_resource type="Resource" path="res://game/colony/workplaces/berry_bush.tres" id="berry_bush"]
+
+[resource]
+script = ExtResource("requirement")
+options = Array[ExtResource("option")]([ExtResource("berry_bush")])
+count = 2

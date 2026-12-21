@@ -102,7 +102,7 @@ func _update_windows() -> void:
 	panel.visible = _palette_open and (_task_mode or draft.size() > 0 or _status.visible or _confirmation.visible)
 	_layout_windows.call_deferred()
 
-func show_catalog(category: String, selected_id: StringName = &"") -> void:
+func show_catalog(category: String, selected_id: StringName = &"", select_explicitly := false) -> void:
 	if _task_mode:
 		_task_mode = false
 		_select(null)
@@ -114,7 +114,7 @@ func show_catalog(category: String, selected_id: StringName = &"") -> void:
 			select_demolition()
 		return
 	var card := controls.get(selected_id) as ConstructionCard
-	if card != null and _selected == null:
+	if card != null and (_selected == null or select_explicitly):
 		if not card.visible:
 			show_category_for(selected_id)
 		_select(card.option)

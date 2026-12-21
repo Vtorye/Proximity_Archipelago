@@ -8,7 +8,7 @@ ui.credits.technical_artist,Technical artist,Технический художн
 ui.credits.assets,Asset credits,Авторы ассетов
 ui.credits.asset_artist,Artist — Ася Кутищева,Художник — Ася Кутищева
 ui.credits.assets_placeholder,"UI sounds by Qvantor, made in Chisper (CC0 1.0).","Звуки интерфейса: Qvantor, созданы в Chisper (CC0 1.0)."
-ui.credits.music,Music — Dylann Taylor (Bloom · Buzzy Bits),Музыка — Dylann Taylor (Bloom · Buzzy Bits)
+ui.credits.music,Music — Dylann Taylor (Buzzy Bits),Музыка — Dylann Taylor (Buzzy Bits)
 ui.menu.quit,Quit,Выйти
 ui.menu.tutorial,Tutorial,Обучение
 ui.common.main_menu,Main menu,В меню
@@ -298,6 +298,11 @@ ui.progression.title,Upgrades,Улучшения
 ui.progression.ship,Ship Blueprint,Чертёж корабля
 ui.progression.purchased,Purchased,Куплено
 ui.progression.requires,Requires %s,Требуется %s
+ui.figurine.speed_figurine,Speed Figurine,Статуэтка скорости
+ui.figurine.satiety_figurine,Satiety Figurine,Статуэтка сытости
+ui.figurine.description,The bonus applies to all ants while the figurine stands.,Бонус действует на всех муравьёв пока статуэтка стоит.
+ui.figurine.speed_bonus,Ant movement speed +%s%%,Скорость муравьёв +%s%%
+ui.figurine.satiety_bonus,Maximum satiety +%s%%,Максимальная сытость +%s%%
 ui.task.deliver_planks,Deliver planks (%d),Сдать доски (%d)
 ui.workplace.local_input,%s in storage: %d / %d,%s на складе: %d / %d
 ui.workplace.local_output,Planks awaiting pickup: %d,Доски к вывозу: %d
@@ -714,6 +719,8 @@ ui.campaign.story.final_word,"Put the paper hat on the water. When the river run
 ui.campaign.story.queen_topic,This colony still answers to me.,Эта колония всё ещё подчиняется мне.
 ui.campaign.story.courier_topic,I can help you trace the cargo and the orders.,Я помогу разобраться с грузом и приказами.
 ui.campaign.story.worker_topic,Keep the workers supplied before opening another site.,"Снабди рабочих, прежде чем открывать новую стройку."
+ui.campaign.story.bay_worker_progression,"Have a look in Progression (T). You can buy new building plans in the Upgrades tab.",Загляни в «Прогрессию» (T). Во вкладке «Улучшения» можно купить новые чертежи.
+ui.campaign.story.bay_worker_woodcutters,"Try the Woodcutting Hut. Build it on a timber source, and there'll be more wood to gather there.","Начни с хижины дровосеков. Построй её на участке древесины, и запас дерева на нём увеличится."
 ui.campaign.story.military_topic,Warriors need food and an open route to their target.,Воинам нужна еда и открытая дорога к цели.
 ui.campaign.story.spider_topic,Join the blue marker to her road and I'll handle the guard.,"Соедини синюю метку с её дорогой, и я отвлеку охрану."
 ui.campaign.load,Load %s %d/%d,Погрузить %s %d/%d

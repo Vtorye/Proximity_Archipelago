@@ -6,8 +6,8 @@ signal grid_visibility_changed
 const PATH := "user://settings.cfg"
 @export var defaults: AppDefaults = preload("res://game/application/app_defaults.tres")
 @export var sounds: SoundCatalog = preload("res://game/application/audio/sound_catalog.tres")
-## Optional imported track. Enable Loop in the track's Import dock for continuous playback.
-@export_file("*.ogg") var background_music_path: String
+## Optional OGG tracks in playback order. The playlist repeats after the last available track.
+@export_file("*.ogg") var background_music_paths: Array[String] = []
 var master_volume: float
 var music_volume: float
 var fullscreen: bool
@@ -56,15 +56,28 @@ func _ready() -> void:
 	apply()
 
 func play_background_music() -> void:
-	if _music.playing or background_music_path.is_empty():
+	if _music.playing:
 		return
-	# In an editor checkout the .import file may exist without the optional OGG.
-	if OS.has_feature("editor") and not FileAccess.file_exists(background_music_path):
-		return
-	if ResourceLoader.exists(background_music_path, "AudioStream"):
-		_music.stream = load(background_music_path) as AudioStream
-		if _music.stream != null:
-			_music.play()
+	var playlist := AudioStreamPlaylist.new()
+	# The loop versions end on the loop boundary and have no audio tail for a crossfade.
+	playlist.fade_time = 0.0
+	for path in background_music_paths:
+		# In an editor checkout the .import file may exist without the optional OGG.
+		if path.is_empty() or (OS.has_feature("editor") and not FileAccess.file_exists(path)):
+			continue
+		if not ResourceLoader.exists(path, "AudioStream"):
+			continue
+		var track := load(path) as AudioStreamOggVorbis
+		if track == null:
+			continue
+		var index := playlist.stream_count
+		playlist.stream_count += 1
+		playlist.set_list_stream(index, track)
+		if playlist.stream_count == AudioStreamPlaylist.MAX_STREAMS:
+			break
+	if playlist.stream_count > 0:
+		_music.stream = playlist
+		_music.play()
 
 func minimum_text_size() -> int:
 	return TYPOGRAPHY.minimum_sizes[text_size]

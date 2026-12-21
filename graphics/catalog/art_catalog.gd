@@ -12,6 +12,9 @@ extends Resource
 @export var berries: Texture2D
 @export var timber: Texture2D
 @export var stone: Texture2D
+## Keys are footprint width and height in tiles. The base textures cover 1×1.
+@export var timber_by_size: Dictionary[Vector2i, Texture2D] = {}
+@export var stone_by_size: Dictionary[Vector2i, Texture2D] = {}
 
 func validate() -> Array[String]:
 	var errors: Array[String] = []
@@ -27,6 +30,21 @@ func tile_resolution() -> int:
 		if texture != null:
 			pixels = maxi(pixels, texture.get_width())
 	return pixels
+
+
+func source_texture_for_size(resource: ResourceType, size: Vector2i, authored: Texture2D) -> Texture2D:
+	match resource.id:
+		&"wood": return _sized_source_texture(timber_by_size, timber, size, authored)
+		&"stone": return _sized_source_texture(stone_by_size, stone, size, authored)
+	return authored
+
+
+func _sized_source_texture(variants: Dictionary[Vector2i, Texture2D], base: Texture2D, size: Vector2i, authored: Texture2D) -> Texture2D:
+	# A unique scene texture is an explicit art override.
+	if authored != base and not variants.values().has(authored):
+		return authored
+	var sized: Texture2D = variants.get(size)
+	return sized if sized != null else base
 
 
 func build_icon(option: BuildOption) -> Texture2D:

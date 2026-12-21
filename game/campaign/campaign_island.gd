@@ -13,6 +13,8 @@ signal changed
 ## Maximum surplus carried for each type when the tribute chapter ends.
 @export var departure_limits: Array[ResourceAmount] = []
 @export var dialogue: DialogueResource
+## Overrides a character's conversation cue on this island. Keys are StoryCharacter IDs.
+@export var conversation_cues: Dictionary[StringName, StringName] = {}
 @export var timed := false
 @export var royal_orders_enabled := false
 @export var hostile := false

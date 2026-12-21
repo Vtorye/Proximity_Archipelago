@@ -15,6 +15,7 @@ signal navigation_requested
 signal construction_requested
 signal construction_hovered
 signal order_requested(task_id: StringName, variant_id: StringName)
+signal upgrade_construction_requested(option: BuildOption)
 signal section_requested(section: StringName)
 signal construction_bounds_changed
 signal zoom_in_requested
@@ -143,6 +144,7 @@ func _build_hud() -> void:
 		task_panel.director = world.tasks
 		add_child(task_panel)
 		task_panel.order_requested.connect(_request_task_order)
+		task_panel.upgrade_construction_requested.connect(upgrade_construction_requested.emit)
 		task_panel.info_requested.connect(_show_task_details)
 		task_panel.upgrade_info_requested.connect(func(unlock: ProgressionUnlock): _show_task_details(unlock.option, unlock))
 		task_panel.tab_closed.connect(_task_details.hide)

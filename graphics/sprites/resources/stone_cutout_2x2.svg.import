@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clk7nlv07r0pt"
-path="res://.godot/imported/timber.svg-cb044ce50b4d6f3d0a768667fc9a1037.ctex"
+uid="uid://dcwi4c7ca27yg"
+path="res://.godot/imported/stone_cutout_2x2.svg-13487868972a80521dfdf23fef1f7987.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://graphics/sprites/resources/timber.svg"
-dest_files=["res://.godot/imported/timber.svg-cb044ce50b4d6f3d0a768667fc9a1037.ctex"]
+source_file="res://graphics/sprites/resources/stone_cutout_2x2.svg"
+dest_files=["res://.godot/imported/stone_cutout_2x2.svg-13487868972a80521dfdf23fef1f7987.ctex"]
 
 [params]
 

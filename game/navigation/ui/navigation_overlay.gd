@@ -196,7 +196,7 @@ func _refresh_reach() -> void:
 		_reach_return = routes.reverse_field([cell], _reach_return if cell == reach_origin else null)
 	reach_origin = cell
 	var speed := AntAgent.DEFAULT_PROFILE.speed * world.planner.walk_speed_multiplier
-	reach_capacity = AntAgent.DEFAULT_PROFILE.satiety_capacity
+	reach_capacity = AntAgent.DEFAULT_PROFILE.satiety_capacity * world.population.satiety_multiplier
 	_reach_work_seconds = AntAgent.DEFAULT_PROFILE.work_seconds
 	for resident: AntAgent in reach_home.residents:
 		if resident.role == AntAgent.Role.WORKER and resident.status != AntAgent.Status.DEAD:

@@ -41,7 +41,7 @@
 [ext_resource type="Script" uid="uid://dlcdylh4crwm7" path="res://game/terrain/terrain_map.gd" id="terrain_map"]
 [ext_resource type="Script" uid="uid://ljth83w2ttbw" path="res://game/terrain/terrain_rules.gd" id="terrain_rules"]
 [ext_resource type="PackedScene" path="res://graphics/terrain/terrain_surface.tscn" id="terrain_surface"]
-[ext_resource type="Texture2D" path="res://graphics/sprites/resources/timber.svg" id="timber_art"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/resources/timber_1x1.svg" id="timber_art"]
 [ext_resource type="PackedScene" path="res://game/colony/ants/warrior.tscn" id="warrior"]
 [ext_resource type="Script" uid="uid://ciijats33l6au" path="res://game/combat/combat_director.gd" id="waves"]
 [ext_resource type="Resource" uid="uid://bja5f5of53e8w" path="res://game/combat/waves/default_waves.tres" id="wave_rules"]

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ConstructionRequirement" format=3]
+
+[ext_resource type="Script" path="res://game/campaign/construction_requirement.gd" id="requirement"]
+[ext_resource type="Script" path="res://game/building/build_option.gd" id="option"]
+[ext_resource type="Resource" path="res://game/terrain/options/road.tres" id="road"]
+[ext_resource type="Resource" path="res://game/terrain/options/road_plus.tres" id="road_plus"]
+
+[resource]
+script = ExtResource("requirement")
+options = Array[ExtResource("option")]([ExtResource("road"), ExtResource("road_plus")])
+count = 4

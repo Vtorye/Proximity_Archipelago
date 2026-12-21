@@ -125,8 +125,8 @@ func _ready() -> void:
 	if supports_voyage():
 		voyage = Voyage.new()
 		voyage.configure(self, voyage_rules)
-	if tribute_effects != null and (uses_tribute_ladder() or chapter_rules is ZeroChapterRules):
-		tribute_effects.configure(self)
+	if tribute_effects != null:
+		tribute_effects.configure(self, uses_tribute_ladder() or chapter_rules is ZeroChapterRules)
 	if campaign_island != null:
 		campaign_island.configure(self)
 	ready_for_play = true

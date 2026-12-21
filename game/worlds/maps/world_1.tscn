@@ -38,7 +38,7 @@
 [ext_resource type="Script" uid="uid://dlcdylh4crwm7" path="res://game/terrain/terrain_map.gd" id="terrain_map"]
 [ext_resource type="Script" uid="uid://ljth83w2ttbw" path="res://game/terrain/terrain_rules.gd" id="terrain_rules"]
 [ext_resource type="PackedScene" path="res://graphics/terrain/terrain_surface.tscn" id="terrain_surface"]
-[ext_resource type="Texture2D" uid="uid://clk7nlv07r0pt" path="res://graphics/sprites/resources/timber.svg" id="timber_art"]
+[ext_resource type="Texture2D" uid="uid://clk7nlv07r0pt" path="res://graphics/sprites/resources/timber_1x1.svg" id="timber_art"]
 [ext_resource type="Resource" path="res://game/campaign/default_voyage.tres" id="voyage"]
 [ext_resource type="Resource" path="res://game/campaign/tributes/tribute_deck.tres" id="endless_tasks"]
 [ext_resource type="Script" path="res://game/campaign/tribute_effects.gd" id="tribute_effects"]

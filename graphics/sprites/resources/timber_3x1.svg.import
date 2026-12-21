@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chdpkgvvpurce"
-path="res://.godot/imported/queen_statue_tribute_paper.svg-26f2b4c8a9f1ed9c4e7c509fa066e55f.ctex"
+uid="uid://oge2kjjgugyn"
+path="res://.godot/imported/timber_3x1.svg-070d1b67846e553f6c5c98bf309baa2a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://graphics/sprites/statues/queen_statue_tribute_paper.svg"
-dest_files=["res://.godot/imported/queen_statue_tribute_paper.svg-26f2b4c8a9f1ed9c4e7c509fa066e55f.ctex"]
+source_file="res://graphics/sprites/resources/timber_3x1.svg"
+dest_files=["res://.godot/imported/timber_3x1.svg-070d1b67846e553f6c5c98bf309baa2a.ctex"]
 
 [params]
 

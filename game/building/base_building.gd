@@ -157,17 +157,20 @@ func preview_texture() -> Texture2D:
 func _fit_appearance(sprite: Sprite2D) -> void:
 	if sprite.texture == null or _appearance_tile_size <= 0.0:
 		return
-	var cells := footprint()
+	var bounds := _appearance_cell_bounds()
+	var center := Vector2(bounds.position - cell) + Vector2(bounds.size - Vector2i.ONE) * 0.5
+	sprite.position = center * _appearance_tile_size
+	sprite.scale = Vector2(bounds.size) * _appearance_tile_size / sprite.texture.get_size()
+
+func _appearance_cell_bounds() -> Rect2i:
 	var min_cell := cell
 	var max_cell := cell
-	for occupied_cell in cells:
+	for occupied_cell in footprint():
 		min_cell.x = mini(min_cell.x, occupied_cell.x)
 		min_cell.y = mini(min_cell.y, occupied_cell.y)
 		max_cell.x = maxi(max_cell.x, occupied_cell.x)
 		max_cell.y = maxi(max_cell.y, occupied_cell.y)
-	var size := max_cell - min_cell + Vector2i.ONE
-	sprite.position = Vector2(size - Vector2i.ONE) * _appearance_tile_size * 0.5
-	sprite.scale = Vector2(size) * _appearance_tile_size / sprite.texture.get_size()
+	return Rect2i(min_cell, max_cell - min_cell + Vector2i.ONE)
 
 func _apply_default_appearance(_sprite: Sprite2D, _art: ArtCatalog) -> void:
 	pass

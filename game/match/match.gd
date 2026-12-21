@@ -144,6 +144,7 @@ func _ready() -> void:
 	hud.construction_requested.connect(_on_construction_requested)
 	hud.construction_hovered.connect(_hover_build_catalog)
 	hud.order_requested.connect(_begin_royal_order)
+	hud.upgrade_construction_requested.connect(_begin_upgrade_construction)
 	hud.section_requested.connect(_select_section)
 	hud.construction_bounds_changed.connect(_update_construction_dock)
 	hud.pause_requested.connect(PauseController.toggle_manual)
@@ -453,7 +454,8 @@ func _talk_character(character: StoryCharacter) -> void:
 	if _chapter_active:
 		chapter.talk(character)
 	elif world.campaign_island != null:
-		story.play("%s_topic" % str(character.id).to_lower())
+		var default_cue := StringName("%s_topic" % str(character.id).to_lower())
+		story.play(str(world.campaign_island.conversation_cues.get(character.id, default_cue)))
 	else:
 		story.play(str(character.topic))
 
@@ -681,6 +683,17 @@ func _create_construction_panel() -> void:
 	_construction.close_requested.connect(_close_construction_panel)
 	$ConstructionLayer.add_child(_construction)
 	_update_construction_dock()
+
+func _begin_upgrade_construction(option: BuildOption) -> void:
+	if story.is_modal or Router.has_overlay() or campaign_panel.visible:
+		return
+	if _chapter_active and not chapter.allows_section(&"build"):
+		chapter.reprimand()
+		return
+	if not is_instance_valid(_construction):
+		_create_construction_panel()
+	_activate_build_catalog()
+	_construction.show_catalog(_last_build_category, option.id, true)
 
 func _begin_royal_order(task_id: StringName, variant_id: StringName) -> void:
 	if story.is_modal:

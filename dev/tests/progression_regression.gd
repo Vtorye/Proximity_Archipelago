@@ -328,7 +328,72 @@ func _check_match_ui(endless: bool) -> void:
 		"The construction category picker adds the voyage category after buying the ship")
 	if endless:
 		_check_endless_voyage(screen.world)
+	else:
+		_check_figurines(screen, tree)
 	screen.free()
+
+func _check_figurines(screen, tree: SkillTreeView) -> void:
+	var world: World = screen.world
+	var speed := preload("res://game/campaign/speed_figurine_unlock.tres") as ProgressionUnlock
+	var satiety := preload("res://game/campaign/satiety_figurine_unlock.tres") as ProgressionUnlock
+	var royal := world.inventory.type_by_id(&"royal")
+	world.inventory.add(royal, 10)
+	for road in [&"road", &"road", &"road_plus", &"road_plus"]:
+		world.prices.record(GameEvents.Kind.TERRAIN_CHANGED, road)
+	world.prices.record(GameEvents.Kind.BUILDING_BUILT, &"apple_tree", 1)
+	world.prices.record(GameEvents.Kind.BUILDING_BUILT, &"statue", 1)
+	_expect(not world.progression.can_buy_construction(speed) and not world.build_controller.options.has(speed.option),
+		"Completed roads alone do not open figurines")
+	world.prices.record(GameEvents.Kind.BUILDING_BUILT, &"wayside_effigy", 1)
+	_expect(world.progression.can_buy_construction(speed) and not world.progression.can_buy_construction(satiety),
+		"Both road types and both queen monuments count, but satiety still requires a second bush")
+	world.prices.record(GameEvents.Kind.BUILDING_BUILT, &"apple_tree", 1)
+	var button := tree.get_skill_icon(&"satiety_figurine")
+	var balance := world.inventory.quantity(royal)
+	_expect(not button.disabled, "Completing the last requirement enables the figurine card")
+	button.pressed.emit()
+	_expect(screen._construction._selected == satiety.option and world.inventory.quantity(royal) == balance,
+		"The Upgrades card selects the figurine for placement and charges on construction")
+
+	var ant := world.population.agents()[0]
+	var base_speed := ant.unloaded_speed
+	var base_satiety := ant.needs.capacity
+	ant.needs.consume(1.0, base_satiety * 0.4)
+	var fullness := ant.needs.fraction()
+	var cells: Array[Vector2i] = []
+	for option in [speed.option, speed.option, satiety.option, satiety.option]:
+		for cell in world.map.get_used_cells():
+			if world.build_controller.try_build(option, cell):
+				cells.append(cell)
+				break
+	_expect(cells.size() == 4 and world.inventory.quantity(royal) == balance - 6,
+		"Both figurines can be built repeatedly and each type costs one then two regalia")
+	if cells.size() != 4:
+		return
+	_expect(is_equal_approx(ant.unloaded_speed, base_speed * 1.2) and is_equal_approx(ant.needs.capacity, base_satiety * 1.2),
+		"Two completed figurines of each type add twenty percent to the corresponding ant stat")
+	_expect(is_equal_approx(ant.needs.fraction(), fullness), "Changing satiety capacity preserves fullness")
+
+	var snapshot := SessionSave.capture(world)
+	var restored := LevelLayout.create_world(snapshot.layout)
+	_expect(restored != null, "The island layout resolves both figurine scenes")
+	if restored == null:
+		return
+	restored.auto_start = false
+	add_child(restored)
+	_expect(SessionSave.apply(restored, snapshot), "Figurines and their construction conditions restore with the island")
+	var resident := restored.population.agents()[0]
+	_expect(is_equal_approx(resident.unloaded_speed, ant.unloaded_speed) and is_equal_approx(resident.needs.capacity, ant.needs.capacity),
+		"Restoring a colony does not apply the figurine bonus twice")
+	_expect(is_equal_approx(resident.needs.fraction(), fullness), "Restoring a colony preserves partial satiety")
+	var new_resident := restored.population.restore_resident(resident.home, resident.role)
+	_expect(new_resident != null and is_equal_approx(new_resident.needs.capacity, resident.needs.capacity)
+		and is_equal_approx(new_resident.unloaded_speed, resident.unloaded_speed), "New residents receive both standing figurine bonuses")
+	_expect(restored.build_controller.demolish_at(cells.back()) and is_equal_approx(resident.needs.capacity, base_satiety * 1.1),
+		"Demolition removes the demolished figurine's bonus")
+	_expect(restored.progression.can_buy_construction(satiety) and restored.progression.construction_price(satiety)[0].amount == 3,
+		"Progress and construction prices survive saves and demolition")
+	restored.free()
 
 func _check_endless_voyage(world: World) -> void:
 	_expect(world.tasks.deck == world.endless_task_deck and not world.tasks.can_build_feast(),
