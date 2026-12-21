@@ -5,20 +5,19 @@ var _dragging_volume := false
 var _volume_pending := false
 @onready var _saved: Label = %Saved
 @onready var _volume_value: Label = %VolumeValue
+@onready var _music_volume_value: Label = %MusicVolumeValue
 @onready var _text_value: Label = %TextValue
 @onready var _volume_save_timer: Timer = $VolumeSaveTimer
 
 func _ready() -> void:
 	if Router.current_screen_is_pausable():
 		PauseController.acquire(&"settings")
-	var slider: HSlider = %Slider
-	slider.value = AppSettings.master_volume
-	_volume_value.text = "%d%%" % slider.value
-	slider.value_changed.connect(_change_volume)
-	slider.drag_started.connect(_begin_volume_drag)
-	slider.drag_ended.connect(_end_volume_drag)
+	controls[&"volume"] = %Slider
+	controls[&"music_volume"] = %MusicSlider
+	_refresh_volumes()
+	_bind_volume(%Slider, _volume_value, &"master_volume")
+	_bind_volume(%MusicSlider, _music_volume_value, &"music_volume")
 	_volume_save_timer.timeout.connect(_store)
-	controls[&"volume"] = slider
 	controls[&"text_size_minus"] = %TextMinus
 	%TextMinus.pressed.connect(AppSettings.play_click)
 	%TextMinus.pressed.connect(_change_text_size.bind(-1))
@@ -46,15 +45,21 @@ func _bind_toggle(toggle: Button, key: StringName) -> void:
 		_store())
 	controls[key] = toggle
 
-func _change_volume(value: float) -> void:
-	AppSettings.master_volume = value
+func _bind_volume(slider: HSlider, label: Label, setting: StringName) -> void:
+	slider.value_changed.connect(_change_volume.bind(label, setting))
+	slider.drag_started.connect(_begin_volume_drag)
+	slider.drag_ended.connect(_end_volume_drag)
+
+func _change_volume(value: float, label: Label, setting: StringName) -> void:
+	AppSettings.set(setting, value)
 	AppSettings.apply()
-	_volume_value.text = "%d%%" % value
+	label.text = "%d%%" % value
 	_volume_pending = true
 	_saved.text = ""
 	if not _dragging_volume:
 		_volume_save_timer.start()
-	AppSettings.play_click()
+	if setting == &"master_volume":
+		AppSettings.play_click()
 
 func _begin_volume_drag() -> void:
 	_dragging_volume = true
@@ -85,11 +90,16 @@ func _refresh_text_size() -> void:
 	controls[&"text_size_minus"].disabled = AppSettings.text_size == 0
 	controls[&"text_size_plus"].disabled = AppSettings.text_size == AppSettings.TYPOGRAPHY.minimum_sizes.size() - 1
 
+func _refresh_volumes() -> void:
+	(controls[&"volume"] as HSlider).set_value_no_signal(AppSettings.master_volume)
+	_volume_value.text = "%d%%" % AppSettings.master_volume
+	(controls[&"music_volume"] as HSlider).set_value_no_signal(AppSettings.music_volume)
+	_music_volume_value.text = "%d%%" % AppSettings.music_volume
+
 func _reset() -> void:
 	_volume_save_timer.stop()
 	_show_save_result(AppSettings.reset_defaults())
-	(controls[&"volume"] as HSlider).set_value_no_signal(AppSettings.master_volume)
-	_volume_value.text = "%d%%" % AppSettings.master_volume
+	_refresh_volumes()
 	_refresh_text_size()
 	for key in [&"fullscreen", &"show_grid"]:
 		var button: Button = controls[key] as Button

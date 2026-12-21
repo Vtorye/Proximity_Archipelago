@@ -11,6 +11,8 @@ roadmap_11-24_nov_corrected.pptx
 !/addons/level_validation/
 !/addons/skill_tree/
 /dev/.local/
+# Licensed music sources stay local. Keep Godot's import settings in Git.
+/game/application/audio/buzzy_bits/BuzzyBits_Bloom_Loop.ogg
 visual_novel/portraits/queen/main_menu_queen_throne_sideways.png
 
 .~lock.*#

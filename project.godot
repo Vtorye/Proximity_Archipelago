@@ -12,6 +12,7 @@ config_version=5
 
 config/name="archipelago"
 run/main_scene="res://game/application/boot.tscn"
+config/auto_accept_quit=false
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://graphics/ui/icons/project_icon.svg"
 

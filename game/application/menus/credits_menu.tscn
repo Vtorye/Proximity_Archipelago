@@ -116,6 +116,11 @@ layout_mode = 2
 text = "ui.credits.assets_placeholder"
 autowrap_mode = 3
 
+[node name="MusicAttribution" type="Label" parent="Center/Dialog/Content/Scroll/Entries"]
+layout_mode = 2
+text = "ui.credits.music"
+autowrap_mode = 3
+
 [node name="Back" type="Button" parent="Center/Dialog/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(112, 28)

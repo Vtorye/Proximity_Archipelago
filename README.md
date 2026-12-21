@@ -46,10 +46,13 @@
 | Размеры, прозрачность и параметры анимаций интерфейса | [`ui_presentation.tres`](game/ui/ui_presentation.tres) и поля соответствующих сцен |
 | Оттенок портрета и скорость реплик | Ресурс персонажа в [`visual_novel/characters/`](visual_novel/characters/) |
 | Настройки по умолчанию и звук кнопок | [`app_defaults.tres`](game/application/app_defaults.tres) и узел **Click** в [`app_settings.tscn`](game/application/autoload/app_settings.tscn) |
+| Фоновая музыка | Поле **Background Music Path** в [`app_settings.tscn`](game/application/autoload/app_settings.tscn) и шина **Music** во вкладке **Audio** |
 
 ## Запуск и редактирование
 
 Откройте `project.godot` в Godot 4.7.2 и нажмите F5. После обновления завершите прежний запущенный экземпляр игры.
+
+Для фоновой музыки скачайте [Buzzy Bits](https://www.dylanntaylor.com/library/p/buzzy-bits) и положите `BuzzyBits_Bloom_Loop.ogg` в [`game/application/audio/buzzy_bits/`](game/application/audio/buzzy_bits/). По [лицензии Dylann Taylor](https://www.dylanntaylor.com/license) исходный OGG хранится локально и исключён из Git. Godot импортирует его с зацикливанием при открытии проекта. Без файла игра запускается без фоновой музыки.
 
 **Дизайнеру**. Project → Tools → «Открыть инструменты уровня». Вкладка **«Уровень»** содержит кнопки карты, каталога цен, начальных ресурсов, заданий и проверки. Нажмите **«1. Открыть карту и рисовать»**, чтобы открыть сохранённый уровень и палитру TileMap. Рисуйте кистью, сохраняйте Ctrl+S.
 

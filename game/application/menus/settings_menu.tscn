@@ -53,7 +53,7 @@ theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 6
 
 [node name="Scroll" type="ScrollContainer" parent="Center/Dialog/WindowContents/Margin"]
-custom_minimum_size = Vector2(0, 189)
+custom_minimum_size = Vector2(0, 218)
 horizontal_scroll_mode = 0
 
 [node name="Content" type="VBoxContainer" parent="Center/Dialog/WindowContents/Margin/Scroll"]
@@ -61,25 +61,46 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 theme_override_constants/separation = 5
 
-[node name="Volume" type="HBoxContainer" parent="Center/Dialog/WindowContents/Margin/Scroll/Content"]
-theme_override_constants/separation = 5
+[node name="Mixer" type="GridContainer" parent="Center/Dialog/WindowContents/Margin/Scroll/Content"]
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 5
+columns = 3
 
-[node name="Caption" type="Label" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Volume"]
+[node name="MasterCaption" type="Label" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Mixer"]
 mouse_filter = 2
 text = "ui.settings.volume"
 custom_minimum_size = Vector2(115, 0)
 
-[node name="Slider" type="HSlider" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Volume"]
+[node name="Slider" type="HSlider" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Mixer"]
 unique_name_in_owner = true
+accessibility_labeled_by = [NodePath("../MasterCaption")]
 custom_minimum_size = Vector2(74, 24)
 size_flags_horizontal = 3
 max_value = 100.0
 step = 1.0
 
-[node name="VolumeValue" type="Label" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Volume"]
+[node name="VolumeValue" type="Label" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Mixer"]
 unique_name_in_owner = true
 mouse_filter = 2
-text = "80%"
+text = "70%"
+custom_minimum_size = Vector2(44, 0)
+
+[node name="MusicCaption" type="Label" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Mixer"]
+mouse_filter = 2
+text = "ui.settings.music_volume"
+
+[node name="MusicSlider" type="HSlider" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Mixer"]
+unique_name_in_owner = true
+accessibility_labeled_by = [NodePath("../MusicCaption")]
+custom_minimum_size = Vector2(74, 24)
+size_flags_horizontal = 3
+max_value = 100.0
+step = 1.0
+
+[node name="MusicVolumeValue" type="Label" parent="Center/Dialog/WindowContents/Margin/Scroll/Content/Mixer"]
+unique_name_in_owner = true
+mouse_filter = 2
+text = "35%"
 custom_minimum_size = Vector2(44, 0)
 
 [node name="Scale" type="HBoxContainer" parent="Center/Dialog/WindowContents/Margin/Scroll/Content"]

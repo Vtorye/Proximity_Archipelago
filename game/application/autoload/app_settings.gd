@@ -6,7 +6,10 @@ signal grid_visibility_changed
 const PATH := "user://settings.cfg"
 @export var defaults: AppDefaults = preload("res://game/application/app_defaults.tres")
 @export var sounds: SoundCatalog = preload("res://game/application/audio/sound_catalog.tres")
+## Optional imported track. Enable Loop in the track's Import dock for continuous playback.
+@export_file("*.ogg") var background_music_path: String
 var master_volume: float
+var music_volume: float
 var fullscreen: bool
 var show_grid: bool
 ## Empty keeps the system locale until the player chooses a language.
@@ -18,6 +21,7 @@ var text_size: int = clampi(TYPOGRAPHY.default_index, 0, TYPOGRAPHY.minimum_size
 @onready var _click: AudioStreamPlayer = $Click
 @onready var _hover: AudioStreamPlayer = $Hover
 @onready var _popup: AudioStreamPlayer = $Popup
+@onready var _music: AudioStreamPlayer = $Music
 var _applied_text_size := text_size
 var _applied_show_grid := show_grid
 
@@ -30,7 +34,9 @@ func _ready() -> void:
 	_popup.volume_db = sounds.popup_volume_db
 	_tree_bind_hover_feedback()
 	get_tree().node_added.connect(_bind_hover_feedback)
+	get_window().close_requested.connect(quit_game)
 	master_volume = defaults.master_volume
+	music_volume = defaults.music_volume
 	fullscreen = defaults.fullscreen
 	show_grid = defaults.show_grid
 	var config := ConfigFile.new()
@@ -39,6 +45,7 @@ func _ready() -> void:
 		if language not in ["en", "ru"]:
 			language = ""
 		master_volume = clampf(float(config.get_value("audio", "master", defaults.master_volume)), 0.0, 100.0)
+		music_volume = clampf(float(config.get_value("audio", "music", defaults.music_volume)), 0.0, 100.0)
 		fullscreen = bool(config.get_value("video", "fullscreen", defaults.fullscreen))
 		show_grid = bool(config.get_value("interface", "grid", defaults.show_grid))
 		var migrated: int = TYPOGRAPHY.default_index
@@ -48,6 +55,17 @@ func _ready() -> void:
 		text_size = int(config.get_value("interface", "text_size", migrated))
 	apply()
 
+func play_background_music() -> void:
+	if _music.playing or background_music_path.is_empty():
+		return
+	# In an editor checkout the .import file may exist without the optional OGG.
+	if OS.has_feature("editor") and not FileAccess.file_exists(background_music_path):
+		return
+	if ResourceLoader.exists(background_music_path, "AudioStream"):
+		_music.stream = load(background_music_path) as AudioStream
+		if _music.stream != null:
+			_music.play()
+
 func minimum_text_size() -> int:
 	return TYPOGRAPHY.minimum_sizes[text_size]
 
@@ -55,12 +73,10 @@ func apply() -> void:
 	var locale_changed := not language.is_empty() and TranslationServer.get_locale() != language
 	if locale_changed:
 		TranslationServer.set_locale(language)
-	var volume_db := linear_to_db(maxf(master_volume / 100.0, 0.0001))
-	if not is_equal_approx(AudioServer.get_bus_volume_db(0), volume_db):
-		AudioServer.set_bus_volume_db(0, volume_db)
-	var mute := master_volume <= 0.0
-	if AudioServer.is_bus_mute(0) != mute:
-		AudioServer.set_bus_mute(0, mute)
+	_apply_bus_volume(0, master_volume)
+	var music_bus := AudioServer.get_bus_index(_music.bus)
+	if music_bus > 0:
+		_apply_bus_volume(music_bus, music_volume)
 	if DisplayServer.get_name() != "headless":
 		var mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
 		var was_fullscreen: bool = mode in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
@@ -75,9 +91,18 @@ func apply() -> void:
 	if locale_changed:
 		language_changed.emit()
 
+func _apply_bus_volume(bus: int, volume: float) -> void:
+	var volume_db := linear_to_db(maxf(volume / 100.0, 0.0001))
+	if not is_equal_approx(AudioServer.get_bus_volume_db(bus), volume_db):
+		AudioServer.set_bus_volume_db(bus, volume_db)
+	var mute := volume <= 0.0
+	if AudioServer.is_bus_mute(bus) != mute:
+		AudioServer.set_bus_mute(bus, mute)
+
 func save() -> Error:
 	var config := ConfigFile.new()
 	config.set_value("audio", "master", master_volume)
+	config.set_value("audio", "music", music_volume)
 	config.set_value("video", "fullscreen", fullscreen)
 	config.set_value("interface", "grid", show_grid)
 	config.set_value("interface", "text_size", text_size)
@@ -87,6 +112,7 @@ func save() -> Error:
 
 func reset_defaults() -> Error:
 	master_volume = defaults.master_volume
+	music_volume = defaults.music_volume
 	fullscreen = defaults.fullscreen
 	show_grid = defaults.show_grid
 	text_size = TYPOGRAPHY.default_index
@@ -121,7 +147,7 @@ func _bind_hover_feedback(node: Node) -> void:
 var quitting := false
 
 func stop_audio() -> void:
-	for player: AudioStreamPlayer in [_click, _hover, _popup]:
+	for player: AudioStreamPlayer in [_click, _hover, _popup, _music]:
 		if is_instance_valid(player):
 			player.stop()
 			player.stream = null

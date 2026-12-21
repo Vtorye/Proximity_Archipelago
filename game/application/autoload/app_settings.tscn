@@ -5,6 +5,10 @@
 [node name="AppSettings" type="Node"]
 process_mode = 3
 script = ExtResource("script")
+background_music_path = "res://game/application/audio/buzzy_bits/BuzzyBits_Bloom_Loop.ogg"
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+bus = &"Music"
 
 [node name="Click" type="AudioStreamPlayer" parent="."]
 

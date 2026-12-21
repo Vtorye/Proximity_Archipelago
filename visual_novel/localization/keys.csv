@@ -8,6 +8,7 @@ ui.credits.technical_artist,Technical artist,Технический художн
 ui.credits.assets,Asset credits,Авторы ассетов
 ui.credits.asset_artist,Artist — Ася Кутищева,Художник — Ася Кутищева
 ui.credits.assets_placeholder,"UI sounds by Qvantor, made in Chisper (CC0 1.0).","Звуки интерфейса: Qvantor, созданы в Chisper (CC0 1.0)."
+ui.credits.music,Music — Dylann Taylor (Bloom · Buzzy Bits),Музыка — Dylann Taylor (Bloom · Buzzy Bits)
 ui.menu.quit,Quit,Выйти
 ui.menu.tutorial,Tutorial,Обучение
 ui.common.main_menu,Main menu,В меню
@@ -17,7 +18,8 @@ ui.story.queen,Queen,Королева
 ui.story.protagonist,Jesty,Шути
 ui.story.skip,Skip,Пропустить
 ui.story.skip_tutorial,Skip tutorial,Пропустить обучение
-ui.settings.volume,Volume,Громкость
+ui.settings.volume,Master volume,Общая громкость
+ui.settings.music_volume,Music,Музыка
 ui.settings.fullscreen,Fullscreen,Полный экран
 ui.settings.grid,Tile grid,Сетка клеток
 ui.settings.saved,Saved,Сохранено
