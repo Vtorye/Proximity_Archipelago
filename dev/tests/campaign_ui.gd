@@ -47,7 +47,7 @@ func _run() -> void:
 	var stone_run := "--stone-cargo" in OS.get_cmdline_user_args()
 	var cargo := world.campaign_island.right_cargo if stone_run else world.campaign_island.left_cargo
 	expect(screen.hud.task_panel._progression_panel._skill_state(&"assault") == SkillManager.SkillState.UNKNOWN, "the final paths are masked on the first island")
-	expect(not world.campaign_island.can_depart(cargo), "the colony must fund the selected cargo")
+	expect(not world.voyage.can_depart(world.campaign_island.ship), "the colony must fund the selected cargo")
 	await _capture_campaign("01-sheltered-bay")
 	var objectives: IslandObjectives = screen.island_objectives
 	var header: WindowHeader = objectives.get_node("%Header")
@@ -59,32 +59,39 @@ func _run() -> void:
 	expect(not cargo_button.is_visible_in_tree(), "refreshing the island objectives keeps them folded")
 	await click(header.toggle)
 	expect(cargo_button.is_visible_in_tree(), "the island objectives reopen with the cargo actions")
-	if _natural:
-		Engine.time_scale = 8.0
-		for hire in range(5):
-			expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WORKER), "the Bay can expand its workforce")
-		for frame in range(4800):
-			if world.campaign_island.can_depart(cargo):
-				break
-			await frames(1)
-		Engine.time_scale = 1.0
-	else:
+	var bay_ship := world.campaign_island.ship
+	expect(bay_ship != null and not bay_ship.accepting_cargo, "the moored ship waits for a cargo choice")
+	expect(not world.build_controller.demolition_check(bay_ship.cell).allowed(), "the only Bay ship cannot be demolished")
+	await click(cargo_button)
+	expect(screen.nest_popup.ship == bay_ship and not world.voyage.departed, "a cargo choice opens the hold without sailing")
+	await _load(SessionSave.capture(world))
+	world = screen.world
+	bay_ship = world.campaign_island.ship
+	expect(bay_ship.required_amount(str(cargo.type.id)) == cargo.amount, "loading targets survive a save")
+	if not _natural:
 		world.inventory.add(cargo.type, cargo.amount)
-	if not world.campaign_island.can_depart(cargo):
-		print("BAY STOCK ", world.inventory.capture_stock().amounts)
-		expect(false, "sheltered bay can provide the cargo")
+	Engine.time_scale = 8.0
+	for frame in range(4800):
+		if world.voyage.can_depart(bay_ship):
+			break
+		await frames(1)
+	Engine.time_scale = 1.0
+	if not world.voyage.can_depart(bay_ship):
+		print("BAY STOCK ", world.inventory.capture_stock().amounts, " SHIP ", bay_ship.manifest, " CELL ", bay_ship.cell)
+		expect(false, "carriers can supply the ship in the Bay")
 		get_tree().quit(1)
 		return
-	await click(cargo_button)
+	await click(screen.island_objectives.get_node("%First"))
+	await click(screen.nest_popup.controls[&"depart"])
 	await frames()
-	expect(world.voyage.departure_manifest.get(str(cargo.type.id)) == 80, "the selected cargo is reserved for the next island")
+	expect(world.voyage.departure_manifest.get(str(cargo.type.id)) == cargo.amount, "only the selected shipment is packed")
 	await click(screen.campaign_panel.controls[0])
 	await _navigation(&"match")
 	screen = Router._current
 	world = screen.world
 	await _close_story()
 	expect(world.campaign_island.number == 2 and world.match_controller.countdown_enabled, "the second authored island starts the timer")
-	expect(world.inventory.quantity(cargo.type) >= (155 if stone_run else 175), "bonus cargo adds to the authored stock")
+	expect(world.inventory.quantity(cargo.type) >= (104 if stone_run else 138) + cargo.amount, "bonus cargo adds to the authored stock")
 	expect(not SessionSave.read(SessionSave.island_checkpoint_path(_slot, 2)).is_empty(), "chapter checkpoint restores an authored island")
 	await _capture_campaign("02-island-of-tributes")
 	world.match_controller.reset_countdown(2.0)
@@ -183,8 +190,9 @@ func _run() -> void:
 	if not await _finish_tributes(world):
 		get_tree().quit(1)
 		return
-	await click(screen.island_objectives.get_node("%First"))
-	await frames()
+	if not await _sail_from_tribute(world):
+		get_tree().quit(1)
+		return
 	await click(screen.campaign_panel.controls[0])
 	await _navigation(&"match")
 	screen = Router._current
@@ -312,6 +320,48 @@ func _finish_tributes(world: World) -> bool:
 	world.match_controller.reduce_time(earned + 1.0)
 	expect(world.match_controller.is_active() and not screen.hud.get_node("%Timer").visible, "the last tribute lifts the sentence before sailing")
 	return world.tasks.campaign_done
+
+func _sail_from_tribute(world: World) -> bool:
+	var island := world.campaign_island
+	var option := world.voyage_rules.ship
+	expect(world.build_controller.options.has(option) and island.ship == null and not world.voyage.departed,
+		"the Queen lifts the sentence but the colony still needs its own ship")
+	Engine.time_scale = 8.0
+	var placed := false
+	for attempt in range(60):
+		for cell in world.map.get_used_cells():
+			if world.build_controller.can_build(option, cell) and world.build_controller.try_build(option, cell):
+				placed = true
+				break
+		if placed:
+			break
+		await frames(30)
+	for frame in range(1400):
+		if island.ship != null:
+			break
+		await frames(1)
+	Engine.time_scale = 1.0
+	expect(island.ship != null and not world.voyage.departed, "the shore construction completes without sailing")
+	if island.ship == null:
+		print("SHIP BUILD ", placed, " STOCK ", world.inventory.capture_stock().amounts)
+		return false
+	await click(screen.island_objectives.get_node("%First"))
+	await click(screen.nest_popup.controls[&"orders"])
+	screen.nest_popup.order_row(&"food").owed_input.value = 6
+	expect(not world.voyage.can_depart(island.ship), "requested food must arrive before departure")
+	Engine.time_scale = 8.0
+	for frame in range(1500):
+		if world.voyage.can_depart(island.ship):
+			break
+		await frames(1)
+	Engine.time_scale = 1.0
+	expect(island.ship.manifest.get("food", 0) >= 6, "a one-time order reaches the hold")
+	await frames(6)
+	await click(screen.nest_popup.controls[&"depart"])
+	await frames()
+	expect(world.voyage.departed and world.voyage.departure_manifest.get("food", 0) == island.ship.manifest.get("food", 0),
+		"the voyage retains the player-defined cargo")
+	return world.voyage.departed
 
 func _purchase_path(unlock: ProgressionUnlock) -> bool:
 	await key(KEY_T)
