@@ -331,6 +331,7 @@ func _hold_cape(world: World) -> bool:
 	var finale := world.campaign_island.finale
 	expect(not finale.can_plot() and not finale.can_assault(), "the guard still holds the palace")
 	var captured := false
+	var fought := false
 	Engine.time_scale = 8.0
 	for frame in range(1200):
 		if not captured and not world.combat.spiders.is_empty():
@@ -338,11 +339,17 @@ func _hold_cape(world: World) -> bool:
 			screen.camera.position = world.combat.spiders.front().global_position
 			screen.camera.force_update_scroll()
 			await _capture_campaign("06-raid")
+		if captured and not fought:
+			for ant in world.population.agents():
+				if ant.role == AntAgent.Role.WARRIOR and ant.status == AntAgent.Status.FIGHTING:
+					fought = true
+					break
 		if finale.waves_remaining() == 0 or not world.match_controller.is_active():
 			break
 		await frames(1)
 	Engine.time_scale = 1.0
 	expect(captured and world.combat.spawner.number >= 2, "two real spider waves reach the cape")
+	expect(fought, "a warrior engages the first raid before the palace opens")
 	return world.match_controller.is_active() and finale.waves_remaining() == 0
 
 func _finish_plot(world: World) -> bool:
