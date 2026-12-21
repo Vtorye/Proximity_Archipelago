@@ -176,7 +176,7 @@ func _run() -> void:
 			expect(screen.save_game("user://loading.save") == OK, "the loading phase saves")
 			await _reload("user://loading.save")
 			_boat = _chapter.ship()
-			expect(screen.world.logistics.cargo_receiver == _boat, "loading restores its receiver")
+			expect(screen.world.logistics.owns(_boat), "loading restores its receiver")
 		if _chapter.can_evacuate():
 			break
 	expect(saved_cargo and _chapter.can_evacuate(), "carriers resume loading and make evacuation possible")
@@ -184,11 +184,12 @@ func _run() -> void:
 		print("CHAPTER STALLED ", _chapter.status_text(), " ants ", screen.world.population.count())
 		get_tree().quit(1)
 		return
-	expect(_boat.manifest.values().all(func(amount): return int(amount) <= 100), "each resource stays within ship capacity")
+	expect(_boat.fill() == 150, "the story's three orders fill the shared cargo hold")
 	await _capture("06-ship-and-cargo")
 	screen._focus_chapter_cell(_chapter.rules.ship_cell)
 	await frames(2)
 	await click_at(cell_point(_chapter.rules.ship_cell))
+	await click(screen.nest_popup.controls[&"depart"])
 	expect(_chapter.stage == FirstChapter.Stage.ESCORT and screen.world.queen.walking, "the evacuation button starts the queen's road journey")
 	await frames(15)
 	expect(screen.save_game("user://escort.save") == OK, "the moving queen saves")
@@ -204,7 +205,7 @@ func _run() -> void:
 	expect(screen.world.voyage.departed and _chapter.stage == FirstChapter.Stage.COMPLETE, "arrival and the ending unlock travel")
 	expect(screen.world.voyage.travelling_characters.has("Worker") and screen.world.voyage.travelling_characters.has("Courier"), "both companions board")
 	var manifest: Dictionary = screen.world.voyage.departure_manifest.duplicate()
-	expect(manifest.values().all(func(amount): return int(amount) >= 50 and int(amount) <= 100), "the next island receives bounded loaded supplies")
+	expect(manifest.values().all(func(amount): return int(amount) == 50), "the next island receives the loaded supplies")
 	await frames(4)
 	await click(screen.campaign_panel.get_node("%Destination1"))
 	await _navigation()

@@ -33,8 +33,22 @@ func refresh() -> void:
 
 func _built(building: Building) -> void:
 	if _rules.ship == null or building.option == null or building.option.id != _rules.ship.id or building is ConstructionSite or departed: return
-	if requires_evacuation or (authored and world.campaign_island != null):
+	if world.endless or requires_evacuation or (authored and world.campaign_island != null):
 		return
+	complete_departure()
+
+func can_depart(ship: CargoShip) -> bool:
+	return world.endless and not departed and world.match_controller.is_active() \
+		and world.logistics.owns(ship) and ship.accepting_cargo and ship.supplied()
+
+func depart(ship: CargoShip) -> void:
+	if not can_depart(ship):
+		return
+	ship.accepting_cargo = false
+	departure_manifest.clear()
+	for type in world.inventory.registered_types():
+		var id := str(type.id)
+		departure_manifest[id] = world.inventory.quantity(type) if type.id == WorldInventory.CURRENCY_ID else ship.manifest.get(id, 0)
 	complete_departure()
 
 func complete_departure() -> void:
@@ -90,7 +104,8 @@ func travel(index: int) -> Dictionary:
 	return layout
 
 func wealth() -> Dictionary:
-	if requires_evacuation:
+	# Pre-cargo Endless victories have no manifest and still carry their saved stock.
+	if requires_evacuation or (world.endless and not departure_manifest.is_empty()):
 		return departure_manifest.duplicate()
 	var result := {}
 	for type in world.inventory.registered_types(): result[str(type.id)] = world.inventory.quantity(type)

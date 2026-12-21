@@ -339,6 +339,7 @@ func _process(_delta: float) -> void:
 	camera.enabled_input = can_use_map and not _building_active() and not is_instance_valid(_follow_actor)
 	if is_instance_valid(nest_popup):
 		nest_popup.visible = (top == null or top is PauseMenu) and not story.is_modal and not campaign_panel.visible
+		_refresh_ship_departure()
 		if chapter == zero_chapter:
 			nest_popup.set_lesson_hint(story.lesson_hint())
 		$PopupLayer.layer = 8
@@ -537,14 +538,8 @@ func _inspect_building(cell: Vector2i) -> void:
 		story.flash_warning("ui.chapter.nest_secret")
 		return
 	var building: Building = world.registry.at(cell)
-	if _chapter_active and building is CargoShip:
-		if chapter.can_evacuate():
-			chapter.evacuate()
-		else:
-			story.flash_warning(chapter.ship_unavailable_hint())
-		return
 	hud.navigation_panel.inspect_cell(cell)
-	if (building is House or building is Canteen) and world.logistics.owns(building):
+	if (building is House or building is Canteen or building is CargoShip) and world.logistics.owns(building):
 		camera.dragging = false
 		if Router.top_overlay() == null:
 			_open_nest_popup(building)
@@ -555,8 +550,27 @@ func _open_nest_popup(building: Building) -> void:
 	var popup: NestMenu = NEST_POPUP.instantiate()
 	popup.payload = {"world": world, "building": building}
 	popup.close_requested.connect(func(_menu: MenuBase): _dismiss_visible_nest_popup())
+	popup.departure_requested.connect(_depart_on_ship.bind(building as CargoShip))
 	nest_popup = popup
 	$PopupLayer/NestPopups.add_child(popup)
+	_refresh_ship_departure()
+
+func _refresh_ship_departure() -> void:
+	if not is_instance_valid(nest_popup.ship):
+		return
+	if _chapter_active:
+		var ready_to_board := chapter.can_evacuate()
+		nest_popup.set_departure("ui.chapter.evacuate", ready_to_board, "" if ready_to_board else chapter.ship_unavailable_hint())
+	elif world.endless and world.voyage != null:
+		nest_popup.set_departure("ui.ship.depart", world.voyage.can_depart(nest_popup.ship), "ui.ship.loading")
+
+func _depart_on_ship(ship: CargoShip) -> void:
+	if _chapter_active and chapter.can_evacuate():
+		_dismiss_visible_nest_popup()
+		chapter.evacuate()
+	elif world.voyage != null and world.voyage.can_depart(ship):
+		_dismiss_visible_nest_popup()
+		world.voyage.depart(ship)
 
 func _dismiss_visible_nest_popup() -> bool:
 	if not is_instance_valid(nest_popup) or not nest_popup.is_visible_in_tree():

@@ -227,9 +227,7 @@ func _configure_ship() -> void:
 	if boat == null:
 		return
 	boat.requirements = rules.minimum_cargo
-	boat.capacity_per_resource = rules.cargo_capacity
 	boat.accepting_cargo = phase == Phase.LOADING
-	world.logistics.cargo_receiver = boat
 
 func landing_cell() -> Vector2i:
 	return _prologue.landing

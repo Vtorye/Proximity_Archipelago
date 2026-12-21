@@ -10,7 +10,7 @@ var pickup_source: Building
 var delivery_nest: Building
 var order_target: Building
 var _order_type: ResourceType
-var _export_source: House
+var _export_source: Warehouse
 
 func decide_pickup(foodless: bool) -> void:
 	var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
@@ -67,7 +67,7 @@ func load_pickup() -> void:
 		else:
 			deliver()
 		return
-	var source: House = pickup_source as House
+	var source := pickup_source as Warehouse
 	var target: Building = order_target
 	var type: ResourceType = _order_type
 	pickup_source = null
@@ -76,13 +76,19 @@ func load_pickup() -> void:
 	if amount > 0 and not ant.logistics.route_to(target, cell, origin, radius).is_valid():
 		amount = 0
 	if amount > 0:
-		cargo = ant.planner.inventory.take_for_order(ant.logistics.store_of(source), type, amount)
+		var inventory: WorldInventory = ant.planner.inventory
+		inventory.begin_update()
+		if source is CargoShip:
+			cargo = source.dispatch(type, amount, inventory)
+		else:
+			cargo = inventory.take_for_order(ant.logistics.store_of(source as House), type, amount)
 		shipment = not cargo.is_empty()
 		if shipment:
 			pickup_source = source
 			source.show_stock_transfer(cargo, false)
 			_export_source = source if int(source.requests.get(str(type.id), 0)) < 0 else null
 			source.record_export(str(type.id), WorldInventory.cargo_size(cargo))
+		inventory.end_update()
 	if cargo.is_empty():
 		# Stock or need changed while this carrier was en route.
 		order_target = null
@@ -223,7 +229,7 @@ func _receive_shipment() -> bool:
 		delivery_nest.fulfil_food_request(count)
 	ant.logistics.shipment_delivered.emit(delivery_nest, type, count)
 	if is_instance_valid(pickup_source):
-		ant.logistics.stock_transferred.emit(pickup_source as House, delivery_nest, type, count)
+		ant.logistics.stock_transferred.emit(pickup_source as Warehouse, delivery_nest, type, count)
 	_notify_export()
 	return true
 
@@ -264,7 +270,7 @@ func restore_state(state: Dictionary, buildings: Array[Building]) -> void:
 	carrying = state._carrying
 	shipment = state._shipment
 	var export_index: int = int(state.get("export_source", -1))
-	_export_source = buildings[export_index] as House if export_index >= 0 and export_index < buildings.size() else null
+	_export_source = buildings[export_index] as Warehouse if export_index >= 0 and export_index < buildings.size() else null
 	if int(state.get("order_target", -1)) >= 0:
 		order_target = buildings[state.order_target]
 		_order_type = ant.planner.inventory.type_by_id(StringName(state.get("order_type", "")))

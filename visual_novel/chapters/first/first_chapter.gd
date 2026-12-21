@@ -497,7 +497,7 @@ func _on_shipment_delivered(_target: Building, _type: ResourceType, _amount: int
 	if stage == Stage.ATTACK:
 		_resume_hint()
 
-func _on_export_delivered(source: House, type: ResourceType, amount: int) -> void:
+func _on_export_delivered(source: Warehouse, type: ResourceType, amount: int) -> void:
 	if stage == Stage.TRANSPORT and _transport_requested and source == _demonstration_depot() and type == rules.delivery.type:
 		_transport_delivered += amount
 
@@ -569,10 +569,8 @@ func _reveal_materials() -> void:
 func _configure_ship() -> void:
 	var boat := ship()
 	if boat != null:
-		boat.capacity_per_resource = rules.cargo_capacity
 		boat.requirements = rules.minimum_cargo
 		boat.accepting_cargo = true
-		world.logistics.cargo_receiver = boat
 
 func _start_attack() -> void:
 	world.build_controller.unlock_option(rules.ship)

@@ -187,7 +187,97 @@ func _test_endless_starting_map(test: Node) -> void:
 	test.expect(world.logistics.main_nest != null and world.logistics.main_nest.cell == Vector2i(68, 44),
 		"the Endless start keeps the authored main nest")
 	test.expect(LevelValidator.validate_world(world, "Endless start").is_empty(), "the remaining Endless terrain and buildings are playable")
+	_test_endless_cargo(test, screen)
 	screen.free()
+
+func _test_endless_cargo(test: Node, screen: Node) -> void:
+	var world: World = screen.world
+	var option := world.voyage_rules.ship
+	world.build_controller.unlock_option(option)
+	world.match_controller.start(world.inventory)
+	var home := world.logistics.main_nest
+	var wood := world.inventory.type_by_id(&"wood")
+	var stone := world.inventory.type_by_id(&"stone")
+	var food := world.inventory.type_by_id(&"food")
+	world.inventory.add(wood, 300)
+	world.inventory.add(stone, 300)
+	var site := TileGrid.NO_CELL
+	for cell in world.map.get_used_cells():
+		if world.build_controller.can_build(option, cell):
+			site = cell
+			break
+	var construction := world.build_controller.construction
+	world.build_controller.construction = null
+	var built := world.build_controller.try_build(option, site)
+	world.build_controller.construction = construction
+	test.expect(built, "an Endless ship finishes on the coast")
+	var ship := world.registry.at(site) as CargoShip
+	if ship == null:
+		return
+	test.expect(world.match_controller.is_active() and not world.voyage.departed, "construction leaves Endless open for loading")
+	screen._inspect_building(site)
+	var popup: NestMenu = screen.nest_popup
+	test.expect(popup != null and popup.ship == ship and ship.storage_capacity == 150, "a completed ship opens its 150-unit inventory")
+	if popup == null:
+		return
+	popup.controls[&"orders"].pressed.emit()
+	var wood_row := popup.order_row(&"wood")
+	wood_row.minimum_input.value = 60
+	wood_row.maximum_input.value = 100
+	test.expect(ship.order_of("wood") == {"min": 60, "max": 100}, "the ship uses the same range controls as a nest")
+	test.expect(world.logistics.order_need(ship, wood) == 100, "stock below the minimum requests a refill up to the maximum")
+	popup.order_row(&"stone").owed_input.value = 75
+	test.expect(not world.voyage.can_depart(ship), "Endless departure waits for cargo")
+	test.expect(world.logistics.transfer_amount(home, ship, wood) == 100 and world.logistics.order_need(ship, food) == 0,
+		"carriers see the requested product and skip products with no target")
+	ship.incoming["wood"] = 25
+	test.expect(world.logistics.order_need(ship, wood) == 75, "en-route cargo reserves part of its request")
+	ship.incoming.clear()
+	test.expect(ship.receive(world.inventory.take_for_order(null, wood, 100), world.inventory), "physical delivery adds wood to the manifest")
+	test.expect(world.logistics.order_need(ship, stone) == 50, "one-time orders are limited by the shared space on board")
+	var snapshot := SessionSave.capture(world)
+	var restored := preload("res://game/match/match.tscn").instantiate()
+	restored.payload = {"snapshot": snapshot}
+	test.add_child(restored)
+	var resumed: World = restored.world
+	var restored_ship := resumed.registry.at(site) as CargoShip
+	test.expect(restored._snapshot_applied and restored_ship != null and restored_ship.fill() == 100
+		and restored_ship.order_of("wood") == {"min": 60, "max": 100} and restored_ship.requests.get("stone") == 75
+		and resumed.logistics.owns(restored_ship),
+		"an Endless save restores the manifest, loading orders and destination registration")
+	if restored_ship != null:
+		test.expect(restored_ship.receive(resumed.inventory.take_for_order(null, stone, 50), resumed.inventory)
+			and restored_ship.fill() == 150 and restored_ship.requests.get("stone") == 25
+			and not resumed.voyage.can_depart(restored_ship), "the same one-time order counts down and stops at the 150-unit limit")
+		restored_ship.request("stone", 0)
+		_test_ship_export(test, resumed, restored_ship, wood)
+		test.expect(resumed.voyage.can_depart(restored_ship), "departure requires the minimums and completed one-time orders")
+		restored._inspect_building(site)
+		restored.nest_popup.controls[&"depart"].pressed.emit()
+		var destination := resumed.voyage.travel(0)
+		test.expect(resumed.voyage.departed and not destination.is_empty() and destination.journey.wealth.wood == 96
+			and destination.journey.wealth.stone == 50 and destination.journey.wealth.food == 0, "Endless travel carries the loaded goods")
+	restored.free()
+
+func _test_ship_export(test: Node, world: World, ship: CargoShip, wood: ResourceType) -> void:
+	var home := world.logistics.main_nest
+	ship.request("wood", -4)
+	test.expect(world.logistics.transfer_amount(ship, home, wood) == 4, "a negative one-time order dispatches goods to a land warehouse")
+	var carriers := world.population.agents().filter(func(ant: AntAgent): return ant.role == AntAgent.Role.CARRIER)
+	test.expect(not carriers.is_empty(), "the fixture has a carrier for the ship export")
+	if carriers.is_empty():
+		return
+	var transport: AntTransport = carriers.front().transport
+	var before := world.inventory.main_quantity(wood)
+	transport.pickup_source = ship
+	transport.order_target = home
+	transport._order_type = wood
+	transport.load_pickup()
+	test.expect(ship.manifest.get("wood") == 96 and not ship.requests.has("wood")
+		and transport.shipment, "pickup removes the exported goods from the ship and clears the order")
+	test.expect(SessionSave.is_valid_snapshot(SessionSave.capture(world), world), "a shipment from a ship can be saved in transit")
+	transport.unload()
+	test.expect(world.inventory.main_quantity(wood) == before + 4, "the exported goods enter the land warehouse on delivery")
 
 func _test_mainland_generation(test: Node, template: World) -> void:
 	var original := template.island_generation

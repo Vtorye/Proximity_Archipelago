@@ -189,6 +189,13 @@ mouse_filter = 2
 text = "ui.nest.assigned"
 theme_override_colors/font_color = Color(0.6667, 0.651, 0.6118, 1)
 
+[node name="Depart" type="Button" parent="Center/Dialog/WindowContents/Margin/Content"]
+unique_name_in_owner = true
+visible = false
+disabled = true
+mouse_default_cursor_shape = 2
+text = "ui.ship.depart"
+
 [node name="UiText" type="Node" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("ui_text_binding")
 target = NodePath("..")

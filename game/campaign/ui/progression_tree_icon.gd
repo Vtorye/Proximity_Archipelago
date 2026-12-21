@@ -2,7 +2,22 @@
 class_name ProgressionTreeIcon
 extends ConstructionCard
 
+const REQUIREMENTS_TOOLTIP: PackedScene = preload("res://game/campaign/ui/progression_requirements_tooltip.tscn")
+
 @export_range(0.0, 1.0, 0.05) var locked_opacity := 0.45
+
+func _make_custom_tooltip(for_text: String) -> Control:
+	if not for_text.contains("\n"):
+		return null
+	var label := REQUIREMENTS_TOOLTIP.instantiate() as Label
+	var font_size := get_theme_font_size(&"font_size", &"TooltipLabel")
+	var default_theme := ColonyStyle.theme_for_text_size(ColonyStyle.TYPOGRAPHY.default_index)
+	var default_font_size := default_theme.get_font_size(&"font_size", &"TooltipLabel")
+	var width := roundf(label.custom_minimum_size.x * font_size / default_font_size)
+	label.custom_minimum_size.x = width
+	label.custom_maximum_size.x = width
+	label.text = for_text
+	return label
 
 func show_upgrade(upgrade: ProgressionUnlock, skill: SkillDefinition, state: SkillManager.SkillState,
 		cost: Array[ResourceAmount], translate: Callable) -> void:

@@ -265,16 +265,17 @@ static func _valid_building_state(state: Variant, building: Building, probe: Wor
 	if not state is Dictionary: return false
 	if state.has("lifetime_remaining") and not _number(state.lifetime_remaining): return false
 	if state.has("health") and (not state.health is int or state.health < 0 or (probe.ready_for_play and probe.combat == null)): return false
-	if building is House:
-		if state.has("funds_construction") and not state.funds_construction is bool: return false
-		if state.has("storage_capacity") and (not state.storage_capacity is int or state.storage_capacity < 0): return false
-		if state.has("stock") and not _counts(state.stock): return false
+	if building is Warehouse:
 		if state.has("requests") and not _counts(state.requests, true): return false
 		if state.has("orders"):
 			if not state.orders is Dictionary: return false
 			for id in state.orders:
 				var order: Variant = state.orders[id]
 				if not _string(id) or not order is Dictionary or not order.get("min") is int or not order.get("max") is int: return false
+	if building is House:
+		if state.has("funds_construction") and not state.funds_construction is bool: return false
+		if state.has("storage_capacity") and (not state.storage_capacity is int or state.storage_capacity < 0): return false
+		if state.has("stock") and not _counts(state.stock): return false
 	elif building is Canteen:
 		if state.has("stock") and not _counts(state.stock): return false
 		if state.has("food_order"):
@@ -287,7 +288,8 @@ static func _valid_building_state(state: Variant, building: Building, probe: Wor
 			if state.local_inputs[id] > building.local_input_capacity or not building.uses_local_inputs(): return false
 			if not building.recipe.inputs.any(func(input: ResourceAmount) -> bool: return input.type.id == StringName(id)): return false
 	elif building is CargoShip:
-		if not _counts(state.get("manifest", {})): return false
+		if not _counts(state.get("manifest", {})) or not _counts(state.get("cargo_targets", {})): return false
+		if state.has("accepting_cargo") and not state.accepting_cargo is bool: return false
 	elif building is DefenseBuilding:
 		if not _number(state.get("shot_timer")): return false
 		if building is Gate and state.has("gate_open") and not state.gate_open is bool: return false
@@ -327,11 +329,11 @@ static func _valid_ant(state: Variant, buildings: Array[Building], site_count: i
 		if not resource_ids.has(StringName(row[0])): return false
 	if not _reference(state.get("workplace"), buildings, false, Workplace): return false
 	var pickup: Variant = state.get("pickup")
-	if not _reference(pickup, buildings, false, House):
+	if not _reference(pickup, buildings, false, Warehouse):
 		if not _reference(pickup, buildings, true, Workplace) or not buildings[pickup].uses_local_inputs(): return false
 	if not _storage_reference(state.get("delivery"), buildings) or not _storage_reference(state.get("order_target", -1), buildings): return false
 	for key in ["export_source", "tower"]:
-		if state.has(key) and not _reference(state[key], buildings, false, House if key == "export_source" else DefenseBuilding): return false
+		if state.has(key) and not _reference(state[key], buildings, false, Warehouse if key == "export_source" else DefenseBuilding): return false
 	for key in ["_work_seconds", "combat_attack"]:
 		if state.has(key) and not _number(state[key]): return false
 	if state.has("foodless") and not state.foodless is bool: return false
@@ -429,7 +431,7 @@ static func _amounts(value: Variant) -> bool:
 
 static func _storage_reference(value: Variant, buildings: Array[Building]) -> bool:
 	if not _reference(value, buildings): return false
-	return value == -1 or buildings[value] is House or buildings[value] is Canteen or buildings[value] is CargoShip \
+	return value == -1 or buildings[value] is Warehouse or buildings[value] is Canteen \
 		or (buildings[value] is Workplace and buildings[value].uses_local_inputs())
 
 static func _reference(value: Variant, buildings: Array[Building], required := false, target_type: Variant = null) -> bool:
@@ -466,9 +468,10 @@ static func capture(world: World) -> Dictionary:
 	data["prices"] = world.prices.capture_state()
 	for building: Building in buildings:
 		var state := {}
-		if building is House:
+		if building is Warehouse:
 			# Incoming loads are rebuilt from carrier state.
 			state = building.capture_storage_settings()
+		if building is House:
 			state["stock"] = world.inventory.capture_depot(building)
 		elif building is Canteen:
 			state["stock"] = world.inventory.capture_depot(building)
@@ -477,7 +480,9 @@ static func capture(world: World) -> Dictionary:
 			state = building.capture_production()
 		if building is DefenseBuilding: state["shot_timer"] = building.shot_timer
 		if building is Gate: state["gate_open"] = building.is_open()
-		if building is CargoShip: state["manifest"] = building.manifest.duplicate()
+		if building is CargoShip:
+			state["manifest"] = building.manifest.duplicate()
+			state["accepting_cargo"] = building.accepting_cargo
 		if building.royal_order: state["royal_order"] = true
 		if world.combat != null: state["health"] = world.combat.health(building)
 		if building.option is SceneBuildOption and building.option.lifetime_seconds > 0.0:
@@ -532,6 +537,12 @@ static func apply(world: World, data: Variant) -> bool:
 			world.inventory.restore_depot(building, state.get("stock", {}))
 		elif building is CargoShip:
 			building.manifest.assign(state.get("manifest", {}))
+			building.restore_storage_settings(state)
+			building.accepting_cargo = state.get("accepting_cargo", building.accepting_cargo)
+			if world.chapter_rules != null:
+				building.requirements = world.chapter_rules.minimum_cargo
+			if not state.has("orders") and not state.has("cargo_targets"):
+				building.fit_legacy_cargo(world.inventory)
 		elif building is Workplace:
 			building.restore_production(state, ResourceAmount.unpack(state.output, world.inventory.type_by_id))
 		elif building is DefenseBuilding:
@@ -630,13 +641,6 @@ static func apply(world: World, data: Variant) -> bool:
 		world.build_controller.construction.register_site(site)
 		sites.append(site)
 	world.route_service.rebuild(world.registry.blocked_cells())
-	if world.chapter_rules != null:
-		for building in buildings:
-			if building is CargoShip:
-				building.requirements = world.chapter_rules.minimum_cargo
-				building.accepting_cargo = true
-				building.capacity_per_resource = world.chapter_rules.cargo_capacity
-				world.logistics.cargo_receiver = building
 	for state in data.ants:
 		var home: House = buildings[state.home]
 		var ant: AntAgent = world.population.restore_resident(home, state.role)

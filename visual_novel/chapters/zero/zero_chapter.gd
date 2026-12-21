@@ -582,7 +582,7 @@ func _on_quarry_produced(type: ResourceType, amount: int) -> void:
 	if phase == Phase.QUARRY:
 		_resume_hint()
 
-func _on_stock_transferred(source: House, target: Building, type: ResourceType, amount: int) -> void:
+func _on_stock_transferred(source: Warehouse, target: Building, type: ResourceType, amount: int) -> void:
 	if phase == Phase.ORDERS and source != target and target == _demonstration_depot() and type == _stone:
 		# A carrier may arrive while the player is still editing the second field.
 		_transport_delivered += amount

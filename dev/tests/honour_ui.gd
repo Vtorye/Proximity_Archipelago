@@ -211,6 +211,7 @@ func _run() -> void:
 	screen.camera.position = chapter.ship().global_position
 	screen.camera.force_update_scroll()
 	await click_at(cell_point(chapter.ship().cell))
+	await click(screen.nest_popup.controls[&"depart"])
 	Engine.time_scale = 8.0
 	if not await _phase(chapter, HonourPrologue.Phase.AT_SEA, 1800):
 		return

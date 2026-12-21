@@ -223,7 +223,10 @@ ui.voyage.save,Save game,Сохранить игру
 ui.voyage.saved,Game saved,Игра сохранена
 ui.voyage.save_failed,Save failed,Не удалось сохранить
 ui.voyage.ship,Ship,Корабль
-ui.voyage.ship_unlocked,Ship unlocked: build it to set sail,Доступен корабль: постройте его для отплытия
+ui.voyage.ship_unlocked,Ship unlocked. Build it on the coast.,Доступен корабль. Постройте его у берега.
+ui.ship.depart,Set sail,Отплыть
+ui.ship.loading,Wait until the cargo reaches the minimums and the one-time orders are complete.,Дождитесь минимального запаса на борту и выполнения разовых заказов.
+ui.ship.carry_over,"Cargo, royal coins and permanent upgrades travel with you. Buy a new ship blueprint on the next island.","Груз, королевские монеты и постоянные улучшения отправятся с вами. На новом острове понадобится новый чертёж корабля."
 ui.voyage.level_complete,Level %d complete,Уровень %d завершён
 ui.voyage.choose_reward,Choose one upgrade. Keep it on future islands.,Выберите одно улучшение. Оно останется на следующих островах.
 ui.voyage.road,Fast trail,Быстрая тропинка
@@ -517,7 +520,7 @@ ui.chapter.defend,"Towers, stop them! Walls, hold formation! ...Why is everythin
 ui.chapter.spiders_target,"They're not coming for us.","Они не идут к нам."
 ui.chapter.queen_target,"No. They're coming for her. Those old defenses won't hold.","Нет. Они идут к ней. Эта старая оборона их не задержит."
 ui.chapter.queen_fear,"Why are they looking at me? Build a ship. A big, beautiful one. Immediately.","Почему они смотрят на меня? Постройте корабль. Большой. Красивый. И немедленно."
-ui.chapter.ship_plan,"I've marked the coast. Build the ship and let the carriers load it. At least fifty of each supply. It can hold up to a hundred of each.","Я отметила берег. Построй корабль, носильщики его загрузят. Нужно хотя бы по пятьдесят каждого припаса. Помещается до ста каждого."
+ui.chapter.ship_plan,"I've marked the coast. Build the ship and let the carriers load it with fifty food, wood and stone. The ship holds 150 units in total.","Я отметила берег. Построй корабль, и носильщики загрузят по пятьдесят еды, дерева и камня. Всего на борт помещается 150 единиц."
 ui.chapter.and_road,"And the road?","А дорогу?"
 ui.chapter.what_road,"What road?","Какую дорогу?"
 ui.chapter.road_rule,"You only walk on roads. We need a continuous path to the ship. Once the cargo is ready, Shuti gives the evacuation order.","Ты ходишь только по дорогам. Нужен непрерывный путь к кораблю. Когда припасы будут на борту, Шути отдаст приказ об эвакуации."
@@ -545,7 +548,7 @@ ui.chapter.worker_topic,"I like romance novels. The kind where both of them get 
 ui.chapter.rebuild_sawmill,"Rebuild the woodcutting hut at a timber source. Wait for construction to finish.","Восстанови хижину дровосеков на участке древесины. Дождись, пока её достроят."
 ui.chapter.request_delivery,"Open the western barracks and go to Orders. In the Wood row, set One-time to −6.","Открой западную казарму и перейди в Заказы. В строке Древесина поставь −6 в поле Однократно."
 ui.chapter.place_base,"Open Build and choose Base nest. Place it on the gold tile. It goes up instantly and costs regalia.","Открой Стройку и выбери базовый муравейник. Поставь его на золотую клетку. Он строится сразу за регалии."
-ui.chapter.ship_not_ready,"Load at least 50 of each supply and complete the road, then click the ship to evacuate.","Загрузи хотя бы по 50 припасов и дострой дорогу. Затем нажми на корабль для эвакуации."
+ui.chapter.ship_not_ready,"Load at least 50 of each supply and complete the road to enable evacuation in the ship window.","Загрузи хотя бы по 50 припасов и дострой дорогу. После этого в окне корабля станет доступна эвакуация."
 ui.story.controls.pause_intro,"First, a royal privilege. Stop time for me. Use Space or the pause button.","Начнём с королевской привилегии. Останови для меня время. Нажми пробел или кнопку паузы."
 ui.story.controls.pause,"Press Space or click the highlighted pause button.","Нажми пробел или подсвеченную кнопку паузы."
 ui.story.controls.resume,"Time is standing still. Press Space or click the highlighted Resume button to continue.","Время остановилось. Чтобы продолжить, нажми пробел или подсвеченную кнопку ▶."
@@ -560,7 +563,7 @@ ui.story.road.why_build,"Wait, you carry supplies and build, too?","Погоди
 ui.story.road.also_build,"We carry them to the site. And once we're there, it usually turns out there's nobody to do the building.","Доносим до стройки. А там обычно выясняется, что строить-то некому."
 ui.story.road.why_not_builders,"Then why aren't you called builders?","Так почему вас не зовут строителями?"
 ui.story.road.better_fed,"They'd feed builders better...","Строителей бы лучше кормили…"
-ui.chapter.board_ready,"Cargo loaded. Click the ship to start the evacuation.","Припасы загружены. Нажми на корабль, чтобы начать эвакуацию."
+ui.chapter.board_ready,"Cargo loaded. Open the ship and choose Lead the queen aboard.","Припасы загружены. Открой корабль и выбери «Вести королеву на борт»."
 "ui.chapter.statue_blocks","What about the statue? Doesn't it block the way?","А статуя проход не перекрывает?"
 "ui.chapter.statue_whatever","Of course it does. It's a monument. They'll go around.","Перекрывает, конечно. Это же памятник. Обойдут."
 "ui.chapter.feast_expires","Feasts disappear after a while. Then she wants another one.","Пир скоро закончится, и она попросит ещё один."
@@ -647,7 +650,7 @@ ui.zero.no_watch,"I ran past all three. They're empty.","Я мимо всех т
 ui.zero.spider_first,"I smelled a crown.","Чую корону."
 ui.zero.spider_last,"Send out your queen.","Отдайте королеву."
 ui.zero.run,"Shu. The barge. Now.","Шу. На баржу. Сейчас."
-ui.zero.board_goal,"Click the loaded barge. The Queen will follow the path to board it.","Нажми на гружёную баржу. Королева дойдёт до неё по тропинке и поднимется на борт."
+ui.zero.board_goal,"Open the loaded barge and choose Lead the queen aboard. She will follow the path to board it.","Открой гружёную баржу и выбери «Вести королеву на борт». Королева дойдёт до баржи по тропинке."
 ui.zero.on_board,"All aboard. I checked.","Все на борту. Я проверила."
 ui.zero.leave,"Well, at least I told you to build that path.","Ну вот. Хорошо, что я велела тебе проложить тропинку."
 ui.zero.check_goal,"Check the current objective.","Сверься с текущей задачей."
@@ -765,7 +768,7 @@ ui.honour.orders,Two requests remain. A canteen near the eastern vein helps work
 ui.honour.boat_wait,"The barge is moored at the quay.","Баржа стоит у причала."
 ui.honour.load,"Load the barge. Carriers collect supplies from reachable stores.","Загрузи баржу. Носильщицы берут припасы с доступных складов."
 ui.honour.road,Clear the old wall and finish the road to the quay. The Queen needs a continuous path.,Снеси старую стену и дострой дорогу до причала. Королеве нужен непрерывный путь.
-ui.honour.sail,"Ready to depart. Click the barge to board.","Всё готово. Нажми на баржу, чтобы отплыть."
+ui.honour.sail,"Ready to depart. Open the barge and choose Lead the queen aboard.","Всё готово. Открой баржу и выбери «Вести королеву на борт»."
 ui.honour.boarding,"The Queen is on her way to the quay.","Королева идёт к причалу."
 ui.honour.story.intro_1,"Two little feet at the bottom, two little hands at the top... The rest of the dough is for your bow. Done! Open your eyes.","Так, две лапки снизу, две сверху… Остальное тесто уйдёт на бантик. Готово! Открывай глазки."
 ui.honour.story.intro_2,"What am I?","А что я такое?"

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <ellipse cx="64" cy="111" rx="49" ry="9" fill="#362b24" opacity=".23"/>
+  <!-- The carved wake also supports the figure above the stone base. -->
+  <g stroke="#303b37" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M37 99q32-4 38-23 3-10-4-21l14 3q11 11 5 24-9 20-38 23z" fill="#507975"/>
+    <path d="M26 92q35-2 48-18l3 6q-12 16-43 19z" fill="#93c5b7"/>
+    <path d="M13 68 31 62M16 79l25-9" fill="none" stroke="#394a43" stroke-width="6"/>
+    <path d="M13 67l17-6M17 78l22-8" fill="none" stroke="#9bd1be" stroke-width="2.6"/>
+  </g>
+  <g stroke="#38322c" stroke-width="4" stroke-linejoin="round">
+    <path d="m22 103 20-9h45l19 9-4 11-40 5-37-6z" fill="#8a765e"/>
+    <path d="m22 103 20-9h45l19 9-43 7z" fill="#d4b68b"/>
+    <path d="m25 113 37 6 40-5 4-11-43 7-41-7z" fill="#a28a69"/>
+    <path d="m78 108-3 9-13 2 1-9z" fill="#6f5c4c" stroke="none"/>
+  </g>
+  <!-- Far limbs, antennae, and the three main carved body segments. -->
+  <g stroke="#332d29" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m57 55-4-13 10-10m11 15 13 9 13-7" fill="none" stroke-width="8"/>
+    <path d="m57 55-4-13 10-10m11 15 13 9 13-7" fill="none" stroke="#8e7a63" stroke-width="3.5"/>
+    <path d="m94 22 5-11 13-1m-9 18 10-9 8 3" fill="none" stroke-width="7"/>
+    <path d="m94 22 5-11 13-1m-9 18 10-9 8 3" fill="none" stroke="#e1c49b" stroke-width="3"/>
+    <path d="M53 51q-12-5-25 3-11 9-5 18 9 10 24 2 8-5 11-13z" fill="#a38a6b" stroke-width="4.4"/>
+    <path d="M52 50q5-10 15-12 11 0 14 8l-5 11q-7 12-18 10-10-1-6-17z" fill="#c6a77e" stroke-width="4.4"/>
+    <path d="M75 41q-2-9 4-17 8-9 20-7 11 3 12 13 1 11-12 18-14 8-22-1z" fill="#d5b78c" stroke-width="4.4"/>
+    <path d="M82 34q5-10 16-9" fill="none" stroke="#f8dfa9" stroke-width="4"/>
+    <path d="M28 61q8-7 18-7m10-1 8-8" fill="none" stroke="#edcd9c" stroke-width="4"/>
+    <path d="m64 61-12 18-18 3m39-27 4 12 18 5" fill="none" stroke-width="8"/>
+    <path d="m64 61-12 18-18 3m39-27 4 12 18 5" fill="none" stroke="#d4b890" stroke-width="3.5"/>
+    <path d="m56 55 15-11" fill="none" stroke="#77a89a" stroke-width="5"/>
+    <ellipse cx="101" cy="32" rx="2.7" ry="3.9" fill="#332d29" stroke="none" transform="rotate(22 101 32)"/>
+  </g>
+</svg>

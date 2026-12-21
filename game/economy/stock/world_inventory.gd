@@ -424,18 +424,26 @@ func stock_of(house: House, type: ResourceType) -> int:
 ## Move exactly `amount` of one resource out of a nest for an order. null house is the first base.
 ## The goods stay in colony totals while in transit.
 func take_for_order(house: House, type: ResourceType, amount: int) -> Array[ResourceAmount]:
-	var cargo: Array[ResourceAmount] = []
 	if amount <= 0 or not is_registered(type) or stock_of(house, type) < amount or available(type) < amount:
-		return cargo
+		return []
 	var stock := _store_stock(house)
 	stock[type.id] -= amount
+	return _open_shipment(type, amount)
+
+## Goods removed from a ship join the colony ledger while physically in transit.
+func import_shipment(type: ResourceType, amount: int) -> Array[ResourceAmount]:
+	if amount <= 0 or not is_registered(type):
+		return []
+	_amounts[type.id] += amount
+	return _open_shipment(type, amount)
+
+func _open_shipment(type: ResourceType, amount: int) -> Array[ResourceAmount]:
 	_transit[type.id] = int(_transit.get(type.id, 0)) + amount
 	var item := ResourceAmount.new()
 	item.type = type
 	item.amount = amount
-	cargo.append(item)
 	_notify()
-	return cargo
+	return [item]
 
 func can_deliver_food(canteen: Canteen, cargo: Array[ResourceAmount]) -> bool:
 	if not _depots.has(canteen) or cargo.is_empty():

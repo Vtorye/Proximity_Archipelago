@@ -341,6 +341,7 @@ func _play_preparation() -> void:
 		await frames(1)
 	var ship := _zero_chapter.ship()
 	expect(ship != null and ship.supplied(), "all cargo was physically delivered")
+	expect(ship.fill() == 150 and ship.storage_capacity == 150, "the tutorial ship has a shared 150-unit cargo hold")
 	expect(ready.is_visible_in_tree(), "the loaded ship and its road let the player call the Planner")
 	if not ready.is_visible_in_tree():
 		print("PREPARATION STALL ", _zero_chapter.status_text(),
@@ -351,6 +352,23 @@ func _play_preparation() -> void:
 	await frames(90)
 	expect(_zero_chapter.phase == ZeroChapter.Phase.PREPARATION and not screen.story.is_modal,
 		"the player can keep building with a ready ship")
+	await screen._focus_chapter_cell(_rules.ship_cell)
+	await click_at(cell_point(_rules.ship_cell))
+	expect(is_instance_valid(screen.nest_popup) and screen.nest_popup.ship == ship, "the tutorial ship opens the warehouse window")
+	if is_instance_valid(screen.nest_popup):
+		var popup: NestMenu = screen.nest_popup
+		await click(popup.controls[&"orders"])
+		var food_order := popup.order_row(&"food")
+		food_order.minimum_input.value = 25
+		food_order.maximum_input.value = 60
+		food_order.owed_input.value = -5
+		expect(ship.order_of("food") == {"min": 25, "max": 60} and ship.requests.get("food") == -5
+			and ship.order_of("stone") == {"min": 50, "max": 50}, "the tutorial ship has all three warehouse order controls")
+		food_order.minimum_input.value = 50
+		food_order.maximum_input.value = 50
+		food_order.owed_input.value = 0
+		await _capture("07-ship-orders")
+		await click(popup.controls[&"close"])
 	await _capture("07-loaded")
 	await click(ready)
 	if not await _until_phase(ZeroChapter.Phase.EXECUTION): return
@@ -368,6 +386,7 @@ func _play_preparation() -> void:
 	await _capture("08-spider")
 	await screen._focus_chapter_cell(_rules.ship_cell)
 	await click_at(cell_point(_rules.ship_cell))
+	await click(screen.nest_popup.controls[&"depart"])
 	if not await _until_phase(ZeroChapter.Phase.FAREWELL): return
 	await _dialogue()
 	await frames(60)
