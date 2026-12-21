@@ -23,8 +23,10 @@ const FIRST_ISLAND := preload("res://visual_novel/chapters/first/first_island.ts
 const ZERO_ISLAND := preload("res://visual_novel/chapters/zero/zero_island.tscn")
 const HONOUR_ISLAND := preload("res://visual_novel/chapters/honour/honour_island.tscn")
 const AirborneParticles := preload("res://graphics/evening/airborne_particles.gd")
+const NightLanterns := preload("res://graphics/evening/night_lanterns.gd")
 
 @onready var _evening_atmosphere: AirborneParticles = $EveningAtmosphere
+@onready var _night_lanterns: NightLanterns = $NightLanterns
 
 var nest_popup: NestMenu
 var _construction: ConstructionMenu
@@ -138,6 +140,7 @@ func _ready() -> void:
 		if payload is Dictionary and payload.has("journey"): world.voyage.apply(payload.journey)
 	if payload is Dictionary and payload.has("snapshot"):
 		_snapshot_applied = SessionSave.apply(world, payload.snapshot)
+	_night_lanterns.configure(world.population, world.registry)
 	campaign_panel.configure(world)
 	campaign_panel.save_requested.connect(save_game)
 	campaign_panel.travel_requested.connect(_travel)

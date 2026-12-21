@@ -1,7 +1,7 @@
 class_name WaveRules
 extends Resource
 ## All experimental combat numbers are editable without changing agent logic.
-@export_range(1.0, 600.0) var first_wave_seconds := 45.0
+@export_range(1.0, 600.0, 1.0, "suffix:s") var first_wave_seconds := 300.0
 ## Delay before the first wave in endless mode. Zero uses the regular delay.
 @export_range(0.0, 600.0, 1.0, "suffix:s") var endless_first_wave_seconds := 0.0
 @export_range(1.0, 600.0) var wave_interval_seconds := 60.0

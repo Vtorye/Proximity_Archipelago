@@ -4,6 +4,9 @@
 [ext_resource type="Script" path="res://game/navigation/ui/navigation_overlay.gd" id="navigation"]
 [ext_resource type="Script" path="res://game/ui/map/tile_selection.gd" id="selection"]
 [ext_resource type="PackedScene" path="res://graphics/evening/evening_atmosphere.tscn" id="evening"]
+[ext_resource type="PackedScene" path="res://graphics/evening/day_night_cycle.tscn" id="day_night"]
+[ext_resource type="PackedScene" path="res://graphics/evening/evening_grade.tscn" id="grade"]
+[ext_resource type="PackedScene" path="res://graphics/evening/night_lanterns.tscn" id="lanterns"]
 [ext_resource type="PackedScene" path="res://game/match/hud/match_hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://game/campaign/ui/campaign_panel.tscn" id="campaign"]
 [ext_resource type="PackedScene" path="res://game/campaign/ui/island_objectives.tscn" id="island_objectives"]
@@ -40,6 +43,15 @@ z_index = 20
 script = ExtResource("selection")
 
 [node name="EveningAtmosphere" parent="." instance=ExtResource("evening")]
+
+[node name="DayNightCycle" parent="." instance=ExtResource("day_night")]
+
+[node name="NightLanterns" parent="." instance=ExtResource("lanterns")]
+
+[node name="GradeLayer" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="ColorGrade" parent="GradeLayer" instance=ExtResource("grade")]
 
 [node name="Interface" type="CanvasLayer" parent="."]
 layer = 5
@@ -82,3 +94,6 @@ script = ExtResource("prologue")
 
 [node name="Conversations" parent="Interface" instance=ExtResource("conversations")]
 
+[connection signal="night_amount_changed" from="DayNightCycle" to="GradeLayer/ColorGrade" method="set_night_amount"]
+[connection signal="night_amount_changed" from="DayNightCycle" to="EveningAtmosphere" method="set_night_amount"]
+[connection signal="night_amount_changed" from="DayNightCycle" to="NightLanterns" method="set_night_amount"]

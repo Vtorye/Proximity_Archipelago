@@ -11,6 +11,9 @@ extends Node2D
 @onready var _fireflies: CPUParticles2D = $Fireflies
 @onready var _leaves: CPUParticles2D = $Leaves
 
+func set_night_amount(amount: float) -> void:
+	_fireflies.self_modulate.a = amount
+
 func configure(map_bounds: Rect2) -> void:
 	position = map_bounds.get_center()
 	var half_size := map_bounds.size * 0.5

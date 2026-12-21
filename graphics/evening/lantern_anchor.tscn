@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[node name="LanternAnchor" type="RemoteTransform2D"]
+update_rotation = false
+update_scale = false

@@ -17,7 +17,7 @@ type = ExtResource("stone")
 
 [resource]
 script = ExtResource("rules")
-first_wave_seconds = 60.0
+first_wave_seconds = 300.0
 endless_first_wave_seconds = 300.0
 wave_interval_seconds = 70.0
 trap_removal_costs = Array[ExtResource("amount")]([SubResource("wood_cost"), SubResource("stone_cost")])

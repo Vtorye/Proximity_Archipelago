@@ -4,6 +4,8 @@ render_mode unshaded, blend_disabled;
 uniform sampler2D world_canvas : hint_screen_texture, repeat_disable, filter_nearest;
 /** How strongly the evening grade blends over the original world. */
 uniform float strength : hint_range(0.0, 1.0, 0.01) = 0.9;
+/** Relative brightness of the world at full night. */
+uniform float night_brightness : hint_range(0.0, 1.0, 0.01) = 1.0;
 /** Saturation of the evening tints. */
 uniform float palette_saturation : hint_range(0.0, 1.0, 0.01) = 0.63;
 /** Amount of the original map colors retained in the evening palette. */
@@ -26,7 +28,7 @@ void fragment() {
 	vec2 from_center = SCREEN_UV * 2.0 - 1.0;
 	float radius_squared = dot(from_center, from_center);
 	float corners = smoothstep(0.2, 1.6, radius_squared);
-	evening *= 1.0 - vignette * corners;
+	evening *= night_brightness * (1.0 - vignette * corners);
 
 	// Keep the sea vignette's near-white corner highlights neutral at dusk.
 	float lowest_channel = min(world.r, min(world.g, world.b));
