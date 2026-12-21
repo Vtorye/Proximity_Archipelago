@@ -42,7 +42,7 @@ amount = 200
 [sub_resource type="Resource" id="royal_stock"]
 script = ExtResource("amount")
 type = ExtResource("royal")
-amount = 6
+amount = 10
 
 [sub_resource type="Resource" id="planks_stock"]
 script = ExtResource("amount")
@@ -131,6 +131,7 @@ number = 3
 title = "ui.campaign.crown.title"
 objective = "ui.campaign.crown.objective"
 hostile = true
+royal_orders_enabled = true
 finale = NodePath("Finale")
 
 [node name="Finale" type="Node" parent="Campaign" node_paths=PackedStringArray("rendezvous", "gate_marker", "guard_posts")]

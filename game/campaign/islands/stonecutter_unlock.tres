@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ProgressionUnlock" format=3]
+
+[ext_resource type="Script" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Script" path="res://game/campaign/progression_unlock.gd" id="unlock"]
+[ext_resource type="Resource" path="res://game/colony/workplaces/stonecutter.tres" id="stonecutter"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/stone.tres" id="stone"]
+[ext_resource type="Resource" path="res://game/campaign/islands/quarry_unlock.tres" id="quarry"]
+[ext_resource type="Script" path="res://game/campaign/construction_requirement.gd" id="requirement"]
+[ext_resource type="Script" path="res://game/building/build_option.gd" id="option"]
+[ext_resource type="Resource" path="res://game/terrain/options/road.tres" id="road"]
+[ext_resource type="Resource" path="res://game/terrain/options/road_plus.tres" id="road_plus"]
+
+[sub_resource type="Resource" id="cost_stonecutter_royal"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 4
+
+[sub_resource type="Resource" id="cost_stonecutter_stone"]
+script = ExtResource("amount")
+type = ExtResource("stone")
+amount = 36
+
+[sub_resource type="Resource" id="roads"]
+script = ExtResource("requirement")
+options = Array[ExtResource("option")]([ExtResource("road"), ExtResource("road_plus")])
+count = 3
+
+[resource]
+script = ExtResource("unlock")
+id = &"stonecutter"
+option = ExtResource("stonecutter")
+minimum_island = 2
+construction_requirements = Array[ExtResource("requirement")]([SubResource("roads")])
+prerequisites = Array[Resource]([ExtResource("quarry")])
+cost = Array[ExtResource("amount")]([SubResource("cost_stonecutter_royal"), SubResource("cost_stonecutter_stone")])

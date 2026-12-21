@@ -366,7 +366,8 @@ func _sail_from_tribute(world: World) -> bool:
 func _purchase_path(unlock: ProgressionUnlock) -> bool:
 	await key(KEY_T)
 	var panel := screen.hud.task_panel as TaskPanel
-	await click(panel.get_node("%Upgrades"))
+	if not panel.get_node("%Upgrades").button_pressed:
+		await click(panel.get_node("%Upgrades"))
 	expect(not screen.island_objectives.visible, "objectives leave the upgrade tree accessible")
 	var tree := panel._progression_panel.skill_tree
 	for slot in tree.get_children():
@@ -399,8 +400,39 @@ func _hold_cape(world: World) -> bool:
 		await frames(1)
 	Engine.time_scale = 1.0
 	expect(captured and world.combat.spawner.number >= 2, "two real spider waves reach the cape")
+	if not fought:
+		print("NO ENGAGEMENT ", world.progression.capture_state(), " spiders ", world.combat.spiders.size(), " warriors ", finale.warrior_count())
 	expect(fought, "a warrior engages the first raid before the palace opens")
 	return world.match_controller.is_active() and finale.waves_remaining() == 0
+
+func _develop_route(world: World, route: ProgressionUnlock) -> bool:
+	var workshop := route.required_upgrades().front() as ProgressionUnlock
+	var source := workshop.required_upgrades().front() as ProgressionUnlock
+	expect(not world.progression.can_buy(route), "wealth and the revelation alone cannot unlock an ending")
+	if not world.progression.has_purchase(source):
+		expect(await _purchase_path(source), "the base blueprint can be learned")
+	var road := load("res://game/terrain/options/road.tres") as TileBuildOption
+	var count := 0
+	var home := world.logistics.main_nest.cell
+	for y in range(-3, 4):
+		for x in range(-3, 4):
+			if world.build_controller.try_build(road, home + Vector2i(x, y)):
+				count += 1
+			if count == 4:
+				break
+		if count == 4:
+			break
+	Engine.time_scale = 8.0
+	for frame in range(300):
+		if route.construction_requirements.front().is_met(world.prices):
+			break
+		await frames(1)
+	Engine.time_scale = 1.0
+	if not world.progression.has_purchase(workshop):
+		expect(not world.progression.can_buy(route), "roads alone cannot replace the production branch")
+		expect(await _purchase_path(workshop), "the intermediate blueprint can be learned")
+	expect(world.progression.can_buy(route), "development unlocks the selected route")
+	return world.progression.can_buy(route)
 
 func _finish_plot(world: World) -> bool:
 	var finale := world.campaign_island.finale
@@ -410,18 +442,13 @@ func _finish_plot(world: World) -> bool:
 		await key(KEY_ENTER)
 	await _capture_campaign("06-the-revelation")
 	await _close_story()
-	if _natural:
-		Engine.time_scale = 8.0
-		for frame in range(1600):
-			if world.progression.can_buy(finale.plot) or not world.match_controller.is_active():
-				break
-			await frames(1)
-		Engine.time_scale = 1.0
-	else:
-		world.inventory.add(world.inventory.type_by_id(&"planks"), 12)
+	if not await _develop_route(world, finale.plot):
+		return false
 	expect(await _purchase_path(finale.plot) and not finale.can_plot(), "plot purchase reveals a route that still needs a connection")
 	for recruit in range(3):
 		expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WARRIOR), "the colony can defend the meeting")
+	if not await _hold_cape(world):
+		return false
 	await click(screen.island_objectives.get_node("%Rendezvous"))
 	var meeting := world.route_service.world_to_cell(finale.rendezvous.global_position)
 	expect(screen.get_viewport_rect().has_point(cell_point(meeting)) and not screen.island_objectives.get_global_rect().has_point(cell_point(meeting)), "the meeting place is visible beside the objectives")
@@ -433,7 +460,7 @@ func _finish_plot(world: World) -> bool:
 			break
 		await frames(1)
 	Engine.time_scale = 1.0
-	if not await _hold_cape(world) or not finale.can_plot():
+	if not finale.can_plot():
 		return false
 	await click(screen.island_objectives.get_node("%Second"))
 	return await _wait_for_victory(world)
@@ -442,6 +469,8 @@ func _finish_assault(world: World) -> bool:
 	var finale := world.campaign_island.finale
 	await click(screen.island_objectives.get_node("%First"))
 	await _close_story()
+	if not await _develop_route(world, finale.assault):
+		return false
 	expect(await _purchase_path(finale.assault) and not finale.can_assault(), "the assault must recruit its own detachment")
 	for recruit in range(4):
 		expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WARRIOR), "a warrior enlists using the normal colony action")

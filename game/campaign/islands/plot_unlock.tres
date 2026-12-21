@@ -6,6 +6,9 @@
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/food.tres" id="food"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/planks.tres" id="planks"]
+[ext_resource type="Resource" path="res://game/campaign/islands/plank_sawmill_unlock.tres" id="plank_sawmill"]
+[ext_resource type="Script" path="res://game/campaign/construction_requirement.gd" id="requirement"]
+[ext_resource type="Resource" path="res://game/campaign/figurine_road_requirement.tres" id="roads"]
 
 [sub_resource type="Resource" id="cost_plot_royal"]
 script = ExtResource("amount")
@@ -29,5 +32,7 @@ title = "ui.campaign.upgrade.plot"
 icon = ExtResource("icon")
 minimum_island = 3
 mystery = true
+prerequisites = Array[Resource]([ExtResource("plank_sawmill")])
+construction_requirements = Array[ExtResource("requirement")]([ExtResource("roads")])
 carries_to_next_island = false
 cost = Array[ExtResource("amount")]([SubResource("cost_plot_royal"), SubResource("cost_plot_food"), SubResource("cost_plot_planks")])
