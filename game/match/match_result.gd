@@ -10,6 +10,8 @@ func _ready() -> void:
 	%Heading.text = "ui.result.victory" if won else "ui.result.defeat"
 	if summary != null and summary.reason == &"colony_destroyed":
 		%Reason.text = "ui.result.colony_destroyed"
+	elif summary != null and summary.reason == &"unpaid_commission":
+		%Reason.text = "ui.result.unpaid_commission"
 	elif summary != null and summary.reason == &"queen_defeated":
 		%Heading.text = "ui.campaign.victory"
 		%Reason.text = "ui.campaign.victory_detail"

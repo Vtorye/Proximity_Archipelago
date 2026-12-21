@@ -203,9 +203,20 @@ func _test_endless_cargo(test: Node, screen: Node) -> void:
 	world.inventory.add(stone, 300)
 	var site := TileGrid.NO_CELL
 	for cell in world.map.get_used_cells():
-		if world.build_controller.can_build(option, cell):
+		if world.build_controller.placement_check(option, cell).allowed():
 			site = cell
 			break
+	var costs := {}
+	for item in world.build_controller.price(option, site):
+		costs[item.type.id] = item.amount
+	test.expect(costs == {&"wood": 32, &"stone": 20, &"planks": 50, &"polished_stone": 50, &"food": 8},
+		"the Endless ship quotes all five construction materials at the mode's prices")
+	test.expect(not world.build_controller.can_build(option, site),
+		"a colony with only raw materials cannot fund the ship")
+	world.inventory.add(world.inventory.type_by_id(&"planks"), 50)
+	test.expect(not world.build_controller.can_build(option, site),
+		"planks do not substitute for the ship's polished stone")
+	world.inventory.add(world.inventory.type_by_id(&"polished_stone"), 50)
 	var construction := world.build_controller.construction
 	world.build_controller.construction = null
 	var built := world.build_controller.try_build(option, site)

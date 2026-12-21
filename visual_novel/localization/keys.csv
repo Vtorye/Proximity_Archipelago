@@ -196,6 +196,7 @@ ui.waves.next,Wave %d in %d:%02d,Волна %d через %d:%02d
 ui.waves.enemies,Spiders: %d,Пауков: %d
 ui.waves.hint,Recruit warriors in a nest. Build staffed towers and walls before the next wave.,Покупайте бойцов в муравейнике. До волны стройте стены и вышки с бойцами.
 ui.result.colony_destroyed,All nests were destroyed,Все муравейники уничтожены
+ui.result.unpaid_commission,Unpaid penalty for a destroyed commission.,Штраф за уничтоженный заказ не оплачен.
 ui.terrain.grass,Grass,Трава
 ui.terrain.soil,Soil,Почва
 ui.terrain.road,Road,Дорога
@@ -762,8 +763,9 @@ ui.campaign.tribute.vanity_pavilion.detail,A hall dedicated to the Queen's title
 ui.campaign.detail.pressure,Commission timer speed +%s%%,Заказная постройка ускоряет таймер на %s%%
 ui.campaign.detail.ant_slowdown,Ant movement speed −%s%%,Скорость муравьёв −%s%%
 ui.campaign.detail.ant_walk_energy_saving,Satiety spent per second while walking −%s%%,Расход сытости в секунду при ходьбе −%s%%
-ui.campaign.detail.lost_time,Commission loss costs %d seconds,При потере заказной постройки теряется %d с
-ui.campaign.detail.lost_crowns,Commission loss costs %d crowns,При потере заказной постройки теряются короны (%d)
+ui.building.destruction_time,If destroyed the countdown loses %s seconds.,При уничтожении с таймера снимется %s с.
+ui.building.destruction_effects_end,If destroyed its effects end.,При уничтожении эффекты постройки исчезнут.
+ui.campaign.detail.lost_crowns,Destruction costs %d regalia. If the treasury falls short you lose immediately.,"Уничтожение стоит %d регалий. Если их не хватит, матч сразу закончится поражением."
 ui.honour.statue,"Progression (T) → Requests. Choose the effigy, click the marked path and confirm with Enter.","Прогрессия (T) → Запросы. Выбери изваяние, нажми на отмеченную тропу и подтверди стройку клавишей Enter."
 ui.honour.clearance,"Construction (B) → Demolish. Mark the effigy. Enter applies a plan, right-click removes a mark.","Стройка (B) → Снос. Отметь изваяние. Enter применяет план, правая кнопка мыши снимает отметку."
 ui.honour.orders,Two requests remain. A canteen near the eastern vein helps workers get home. N shows their range and food budget.,Осталось два запроса. Столовая у восточной жилы поможет рабочим вернуться домой. Клавиша N показывает дальность и сытость.

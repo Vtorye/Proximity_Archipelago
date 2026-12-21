@@ -38,6 +38,7 @@ func run(test: Node) -> void:
 	await _warrior_radius(test)
 	await _traps_and_destruction(test)
 	await _statue_countdown_penalty(test)
+	await _commission_destruction(test)
 	await _waves_and_walls(test)
 	await _autonomous_battle(test)
 	await _base_promotion(test)
@@ -62,6 +63,38 @@ func _statue_countdown_penalty(test: Node) -> void:
 			"enemy destruction deducts the resource's countdown penalty exactly once")
 	world.free()
 	await test.get_tree().process_frame
+
+func _commission_destruction(test: Node) -> void:
+	for can_pay in [true, false]:
+		var world := LevelLayout.campaign_scene(3).instantiate() as World
+		world.auto_start = false
+		world.waves.enabled = true
+		test.add_child(world)
+		world.start()
+		var commission := world.registry.all().filter(func(building: Building) -> bool: return building.royal_order)
+		test.expect(commission.size() == 1, "the crown island starts with a protected obelisk")
+		if commission.size() == 1:
+			var obelisk: Building = commission[0]
+			var tribute := obelisk.option as TributeBuildOption
+			var regalia := world.inventory.type_by_id(&"royal")
+			var available := tribute.lost_crowns if can_pay else tribute.lost_crowns - 1
+			world.inventory.try_spend(test.entry(regalia, world.inventory.available(regalia) - available))
+			var results: Array[MatchSummary] = []
+			world.match_controller.completed.connect(func(summary: MatchSummary): results.append(summary))
+			world.match_controller.countdown_enabled = can_pay
+			world.match_controller.reset_countdown(tribute.lost_time + 10.0)
+			world.combat.damage(obelisk, world.combat.maximum_health(obelisk))
+			test.expect(world.registry.at(obelisk.cell) == null, "enemy damage destroys the royal obelisk")
+			if can_pay:
+				test.expect(world.inventory.available(regalia) == 0 and world.match_controller.is_active()
+					and world.match_controller.time_remaining == 10.0,
+					"destruction spends the full penalty and deducts time when regalia suffice")
+			else:
+				test.expect(results.size() == 1 and not results[0].won and results[0].reason == &"unpaid_commission"
+					and world.inventory.available(regalia) == available,
+					"partial payment is rejected and immediately ends the match even without a countdown")
+		world.free()
+		await test.get_tree().process_frame
 
 func _roles_and_fleeing(test: Node) -> void:
 	var world: World = _world(test)

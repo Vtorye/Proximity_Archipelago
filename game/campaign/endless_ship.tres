@@ -6,16 +6,34 @@
 [ext_resource type="PackedScene" path="res://game/campaign/ship.tscn" id="scene"]
 [ext_resource type="Resource" uid="uid://dnvvlsc4kjs1t" path="res://game/economy/stock/resource_types/stone.tres" id="stone"]
 [ext_resource type="Resource" uid="uid://btsdqgmh3ee22" path="res://game/economy/stock/resource_types/wood.tres" id="wood"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/planks.tres" id="planks"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/polished_stone.tres" id="polished_stone"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/food.tres" id="food"]
 
 [sub_resource type="Resource" id="wood_cost"]
 script = ExtResource("amount")
 type = ExtResource("wood")
-amount = 40
+amount = 48
 
 [sub_resource type="Resource" id="stone_cost"]
 script = ExtResource("amount")
 type = ExtResource("stone")
-amount = 16
+amount = 30
+
+[sub_resource type="Resource" id="planks_cost"]
+script = ExtResource("amount")
+type = ExtResource("planks")
+amount = 76
+
+[sub_resource type="Resource" id="polished_stone_cost"]
+script = ExtResource("amount")
+type = ExtResource("polished_stone")
+amount = 76
+
+[sub_resource type="Resource" id="food_cost"]
+script = ExtResource("amount")
+type = ExtResource("food")
+amount = 12
 
 [resource]
 script = ExtResource("option")
@@ -27,5 +45,5 @@ id = &"ship"
 display_name = "ui.voyage.ship"
 description = "ui.construction.description.ship"
 icon = ExtResource("icon")
-costs = Array[ExtResource("amount")]([SubResource("wood_cost"), SubResource("stone_cost")])
+costs = Array[ExtResource("amount")]([SubResource("wood_cost"), SubResource("stone_cost"), SubResource("planks_cost"), SubResource("polished_stone_cost"), SubResource("food_cost")])
 construction_seconds = 12.0

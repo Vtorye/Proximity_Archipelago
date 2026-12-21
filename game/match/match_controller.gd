@@ -7,7 +7,7 @@ extends Node
 ## Only one result is ever produced per match.
 
 enum Result { WIN, LOSS }
-enum Reason { TARGET_REACHED, TIME_UP, COLONY_DESTROYED, QUEEN_DEFEATED }
+enum Reason { TARGET_REACHED, TIME_UP, COLONY_DESTROYED, QUEEN_DEFEATED, UNPAID_COMMISSION }
 
 ## Emitted once per whole second left (and once at start).
 signal time_changed(seconds_left: int)
@@ -78,7 +78,7 @@ func _process(delta: float) -> void:
 
 
 func reduce_time(seconds: float) -> void:
-	if _finished or not _started or not countdown_enabled or countdown_suspended:
+	if not is_countdown_running():
 		return
 	if seconds <= 0.0 or not is_finite(seconds):
 		return
@@ -129,11 +129,17 @@ func _finish(result: Result, reason: Reason) -> void:
 	var cause: StringName = &"colony_destroyed" if reason == Reason.COLONY_DESTROYED else (&"target_reached" if reason == Reason.TARGET_REACHED else &"time_up")
 	if reason == Reason.QUEEN_DEFEATED:
 		cause = &"queen_defeated"
+	elif reason == Reason.UNPAID_COMMISSION:
+		cause = &"unpaid_commission"
 	var summary: MatchSummary = MatchSummary.capture(result == Result.WIN, cause, time_remaining, _inventory)
 	completed.emit(summary)
 
 func lose_colony() -> void:
 	if _started and not _finished: _finish(Result.LOSS, Reason.COLONY_DESTROYED)
+
+func lose_unpaid_commission() -> void:
+	if is_active():
+		_finish(Result.LOSS, Reason.UNPAID_COMMISSION)
 
 func add_time(seconds: float) -> void:
 	if _finished or not _started or seconds < 0 or not is_finite(seconds): return
@@ -154,3 +160,6 @@ func complete_campaign() -> void:
 
 func is_active() -> bool:
 	return _started and not _finished
+
+func is_countdown_running() -> bool:
+	return is_active() and countdown_enabled and not countdown_suspended

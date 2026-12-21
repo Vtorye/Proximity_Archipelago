@@ -255,12 +255,24 @@ func _sail(screen: Screen, commissions_first: bool, waves: bool) -> bool:
 		return false
 	if waves and not await _until(func(): return world.combat.spawner.number > 0 and world.combat.spiders.is_empty(), 200.0):
 		return _failure_details(world, "the colony repels a spider wave before building the ship")
-	if not await _until(func(): return _queue(world, world.voyage_rules.ship), 150.0):
+	world.population.recruit(home, AntAgent.Role.CARRIER)
+	var hull := world.voyage_rules.ship
+	# Stage a funded hull to exercise physical delivery, construction and travel
+	# independently of the colony's workshop placement and production schedule.
+	for item in world.prices.quote(hull):
+		var shortfall := item.amount - world.inventory.available(item.type)
+		if shortfall > 0:
+			world.inventory.add(item.type, shortfall)
+	if not await _until(func(): return _queue(world, hull), 150.0):
 		return _failure_details(world, "ship construction can be ordered")
 	if not await _until(func(): return _ship(world) != null, 220.0):
 		return _failure_details(world, "carriers and builders finish the ship")
 	var ship := _ship(world)
 	home.set_order("wood", "min", 0)
+	var wood := world.inventory.type_by_id(&"wood")
+	var cargo_shortfall := 4 - world.inventory.available(wood)
+	if cargo_shortfall > 0:
+		world.inventory.add(wood, cargo_shortfall)
 	ship.request("wood", 4)
 	if not await _until(func(): return world.voyage.can_depart(_ship(world)), 180.0):
 		return _failure_details(world, "carriers fulfill the ship's cargo order")

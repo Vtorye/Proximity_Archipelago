@@ -3,6 +3,7 @@ extends PanelContainer
 ## Compact key and live enterprise breakdown, separate from the world labels.
 var overlay: NavigationOverlay
 var inspected_cell: Variant = null
+var building_hover_active := false
 @onready var _legend: VBoxContainer = %Legend
 @onready var _heading: Label = %Heading
 @onready var _source: Label = %Source
@@ -47,13 +48,17 @@ func refresh() -> void:
 	var show_reach := overlay.mode == NavigationOverlay.Mode.REACH
 	var show_zones := overlay.mode == NavigationOverlay.Mode.ZONES
 	var show_scores := show_routes and not show_reach and not show_zones
-	var cell: Vector2i = inspected_cell if inspected_cell != null else overlay.hovered
-	var map: TileMapLayer = overlay.world.map
-	var terrain: TileData = map.get_cell_tile_data(cell) if inspected_cell != null or overlay.hover_active or (show_routes and not show_zones) else null
-	var building: Building = overlay.world.build_controller.demolition_target(cell) if terrain != null else null
+	var world := overlay.world
+	var hovered_building: Building = world.registry.at(overlay.hovered) if building_hover_active else null
+	var show_building_hover := hovered_building != null and (hovered_building.royal_order or hovered_building.option != null)
+	var inspecting: bool = inspected_cell != null and (not show_building_hover or inspected_cell == overlay.hovered)
+	var cell: Vector2i = inspected_cell if inspecting else overlay.hovered
+	var map: TileMapLayer = world.map
+	var terrain: TileData = map.get_cell_tile_data(cell) if inspecting or show_building_hover or overlay.hover_active or (show_routes and not show_zones) else null
+	var building: Building = world.build_controller.demolition_target(cell) if terrain != null else null
 	var combat: CombatDirector = overlay.world.combat
 	var has_trap: bool = terrain != null and combat != null and combat.traps.has(cell)
-	_clear_trap.visible = has_trap and inspected_cell != null
+	_clear_trap.visible = has_trap and inspecting
 	%TrapPrice.visible = _clear_trap.visible
 	if has_trap:
 		_trap_cell = cell
@@ -61,11 +66,11 @@ func refresh() -> void:
 		if _clear_trap.visible:
 			BuildCostText.show_price(%TrapPrice, combat.rules.trap_removal_costs, tr("ui.construction.price"))
 		_clear_trap.disabled = not overlay.world.inventory.can_afford_all(combat.rules.trap_removal_costs)
-	mouse_filter = Control.MOUSE_FILTER_STOP if show_routes or inspected_cell != null else Control.MOUSE_FILTER_IGNORE
-	visible = show_routes or building != null or has_trap or (inspected_cell != null and terrain != null)
+	mouse_filter = Control.MOUSE_FILTER_STOP if show_routes or inspecting else Control.MOUSE_FILTER_IGNORE
+	visible = show_routes or building != null or has_trap or (inspecting and terrain != null)
 	if not visible:
 		return
-	_header.set_title("ui.nav.terrain" if inspected_cell != null and terrain != null else "ui.window.navigation")
+	_header.set_title("ui.nav.terrain" if inspecting and terrain != null else "ui.window.navigation")
 	_legend.visible = show_routes
 	%Help.visible = show_scores
 	%Formula.visible = show_scores
@@ -89,7 +94,7 @@ func refresh() -> void:
 	var product: ResourceType
 	if has_trap:
 		description = tr("ui.trap.title") + "\n" + tr("ui.trap.hint")
-		if inspected_cell == null:
+		if not inspecting:
 			description += "\n" + tr("ui.trap.inspect")
 	elif building is ConstructionSite:
 		description = building.display_title() + "\n" + building.assembly_status()
@@ -120,6 +125,10 @@ func refresh() -> void:
 		description = (tr("ui.terrain.entry") % roundi(time * 1000)) if is_finite(time) else tr("ui.terrain.impassable")
 	elif not show_zones:
 		description = tr("ui.nav.reach_help" if show_reach else "ui.nav.howto")
+	if building != null and not has_trap and not building is ConstructionSite:
+		var details := _building_details(building)
+		if not details.is_empty():
+			description += "\n" + "\n".join(details)
 	if show_reach and terrain != null and overlay.reach_origin != TileGrid.NO_CELL:
 		var reach := overlay.sample_reach(cell)
 		var reachable: bool = reach.remaining > 0.0
@@ -145,7 +154,7 @@ func refresh() -> void:
 	var combat_target: Building = building.demolition_target if building is ConstructionSite and building.demolition_target != null else building
 	if combat != null and combat_target != null and combat.is_spider_target(combat_target):
 		description += "\n" + tr("ui.combat.health") % [combat.health(combat_target), combat.maximum_health(combat_target)]
-	if inspected_cell != null and terrain != null and map is TerrainMap:
+	if inspecting and terrain != null and map is TerrainMap:
 		var ground: TerrainType = map.ground_at(cell)
 		var surface: TerrainType = map.surface_at(cell)
 		var soil := TerrainRules.describe(ground)
@@ -155,7 +164,7 @@ func refresh() -> void:
 			description += "\n\n" + soil
 	_detail.clear()
 	_detail.add_text(description)
-	if inspected_cell != null and not has_trap and building is House:
+	if inspecting and not has_trap and building is House:
 		_append_stock(building)
 	elif not has_trap and building is ConstructionSite:
 		for item in building.required:
@@ -165,6 +174,28 @@ func refresh() -> void:
 		_detail.add_text("\n" + tr("ui.construction.production_resource") + " ")
 		BuildCostText.append_resource(_detail, product)
 	_detail.add_theme_color_override("default_color", value.get("color", ColonyStyle.color(&"text")))
+
+func _building_details(building: Building) -> PackedStringArray:
+	var details := PackedStringArray()
+	var option := building.option
+	if building is Workplace and building.improvement != null:
+		option = building.improvement
+	if option != null and not option.description.is_empty():
+		details.append(tr(option.description))
+	var world := overlay.world
+	var ticking := world.match_controller.is_countdown_running()
+	var commission := world.tribute_effects.commission_for(building) if world.tribute_effects != null else null
+	if commission != null:
+		var effects := commission.effect_labels(ticking)
+		details.append_array(effects)
+		if not effects.is_empty():
+			details.append(tr("ui.building.destruction_effects_end"))
+		details.append_array(commission.destruction_labels(ticking))
+	if ticking and building.demolition_rules is CountdownDemolitionRules and building.demolition_rules.time_penalty > 0.0:
+		details.append(tr("ui.building.destruction_time") % String.num(building.demolition_rules.time_penalty, 2))
+	if building.royal_order:
+		details.append(tr("ui.campaign.royal_protected"))
+	return details
 
 func _stock_header(house: House) -> String:
 	var inventory: WorldInventory = overlay.world.inventory

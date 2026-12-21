@@ -258,10 +258,10 @@ func _show_result(summary: MatchSummary) -> void:
 func _input(event: InputEvent) -> void:
 	if not _active or Router.is_navigating():
 		return
+	if event is InputEventMouseMotion: _pointer = event.position
 	if story.is_modal or is_instance_valid(_follow_actor):
 		camera.dragging = false
 		return
-	if event is InputEventMouseMotion: _pointer = event.position
 	var top: MenuBase = Router.top_overlay()
 	if top != null or _building_active():
 		camera.dragging = false
@@ -367,9 +367,12 @@ func _process(_delta: float) -> void:
 	elif selection.selected: selection.clear()
 	var hovered_control: Control = get_viewport().gui_get_hovered_control()
 	var panel: NavigationPanel = hud.navigation_panel
+	var pointer_on_map := hovered_control == null and get_viewport_rect().has_point(_pointer)
+	panel.building_hover_active = _active and can_use_map and pointer_on_map and not camera.dragging \
+		and not Router.is_navigating() and not is_instance_valid(_follow_actor)
 	if hovered_control == null or (hovered_control != panel and not panel.is_ancestor_of(hovered_control)):
-		navigation_overlay.hover_active = _navigation_available() and hovered_control == null and get_viewport_rect().has_point(_pointer)
-		if navigation_overlay.hover_active or not panel.is_visible_in_tree():
+		navigation_overlay.hover_active = _navigation_available() and pointer_on_map
+		if panel.building_hover_active or navigation_overlay.hover_active or not panel.is_visible_in_tree():
 			navigation_overlay.hovered = _cell_at(_pointer)
 
 func _refresh_chapter_ui() -> void:
