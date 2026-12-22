@@ -14,6 +14,7 @@
 [sub_resource type="Resource" id="chapter_stage"]
 script = ExtResource("stage")
 tasks = Array[ExtResource("task")]([ExtResource("road"), ExtResource("opening"), ExtResource("statue"), ExtResource("timber_statue"), ExtResource("stone_statue")])
+completed_to_advance = 3
 upgrade = 1
 
 [resource]

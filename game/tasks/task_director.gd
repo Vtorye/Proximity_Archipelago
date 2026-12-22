@@ -169,7 +169,7 @@ func _on_order_completed(order: TaskBuildOrder) -> void:
 		_check_tribute_stage()
 		changed.emit()
 		return
-	if closed == stage().tasks.size():
+	if closed == required_completions():
 		if world.progression != null:
 			advance()
 		elif deck.choose_upgrades:

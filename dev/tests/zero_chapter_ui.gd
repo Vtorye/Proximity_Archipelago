@@ -176,38 +176,28 @@ func _run_lessons() -> void:
 	var north := old_source.cell + Vector2i.UP
 	expect(screen.world.registry.at(north) is DefenseBuilding and not screen.world.route_service.walkable(north),
 		"the wall closes the north side of the old stone")
-	expect(old_source.entry_cells().all(func(cell: Vector2i): return screen.world.route_service.request_route(
-		screen.world.planner.accessible_entry(screen.world.logistics.main_nest), cell).is_valid()),
-		"all approaches to the old stone are reachable before the commission")
+	var last_entry := _rules.statue_cells[0]
+	expect(_zero_chapter.guide_cells() == [last_entry] and old_source.entry_cells().filter(
+		func(cell: Vector2i): return screen.world.route_service.walkable(cell)) == [last_entry],
+		"the two existing statues leave exactly one highlighted quarry entrance")
 	expect(screen.world.tasks.completed_count == 2 and screen.world.tasks.level == 1,
-		"the path and first statue precede the three requests")
+		"the road and first gift precede the last statue")
 	var quotes: Array[Array] = []
 	for task in _rules.statue_orders:
 		var option := task.variants[0].building
 		var quote := ResourceAmount.pack(screen.world.build_controller.price(option))
 		expect(not quotes.has(quote), "each statue request has a different price")
 		quotes.append(quote)
-	var first_statue_order := _rules.statue_orders[0]
-	await _order(first_statue_order, first_statue_order.variants[0].building.id, _rules.statue_cells[0], false)
-	expect(screen.save_game("user://zero-statues.save") == OK, "one statue order can be saved with the other requests still open")
+	var chosen := _rules.statue_orders.back() as TaskSpec if grand else _rules.statue_orders[0]
+	await _order(chosen, chosen.variants[0].building.id, last_entry, false)
+	expect(screen.save_game("user://zero-statues.save") == OK, "the last entrance can be saved mid-construction")
 	await _reload("user://zero-statues.save")
 	_zero_chapter = screen.chapter
 	expect(screen.hud.controls[&"build"].visible, "loading the statue lesson keeps Build visible")
 	old_source = screen.world.registry.at(_rules.stone_cell) as Workplace
-	for index in range(1, _rules.statue_orders.size()):
-		var task := _rules.statue_orders[index]
-		var option := task.variants[0].building
-		expect(ResourceAmount.pack(screen.world.build_controller.price(option)) == quotes[index],
-			"committing another order and reloading do not raise this price")
-		var camera_before: Vector2 = screen.camera.position
-		await _order(task, option.id, _rules.statue_cells[index], false)
-		if index == 1:
-			expect(not screen.camera.position.is_equal_approx(camera_before), "after loading the first order selection reveals the covered statue sites")
-		else:
-			expect(screen.camera.position.is_equal_approx(camera_before), "selecting the last statue keeps the visible sites in place")
 	if not await _until_phase(ZeroChapter.Phase.REMOVE_WALL): return
-	expect(screen.world.tasks.completed_count == 5 and screen.world.tasks.level == 2,
-		"each statue completes its own order and the three requests finish the stage")
+	expect(screen.world.tasks.completed_count == 3 and screen.world.tasks.level == 2,
+		"one statue of the player's choice finishes the stage")
 	await _dialogue()
 	expect(_saw_line("ui.chapter.infinite_question") and _saw_line("ui.zero.real_stock") and screen.world.inventory.quantities_known,
 		"the planner explains the queen's infinity sign and reveals the real stock")
@@ -215,8 +205,8 @@ func _run_lessons() -> void:
 	expect(old_source.entry_cells().all(func(cell: Vector2i): return not screen.world.route_service.walkable(cell)),
 		"completed statues close all approaches to the old stone")
 	for task in _rules.statue_orders:
-		expect(screen.world.prices.event_count(GameEvents.Kind.TASK_COMPLETED, task.id) == 1,
-			"the director completes each statue request once")
+		expect(screen.world.prices.event_count(GameEvents.Kind.TASK_COMPLETED, task.id) == int(task == chosen),
+			"only the selected statue is credited")
 	var restored: Building = screen.world.registry.at(origin)
 	expect(restored != null and restored.option == statue and restored.royal_order,
 		"reloading preserves the chosen commission")
