@@ -93,7 +93,7 @@ position = Vector2(104, 248)
 position = Vector2(216, 120)
 
 [node name="MatchController" parent="." index="11"]
-match_duration = 340.0
+match_duration = 225.0
 
 [node name="Campaign" type="Node" parent="."]
 script = ExtResource("chapter")
@@ -102,6 +102,7 @@ number = 2
 title = "ui.campaign.tribute.title"
 objective = "ui.campaign.tribute.objective"
 timed = true
+order_time_cap = 25
 royal_orders_enabled = true
 can_build_ship = true
 

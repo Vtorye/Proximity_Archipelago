@@ -120,7 +120,8 @@ func _run() -> void:
 	screen = Router._current
 	world = screen.world
 	await _close_story()
-	expect(world.campaign_island.number == 2 and world.match_controller.time_remaining > 300.0, "retry restores the second island with its original deadline")
+	expect(world.campaign_island.number == 2 and is_equal_approx(world.match_controller.starting_duration(), 225.0)
+		and world.match_controller.time_remaining > 220.0, "retry restores the second island with its original deadline")
 	var tasks_tab: Button = screen.hud.get_node("%TasksTab")
 	expect(tasks_tab.get_global_rect().position.y >= screen.get_viewport_rect().size.y - screen.hud.bottom_bar_height(), "the Tasks tab is in the bottom HUD")
 	await click(tasks_tab)
@@ -143,6 +144,8 @@ func _run() -> void:
 	for index in range(2):
 		var task := world.tasks.slots[0] as TaskSpec
 		var built := world.tasks.start_order(task.id, &"build")
+		expect(world.tasks.time_reward(built) == 25.0 and built.time_reward() == 60.0,
+			"the tribute island caps the time bonus without altering the shared deck")
 		var cell := _place(world, built, feast_cell)
 		expect(cell != TileGrid.NO_CELL, "the new commission begins physical construction")
 		if cell == TileGrid.NO_CELL:

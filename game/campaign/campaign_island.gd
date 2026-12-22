@@ -16,6 +16,8 @@ signal changed
 ## Overrides a character's conversation cue on this island. Keys are StoryCharacter IDs.
 @export var conversation_cues: Dictionary[StringName, StringName] = {}
 @export var timed := false
+## Limit time earned per order here. Zero keeps the shared deck's rewards.
+@export_range(0, 600, 1, "suffix:s") var order_time_cap := 0
 @export var royal_orders_enabled := false
 @export var hostile := false
 @export var initial_zoom_level := 1
