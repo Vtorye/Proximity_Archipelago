@@ -486,7 +486,7 @@ func _finish_assault(world: World) -> bool:
 	if not await _develop_route(world, finale.assault):
 		return false
 	expect(await _purchase_path(finale.assault) and not finale.can_assault(), "the assault must recruit its own detachment")
-	for recruit in range(4):
+	for recruit in range(5):
 		expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WARRIOR), "a warrior enlists using the normal colony action")
 	if not await _hold_cape(world) or not finale.can_assault():
 		return false
@@ -499,10 +499,23 @@ func _finish_assault(world: World) -> bool:
 	return await _wait_for_victory(world)
 
 func _wait_for_victory(world: World) -> bool:
+	var finale := world.campaign_island.finale
+	var assault := finale.route == CampaignFinale.RouteKind.ASSAULT
+	var squad := finale.warrior_count()
+	var reinforcements := 0
 	Engine.time_scale = 8.0
 	for frame in range(1550):
 		if world.match_controller.is_finished():
 			break
+		if assault and finale.warrior_count() < finale.required_warriors and reinforcements < squad:
+			if world.population.recruit(world.logistics.main_nest, AntAgent.Role.WARRIOR):
+				reinforcements += 1
 		await frames(1)
 	Engine.time_scale = 1.0
+	if assault:
+		var casualties := squad + reinforcements - finale.warrior_count()
+		print("ASSAULT casualties ", casualties, " reinforcements ", reinforcements, " queen ", world.queen.health)
+		expect(casualties > 0 or world.population.agents().any(func(ant: AntAgent):
+			return ant.role == AntAgent.Role.WARRIOR and ant.health < ant.max_health),
+			"the palace defenders deal real damage to the attacking squad")
 	return world.campaign_island.won and world.queen.health == 0
