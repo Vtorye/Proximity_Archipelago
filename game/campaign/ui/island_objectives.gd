@@ -97,7 +97,7 @@ func _show_finale(finale: CampaignFinale) -> void:
 		return
 	match finale.route:
 		CampaignFinale.RouteKind.ASSAULT:
-			%Objective.text = "ui.campaign.assault_active"
+			%Objective.text = tr("ui.campaign.assault_active") % finale.warrior_count()
 			%First.hide()
 		CampaignFinale.RouteKind.PLOT:
 			%Objective.text = "ui.campaign.plot_active"

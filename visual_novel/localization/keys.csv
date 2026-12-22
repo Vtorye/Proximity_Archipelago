@@ -693,7 +693,7 @@ ui.campaign.reveal,Hear the Courier,Выслушать Логистку
 ui.campaign.final_routes,Upgrades (T) · Build 4 roads here.\nStonecutter → Assault (%d/%d warriors)\nPlank Workshop → Plot (road to blue marker),Улучшения (T) · Постройте 4 клетки дороги на мысе.\nКамнерезка → Штурм (%d/%d воинов)\nДоскоделка → Сговор (дорога к синей метке)
 ui.campaign.assault_action,Order the assault,Начать штурм
 ui.campaign.plot_action,Invite the Queen,Позвать королеву
-ui.campaign.assault_active,The warriors are marching on the Queen.,Воины идут к королеве.
+ui.campaign.assault_active,Assault · Warriors left: %d. Recruit at the nest to send reinforcements.,Штурм · В строю воинов — %d. Нанимайте подкрепление в муравейнике.
 ui.campaign.plot_active,The Queen is walking to the meeting.,Королева идёт к месту встречи.
 ui.campaign.regroup,Call off the meeting,Отменить встречу
 ui.campaign.rendezvous,Show the meeting place,Показать место встречи
