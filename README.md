@@ -46,13 +46,13 @@
 | Размеры, прозрачность и параметры анимаций интерфейса | [`ui_presentation.tres`](game/ui/ui_presentation.tres) и поля соответствующих сцен |
 | Оттенок портрета и скорость реплик | Ресурс персонажа в [`visual_novel/characters/`](visual_novel/characters/) |
 | Настройки по умолчанию и звук кнопок | [`app_defaults.tres`](game/application/app_defaults.tres) и узел **Click** в [`app_settings.tscn`](game/application/autoload/app_settings.tscn) |
-| Фоновая музыка | Трек меню, порядок треков в игре, длительность перехода и скорость на паузе в группе **Music** в [`app_settings.tscn`](game/application/autoload/app_settings.tscn). Громкость регулируется на шине **Music** во вкладке **Audio** |
+| Фоновая музыка | Трек меню, набор треков для партии, длительность перехода и скорость на паузе в группе **Music** в [`app_settings.tscn`](game/application/autoload/app_settings.tscn). Громкость регулируется на шине **Music** во вкладке **Audio** |
 
 ## Запуск и редактирование
 
 Откройте `project.godot` в Godot 4.7.2 и нажмите F5. После обновления завершите прежний запущенный экземпляр игры.
 
-Для главного меню положите `BlippyBits_Dew_Loop.ogg` из набора [Blippy Bits](https://www.dylanntaylor.com/library/p/blippy-bits) в [`game/application/audio/blippy_bits/`](game/application/audio/blippy_bits/). Для партии положите обычные версии `_Loop.ogg` всех шести треков из [Buzzy Bits](https://www.dylanntaylor.com/library/p/buzzy-bits) в [`game/application/audio/buzzy_bits/`](game/application/audio/buzzy_bits/). В партии игра воспроизводит доступные треки по порядку, начиная с Bloom, и повторяет список целиком. По [лицензии Dylann Taylor](https://www.dylanntaylor.com/license) исходные OGG хранятся локально и исключены из Git.
+Для главного меню положите `BlippyBits_Dew_Loop.ogg` из набора [Blippy Bits](https://www.dylanntaylor.com/library/p/blippy-bits) в [`game/application/audio/blippy_bits/`](game/application/audio/blippy_bits/). Для партии положите обычные версии `_Loop.ogg` всех шести треков из [Buzzy Bits](https://www.dylanntaylor.com/library/p/buzzy-bits) в [`game/application/audio/buzzy_bits/`](game/application/audio/buzzy_bits/). В партии доступные треки звучат в случайном порядке, по одному разу за круг. По [лицензии Dylann Taylor](https://www.dylanntaylor.com/license) исходные OGG хранятся локально и исключены из Git.
 
 **Дизайнеру**. Project → Tools → «Открыть инструменты уровня». Вкладка **«Уровень»** содержит кнопки карты, каталога цен, начальных ресурсов, заданий и проверки. Нажмите **«1. Открыть карту и рисовать»**, чтобы открыть сохранённый уровень и палитру TileMap. Рисуйте кистью, сохраняйте Ctrl+S.
 

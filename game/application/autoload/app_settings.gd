@@ -11,7 +11,7 @@ const PATH := "user://settings.cfg"
 @export_group("Music")
 ## Optional menu track. Enable looping in its import settings.
 @export_file("*.ogg") var menu_music_path: String
-## Optional gameplay tracks in playback order. Disable individual loops to advance the playlist.
+## Optional gameplay tracks. Disable individual loops so the shuffled playlist can advance.
 @export_file("*.ogg") var background_music_paths: Array[String] = []
 ## Time for the menu and gameplay tracks to crossfade when switching screens.
 @export_range(0.0, 3.0, 0.01, "suffix:s") var music_crossfade_duration := 0.65
@@ -111,7 +111,7 @@ func _start_gameplay_music() -> void:
 	_gameplay_tracks.clear()
 	for path in background_music_paths:
 		var track := _load_music_track(path)
-		if track != null:
+		if track != null and not _gameplay_tracks.has(track):
 			_gameplay_tracks.append(track)
 	_gameplay_track_index = -1
 	_play_next_gameplay_track()
@@ -120,6 +120,11 @@ func _play_next_gameplay_track() -> void:
 	if quitting or _gameplay_tracks.is_empty():
 		return
 	_gameplay_track_index = (_gameplay_track_index + 1) % _gameplay_tracks.size()
+	if _gameplay_track_index == 0:
+		_gameplay_tracks.shuffle()
+		if _gameplay_tracks.size() > 1 and _gameplay_tracks[0] == _gameplay_music.stream:
+			var repeated_track: AudioStreamOggVorbis = _gameplay_tracks.pop_front()
+			_gameplay_tracks.insert(randi_range(1, _gameplay_tracks.size()), repeated_track)
 	_gameplay_music.stream = _gameplay_tracks[_gameplay_track_index]
 	_gameplay_music.play()
 
