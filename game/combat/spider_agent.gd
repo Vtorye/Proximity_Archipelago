@@ -36,6 +36,11 @@ func _physics_process(delta: float) -> void:
 	if health <= 0 or not director.running(): return
 	_animation += delta
 	_attack = maxf(0.0, _attack - delta)
+	var warrior := director.assault_opponent(global_position)
+	if warrior != null:
+		_strike(warrior)
+		queue_redraw()
+		return
 	var navigation: RouteService = director.world.route_service
 	var cell: Vector2i = navigation.world_to_cell(global_position)
 	_retarget -= delta
@@ -46,9 +51,7 @@ func _physics_process(delta: float) -> void:
 		_retarget = director.rules.spider_retarget_seconds
 	if not director.is_spider_target(_target): return
 	if director.can_melee(global_position, _target):
-		if _attack <= 0:
-			director.damage(_target, director.rules.attack_damage)
-			_attack = director.rules.attack_seconds
+		_strike(_target)
 	else:
 		var target_cell: Vector2i = navigation.world_to_cell(_target.global_position)
 		if target_cell != _last_target_cell or _revision != navigation.revision:
@@ -58,6 +61,11 @@ func _physics_process(delta: float) -> void:
 		if motion.route != null and motion.route.is_valid():
 			global_position = motion.step(global_position, director.rules.spider_speed, delta)
 	queue_redraw()
+
+func _strike(target: Node2D) -> void:
+	if _attack <= 0:
+		director.damage(target, director.rules.attack_damage)
+		_attack = director.rules.attack_seconds
 
 func _draw() -> void:
 	for side in [-1, 1]:

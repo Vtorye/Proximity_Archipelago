@@ -195,6 +195,15 @@ func prey(cell: Vector2i) -> Node2D:
 			target = building
 	return target
 
+## During a palace assault spiders stand and fight instead of walking past the squad.
+func assault_opponent(point: Vector2) -> AntAgent:
+	if active_assault_target() == null:
+		return null
+	for ant in world.population.agents():
+		if ant.role == AntAgent.Role.WARRIOR and can_melee(point, ant):
+			return ant
+	return null
+
 func nearest_spider(point: Vector2, cells: float) -> SpiderAgent:
 	var best: SpiderAgent
 	var distance: float = cells * world.route_service.cell_size()
