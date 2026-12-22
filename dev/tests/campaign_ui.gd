@@ -39,6 +39,15 @@ func _run() -> void:
 	var bay_order := world.tasks.start_order(&"wayside_effigy", &"build")
 	expect(bay_order != null and world.tasks.time_reward(bay_order) == 0.0, "the Bay request can be taken without a time reward")
 	var old_bay_save := SessionSave.capture(world)
+	# Original Bay snapshots predate the ship. Keep the saved building rows
+	# aligned while removing the one new, empty hold.
+	var berth := world.campaign_island.ship.cell
+	for index in range(old_bay_save.layout.objects.size()):
+		var row: Array = old_bay_save.layout.objects[index]
+		if Vector2i(row[0], row[1]) == berth:
+			old_bay_save.layout.objects.remove_at(index)
+			old_bay_save.buildings.remove_at(index)
+			break
 	old_bay_save.tasks.slots = []
 	old_bay_save.tasks.pool = []
 	await _load(old_bay_save)
@@ -47,7 +56,7 @@ func _run() -> void:
 	var stone_run := "--stone-cargo" in OS.get_cmdline_user_args()
 	var cargo := world.campaign_island.right_cargo if stone_run else world.campaign_island.left_cargo
 	expect(screen.hud.task_panel._progression_panel._skill_state(&"assault") == SkillManager.SkillState.UNKNOWN, "the final paths are masked on the first island")
-	expect(not world.campaign_island.can_depart(cargo), "the colony must fund the selected cargo")
+	expect(not world.voyage.can_depart(world.campaign_island.ship), "the colony must fund the selected cargo")
 	await _capture_campaign("01-sheltered-bay")
 	var objectives: IslandObjectives = screen.island_objectives
 	var header: WindowHeader = objectives.get_node("%Header")
@@ -59,32 +68,40 @@ func _run() -> void:
 	expect(not cargo_button.is_visible_in_tree(), "refreshing the island objectives keeps them folded")
 	await click(header.toggle)
 	expect(cargo_button.is_visible_in_tree(), "the island objectives reopen with the cargo actions")
-	if _natural:
-		Engine.time_scale = 8.0
-		for hire in range(5):
-			expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WORKER), "the Bay can expand its workforce")
-		for frame in range(4800):
-			if world.campaign_island.can_depart(cargo):
-				break
-			await frames(1)
-		Engine.time_scale = 1.0
-	else:
+	var bay_ship := world.campaign_island.ship
+	expect(bay_ship != null and not bay_ship.accepting_cargo, "the moored ship waits for a cargo choice")
+	expect(not world.build_controller.demolition_check(bay_ship.cell).allowed(), "the only Bay ship cannot be demolished")
+	await click(cargo_button)
+	expect(screen.nest_popup.ship == bay_ship and not world.voyage.departed, "a cargo choice opens the hold without sailing")
+	await _capture_campaign("01-hold")
+	await _load(SessionSave.capture(world))
+	world = screen.world
+	bay_ship = world.campaign_island.ship
+	expect(bay_ship.required_amount(str(cargo.type.id)) == cargo.amount, "loading targets survive a save")
+	if not _natural:
 		world.inventory.add(cargo.type, cargo.amount)
-	if not world.campaign_island.can_depart(cargo):
-		print("BAY STOCK ", world.inventory.capture_stock().amounts)
-		expect(false, "sheltered bay can provide the cargo")
+	Engine.time_scale = 8.0
+	for frame in range(4800):
+		if world.voyage.can_depart(bay_ship):
+			break
+		await frames(1)
+	Engine.time_scale = 1.0
+	if not world.voyage.can_depart(bay_ship):
+		print("BAY STOCK ", world.inventory.capture_stock().amounts, " SHIP ", bay_ship.manifest, " CELL ", bay_ship.cell)
+		expect(false, "carriers can supply the ship in the Bay")
 		get_tree().quit(1)
 		return
-	await click(cargo_button)
+	await click(screen.island_objectives.get_node("%First"))
+	await click(screen.nest_popup.controls[&"depart"])
 	await frames()
-	expect(world.voyage.departure_manifest.get(str(cargo.type.id)) == 80, "the selected cargo is reserved for the next island")
+	expect(world.voyage.departure_manifest.get(str(cargo.type.id)) == cargo.amount, "only the selected shipment is packed")
 	await click(screen.campaign_panel.controls[0])
 	await _navigation(&"match")
 	screen = Router._current
 	world = screen.world
 	await _close_story()
 	expect(world.campaign_island.number == 2 and world.match_controller.countdown_enabled, "the second authored island starts the timer")
-	expect(world.inventory.quantity(cargo.type) >= (155 if stone_run else 175), "bonus cargo adds to the authored stock")
+	expect(world.inventory.quantity(cargo.type) >= (104 if stone_run else 138) + cargo.amount, "bonus cargo adds to the authored stock")
 	expect(not SessionSave.read(SessionSave.island_checkpoint_path(_slot, 2)).is_empty(), "chapter checkpoint restores an authored island")
 	await _capture_campaign("02-island-of-tributes")
 	world.match_controller.reset_countdown(2.0)
@@ -103,7 +120,8 @@ func _run() -> void:
 	screen = Router._current
 	world = screen.world
 	await _close_story()
-	expect(world.campaign_island.number == 2 and world.match_controller.time_remaining > 300.0, "retry restores the second island with its original deadline")
+	expect(world.campaign_island.number == 2 and is_equal_approx(world.match_controller.starting_duration(), 225.0)
+		and world.match_controller.time_remaining > 220.0, "retry restores the second island with its original deadline")
 	var tasks_tab: Button = screen.hud.get_node("%TasksTab")
 	expect(tasks_tab.get_global_rect().position.y >= screen.get_viewport_rect().size.y - screen.hud.bottom_bar_height(), "the Tasks tab is in the bottom HUD")
 	await click(tasks_tab)
@@ -126,6 +144,8 @@ func _run() -> void:
 	for index in range(2):
 		var task := world.tasks.slots[0] as TaskSpec
 		var built := world.tasks.start_order(task.id, &"build")
+		expect(world.tasks.time_reward(built) == 25.0 and built.time_reward() == 60.0,
+			"the tribute island caps the time bonus without altering the shared deck")
 		var cell := _place(world, built, feast_cell)
 		expect(cell != TileGrid.NO_CELL, "the new commission begins physical construction")
 		if cell == TileGrid.NO_CELL:
@@ -183,8 +203,9 @@ func _run() -> void:
 	if not await _finish_tributes(world):
 		get_tree().quit(1)
 		return
-	await click(screen.island_objectives.get_node("%First"))
-	await frames()
+	if not await _sail_from_tribute(world):
+		get_tree().quit(1)
+		return
 	await click(screen.campaign_panel.controls[0])
 	await _navigation(&"match")
 	screen = Router._current
@@ -313,10 +334,54 @@ func _finish_tributes(world: World) -> bool:
 	expect(world.match_controller.is_active() and not screen.hud.get_node("%Timer").visible, "the last tribute lifts the sentence before sailing")
 	return world.tasks.campaign_done
 
+func _sail_from_tribute(world: World) -> bool:
+	var island := world.campaign_island
+	var option := world.voyage_rules.ship
+	expect(world.build_controller.options.has(option) and island.ship == null and not world.voyage.departed,
+		"the Queen lifts the sentence but the colony still needs its own ship")
+	Engine.time_scale = 8.0
+	var placed := false
+	for attempt in range(60):
+		for cell in world.map.get_used_cells():
+			if world.build_controller.can_build(option, cell) and world.build_controller.try_build(option, cell):
+				placed = true
+				break
+		if placed:
+			break
+		await frames(30)
+	for frame in range(1400):
+		if island.ship != null:
+			break
+		await frames(1)
+	Engine.time_scale = 1.0
+	expect(island.ship != null and not world.voyage.departed, "the shore construction completes without sailing")
+	if island.ship == null:
+		print("SHIP BUILD ", placed, " STOCK ", world.inventory.capture_stock().amounts)
+		return false
+	await click(screen.island_objectives.get_node("%First"))
+	await click(screen.nest_popup.controls[&"orders"])
+	screen.nest_popup.order_row(&"food").owed_input.value = 6
+	expect(not world.voyage.can_depart(island.ship), "requested food must arrive before departure")
+	await _capture_campaign("04-load")
+	Engine.time_scale = 8.0
+	for frame in range(1500):
+		if world.voyage.can_depart(island.ship):
+			break
+		await frames(1)
+	Engine.time_scale = 1.0
+	expect(island.ship.manifest.get("food", 0) >= 6, "a one-time order reaches the hold")
+	await frames(6)
+	await click(screen.nest_popup.controls[&"depart"])
+	await frames()
+	expect(world.voyage.departed and world.voyage.departure_manifest.get("food", 0) == island.ship.manifest.get("food", 0),
+		"the voyage retains the player-defined cargo")
+	return world.voyage.departed
+
 func _purchase_path(unlock: ProgressionUnlock) -> bool:
 	await key(KEY_T)
 	var panel := screen.hud.task_panel as TaskPanel
-	await click(panel.get_node("%Upgrades"))
+	if not panel.get_node("%Upgrades").button_pressed:
+		await click(panel.get_node("%Upgrades"))
 	expect(not screen.island_objectives.visible, "objectives leave the upgrade tree accessible")
 	var tree := panel._progression_panel.skill_tree
 	for slot in tree.get_children():
@@ -327,10 +392,11 @@ func _purchase_path(unlock: ProgressionUnlock) -> bool:
 	await key(KEY_T)
 	return screen.world.progression.has_purchase(unlock)
 
-func _hold_cape(world: World) -> bool:
+func _hold_cape(world: World, clear_raid := false) -> bool:
 	var finale := world.campaign_island.finale
 	expect(not finale.can_plot() and not finale.can_assault(), "the guard still holds the palace")
 	var captured := false
+	var fought := false
 	Engine.time_scale = 8.0
 	for frame in range(1200):
 		if not captured and not world.combat.spiders.is_empty():
@@ -338,12 +404,52 @@ func _hold_cape(world: World) -> bool:
 			screen.camera.position = world.combat.spiders.front().global_position
 			screen.camera.force_update_scroll()
 			await _capture_campaign("06-raid")
-		if finale.waves_remaining() == 0 or not world.match_controller.is_active():
+		if captured and not fought:
+			for ant in world.population.agents():
+				if ant.role == AntAgent.Role.WARRIOR and ant.status == AntAgent.Status.FIGHTING:
+					fought = true
+					break
+		if not world.match_controller.is_active():
+			break
+		if finale.waves_remaining() == 0 and (not clear_raid or world.combat.spiders.is_empty()):
 			break
 		await frames(1)
 	Engine.time_scale = 1.0
 	expect(captured and world.combat.spawner.number >= 2, "two real spider waves reach the cape")
-	return world.match_controller.is_active() and finale.waves_remaining() == 0
+	if not fought:
+		print("NO ENGAGEMENT ", world.progression.capture_state(), " spiders ", world.combat.spiders.size(), " warriors ", finale.warrior_count())
+	expect(fought, "a warrior engages the first raid before the palace opens")
+	return world.match_controller.is_active() and finale.waves_remaining() == 0 \
+		and (not clear_raid or world.combat.spiders.is_empty())
+
+func _develop_route(world: World, route: ProgressionUnlock) -> bool:
+	var workshop := route.required_upgrades().front() as ProgressionUnlock
+	var source := workshop.required_upgrades().front() as ProgressionUnlock
+	expect(not world.progression.can_buy(route), "wealth and the revelation alone cannot unlock an ending")
+	if not world.progression.has_purchase(source):
+		expect(await _purchase_path(source), "the base blueprint can be learned")
+	var road := load("res://game/terrain/options/road.tres") as TileBuildOption
+	var count := 0
+	var home := world.logistics.main_nest.cell
+	for y in range(-3, 4):
+		for x in range(-3, 4):
+			if world.build_controller.try_build(road, home + Vector2i(x, y)):
+				count += 1
+			if count == 4:
+				break
+		if count == 4:
+			break
+	Engine.time_scale = 8.0
+	for frame in range(300):
+		if route.construction_requirements.front().is_met(world.prices):
+			break
+		await frames(1)
+	Engine.time_scale = 1.0
+	if not world.progression.has_purchase(workshop):
+		expect(not world.progression.can_buy(route), "roads alone cannot replace the production branch")
+		expect(await _purchase_path(workshop), "the intermediate blueprint can be learned")
+	expect(world.progression.can_buy(route), "development unlocks the selected route")
+	return world.progression.can_buy(route)
 
 func _finish_plot(world: World) -> bool:
 	var finale := world.campaign_island.finale
@@ -353,18 +459,13 @@ func _finish_plot(world: World) -> bool:
 		await key(KEY_ENTER)
 	await _capture_campaign("06-the-revelation")
 	await _close_story()
-	if _natural:
-		Engine.time_scale = 8.0
-		for frame in range(1600):
-			if world.progression.can_buy(finale.plot) or not world.match_controller.is_active():
-				break
-			await frames(1)
-		Engine.time_scale = 1.0
-	else:
-		world.inventory.add(world.inventory.type_by_id(&"planks"), 12)
+	if not await _develop_route(world, finale.plot):
+		return false
 	expect(await _purchase_path(finale.plot) and not finale.can_plot(), "plot purchase reveals a route that still needs a connection")
 	for recruit in range(3):
 		expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WARRIOR), "the colony can defend the meeting")
+	if not await _hold_cape(world):
+		return false
 	await click(screen.island_objectives.get_node("%Rendezvous"))
 	var meeting := world.route_service.world_to_cell(finale.rendezvous.global_position)
 	expect(screen.get_viewport_rect().has_point(cell_point(meeting)) and not screen.island_objectives.get_global_rect().has_point(cell_point(meeting)), "the meeting place is visible beside the objectives")
@@ -376,7 +477,7 @@ func _finish_plot(world: World) -> bool:
 			break
 		await frames(1)
 	Engine.time_scale = 1.0
-	if not await _hold_cape(world) or not finale.can_plot():
+	if not finale.can_plot():
 		return false
 	await click(screen.island_objectives.get_node("%Second"))
 	return await _wait_for_victory(world)
@@ -385,22 +486,40 @@ func _finish_assault(world: World) -> bool:
 	var finale := world.campaign_island.finale
 	await click(screen.island_objectives.get_node("%First"))
 	await _close_story()
+	if not await _develop_route(world, finale.assault):
+		return false
 	expect(await _purchase_path(finale.assault) and not finale.can_assault(), "the assault must recruit its own detachment")
-	for recruit in range(4):
+	for recruit in range(5):
 		expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WARRIOR), "a warrior enlists using the normal colony action")
-	if not await _hold_cape(world) or not finale.can_assault():
+	# Finish the shore fight before committing the squad to the palace.
+	if not await _hold_cape(world, true) or not finale.can_assault():
 		return false
 	await click(screen.island_objectives.get_node("%First"))
-	screen.camera.position = world.queen.global_position
-	screen.camera.force_update_scroll()
+	await frames(3)
+	var target := world.map.get_canvas_transform() * world.queen.global_position
+	expect(screen.get_viewport_rect().has_point(target) and not screen.island_objectives.get_global_rect().has_point(target),
+		"launching the assault brings the Queen into view")
 	await _capture_campaign("08-assault-orders")
 	return await _wait_for_victory(world)
 
 func _wait_for_victory(world: World) -> bool:
+	var finale := world.campaign_island.finale
+	var assault := finale.route == CampaignFinale.RouteKind.ASSAULT
+	var squad := finale.warrior_count()
+	var reinforcements := 0
 	Engine.time_scale = 8.0
 	for frame in range(1550):
 		if world.match_controller.is_finished():
 			break
+		if assault and finale.warrior_count() < finale.required_warriors and reinforcements < squad:
+			if world.population.recruit(world.logistics.main_nest, AntAgent.Role.WARRIOR):
+				reinforcements += 1
 		await frames(1)
 	Engine.time_scale = 1.0
+	if assault:
+		var casualties := squad + reinforcements - finale.warrior_count()
+		print("ASSAULT casualties ", casualties, " reinforcements ", reinforcements, " queen ", world.queen.health)
+		expect(casualties > 0 or world.population.agents().any(func(ant: AntAgent):
+			return ant.role == AntAgent.Role.WARRIOR and ant.health < ant.max_health),
+			"the palace defenders deal real damage to the attacking squad")
 	return world.campaign_island.won and world.queen.health == 0

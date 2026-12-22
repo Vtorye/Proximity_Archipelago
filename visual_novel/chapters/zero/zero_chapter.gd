@@ -293,6 +293,8 @@ func status_text() -> String:
 		if stage == Stage.SECOND_ORDER:
 			return tr("ui.zero.next_goal") % tr(_other_choice().display_name)
 		if stage == Stage.ROAD:
+			if _construction_pending(_zero.road_cell, _zero.road):
+				return tr("ui.zero.plan_accepted")
 			return tr("ui.zero.road_order_goal") if _full_lessons else tr("ui.zero.opening_road_hint")
 		if stage == Stage.FREE_BUILD:
 			if _needs_sawmill():
@@ -312,6 +314,9 @@ func status_text() -> String:
 		Phase.REMOVE_SOURCE: return tr("ui.zero.remove_source_goal")
 		Phase.QUARRY:
 			var paved := _quarry_paved()
+			if not paved and _quarry_roads.all(func(cell: Vector2i) -> bool:
+				return cell == _quarry_cell or _is_road(cell) or _construction_pending(cell, _zero.road)):
+				return tr("ui.zero.plan_accepted")
 			return tr("ui.zero.quarry_wait" if paved else "ui.zero.quarry_goal") % [_quarry_mined, _zero.quarry_target]
 		Phase.PREPARATION:
 			if _preparation_ready:

@@ -86,3 +86,17 @@ offset_top = 8.0
 offset_right = 284.0
 offset_bottom = 60.0
 skill_id = &"satiety_figurine"
+
+[node name="Slot_plot" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 84.0
+offset_bottom = 60.0
+skill_id = &"plot"
+
+[node name="Slot_assault" parent="Scroll/SkillTree" instance=ExtResource("slot")]
+offset_left = 108.0
+offset_top = 8.0
+offset_right = 184.0
+offset_bottom = 60.0
+skill_id = &"assault"

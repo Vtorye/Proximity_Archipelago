@@ -5,6 +5,9 @@
 [ext_resource type="Texture2D" path="res://graphics/ui/icons/royal.svg" id="icon"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/wood.tres" id="wood"]
+[ext_resource type="Resource" path="res://game/campaign/islands/stonecutter_unlock.tres" id="stonecutter"]
+[ext_resource type="Script" path="res://game/campaign/construction_requirement.gd" id="requirement"]
+[ext_resource type="Resource" path="res://game/campaign/figurine_road_requirement.tres" id="roads"]
 
 [sub_resource type="Resource" id="cost_assault_royal"]
 script = ExtResource("amount")
@@ -23,5 +26,7 @@ title = "ui.campaign.upgrade.assault"
 icon = ExtResource("icon")
 minimum_island = 3
 mystery = true
+prerequisites = Array[Resource]([ExtResource("stonecutter")])
+construction_requirements = Array[ExtResource("requirement")]([ExtResource("roads")])
 carries_to_next_island = false
 cost = Array[ExtResource("amount")]([SubResource("cost_assault_royal"), SubResource("cost_assault_wood")])

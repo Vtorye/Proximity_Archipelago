@@ -48,22 +48,6 @@ script = ExtResource("amount")
 type = ExtResource("polished")
 amount = 14
 
-[sub_resource type="Resource" id="carry_planks"]
-script = ExtResource("amount")
-type = ExtResource("planks")
-amount = 12
-
-[sub_resource type="Resource" id="carry_polished"]
-script = ExtResource("amount")
-type = ExtResource("polished")
-amount = 10
-
-[sub_resource type="Resource" id="carry_royal"]
-script = ExtResource("amount")
-type = ExtResource("royal")
-amount = 4
-
-
 [node name="TributeIsland" node_paths=PackedStringArray("campaign_island") instance=ExtResource("world")]
 campaign_island = NodePath("Campaign")
 task_deck = ExtResource("deck")
@@ -90,6 +74,7 @@ Vector2i(15, 11): Vector4i(7, 0, 0, 0),
 Vector2i(15, 12): Vector4i(7, 0, 0, 0)})
 
 [node name="Home" parent="." index="5"]
+capacity = 8
 position = Vector2(168, 168)
 
 [node name="Workplace" parent="." index="6"]
@@ -108,7 +93,7 @@ position = Vector2(104, 248)
 position = Vector2(216, 120)
 
 [node name="MatchController" parent="." index="11"]
-match_duration = 340.0
+match_duration = 225.0
 
 [node name="Campaign" type="Node" parent="."]
 script = ExtResource("chapter")
@@ -117,8 +102,9 @@ number = 2
 title = "ui.campaign.tribute.title"
 objective = "ui.campaign.tribute.objective"
 timed = true
+order_time_cap = 25
 royal_orders_enabled = true
-departure_limits = Array[ExtResource("amount")]([SubResource("carry_planks"), SubResource("carry_polished"), SubResource("carry_royal")])
+can_build_ship = true
 
 [node name="SawMill" parent="." instance=ExtResource("sawmill")]
 position = Vector2(168, 104)

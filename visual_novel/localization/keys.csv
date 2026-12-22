@@ -621,16 +621,16 @@ ui.zero.order_delivered,"There, delivered. A little less at one store, a little 
 ui.zero.wall_line,"A wall, about here. A queen ought to have something to stand in front of.","Поставь мне здесь стенку. У королевы должно быть что-нибудь за спиной, когда она позирует."
 ui.zero.road_order_goal,"Open Build (B) and choose Path. Fill the gap on the gold tile and press Enter to apply the plan.","Открой Стройку (B) и выбери тропинку. Отметь золотую клетку в разрыве и примени план клавишей Enter."
 ui.zero.wall_goal,Progression (T) → Requests. Place the wall on the gold tile and press Enter.,Прогрессия (T) → Запросы. Поставь стену на золотую клетку и нажми Enter.
-ui.zero.statues_line,"It looks bare over there. Put three statues of me by the stone. That way every angle is my good angle.","У камня как-то пусто. Поставь там три мои статуи. С какой стороны ни подойди, везде я в лучшем ракурсе."
-ui.zero.statues_instruction,"Open Progression and choose one of the three statue requests for each marked spot.","Открой Прогрессию. Выбери отдельный заказ на статую для каждой отмеченной клетки."
-ui.zero.statues_goal,"Open Progression (T), then Requests. Choose a statue, place it on an empty gold tile, and press Enter to confirm the plan. Do this for all three requests.","Открой Прогрессию (T) и перейди в Запросы. Выбери статую, поставь её на свободную золотую клетку и нажми Enter. Так нужно выполнить все три заказа."
-ui.zero.statue_price,"Check the prices. Each order needs a different mix of wood and stone.","Посмотри на цены. Для каждого заказа нужно разное количество дерева и камня."
-ui.zero.planner_shock,"Who put three statues in front of a working quarry? We needed that stone in the stores. Now it's up on pedestals.","Кто поставил три статуи перед работающей каменоломней? Этот камень нужен был на складе, а теперь стоит на постаментах."
+ui.zero.statues_line,"The quarry looks lovely from the sides. But from the front all I see is stone. Put me there too!","С боков каменоломня загляденье. А спереди один камень торчит. Поставь туда ещё и меня!"
+ui.zero.statues_instruction,"Pick one design in Progression. Leave me my best angle!","Выбери один эскиз в Прогрессии. Только ракурс мне не испорти!"
+ui.zero.statues_goal,"Progression (T) → Requests. Pick any statue, place it on the gold tile and press Enter.","Прогрессия (T) → Запросы. Выбери любую статую, поставь на золотую клетку и нажми Enter."
+ui.zero.statue_price,"Three designs, three prices. Which can we spare more of, wood or stone?","Три эскиза, три цены. Чего нам меньше жалко, дерева или камня?"
+ui.zero.planner_shock,"Who put a statue in the last gap? How are we supposed to get the stone out now?","Кто поставил статую в последнем проходе? Как мы теперь камень вывозить будем?"
 ui.zero.real_stock,"Her Majesty told me to put up that infinity symbol. Here's what we actually have. I'd set that stone aside for wall repairs.","Поставить знак бесконечности велела королева. Вот сколько у нас на самом деле. Этот камень я откладывала на ремонт стен."
 ui.zero.remove_wall_line,"See the three sections in the middle? Mark all three for demolition, then apply the plan together.","Видишь три секции стены посередине? Отметь все три на снос и примени план целиком."
 ui.zero.remove_wall_goal,"Open Build (B) to enter demolition mode. Mark all three highlighted wall sections and press Enter.","Открой Стройку (B), чтобы включить снос. Отметь три подсвеченные секции стены и нажми Enter."
 ui.zero.remove_statue_line,"Let's take down one statue. That'll open a way through. A carrier will bring the materials and dismantle it.","Разберём одну статую, чтобы освободить проход. Носильщик принесёт материалы и займётся разборкой."
-ui.zero.remove_statue_goal,"Open Build (B) to enter demolition mode. Mark one statue, press Enter, then wait for a carrier to take it down.","Открой Стройку (B), чтобы включить снос. Отметь одну статую, нажми Enter и дождись, пока носильщик её разберёт."
+ui.zero.remove_statue_goal,"Open Build (B), mark the highlighted statue for demolition and press Enter.","Открой Стройку (B), отметь подсвеченную статую на снос и нажми Enter."
 ui.zero.caught,"Why am I one statue short? I was gone for one minute.","Где ещё одна моя статуя? Я же на минуту отошла."
 ui.zero.blocked,"Your statues blocked every way in. In all my years here, that deposit had never run out.","Твои статуи перекрыли все подходы. Сколько я здесь живу, камень в этой залежи ни разу не кончался."
 ui.zero.remove_source_line,"So the stone was in the way. Shu, remove it. Leave my statues where they are.","Значит, мешал камень. Шу, убери его. Остальных меня не трогай."
@@ -686,14 +686,14 @@ ui.zero.execution_ledger,"Bring her ledger aboard. If we have to start over, I w
 ui.campaign.supply.title,Sheltered Bay,Тихая бухта
 ui.campaign.tribute.title,Island of Tributes,Остров податей
 ui.campaign.crown.title,Crown Reach,Королевский мыс
-ui.campaign.supply.objective,Prepare food for the voyage and choose extra cargo.,Приготовьте еду на дорогу и выберите дополнительный груз.
+ui.campaign.supply.objective,Choose cargo for the ship. Carriers will pack food too.,Выберите груз для корабля. Носильщики добавят еду в дорогу.
 ui.campaign.tribute.objective,"Fulfil the Queen's demands before the time runs out.","Выполните требования королевы до истечения срока."
-ui.campaign.crown.objective,Hold the nest against the spiders. The Courier has the ledger.,Переживите набеги пауков. У Логистки ведомость Управляющей.
+ui.campaign.crown.objective,Recruit warriors at the nest to fight the spiders. The Courier has the ledger.,Наймите воинов в муравейнике. Они сами атакуют пауков. У Логистки ведомость Управляющей.
 ui.campaign.reveal,Hear the Courier,Выслушать Логистку
-ui.campaign.final_routes,Progression → Upgrades. Assault needs warriors (%d/%d). Plot needs a road to the blue marker.,"Прогрессия → Улучшения. Штурм требует воинов (%d/%d), заговор — дороги к синей метке."
+ui.campaign.final_routes,Upgrades (T) · Build 4 roads here.\nStonecutter → Assault (%d/%d warriors)\nPlank Workshop → Plot (road to blue marker),Улучшения (T) · Постройте 4 клетки дороги на мысе.\nКамнерезка → Штурм (%d/%d воинов)\nДоскоделка → Сговор (дорога к синей метке)
 ui.campaign.assault_action,Order the assault,Начать штурм
 ui.campaign.plot_action,Invite the Queen,Позвать королеву
-ui.campaign.assault_active,The warriors are marching on the Queen.,Воины идут к королеве.
+ui.campaign.assault_active,Assault · Warriors left: %d. Recruit at the nest to send reinforcements.,Штурм · В строю воинов — %d. Нанимайте подкрепление в муравейнике.
 ui.campaign.plot_active,The Queen is walking to the meeting.,Королева идёт к месту встречи.
 ui.campaign.regroup,Call off the meeting,Отменить встречу
 ui.campaign.rendezvous,Show the meeting place,Показать место встречи
@@ -705,12 +705,12 @@ ui.campaign.victory,Campaign victory,Кампания пройдена
 ui.campaign.victory_detail,The Queen is dead. The colony is free.,Королева мертва. Колония свободна.
 ui.campaign.retry_finale,Replay the finale,Переиграть финал
 ui.campaign.retry_island,Retry the island,Переиграть остров
-ui.campaign.story.bay_courier,"We reached a quiet shore. I'll mark the timber and the stone. What we pack here will shape the next landing.","Добрались до тихого берега. Я отмечу лес и камень. От нашего груза зависит, с чего начнём на следующем острове."
-ui.campaign.story.bay_worker,"Let the colony eat first. I'll work where the roads end.","Сначала накормим колонию. Я начну работать там, где заканчиваются дороги."
-ui.campaign.story.bay_queen,I’m taking a nap. Wake me when you’ve found a shore worthy of my palace.,"Пойду вздремну. Разбудите, когда найдёте берег, достойный моего дворца."
+ui.campaign.story.bay_courier,"Our ship is moored to the west. Choose wood or stone in the Bay panel. We’ll load it with food. When you’re ready, set sail from the ship.",Корабль у западного берега. Выбери в окне бухты дерево или камень. Мы погрузим его вместе с едой. Отплыть можно с корабля.
+ui.campaign.story.bay_worker,"These patches matter. Berries yield half as much again on fertile soil. Nests hold more ants beside wet soil, but you can’t build one on it.","Видишь пятна на земле? На плодородной почве куст даёт в полтора раза больше ягод. Рядом с влажной в гнезде больше мест, а на самой влажной гнездо не поставить."
+ui.campaign.story.bay_queen,"A quiet bay. I’ll have a statue here. Two, if I’m still awake.","Как тут тихо. Пожалуй, закажу статую. Если не усну, то две."
 ui.campaign.story.tribute_queen,"See the sand, Jesty? Each monument earns a little more. When the last grain falls, you’ll join your predecessor.","Видишь песок, Шути? За каждый памятник досыплю ещё немного. Упадёт последняя песчинка — отправишься вслед за Управляющей."
-ui.campaign.story.tribute_worker,"That's the stone we needed for our own work. If we give it up we will have to reopen the quarry.","Этот камень нужен нам для своей стройки. Если отдадим его, придётся снова идти в карьер."
-ui.campaign.story.tribute_courier,Her Majesty gets fickle after her first present. A feast might change her mind about an order. It won’t slow the sand.,После первого подарка Её Величество капризничает. За пиром она может передумать и сменить заказ. Только песок всё равно сыплется.
+ui.campaign.story.tribute_worker,Leave some wood and stone for a ship of our own. We’ll have to build it in the water next to the shore.,"Оставь дерево и камень на наш корабль. В этот раз строим его сами, на воде у самого берега."
+ui.campaign.story.tribute_courier,After the last request the clock stops. Open the ship’s Orders and enter the cargo under Once. You pick what we take to the cape.,"После последнего заказа часы остановятся. На корабле открой «Заказы» и впиши количество в «Однократно». Что повезём к мысу, решаешь ты."
 ui.campaign.story.cape_queen,"I will choose what we build here. Send the Courier away.","Я сама решу, что мы здесь построим. Отошлите Логистку."
 ui.campaign.story.cape_courier,"The spiders are back. As soon as the palace guard rushes to the shore, we’ll have our chance. I’ve got the ledger.","Пауки вернулись. Когда дворцовая стража уйдёт на берег, у нас появится шанс. Ведомость у меня."
 ui.campaign.story.records,"There was enough for everyone until she took it for the monuments. The same thing happened on the first shore.","Всем хватало, пока она не забрала запасы на памятники. На первом берегу было то же самое."
@@ -725,14 +725,14 @@ ui.campaign.story.final_word,"Put the paper hat on the water. When the river run
 ui.campaign.story.queen_topic,This colony still answers to me.,Эта колония всё ещё подчиняется мне.
 ui.campaign.story.courier_topic,I can help you trace the cargo and the orders.,Я помогу разобраться с грузом и приказами.
 ui.campaign.story.worker_topic,Keep the workers supplied before opening another site.,"Снабди рабочих, прежде чем открывать новую стройку."
-ui.campaign.story.bay_worker_progression,"Have a look in Progression (T). You can buy new building plans in the Upgrades tab.",Загляни в «Прогрессию» (T). Во вкладке «Улучшения» можно купить новые чертежи.
+ui.campaign.story.bay_worker_progression,Progression (T) has two tabs. Complete Requests for crowns. Spend them on blueprints under Upgrades. Each arrow shows what to unlock first.,"В «Прогрессии» (T) две вкладки. В «Запросах» зарабатываешь короны за постройки. В «Улучшениях» покупаешь за них чертежи. Линии показывают, что открыть сначала."
 ui.campaign.story.bay_worker_woodcutters,"Try the Woodcutting Hut. Build it on a timber source, and there'll be more wood to gather there.","Начни с хижины дровосеков. Построй её на участке древесины, и запас дерева на нём увеличится."
 ui.campaign.story.military_topic,Warriors need food and an open route to their target.,Воинам нужна еда и открытая дорога к цели.
 ui.campaign.story.spider_topic,Join the blue marker to her road and I'll handle the guard.,"Соедини синюю метку с её дорогой, и я отвлеку охрану."
-ui.campaign.load,Load %s %d/%d,Погрузить %s %d/%d
+ui.campaign.load,Load %s × %d,Погрузить · %s × %d
 ui.campaign.ready_to_sail,Ready to sail,Готовы к отплытию
 ui.campaign.next_chapter,Next chapter · Island %d,Следующая глава · Остров %d
-ui.campaign.carry_over,The cargo and permanent upgrades travel with the colony.,Груз и постоянные улучшения перейдут на следующий остров.
+ui.campaign.carry_over,Cargo and permanent upgrades travel with the colony.,Груз и постоянные улучшения перейдут на следующий остров.
 ui.campaign.sail,Sail to Crown Reach,Отплыть к Королевскому мысу
 ui.construction.category.feast,Feast,Пир
 ui.construction.feast_unlock,Feast unlocks at royal tier %d,Пир открывается на %d-м тире королевы
@@ -849,13 +849,13 @@ ui.honour.story.stores,"We take the harvest home. Carriers move it between store
 ui.honour.story.last_words,"Shu, the ledger! The names on the last page are—","Шу, ведомость! На последней странице имена тех, кто…"
 ui.campaign.diversion,Raids until the guard leaves  ·  %d,До ухода стражи осталось волн  ·  %d
 ui.campaign.tribute.stage,Tier %d/%d  ·  Requests %d/%d,Уровень %d/%d  ·  Запросы %d/%d
-ui.campaign.tribute.fulfilled,The palace is complete. The Queen has put away the hourglass.,Дворец достроен. Королева убрала часы.
+ui.campaign.tribute.fulfilled,The clock has stopped. Build a ship (B) in water beside the shore.,Часы остановлены. Постройте корабль (B) на воде у самого берега.
 ui.campaign.execution,The last grain fell. The Queen executed Jesty.,Упала последняя песчинка. Королева казнила Шути.
 ui.zero.gifts,A statue for the Queen,Статуя для королевы
 ui.zero.road_advice,"Her Majesty wants the path to the canteen finished. In Build, hover over a card to see its name. Choose Path and mark the gap by the nest. Apply the plan and we'll bring the materials.","Её Величество велела достроить тропинку к столовой. В Стройке наведи курсор на карточку, чтобы увидеть название. Выбери тропинку и отметь разрыв у муравейника. Примени план, а мы принесём материалы."
 ui.zero.choice,"I want a statue of myself. A little one will do, but I'll pay more for a grand one.","Хочу свою статую. Подойдёт и маленькая, но за большую я заплачу больше."
 ui.zero.gift_cost,"Both take stone and wood. Either statue makes our ants walk more slowly. They use less energy on the move, especially with the grand statue. You can compare the details on the cards.","Для обеих нужны камень и древесина. С любой из них муравьи ходят медленнее, зато в пути позже проголодаются. Большая статуя сильнее снижает расход сытости. Сравни параметры на карточках."
-ui.zero.gift_goal,"Open Progression (T) → Requests. In A statue for the Queen, choose a statue. Place it on either gold tile and press Enter.","Открой Прогрессию (T) и перейди в Запросы. В заказе «Статуя для королевы» выбери статую. Поставь её на любую из двух золотых клеток и нажми Enter."
+ui.zero.gift_goal,"Progression (T) → Requests. Choose either statue, click one gold tile and press Enter.","Прогрессия (T) → Запросы. Выбери одну из двух статуй, нажми на золотую клетку и подтверди план клавишей Enter."
 ui.zero.compact_statue,Small statue,Малая статуя
 ui.zero.compact_statue.detail,A small statue of the Queen that blocks the tile it stands on.,Малая статуя королевы перекрывает проход через занятую клетку.
 ui.zero.grand_statue,Grand statue,Большая статуя
@@ -882,3 +882,8 @@ ui.zero.crack,"That's the path I built by the nest. It's split right down the mi
 ui.zero.repair,"Click the crack in the marked path to mend it.","Нажми на трещину на отмеченной тропинке, чтобы её заделать."
 ui.zero.cargo_reserve,"%s is being held back at the marked store (%s). Open Orders there and lower Min from %d.","%s пока в резерве. Отмеченный склад — %s. Открой там Заказы и снизь значение в поле Мин. Сейчас там %d."
 ui.zero.ship_building,Barge under construction,Баржа строится
+ui.campaign.loading,On board · Carriers leave the nest minimum in storage.,Груз на борту. Носильщики оставят в гнезде минимальный запас.
+ui.campaign.load_freely,"Ship → Orders. Enter any cargo amount under Once, then set sail.",Корабль → Заказы. Укажите количество любого груза в «Однократно» и отплывайте.
+ui.campaign.story.bay_feast,"After the first two requests, look under Build (B) → Feast. Finish a royal feast to earn a star. The Queen eats the evidence.",После первых двух заказов откроется «Пир» в «Стройке» (B). Достроишь королевский пир — получишь звезду. Сам пир Её Величество съест.
+ui.campaign.story.bay_replace,"Don’t like a request? Before building, spend a star on Replace in Requests. You get a different order, without credit or extra time.","Не нравится заказ? Пока стройка не началась, нажми «Заменить» в «Запросах». За звезду дадут другой заказ. Замена не идёт в зачёт и не добавляет времени."
+ui.campaign.story.branches,Four new road tiles will link our outposts. For an assault we need the Stonecutter branch. For the Spider’s plot we need the Plank Workshop branch.,"Проложим на мысе четыре клетки дороги. Для штурма открой ветку камнерезки, для сговора с Пауком — ветку доскоделки."

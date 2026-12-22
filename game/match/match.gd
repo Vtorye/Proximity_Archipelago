@@ -146,6 +146,7 @@ func _ready() -> void:
 	campaign_panel.travel_requested.connect(_travel)
 	if world.campaign_island != null:
 		island_objectives.configure(world.campaign_island)
+		island_objectives.ship_requested.connect(_open_nest_popup)
 		island_objectives.focus_requested.connect(func(point: Vector2): _focus_chapter_cell(world.route_service.world_to_cell(point)))
 	hud.nest_selected.connect(camera.focus_nest)
 	hud.settings_requested.connect(_open_settings)
@@ -338,7 +339,8 @@ func _process(_delta: float) -> void:
 	story.set_covered(top != null or campaign_panel.visible or (not story.is_modal and (is_instance_valid(nest_popup) or details_open)))
 	var can_use_map: bool = top == null and not story.is_modal and not campaign_panel.visible
 	if world.campaign_island != null:
-		island_objectives.visible = can_use_map and world.match_controller.is_active() and _section == &"" and not hud.colony_summary.is_expanded()
+		island_objectives.visible = can_use_map and world.match_controller.is_active() \
+			and _section == &"" and not hud.colony_summary.is_expanded() and not is_instance_valid(nest_popup)
 	if is_instance_valid(_construction):
 		_construction.visible = can_use_map and (_section != &"talk" or _construction.is_picker_open())
 	hud.set_construction_controls_visible(_building_active())
@@ -349,7 +351,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(nest_popup):
 		nest_popup.visible = (top == null or top is PauseMenu) and not story.is_modal and not campaign_panel.visible
 		_refresh_ship_departure()
-		if chapter == zero_chapter:
+		if _chapter_active and chapter == zero_chapter:
 			nest_popup.set_lesson_hint(story.lesson_hint())
 		$PopupLayer.layer = 8
 	hud.lock_zoom(top != null or story.is_modal)
@@ -399,6 +401,17 @@ func _refresh_chapter_ui() -> void:
 		_close_construction_panel(_construction)
 	hud.set_section(&"")
 	_section = &""
+
+func _frame_lesson_sites() -> void:
+	if not _chapter_active:
+		return
+	# Wait for the HUD to reserve the plan bar before measuring the catalog.
+	await get_tree().process_frame
+	if not is_instance_valid(_construction) or not _construction.is_editing():
+		return
+	var sites := chapter.guide_cells()
+	if not sites.is_empty():
+		_focus_chapter_cell(sites.front(), true)
 
 func _focus_chapter_cell(cell: Vector2i, frame_guides := false) -> void:
 	# Let native containers settle before choosing a clear map point between windows.
@@ -573,6 +586,14 @@ func _refresh_ship_departure() -> void:
 	if _chapter_active:
 		var ready_to_board := chapter.can_evacuate()
 		nest_popup.set_departure("ui.chapter.evacuate", ready_to_board, "" if ready_to_board else chapter.ship_unavailable_hint())
+	elif world.campaign_island != null:
+		var ready_to_sail := world.voyage.can_depart(nest_popup.ship)
+		var hint := "" if ready_to_sail else world.campaign_island.departure_hint(nest_popup.ship)
+		var message := tr(hint) if not hint.is_empty() else ""
+		if not ready_to_sail and not nest_popup.ship.requirements.is_empty():
+			message = island_objectives.loading_status(nest_popup.ship)
+		nest_popup.set_lesson_hint(message)
+		nest_popup.set_departure("ui.ship.depart", ready_to_sail, hint)
 	elif world.endless and world.voyage != null:
 		nest_popup.set_departure("ui.ship.depart", world.voyage.can_depart(nest_popup.ship), "ui.ship.loading")
 
@@ -628,6 +649,7 @@ func _select_section(section: StringName) -> void:
 			_create_construction_panel()
 		_activate_build_catalog()
 		_construction.show_catalog(_last_build_category, chapter.preferred_option() if _chapter_active else &"")
+		_frame_lesson_sites()
 		return
 	var already_open := _section == section
 	_section = &"" if already_open else section
@@ -736,8 +758,7 @@ func _begin_royal_order(task_id: StringName, variant_id: StringName) -> void:
 	hud.set_section(_section)
 	_construction.select_order(order)
 	hud.set_task_selection(order)
-	if _chapter_active and chapter.guide_cell() != TileGrid.NO_CELL:
-		_focus_chapter_cell(chapter.guide_cell(), true)
+	_frame_lesson_sites()
 	camera.dragging = false
 	camera.enabled_input = false
 	selection.clear()

@@ -10,12 +10,14 @@ signal changed
 @export var left_cargo: ResourceAmount
 @export var right_cargo: ResourceAmount
 @export var departure_requirements: Array[ResourceAmount] = []
-## Maximum surplus carried for each type when the tribute chapter ends.
-@export var departure_limits: Array[ResourceAmount] = []
+## Permit a player-built ship on this island, including before the final commission.
+@export var can_build_ship := false
 @export var dialogue: DialogueResource
 ## Overrides a character's conversation cue on this island. Keys are StoryCharacter IDs.
 @export var conversation_cues: Dictionary[StringName, StringName] = {}
 @export var timed := false
+## Limit time earned per order here. Zero keeps the shared deck's rewards.
+@export_range(0, 600, 1, "suffix:s") var order_time_cap := 0
 @export var royal_orders_enabled := false
 @export var hostile := false
 @export var initial_zoom_level := 1
@@ -24,10 +26,18 @@ signal changed
 var world: World
 var introduction_seen := false
 var won := false
+var selected_cargo: ResourceAmount
+var ship: CargoShip
 
 func configure(colony: World) -> void:
 	world = colony
 	world.inventory.changed.connect(changed.emit)
+	if can_build_ship:
+		world.build_controller.unlock_option(world.voyage_rules.ship)
+	world.registry.added.connect(_register_ship)
+	world.registry.removed.connect(_remove_ship)
+	for building in world.registry.all():
+		_register_ship(building)
 	if world.tasks != null:
 		world.tasks.changed.connect(_orders_changed)
 	if finale != null:
@@ -44,35 +54,49 @@ func _finish_campaign() -> void:
 	won = true
 	world.match_controller.complete_campaign()
 
-func can_depart(cargo: ResourceAmount = null) -> bool:
-	if not world.match_controller.is_active() or world.voyage.departed:
-		return false
-	if number == 1:
-		if cargo == null:
-			return false
-		var manifest := departure_requirements.duplicate()
-		manifest.append(cargo)
-		return world.inventory.can_afford_all(manifest)
-	return timed and world.tasks.campaign_done
+func _register_ship(building: Building) -> void:
+	if building is CargoShip and building.colony_owned:
+		ship = building
+		if left_cargo != null:
+			ship.accepting_cargo = false
+		changed.emit()
 
-func depart(cargo: ResourceAmount = null) -> void:
-	if not can_depart(cargo):
+func _remove_ship(building: Building) -> void:
+	if building == ship:
+		ship = null
+		for other in world.registry.all():
+			if other is CargoShip and other != building and other.colony_owned:
+				ship = other
+				break
+		changed.emit()
+
+func select_cargo(cargo: ResourceAmount) -> void:
+	if ship == null or selected_cargo != null or cargo == null or cargo not in [left_cargo, right_cargo]:
 		return
-	if timed:
-		for limit in departure_limits:
-			var carried := mini(limit.amount, world.inventory.available(limit.type))
-			if carried > 0:
-				world.voyage.departure_manifest[str(limit.type.id)] = carried
-		world.voyage.complete_departure()
-		return
-	var requirements := departure_requirements.duplicate()
-	requirements.append(cargo)
-	if world.inventory.try_spend_all(requirements):
-		world.voyage.departure_manifest = {str(cargo.type.id): cargo.amount}
-		world.voyage.complete_departure()
+	selected_cargo = cargo
+	ship.requirements = departure_requirements.duplicate()
+	ship.requirements.append(cargo)
+	ship.accepting_cargo = true
+	changed.emit()
+
+func departure_hint(vessel: CargoShip) -> String:
+	if left_cargo != null and selected_cargo == null:
+		return "ui.campaign.supply.objective"
+	if timed and not world.tasks.campaign_done:
+		return objective
+	if can_build_ship and vessel.fill() == 0:
+		return "ui.campaign.load_freely"
+	return "ui.ship.loading"
+
+func allows_departure(vessel: CargoShip) -> bool:
+	if left_cargo != null:
+		return vessel == ship and selected_cargo != null
+	return can_build_ship and world.tasks.campaign_done and vessel.fill() > 0
 
 func capture_state() -> Dictionary:
 	var state := {"introduction_seen": introduction_seen, "won": won}
+	if selected_cargo != null:
+		state["cargo"] = str(selected_cargo.type.id)
 	if finale != null:
 		state["finale"] = finale.capture_state()
 	return state
@@ -80,5 +104,11 @@ func capture_state() -> Dictionary:
 func restore_state(state: Dictionary) -> void:
 	introduction_seen = state.get("introduction_seen", false)
 	won = state.get("won", false)
+	if can_build_ship:
+		world.build_controller.unlock_option(world.voyage_rules.ship)
+	for cargo in [left_cargo, right_cargo]:
+		if cargo != null and str(cargo.type.id) == state.get("cargo", ""):
+			select_cargo(cargo)
+	_orders_changed()
 	if finale != null:
 		finale.restore_state(state.get("finale", {}))

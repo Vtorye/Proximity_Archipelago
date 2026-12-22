@@ -1,6 +1,7 @@
 class_name IslandObjectives
 extends PanelContainer
 
+signal ship_requested(ship: CargoShip)
 signal focus_requested(position: Vector2)
 
 var _island: CampaignIsland
@@ -24,33 +25,43 @@ func refresh() -> void:
 	if _island.finale != null:
 		_show_finale(_island.finale)
 		return
-	%First.visible = _island.left_cargo != null
-	%Second.visible = _island.right_cargo != null
+	var ship := _island.ship
+	var choosing := _island.left_cargo != null and _island.selected_cargo == null
+	%First.visible = ship != null
+	%Second.visible = choosing
+	%First.disabled = false
+	%First.text = "ui.voyage.ship"
+	if choosing:
+		%First.text = _cargo_label(_island.left_cargo)
+		%Second.text = _cargo_label(_island.right_cargo)
+		return
 	if _island.timed:
 		var orders := _island.world.tasks
 		if orders.campaign_done:
-			%Objective.text = "ui.campaign.tribute.fulfilled"
+			%Objective.text = "ui.campaign.tribute.fulfilled" if ship == null else "ui.campaign.load_freely"
 		else:
 			%Objective.text += "\n" + tr("ui.campaign.tribute.stage") % [
 				orders.level, orders.deck.stages.size(), orders.closed, orders.required_completions()]
-		%First.visible = _island.can_depart()
-		%First.text = "ui.campaign.sail"
-		%First.disabled = false
+	if ship == null:
 		return
-	var lines := PackedStringArray([tr(_island.objective)])
-	for requirement in _island.departure_requirements:
-		var stock := _island.world.inventory.available(requirement.type)
-		lines.append(tr("ui.campaign.supplies") % [tr(requirement.type.display_name), mini(stock, requirement.amount), requirement.amount])
-	%Objective.text = "\n".join(lines)
-	if %First.visible:
-		_show_cargo(%First, _island.left_cargo)
-	if %Second.visible:
-		_show_cargo(%Second, _island.right_cargo)
+	if _island.world.voyage.can_depart(ship):
+		%Objective.text = "ui.campaign.ready_to_sail"
+	elif _island.selected_cargo != null:
+		%Objective.text = loading_status(ship)
 
-func _show_cargo(button: Button, cargo: ResourceAmount) -> void:
-	var stock := _island.world.inventory.available(cargo.type)
-	button.text = tr("ui.campaign.load") % [tr(cargo.type.display_name), mini(stock, cargo.amount), cargo.amount]
-	button.disabled = not _island.can_depart(cargo)
+func loading_status(ship: CargoShip) -> String:
+	var amounts := PackedStringArray()
+	for item in ship.requirements:
+		var loaded: int = ship.manifest.get(str(item.type.id), 0)
+		amounts.append(tr("ui.campaign.supplies") % [tr(item.type.display_name), loaded, item.amount])
+	return tr("ui.campaign.loading") + "\n" + " · ".join(amounts)
+
+func _cargo_label(cargo: ResourceAmount) -> String:
+	return tr("ui.campaign.load") % [tr(cargo.type.display_name), cargo.amount]
+
+func _show_ship() -> void:
+	if _island.ship != null:
+		ship_requested.emit(_island.ship)
 
 func _first() -> void:
 	AppSettings.play_click()
@@ -61,15 +72,20 @@ func _first() -> void:
 			_island.finale.cancel_plot()
 		else:
 			_island.finale.launch_assault()
+			if _island.finale.route == CampaignFinale.RouteKind.ASSAULT:
+				focus_requested.emit(_island.world.queen.global_position)
 		return
-	_island.depart(_island.left_cargo)
+	if _island.selected_cargo == null:
+		_island.select_cargo(_island.left_cargo)
+	_show_ship()
 
 func _second() -> void:
 	AppSettings.play_click()
 	if _island.finale != null:
 		_island.finale.launch_plot()
 		return
-	_island.depart(_island.right_cargo)
+	_island.select_cargo(_island.right_cargo)
+	_show_ship()
 
 func _show_finale(finale: CampaignFinale) -> void:
 	%First.visible = true
@@ -81,7 +97,7 @@ func _show_finale(finale: CampaignFinale) -> void:
 		return
 	match finale.route:
 		CampaignFinale.RouteKind.ASSAULT:
-			%Objective.text = "ui.campaign.assault_active"
+			%Objective.text = tr("ui.campaign.assault_active") % finale.warrior_count()
 			%First.hide()
 		CampaignFinale.RouteKind.PLOT:
 			%Objective.text = "ui.campaign.plot_active"

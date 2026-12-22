@@ -70,7 +70,12 @@ func make_order(task: TaskSpec, variant: TaskVariant) -> TaskBuildOrder:
 	return TaskBuildOrder.new(task, variant, multiplier)
 
 func time_reward(order: TaskBuildOrder) -> float:
-	return order.time_reward() if world.match_controller.countdown_enabled else 0.0
+	if not world.match_controller.countdown_enabled:
+		return 0.0
+	var island := world.campaign_island
+	if island != null and island.order_time_cap > 0:
+		return minf(order.time_reward(), island.order_time_cap)
+	return order.time_reward()
 
 func can_build_feast() -> bool:
 	return deck.feast != null and presents_orders() and (feast_permit or level >= deck.feast_unlock_tier)
@@ -169,7 +174,7 @@ func _on_order_completed(order: TaskBuildOrder) -> void:
 		_check_tribute_stage()
 		changed.emit()
 		return
-	if closed == stage().tasks.size():
+	if closed == required_completions():
 		if world.progression != null:
 			advance()
 		elif deck.choose_upgrades:

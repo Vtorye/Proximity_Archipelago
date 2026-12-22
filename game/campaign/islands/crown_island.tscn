@@ -42,12 +42,12 @@ amount = 200
 [sub_resource type="Resource" id="royal_stock"]
 script = ExtResource("amount")
 type = ExtResource("royal")
-amount = 6
+amount = 10
 
 [sub_resource type="Resource" id="planks_stock"]
 script = ExtResource("amount")
 type = ExtResource("planks")
-amount = 6
+amount = 12
 
 
 [node name="CrownIsland" node_paths=PackedStringArray("campaign_island", "queen") instance=ExtResource("world")]
@@ -103,6 +103,7 @@ Vector2i(17, 22): Vector4i(7, 0, 0, 0),
 Vector2i(18, 22): Vector4i(7, 0, 0, 0)})
 
 [node name="Home" parent="." index="5"]
+capacity = 8
 position = Vector2(168, 376)
 
 [node name="Workplace" parent="." index="6"]
@@ -130,6 +131,7 @@ number = 3
 title = "ui.campaign.crown.title"
 objective = "ui.campaign.crown.objective"
 hostile = true
+royal_orders_enabled = true
 finale = NodePath("Finale")
 
 [node name="Finale" type="Node" parent="Campaign" node_paths=PackedStringArray("rendezvous", "gate_marker", "guard_posts")]
@@ -139,7 +141,7 @@ assault = ExtResource("assault")
 plot = ExtResource("plot")
 rendezvous = NodePath("../../Rendezvous")
 gate_marker = NodePath("../../GateMarker")
-guard_posts = Array[NodePath]([NodePath("../../WestGuard"), NodePath("../../EastGuard")])
+guard_posts = Array[NodePath]([NodePath("../../WestGuard"), NodePath("../../GateGuard"), NodePath("../../EastGuard")])
 
 [node name="Queen" parent="." instance=ExtResource("queen")]
 position = Vector2(504, 88)
@@ -164,8 +166,11 @@ position = Vector2(376, 168)
 [node name="WestGuard" type="Marker2D" parent="."]
 position = Vector2(408, 168)
 
+[node name="GateGuard" type="Marker2D" parent="."]
+position = Vector2(424, 168)
+
 [node name="EastGuard" type="Marker2D" parent="."]
-position = Vector2(456, 136)
+position = Vector2(440, 168)
 
 [node name="Shipwrights" parent="." instance=ExtResource("mill")]
 position = Vector2(184, 344)

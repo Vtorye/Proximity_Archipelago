@@ -20,6 +20,9 @@
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
 [ext_resource type="Script" path="res://game/economy/stock/resource_amount.gd" id="amount"]
 
+[ext_resource type="PackedScene" path="res://game/building/options/queen_statue.tscn" id="statue"]
+[ext_resource type="Resource" path="res://game/building/options/queen_statue.tres" id="statue_option"]
+
 [sub_resource type="Resource" id="wood_stock"]
 script = ExtResource("amount")
 type = ExtResource("wood")
@@ -400,6 +403,14 @@ option = ExtResource("wall_option")
 [node name="YardGate_28_27" parent="." instance=ExtResource("wall")]
 position = Vector2(456, 440)
 option = ExtResource("wall_option")
+
+[node name="WestStatue" parent="." instance=ExtResource("statue")]
+position = Vector2(392, 328)
+option = ExtResource("statue_option")
+
+[node name="EastStatue" parent="." instance=ExtResource("statue")]
+position = Vector2(424, 328)
+option = ExtResource("statue_option")
 
 [editable path="Workplace2"]
 

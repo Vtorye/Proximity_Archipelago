@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ProgressionUnlock" format=3]
+
+[ext_resource type="Script" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Script" path="res://game/campaign/progression_unlock.gd" id="unlock"]
+[ext_resource type="Resource" path="res://game/colony/workplaces/plank_sawmill.tres" id="mill"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/royal.tres" id="royal"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/wood.tres" id="wood"]
+[ext_resource type="Resource" path="res://game/campaign/islands/woodcutters_unlock.tres" id="woodcutters"]
+[ext_resource type="Script" path="res://game/campaign/construction_requirement.gd" id="requirement"]
+[ext_resource type="Script" path="res://game/building/build_option.gd" id="option"]
+[ext_resource type="Resource" path="res://game/terrain/options/road.tres" id="road"]
+[ext_resource type="Resource" path="res://game/terrain/options/road_plus.tres" id="road_plus"]
+
+[sub_resource type="Resource" id="cost_plank_sawmill_royal"]
+script = ExtResource("amount")
+type = ExtResource("royal")
+amount = 3
+
+[sub_resource type="Resource" id="cost_plank_sawmill_wood"]
+script = ExtResource("amount")
+type = ExtResource("wood")
+amount = 28
+
+[sub_resource type="Resource" id="roads"]
+script = ExtResource("requirement")
+options = Array[ExtResource("option")]([ExtResource("road"), ExtResource("road_plus")])
+count = 2
+
+[resource]
+script = ExtResource("unlock")
+id = &"plank_sawmill"
+option = ExtResource("mill")
+minimum_island = 2
+construction_requirements = Array[ExtResource("requirement")]([SubResource("roads")])
+prerequisites = Array[Resource]([ExtResource("woodcutters")])
+cost = Array[ExtResource("amount")]([SubResource("cost_plank_sawmill_royal"), SubResource("cost_plank_sawmill_wood")])

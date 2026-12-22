@@ -185,7 +185,7 @@ func refresh() -> void:
 			if is_instance_valid(ship):
 				stock = ship.manifest.get(id, 0)
 				for field in [row.minimum_input, row.maximum_input, row.owed_input]:
-					field.editable = ship.accepting_cargo
+					field.editable = ship.accepting_cargo and (world.campaign_island == null or ship.required_amount(id) == 0)
 			else:
 				stock = world.inventory.nest_quantity(house, world.logistics.main_nest, type)
 			var order := warehouse.order_of(id)

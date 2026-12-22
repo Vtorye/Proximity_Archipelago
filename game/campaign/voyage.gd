@@ -40,7 +40,9 @@ func _built(building: Building) -> void:
 	complete_departure()
 
 func can_depart(ship: CargoShip) -> bool:
-	return world.endless and not departed and world.match_controller.is_active() \
+	if not world.endless and (world.campaign_island == null or not world.campaign_island.allows_departure(ship)):
+		return false
+	return not departed and world.match_controller.is_active() \
 		and world.logistics.owns(ship) and ship.accepting_cargo and ship.supplied()
 
 func depart(ship: CargoShip) -> void:
