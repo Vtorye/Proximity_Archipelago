@@ -31,6 +31,9 @@ func toggle_manual() -> void:
 func is_manually_paused() -> bool:
 	return _reasons.has(&"manual")
 
+func is_player_paused() -> bool:
+	return is_manually_paused() or _reasons.has(&"menu")
+
 func acquire(reason: StringName) -> void:
 	_reasons[reason] = true
 	_sync()
