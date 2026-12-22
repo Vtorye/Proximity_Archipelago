@@ -392,7 +392,7 @@ func _purchase_path(unlock: ProgressionUnlock) -> bool:
 	await key(KEY_T)
 	return screen.world.progression.has_purchase(unlock)
 
-func _hold_cape(world: World) -> bool:
+func _hold_cape(world: World, clear_raid := false) -> bool:
 	var finale := world.campaign_island.finale
 	expect(not finale.can_plot() and not finale.can_assault(), "the guard still holds the palace")
 	var captured := false
@@ -409,7 +409,9 @@ func _hold_cape(world: World) -> bool:
 				if ant.role == AntAgent.Role.WARRIOR and ant.status == AntAgent.Status.FIGHTING:
 					fought = true
 					break
-		if finale.waves_remaining() == 0 or not world.match_controller.is_active():
+		if not world.match_controller.is_active():
+			break
+		if finale.waves_remaining() == 0 and (not clear_raid or world.combat.spiders.is_empty()):
 			break
 		await frames(1)
 	Engine.time_scale = 1.0
@@ -417,7 +419,8 @@ func _hold_cape(world: World) -> bool:
 	if not fought:
 		print("NO ENGAGEMENT ", world.progression.capture_state(), " spiders ", world.combat.spiders.size(), " warriors ", finale.warrior_count())
 	expect(fought, "a warrior engages the first raid before the palace opens")
-	return world.match_controller.is_active() and finale.waves_remaining() == 0
+	return world.match_controller.is_active() and finale.waves_remaining() == 0 \
+		and (not clear_raid or world.combat.spiders.is_empty())
 
 func _develop_route(world: World, route: ProgressionUnlock) -> bool:
 	var workshop := route.required_upgrades().front() as ProgressionUnlock
@@ -488,7 +491,8 @@ func _finish_assault(world: World) -> bool:
 	expect(await _purchase_path(finale.assault) and not finale.can_assault(), "the assault must recruit its own detachment")
 	for recruit in range(5):
 		expect(world.population.recruit(world.logistics.main_nest, AntAgent.Role.WARRIOR), "a warrior enlists using the normal colony action")
-	if not await _hold_cape(world) or not finale.can_assault():
+	# Finish the shore fight before committing the squad to the palace.
+	if not await _hold_cape(world, true) or not finale.can_assault():
 		return false
 	await click(screen.island_objectives.get_node("%First"))
 	await frames(3)
