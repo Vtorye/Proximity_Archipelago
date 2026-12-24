@@ -115,7 +115,7 @@ scale = Vector2(0.125, 0.125)
 texture = ExtResource("stone_large")
 
 [node name="Queen" parent="." instance=ExtResource("queen")]
-visible = false
+present = false
 position = Vector2(408, 424)
 
 [node name="WestBarracks" parent="." instance=ExtResource("barracks")]

@@ -55,7 +55,7 @@ func record_export(id: String, amount: int) -> void:
 func show_stock_transfer(cargo: Array[ResourceAmount], incoming_stock: bool) -> void:
 	for entry in cargo:
 		if entry != null and entry.amount > 0:
-			show_stock_change(entry.type, entry.amount if incoming_stock else -entry.amount)
+			stock_changed.emit(entry.type, entry.amount if incoming_stock else -entry.amount)
 
 func capture_storage_settings() -> Dictionary:
 	return {"orders": orders.duplicate(true), "requests": requests.duplicate()}

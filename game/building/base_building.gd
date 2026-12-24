@@ -4,8 +4,7 @@ class_name Building
 signal demolished(building: Building)
 signal lifetime_expired(building: Building)
 
-const StockTransferFeedback := preload("res://game/economy/stock/feedback/stock_transfer_feedback.gd")
-
+signal stock_changed(resource: ResourceType, amount: int)
 var cell: Vector2i
 ## May be null for buildings placed in the scene from the start.
 @export var option: BuildOption
@@ -13,12 +12,7 @@ var cell: Vector2i
 @export var colony_owned := true
 var _is_setup := false
 var _is_demolished := false
-var _appearance_texture: Texture2D
-var _appearance_tile_size := 0.0
 @export var title := "ui.building.generic"
-@export var stock_transfer_feedback: StockTransferFeedback
-## Optional owned visual, assigned by the authored scene rather than its node name.
-@export var appearance_sprite: Sprite2D
 ## Optional authored one-shot child Timer. Inherits pause and world processing.
 @export var lifetime_timer: Timer
 
@@ -32,10 +26,6 @@ var _appearance_tile_size := 0.0
 func requires_courier_demolition() -> bool:
 	return demolition_rules != null and demolition_rules.work_seconds > 0.0
 
-
-func show_stock_change(resource: ResourceType, amount: int) -> void:
-	if stock_transfer_feedback != null:
-		stock_transfer_feedback.show_change(resource, amount)
 
 func display_title() -> String:
 	return option.display_name if option != null else title
@@ -130,50 +120,3 @@ func entry_cells() -> Array[Vector2i]:
 
 func blocks_movement() -> bool:
 	return option is SceneBuildOption and option.blocks_movement
-
-func configure_appearance(art: ArtCatalog, tile_size: float) -> void:
-	_appearance_tile_size = tile_size
-	var sprite: Sprite2D = appearance_sprite
-	if sprite == null:
-		return
-	if option is SceneBuildOption and option.appearance_variants != null and not option.appearance_variants.textures.is_empty():
-		if _appearance_texture == null:
-			_appearance_texture = option.appearance_variants.textures.pick_random()
-		sprite.texture = _appearance_texture
-	elif option != null and option.icon != null:
-		sprite.texture = option.icon
-	else:
-		_apply_default_appearance(sprite, art)
-	if sprite.texture != null:
-		_finalize_appearance(sprite)
-	_fit_appearance(sprite)
-
-## Current configured appearance, including the selected visual variant.
-## Nonvisual buildings return null so presentation consumers can use their fallback.
-func preview_texture() -> Texture2D:
-	return appearance_sprite.texture if is_instance_valid(appearance_sprite) else null
-
-## Refit after texture swaps as source art and improvement icons can differ in resolution.
-func _fit_appearance(sprite: Sprite2D) -> void:
-	if sprite.texture == null or _appearance_tile_size <= 0.0:
-		return
-	var bounds := _appearance_cell_bounds()
-	var center := Vector2(bounds.position - cell) + Vector2(bounds.size - Vector2i.ONE) * 0.5
-	sprite.position = center * _appearance_tile_size
-	sprite.scale = Vector2(bounds.size) * _appearance_tile_size / sprite.texture.get_size()
-
-func _appearance_cell_bounds() -> Rect2i:
-	var min_cell := cell
-	var max_cell := cell
-	for occupied_cell in footprint():
-		min_cell.x = mini(min_cell.x, occupied_cell.x)
-		min_cell.y = mini(min_cell.y, occupied_cell.y)
-		max_cell.x = maxi(max_cell.x, occupied_cell.x)
-		max_cell.y = maxi(max_cell.y, occupied_cell.y)
-	return Rect2i(min_cell, max_cell - min_cell + Vector2i.ONE)
-
-func _apply_default_appearance(_sprite: Sprite2D, _art: ArtCatalog) -> void:
-	pass
-
-func _finalize_appearance(_sprite: Sprite2D) -> void:
-	pass

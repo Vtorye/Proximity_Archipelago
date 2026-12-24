@@ -8,4 +8,5 @@
 script = ExtResource("agent")
 profile = ExtResource("profile")
 
-[node name="Visual" parent="." unique_id=491489477 instance=ExtResource("visual")]
+[node name="Visual" parent="." unique_id=491489477 instance=ExtResource("visual") node_paths=PackedStringArray("ant")]
+ant = NodePath("..")

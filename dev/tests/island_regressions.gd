@@ -563,7 +563,7 @@ func test_canteen_delivery(test: Node) -> void:
 	_step_until(carrier, func() -> bool: return not carrier.transport.shipment)
 	test.expect(stock.depot_quantity(canteen, food) == load_size and canteen.incoming_food == 0 and stock.quantity(food) == total, "unloading moves food without creating extra stock")
 	test.expect(canteen.requested_food == requested - load_size, "only an actual canteen delivery reduces the remaining request")
-	var feedback := canteen.stock_transfer_feedback
+	var feedback: Node = canteen.get_node("StockTransferOrigin")
 	test.expect(feedback.get_child_count() == 1 and feedback.get_child(0).get_node("Content/Amount").text == "+%d" % load_size, "canteens show the delivered quantity")
 	var main_food := stock.stock_of(null, food)
 	var worker := world.population.agents()[0]

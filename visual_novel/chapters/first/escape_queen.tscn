@@ -3,24 +3,26 @@
 [ext_resource type="PackedScene" path="res://game/campaign/queen_actor.tscn" id="queen"]
 [ext_resource type="PackedScene" path="res://graphics/ants/ant_body.tscn" id="body"]
 
-[node name="Queen" node_paths=PackedStringArray("ant_body") instance=ExtResource("queen")]
+[node name="Queen" instance=ExtResource("queen")]
+
+[node name="Visual" parent="." index="0" node_paths=PackedStringArray("ant_body")]
 ant_body = NodePath("AntBody")
 
-[node name="Sprite" parent="." index="0"]
+[node name="Sprite" parent="Visual" index="0"]
 visible = false
 
-[node name="AntBody" parent="." instance=ExtResource("body")]
+[node name="AntBody" parent="Visual" instance=ExtResource("body")]
 scale = Vector2(1.5, 1.5)
 abdomen_color = Color(1, 0.105882, 0.141176, 1)
 thorax_color = Color(0.84, 0.027451, 0.07451, 1)
 head_color = Color(1, 0.223529, 0.231373, 1)
 legs_color = Color(0.73, 0.043137, 0.117647, 1)
 
-[node name="Crown" type="Polygon2D" parent="AntBody"]
+[node name="Crown" type="Polygon2D" parent="Visual/AntBody"]
 position = Vector2(0, -3)
 color = Color(0.42, 0.19, 0.047, 1)
 polygon = PackedVector2Array(-1.6, 1.1, -2.05, -1.05, -0.75, -0.45, 0, -1.8, 0.75, -0.45, 2.05, -1.05, 1.6, 1.1)
 
-[node name="Gold" type="Polygon2D" parent="AntBody/Crown"]
+[node name="Gold" type="Polygon2D" parent="Visual/AntBody/Crown"]
 color = Color(1, 0.8, 0.26, 1)
 polygon = PackedVector2Array(-1.3, 0.75, -1.6, -0.48, -0.62, 0.02, 0, -1.12, 0.62, 0.02, 1.6, -0.48, 1.3, 0.75)

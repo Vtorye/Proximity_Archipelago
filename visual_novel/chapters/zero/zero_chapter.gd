@@ -508,8 +508,7 @@ func try_repair(cell: Vector2i) -> bool:
 func _enter(next: Phase, focus := true) -> void:
 	phase = next
 	if phase == Phase.MIRACLE:
-		miracle.global_position = world.route_service.cell_to_world(_zero.road_cell)
-		miracle.show()
+		miracle.offer_at(world.route_service.cell_to_world(_zero.road_cell))
 	if phase == Phase.PREPARATION:
 		_preparation_ready = _loaded_ship_connected()
 		_update_cargo_reserve()
@@ -784,7 +783,7 @@ func can_evacuate() -> bool:
 
 func evacuate() -> void:
 	if can_evacuate() and world.queen.depart(landing_cell()):
-		world.queen.show()
+		world.queen.present = true
 		_enter(Phase.ESCORT, false)
 		camera_follow_requested.emit(world.queen)
 
@@ -939,7 +938,7 @@ func _resume() -> void:
 			if is_instance_valid(_spider): _spider.set_physics_process(false)
 			if phase == Phase.DEMAND: story.play("spider")
 		Phase.ESCORT:
-			world.queen.show()
+			world.queen.present = true
 			world.queen.depart(landing_cell())
 			camera_follow_requested.emit(world.queen)
 		Phase.FAREWELL: story.play("farewell")

@@ -40,7 +40,6 @@ func _add_building(building: Building) -> void:
 	else:
 		_depots.append(house)
 		inventory.register_depot(house)
-	house.refresh_appearance()
 
 func _remove_building(building: Building) -> void:
 	if building is CargoShip:
@@ -69,7 +68,6 @@ func _remove_building(building: Building) -> void:
 				main_nest = _depots.front()
 			_depots.erase(main_nest)
 			main_nest.is_main_nest = true
-			main_nest.refresh_appearance()
 			inventory.unregister_depot(main_nest)
 	else:
 		_depots.erase(house)

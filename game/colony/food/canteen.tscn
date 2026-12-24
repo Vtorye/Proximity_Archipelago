@@ -4,15 +4,18 @@
 [ext_resource type="Script" uid="uid://61u1015oq8mh" path="res://game/colony/food/canteen.gd" id="script"]
 [ext_resource type="PackedScene" path="res://game/economy/stock/feedback/stock_transfer_feedback.tscn" id="feedback"]
 
-[node name="Canteen" type="Node2D" unique_id=1819773372 node_paths=PackedStringArray("appearance_sprite", "stock_transfer_feedback")]
-appearance_sprite = NodePath("Sprite")
+[ext_resource type="Script" path="res://graphics/building_visual.gd" id="building_visual"]
+
+[node name="Canteen" type="Node2D" unique_id=1819773372]
 script = ExtResource("script")
 title = "ui.building.canteen"
-stock_transfer_feedback = NodePath("StockTransferOrigin")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=2081162632]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=2081162632 node_paths=PackedStringArray("building")]
+script = ExtResource("building_visual")
+building = NodePath("..")
 scale = Vector2(0.125, 0.125)
 texture = ExtResource("art")
 
-[node name="StockTransferOrigin" parent="." instance=ExtResource("feedback")]
+[node name="StockTransferOrigin" parent="." node_paths=PackedStringArray("building") instance=ExtResource("feedback")]
+building = NodePath("..")
 position = Vector2(0, -22)

@@ -1,32 +1,45 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://visual_novel/chapters/zero/road_miracle.gd" id="script"]
+[ext_resource type="Script" path="res://visual_novel/chapters/zero/road_miracle_visual.gd" id="visual"]
 
-[node name="RoadMiracle" type="Node2D"]
-z_index = 21
+[node name="RoadMiracle" type="Node2D" node_paths=PackedStringArray("healing_timer")]
 process_mode = 1
 script = ExtResource("script")
+healing_timer = NodePath("HealingTimer")
 
-[node name="Crack" type="Line2D" parent="."]
+[node name="HealingTimer" type="Timer" parent="."]
+wait_time = 1.45
+one_shot = true
+
+[node name="Visual" type="Node2D" parent="." node_paths=PackedStringArray("miracle")]
+visible = false
+z_index = 21
+script = ExtResource("visual")
+miracle = NodePath("..")
+
+[node name="Crack" type="Line2D" parent="Visual"]
 modulate = Color(0.16, 0.08, 0.09, 1)
 points = PackedVector2Array(-6, -8, -2, -3, -4, 0, 2, 1, 1, 4, 5, 8)
 width = 2.3
 default_color = Color(1, 1, 1, 1)
 
-[node name="Fork" type="Line2D" parent="Crack"]
+[node name="Fork" type="Line2D" parent="Visual/Crack"]
 points = PackedVector2Array(1, 1, 3, -3, 5, -2, 8, -5)
 width = 1.4
 default_color = Color(1, 1, 1, 1)
 
-[node name="Spark" type="Polygon2D" parent="."]
+[node name="Spark" type="Polygon2D" parent="Visual"]
 modulate = Color(1, 1, 1, 0)
 scale = Vector2(0.1, 0.1)
 color = Color(1, 0.8, 0.22, 1)
 polygon = PackedVector2Array(0, -17, 3, -4, 13, 0, 3, 3, 0, 17, -3, 3, -13, 0, -3, -4)
 
-[node name="Core" type="Polygon2D" parent="Spark"]
+[node name="Core" type="Polygon2D" parent="Visual/Spark"]
 polygon = PackedVector2Array(0, -10, 2, -2, 8, 0, 2, 2, 0, 10, -2, 2, -8, 0, -2, -2)
 
-[node name="Glint" type="Polygon2D" parent="Spark"]
+[node name="Glint" type="Polygon2D" parent="Visual/Spark"]
 position = Vector2(9, -10)
 polygon = PackedVector2Array(0, -5, 1, -1, 4, 0, 1, 1, 0, 5, -1, 1, -4, 0, -1, -1)
+
+[connection signal="timeout" from="HealingTimer" to="." method="_on_healing_timeout"]

@@ -5,15 +5,18 @@
 [ext_resource type="PackedScene" uid="uid://c6y7xv8tmtn8m" path="res://game/colony/ants/ant_resident.tscn" id="3_human"]
 [ext_resource type="PackedScene" path="res://game/economy/stock/feedback/stock_transfer_feedback.tscn" id="4_transfer"]
 
-[node name="House" type="Node2D" node_paths=PackedStringArray("appearance_sprite", "stock_transfer_feedback")]
-appearance_sprite = NodePath("Sprite")
+[ext_resource type="Script" path="res://graphics/building_visual.gd" id="building_visual"]
+
+[node name="House" type="Node2D"]
 script = ExtResource("1_house")
 capacity = 5
 human_scene = ExtResource("3_human")
-stock_transfer_feedback = NodePath("StockTransferOrigin")
 
-[node name="Sprite" type="Sprite2D" parent="."]
+[node name="Sprite" type="Sprite2D" parent="." node_paths=PackedStringArray("building")]
+script = ExtResource("building_visual")
+building = NodePath("..")
 texture = ExtResource("2_tex")
 
-[node name="StockTransferOrigin" parent="." instance=ExtResource("4_transfer")]
+[node name="StockTransferOrigin" parent="." node_paths=PackedStringArray("building") instance=ExtResource("4_transfer")]
+building = NodePath("..")
 position = Vector2(0, -32)

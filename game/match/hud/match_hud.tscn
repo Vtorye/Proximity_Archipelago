@@ -315,3 +315,9 @@ visible = false
 [node name="UiText" type="Node" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("ui_text_binding")
 target = NodePath("..")
+
+[node name="WaveRefresh" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 0.25
+
+[connection signal="timeout" from="WaveRefresh" to="." method="_on_wave_refresh_timeout"]

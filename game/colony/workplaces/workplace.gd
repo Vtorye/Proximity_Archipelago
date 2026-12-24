@@ -6,6 +6,7 @@ const YIELD_ROUNDING_TOLERANCE := 0.000001
 
 signal produced(type: ResourceType, amount: int)
 signal supply_changed
+signal deposit_changed
 signal improvement_changed
 
 @export var recipe: WorkRecipe
@@ -25,12 +26,12 @@ var inventory: WorldInventory
 	set(value):
 		finite_supply = value
 		if is_node_ready():
-			refresh_appearance()
+			deposit_changed.emit()
 @export_range(0, 1000000) var remaining_supply := 100:
 	set(value):
 		remaining_supply = value
 		if is_node_ready():
-			refresh_appearance()
+			deposit_changed.emit()
 @export var improvement: WorkplaceUpgradeOption
 
 ## Total bonus already granted. Also keeps added stock out of the footprint calculation.
@@ -41,8 +42,6 @@ var supply_bonus := 0
 @export_range(0, 1000000) var expanded_deposit_threshold := 200
 @export var expanded_deposit_offsets: Array[Vector2i] = [Vector2i.ZERO, Vector2i.RIGHT]
 @export_group("")
-var _source_texture: Texture2D
-var _source_art: ArtCatalog
 var _improvement_slots := 0
 var _pending_output: Array[ResourceAmount] = []
 var _workers: Array[Node2D] = []
@@ -129,7 +128,6 @@ func install_improvement(definition: WorkplaceUpgradeOption) -> bool:
 		supply_bonus = bonus
 		remaining_supply += bonus
 		supply_changed.emit()
-	refresh_appearance()
 	improvement_changed.emit()
 	return true
 
@@ -139,25 +137,7 @@ func remove_improvement() -> void:
 	work_slots -= _improvement_slots
 	_improvement_slots = 0
 	improvement = null
-	refresh_appearance()
 	improvement_changed.emit()
-
-func refresh_appearance(source: Texture2D = null) -> void:
-	var sprite: Sprite2D = appearance_sprite
-	if sprite == null:
-		return
-	if source != null:
-		_source_texture = source
-	elif _source_texture == null:
-		_source_texture = sprite.texture
-	if improvement != null:
-		sprite.texture = improvement.icon
-	elif _source_art != null and recipe == null and output != null:
-		sprite.texture = _source_art.source_texture_for_size(output, _appearance_cell_bounds().size, _source_texture)
-	else:
-		sprite.texture = _source_texture
-	sprite.visible = improvement != null or not finite_supply or remaining_supply > 0
-	_fit_appearance(sprite)
 
 func footprint() -> Array[Vector2i]:
 	return footprint_for_supply(remaining_supply - supply_bonus) if finite_supply else super.footprint()
@@ -177,11 +157,9 @@ func _on_setup() -> bool:
 	if improvement != null:
 		_improvement_slots = improvement.added_slots
 		work_slots += _improvement_slots
-	refresh_appearance()
 	return true
 
 func _ready() -> void:
-	refresh_appearance()
 	_remove_if_depleted()
 
 
@@ -328,27 +306,3 @@ func capture_production() -> Dictionary:
 func restore_production(state: Dictionary, output_items: Array[ResourceAmount]) -> void:
 	_pending_output = output_items
 	_local_inputs.assign(state.get("local_inputs", {}))
-
-func configure_appearance(art: ArtCatalog, tile_size: float) -> void:
-	_source_art = art
-	super.configure_appearance(art, tile_size)
-
-func _apply_default_appearance(sprite: Sprite2D, art: ArtCatalog) -> void:
-	if _source_texture != null:
-		sprite.texture = _source_texture
-		return
-	if sprite.texture != null and (improvement == null or sprite.texture != improvement.icon):
-		return
-	var product: ResourceType = output
-	if product == null and recipe != null and not recipe.outputs.is_empty():
-		product = recipe.outputs[0].type
-	match product.id if product != null else &"":
-		&"food":
-			sprite.texture = art.berries
-		&"wood":
-			sprite.texture = art.timber
-		_:
-			sprite.texture = art.stone
-
-func _finalize_appearance(sprite: Sprite2D) -> void:
-	refresh_appearance(sprite.texture)

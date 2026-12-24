@@ -27,7 +27,7 @@ func run(test: Node) -> void:
 	var queen: QueenActor = preload("res://game/campaign/queen_actor.tscn").instantiate()
 	queen.maximum_health = 20
 	test.add_child(queen)
-	var bar: ProgressBar = queen.get_node("%Health")
+	var bar: ProgressBar = queen.get_node("Visual/Health")
 	test.expect(queen.health == 20 and bar.max_value == 20, "queen and health bar use designer maximum")
 	queen.health = 5
 	test.expect(bar.value == 5, "restoring the queen's health refreshes her bar")
@@ -232,9 +232,9 @@ func _traps_and_destruction(test: Node) -> void:
 	world.route_service.rebuild(world.registry.blocked_cells())
 	var trap: SpiderTrap = combat.place_trap(cell)
 	test.expect(trap != null and combat.place_trap(Vector2i(2, 2)) == null, "spiders place traps only on roads")
-	test.expect(trap != null and not trap.scene_file_path.is_empty() and trap.get("sprite") is Sprite2D, "reusable traps come from an authored scene with an editable Sprite2D")
-	if trap != null and trap.get("sprite") is Sprite2D:
-		var sprite: Sprite2D = trap.get("sprite")
+	var sprite := trap.get_node_or_null("Sprite") as Sprite2D if trap != null else null
+	test.expect(trap != null and not trap.scene_file_path.is_empty() and sprite != null, "reusable traps come from an authored scene with an editable Sprite2D")
+	if sprite != null:
 		test.expect(sprite.texture != null and sprite.texture.get_size() * sprite.scale == Vector2.ONE * world.route_service.cell_size(), "the authored trap texture still fits one navigation cell")
 	road_data.set_custom_data("move_cost", road_cost)
 	land_data.set_custom_data("move_cost", land_cost)

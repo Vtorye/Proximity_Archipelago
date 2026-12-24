@@ -5,10 +5,10 @@ const TIMING := preload("res://game/navigation/navigation_timing.gd")
 ## Orders reserve space immediately; carriers deliver crates and assemble buildings. Workers only gather resources.
 signal changed
 signal order_cancelled
+signal site_added(site: ConstructionSite)
 
 @export var site_scene: PackedScene = preload("res://game/building/construction/construction_site.tscn")
 var controller: BuildController
-var art: ArtCatalog
 var sites: Array[ConstructionSite] = []
 var _servicing := false
 
@@ -31,9 +31,8 @@ class ClaimCandidate:
 		bound = estimate
 		order = ordinal
 
-func configure(building_controller: BuildController, catalog: ArtCatalog) -> void:
+func configure(building_controller: BuildController) -> void:
 	controller = building_controller
-	art = catalog
 	controller.registry.removed.connect(_source_removed)
 
 func _source_removed(building: Building) -> void:
@@ -65,8 +64,6 @@ func active_order_for(task: TaskSpec) -> TaskBuildOrder:
 	return null
 
 func enqueue(command: BuildCommand, candidate: Building, quote: Array[ResourceAmount], crates: Dictionary) -> ConstructionSite:
-	if candidate != null:
-		candidate.configure_appearance(art, controller.route_service.cell_size())
 	var site: ConstructionSite = instantiate_site()
 	site.order = command.order
 	site.candidate = candidate
@@ -89,6 +86,7 @@ func register_site(site: ConstructionSite) -> void:
 	site.position = controller.buildings.to_local(controller.route_service.cell_to_world(site.cell))
 	sites.append(site)
 	controller.buildings.add_child(site)
+	site_added.emit(site)
 	if site.demolition_target == null:
 		if site.option is SceneBuildOption: controller.registry.register(site)
 		if controller.prices != null: controller.prices.queue_order(site.option, 1)
@@ -245,7 +243,7 @@ func deliver(job: ConstructionJob) -> bool:
 		job.site.transit[item.type.id] -= item.amount
 		job.site.delivered[item.type.id] = job.site.delivered.get(item.type.id, 0) + item.amount
 	job.materials.clear()
-	job.site.queue_redraw()
+	job.site.progress_changed.emit()
 	changed.emit()
 	return true
 
@@ -268,7 +266,7 @@ func assemble(job: ConstructionJob, delta: float) -> bool:
 	if not job.live() or not job.assembly or not job.site.supplied(): return false
 	var site: ConstructionSite = job.site
 	site.progress = minf(site.work_seconds(), site.progress + delta)
-	site.queue_redraw()
+	site.progress_changed.emit()
 	if site.progress >= site.work_seconds():
 		return controller.finish_construction(site)
 	return false

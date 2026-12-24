@@ -1,15 +1,7 @@
 class_name ConstructionSite
 extends Building
 ## A non-operational reservation. Materials and assembly progress belong to this site.
-@export_group("Appearance")
-@export_range(0.0, 1.0, 0.01) var preview_opacity := 0.38
-@export_range(0.0, 1.0, 0.01) var delivery_progress_share := 0.5
-@export var corner_inset := 2.0
-@export var corner_length := 3.0
-@export_range(1, 12) var progress_indicators := 3
-@export var indicator_size := Vector2(2, 2)
-@export var indicator_spacing := 1.0
-@export var indicator_bottom_inset := 4.0
+signal progress_changed
 
 var service: ConstructionService
 var order: TaskBuildOrder
@@ -87,38 +79,3 @@ func _on_demolish() -> void:
 
 func _exit_tree() -> void:
 	if is_instance_valid(candidate): candidate.free()
-
-func preview_texture() -> Texture2D:
-	if is_instance_valid(candidate):
-		var texture := candidate.preview_texture()
-		if texture != null:
-			return texture
-	return service.art.build_icon(option) if service != null and service.art != null and option != null else null
-
-func _draw() -> void:
-	if service == null: return
-	var size: float = service.controller.route_service.cell_size()
-	var cells := footprint()
-	var min_cell := cell
-	var max_cell := cell
-	for target in cells:
-		min_cell.x = mini(min_cell.x, target.x)
-		min_cell.y = mini(min_cell.y, target.y)
-		max_cell.x = maxi(max_cell.x, target.x)
-		max_cell.y = maxi(max_cell.y, target.y)
-	var footprint_size := Vector2(max_cell - min_cell + Vector2i.ONE) * size
-	var center_offset := (Vector2(min_cell + max_cell) * 0.5 - Vector2(cell)) * size
-	var rect := Rect2(center_offset - footprint_size * 0.5, footprint_size)
-	var icon: Texture2D = preview_texture()
-	if icon != null and demolition_target == null:
-		draw_texture_rect(icon, rect, false, Color(Color.WHITE, preview_opacity))
-	var marker_color := ColonyStyle.color(&"danger" if demolition_target != null else &"carried_goods")
-	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		var point: Vector2 = rect.get_center() + corner * (footprint_size * 0.5 - Vector2.ONE * corner_inset)
-		draw_line(point, point - Vector2(corner.x * corner_length, 0), marker_color, 1)
-		draw_line(point, point - Vector2(0, corner.y * corner_length), marker_color, 1)
-	var fraction: float = progress / work_seconds() if supplied() else float(material_count()) / maxi(1, WorldInventory.cargo_size(required)) * delivery_progress_share
-	var spacing := indicator_size.x + indicator_spacing
-	var row_width := spacing * progress_indicators - indicator_spacing
-	for index in range(progress_indicators):
-		draw_rect(Rect2(Vector2(center_offset.x - row_width * 0.5 + index * spacing, rect.end.y - indicator_bottom_inset), indicator_size), marker_color if fraction >= float(index + 1) / progress_indicators else ColonyStyle.color(&"construction_tick_empty"))

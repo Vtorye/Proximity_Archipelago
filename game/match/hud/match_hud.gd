@@ -154,6 +154,7 @@ func _build_hud() -> void:
 	if world.combat != null:
 		%WaveTimer.show()
 		world.combat.changed.connect(_refresh_wave_timer)
+		%WaveRefresh.start()
 		_refresh_wave_timer()
 	AppSettings.language_changed.connect(_refresh_localized_labels)
 	set_section(&"")
@@ -201,6 +202,10 @@ func _refresh_localized_labels() -> void:
 func _refresh_wave_timer() -> void:
 	var seconds: int = ceili(maxf(0, world.combat.spawner.remaining))
 	%WaveTimer.text = tr("ui.hud.wave_timer") % [seconds / 60, seconds % 60]
+
+func _on_wave_refresh_timeout() -> void:
+	if is_instance_valid(world) and world.combat != null and world.combat.running():
+		_refresh_wave_timer()
 
 func _on_time_changed(seconds: int) -> void:
 	_timer.text = tr("ui.hud.match_timer") % [seconds / 60, seconds % 60]

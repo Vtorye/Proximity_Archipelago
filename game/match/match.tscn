@@ -86,7 +86,6 @@ script = ExtResource("chapter")
 script = ExtResource("zero_chapter")
 
 [node name="RoadMiracle" parent="ZeroChapter" instance=ExtResource("miracle")]
-visible = false
 
 [node name="Prologue" type="Node" parent="."]
 process_mode = 4

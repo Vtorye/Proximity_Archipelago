@@ -60,7 +60,7 @@ func run(plugin: EditorPlugin) -> void:
 	await frames(plugin, 80)
 	var feast: Node = EditorInterface.get_edited_scene_root()
 	var lifetime: Timer = feast.get_node("Lifetime")
-	expect(_assigned_node(feast, &"appearance_sprite") == feast.get_node("Sprite"), "the building visual is assigned through the native Inspector")
+	expect(_assigned_node(feast.get_node("Sprite"), &"building") == feast, "the building visual is assigned through the native Inspector")
 	expect(_assigned_node(feast, &"lifetime_timer") == lifetime and lifetime.one_shot and lifetime.process_mode == Node.PROCESS_MODE_INHERIT, "the feast exposes its authored one-shot child Timer with inherited processing")
 	EditorInterface.get_selection().clear()
 	EditorInterface.get_selection().add_node(lifetime)
@@ -72,7 +72,7 @@ func run(plugin: EditorPlugin) -> void:
 	await frames(plugin, 80)
 	var trap: Node = EditorInterface.get_edited_scene_root()
 	var sprite: Sprite2D = trap.get_node("Sprite")
-	expect(_assigned_node(trap, &"sprite") == sprite and sprite.texture != null, "the trap exposes its authored textured Sprite2D without executing its non-tool script")
+	expect(_assigned_node(sprite, &"trap") == trap and sprite.texture != null, "the trap visual references its actor through the native Inspector")
 	EditorInterface.get_selection().clear()
 	EditorInterface.get_selection().add_node(sprite)
 	EditorInterface.edit_node(sprite)
@@ -94,7 +94,6 @@ func run(plugin: EditorPlugin) -> void:
 		["res://game/match/hud/hud_resource_goal.tscn", [&"icon", &"gauge"], "02f-goal-contract"],
 		["res://game/colony/nests/ui/nest_order_row.tscn", [&"resource_label", &"minimum_input", &"maximum_input", &"owed_input"], "02g-order-contract"],
 		["res://game/colony/nests/ui/nest_resident_row.tscn", [&"count_label", &"price_label", &"buy_button", &"kill_button"], "02h-resident-contract"],
-		["res://dev/tests/building_visual_fixture.tscn", [&"appearance_sprite"], "02i-nested-building-visual"],
 	]:
 		EditorInterface.open_scene_from_path(entry[0])
 		await frames(plugin, 80)
@@ -108,6 +107,13 @@ func run(plugin: EditorPlugin) -> void:
 		await frames(plugin)
 		expect(EditorInterface.get_inspector().get_edited_object() == component, entry[0] + " exposes its contract in the native Inspector")
 		await capture(plugin, entry[2])
+	EditorInterface.open_scene_from_path("res://dev/tests/building_visual_fixture.tscn")
+	await frames(plugin, 80)
+	var nested_building := EditorInterface.get_edited_scene_root()
+	var nested_sprite := nested_building.get_node("Visuals/Artwork")
+	expect(_assigned_node(nested_sprite, &"building") == nested_building, "the nested sprite references its actor through the native Inspector")
+	EditorInterface.edit_node(nested_sprite)
+	await capture(plugin, "02i-nested-building-visual")
 	EditorInterface.open_scene_from_path(world_path)
 	await frames(plugin, 80)
 	root = EditorInterface.get_edited_scene_root()

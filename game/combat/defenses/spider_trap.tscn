@@ -2,10 +2,12 @@
 
 [ext_resource type="Script" path="res://game/combat/defenses/spider_trap.gd" id="script"]
 [ext_resource type="Texture2D" path="res://graphics/sprites/defenses/spider_trap.svg" id="texture"]
+[ext_resource type="Script" path="res://graphics/spider_trap_visual.gd" id="visual"]
 
-[node name="SpiderTrap" type="Node2D" node_paths=PackedStringArray("sprite")]
+[node name="SpiderTrap" type="Node2D"]
 script = ExtResource("script")
-sprite = NodePath("Sprite")
 
-[node name="Sprite" type="Sprite2D" parent="."]
+[node name="Sprite" type="Sprite2D" parent="." node_paths=PackedStringArray("trap")]
 texture = ExtResource("texture")
+script = ExtResource("visual")
+trap = NodePath("..")

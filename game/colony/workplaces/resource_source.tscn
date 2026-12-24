@@ -1,11 +1,14 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://game/colony/workplaces/workplace.gd" id="workplace"]
-[node name="ResourceSource" type="Node2D" node_paths=PackedStringArray("appearance_sprite")]
-appearance_sprite = NodePath("Sprite")
+[ext_resource type="Script" path="res://graphics/building_visual.gd" id="building_visual"]
+
+[node name="ResourceSource" type="Node2D"]
 script = ExtResource("workplace")
 colony_owned = false
 work_slots = 4
 output_per_second = 2.0
 finite_supply = true
 remaining_supply = 900
-[node name="Sprite" type="Sprite2D" parent="."]
+[node name="Sprite" type="Sprite2D" parent="." node_paths=PackedStringArray("building")]
+script = ExtResource("building_visual")
+building = NodePath("..")

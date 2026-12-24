@@ -431,7 +431,9 @@ func _place(building: Building, cell: Vector2i) -> bool:
 
 func _position_preview(building: Building) -> void:
 	building.global_position = _map.to_global(_map.map_to_local(building.cell))
-	building.configure_appearance(_template.art, float(_map.tile_set.tile_size.x))
+	var visual := BuildingVisual.find_for(building)
+	if visual != null:
+		visual.configure(_template.art, float(_map.tile_set.tile_size.x))
 
 func _generate_map() -> void:
 	if _dirty and _discard_action != "generate":

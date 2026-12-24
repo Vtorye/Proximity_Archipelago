@@ -596,7 +596,7 @@ func _depart() -> void:
 		return
 	world.voyage.departure_manifest = boat.manifest.duplicate()
 	world.voyage.travelling_characters.assign(travellers())
-	world.queen.hide()
+	world.queen.present = false
 	boat.accepting_cargo = false
 	var tween := boat.create_tween()
 	var offset := Vector2(rules.departure_offset_cells) * world.route_service.cell_size()

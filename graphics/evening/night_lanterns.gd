@@ -44,16 +44,19 @@ func _update_ant_visibility(ant: AntAgent, lantern: MeshInstance2D) -> void:
 		lantern.visible = ant.is_visible_in_tree() and ant.status != AntAgent.Status.HOME and ant.status != AntAgent.Status.DEAD
 
 func _add_building(building: Building) -> void:
-	if building is ConstructionSite or building.appearance_sprite == null:
+	var sprite := BuildingVisual.find_for(building)
+	if sprite == null:
 		return
 	var lantern := _attach_lantern(building, building_color)
-	building.appearance_sprite.visibility_changed.connect(_update_building_lantern.bind(building, lantern))
+	sprite.visibility_changed.connect(_update_building_lantern.bind(building, sprite, lantern))
+	sprite.texture_changed.connect(_update_building_lantern.bind(building, sprite, lantern), CONNECT_DEFERRED)
 	if building is Workplace:
-		building.improvement_changed.connect(_update_building_lantern.bind(building, lantern))
-	_update_building_lantern(building, lantern)
+		building.improvement_changed.connect(_update_building_lantern.bind(building, sprite, lantern))
+	_update_building_lantern(building, sprite, lantern)
 
-func _update_building_lantern(building: Building, lantern: MeshInstance2D) -> void:
-	var sprite := building.appearance_sprite
+func _update_building_lantern(building: Building, sprite: BuildingVisual, lantern: MeshInstance2D) -> void:
+	if not is_instance_valid(lantern) or not is_instance_valid(sprite) or not is_instance_valid(building):
+		return
 	var natural_source := building is Workplace and not building.colony_owned and building.improvement == null
 	lantern.visible = sprite.visible and sprite.texture != null and not natural_source
 	if lantern.visible:

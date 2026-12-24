@@ -1,6 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/building/construction/construction_site.gd" id="site"]
+[ext_resource type="Script" path="res://graphics/construction_site_visual.gd" id="visual"]
 
 [node name="ConstructionSite" type="Node2D"]
 script = ExtResource("site")
+
+[node name="Visual" type="Node2D" parent="." node_paths=PackedStringArray("site")]
+script = ExtResource("visual")
+site = NodePath("..")

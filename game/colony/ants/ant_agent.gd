@@ -12,6 +12,9 @@ signal died(human: Node2D, cause: DeathCause)
 signal status_changed(status: Status)
 signal cell_changed(old: Vector2i, next: Vector2i)
 signal waiting_changed
+signal simulation_advanced(delta: float)
+signal health_changed
+signal state_restored
 
 const DEFAULT_PROFILE: AntProfile = preload("res://game/colony/ants/worker.tres")
 
@@ -45,9 +48,9 @@ var _meal: StockReservation
 var _destination: StringName = &"home"
 var _timer := 0.0
 var departure_delay := 0.0
-@onready var _visual: AntVisual = get_node_or_null("Visual") as AntVisual
-var _animation_time := 0.0
 var _last_direction := Vector2.UP
+var facing_direction: Vector2:
+	get: return _last_direction
 var _waiting_reason: WorkPlan.WaitReason = WorkPlan.WaitReason.NONE
 var waiting_reason: WorkPlan.WaitReason:
 	get: return _waiting_reason
@@ -86,7 +89,6 @@ func _ready() -> void:
 	planner.opportunities_changed.connect(_on_work_opportunities_changed)
 	_timer = departure_delay + randf_range(definition.departure_wait_range.x, definition.departure_wait_range.y)
 	refresh_meal_reservation()
-	_refresh_visual()
 
 func refresh_meal_reservation() -> void:
 	if not _can_reach_canteen():
@@ -126,12 +128,11 @@ func _physics_process(delta: float) -> void:
 	elif status == Status.EATING:
 		rate = needs.rules.eat_rate
 	needs.consume(delta, rate)
-	_animation_time += delta
 	if needs.satiety <= 0.0:
 		die(DeathCause.STARVATION)
 		return
 	if combat != null and combat.physics(delta):
-		_refresh_visual()
+		simulation_advanced.emit(delta)
 		return
 	match status:
 		Status.HOME:
@@ -146,7 +147,7 @@ func _physics_process(delta: float) -> void:
 			if old_cell != next_cell:
 				cell_changed.emit(old_cell, next_cell)
 				if status == Status.DEAD: return
-			if before.distance_squared_to(global_position) > 0.0001:
+			if not before.is_equal_approx(global_position):
 				_last_direction = (global_position - before).normalized()
 			if motion.finished:
 				_arrive()
@@ -178,7 +179,7 @@ func _physics_process(delta: float) -> void:
 			_timer -= delta
 			if _timer <= 0.0:
 				_decide()
-	_refresh_visual()
+	simulation_advanced.emit(delta)
 
 func _decide() -> void:
 	if not TIMING.enabled:
@@ -257,7 +258,7 @@ func _finish_meal() -> bool:
 		return false
 	needs.eat()
 	if is_instance_valid(meal_site):
-		meal_site.show_stock_change(ticket.type, -ticket.amount)
+		meal_site.stock_changed.emit(ticket.type, -ticket.amount)
 	return true
 
 func _seek_food() -> void:
@@ -447,7 +448,7 @@ func _set_status(value: Status) -> void:
 func take_damage(amount: int, cause: DeathCause = DeathCause.ENEMY) -> void:
 	if status == Status.DEAD or amount <= 0: return
 	health = maxi(0, health - amount)
-	_refresh_visual()
+	health_changed.emit()
 	if health == 0: die(cause)
 
 ## Removes the unit from the game. No further consequences.
@@ -467,13 +468,6 @@ func die(cause: DeathCause = DeathCause.OTHER) -> void:
 
 func debug_snapshot() -> Dictionary:
 	return {"role": Role.keys()[role], "status": Status.keys()[status], "satiety": needs.satiety, "destination": _destination, "route_cells": motion.route.cells.size() if motion.route != null else 0}
-
-func authored_sprite() -> Node2D:
-	return get_node_or_null("Sprite") as Node2D
-
-func _refresh_visual() -> void:
-	if _visual != null:
-		_visual.update_pose(self, _last_direction, _animation_time, transport.carrying)
 
 ## Preserve the version 1 snapshot fields. Scene references are stored as indices.
 func capture_state(buildings: Array[Building], sites: Array[ConstructionSite]) -> Dictionary:
@@ -542,4 +536,4 @@ func restore_state(state: Dictionary, buildings: Array[Building], sites: Array[C
 	_timer = state._timer
 	_last_direction = state._last_direction
 	_waiting_reason = state._waiting_reason
-	_refresh_visual()
+	state_restored.emit()

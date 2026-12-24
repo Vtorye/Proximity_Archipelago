@@ -2,6 +2,9 @@ extends Node2D
 class_name World
 ## Composition root. Owns services and lifecycle, never shell navigation or input.
 
+signal services_configured
+signal tasks_configured(director: TaskDirector)
+
 @export var art: ArtCatalog
 @export var auto_start := true
 @export var map: TileMapLayer
@@ -73,9 +76,6 @@ func _ready() -> void:
 		for option in waves.rules.defenses.options:
 			if not build_options.has(option):
 				build_options.append(option)
-	if art == null or not art.validate().is_empty():
-		push_error("Invalid world art catalog")
-		return
 	if satiety_rules == null or not satiety_rules.is_valid():
 		push_error("World requires valid satiety rules")
 		return
@@ -105,11 +105,12 @@ func _ready() -> void:
 	if terrain != null: terrain.changed.connect(func(): population.changed.emit())
 	if build_controller.physical_construction:
 		var construction := construction_service
-		construction.configure(build_controller, art)
+		construction.configure(build_controller)
 		build_controller.construction = construction
 		logistics.construction = construction
 		population.construction = construction
 	build_controller.changed.connect(func(): _navigation_update_queued = false)
+	services_configured.emit()
 	_register_initial_buildings()
 	_prepare_initial_routes()
 	if uses_progression():
@@ -124,6 +125,7 @@ func _ready() -> void:
 		match_controller.task_mode = true
 		tasks = TaskDirector.new()
 		tasks.configure(self, orders, randi(), opening_order)
+		tasks_configured.emit(tasks)
 		match_controller.completed.connect(func(summary: MatchSummary):
 			summary.development_level = tasks.level
 			summary.tasks_completed = tasks.completed_count
@@ -249,7 +251,6 @@ func _subscribe_workplace(node: Node) -> void:
 func _configure_building(building: Building) -> void:
 	if building is Workplace: building.inventory = inventory
 	_subscribe_workplace(building)
-	building.configure_appearance(art, route_service.cell_size())
 
 func _on_workplace_produced(type: ResourceType, amount: int) -> void:
 	prices.record(GameEvents.Kind.RESOURCE_PRODUCED, type.id, amount)

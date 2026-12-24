@@ -60,7 +60,3 @@ func restore_delivery_settings(state: Dictionary) -> void:
 	_minimum_override = clampi(int(state.get("min", USE_DEFAULT)), USE_DEFAULT, food_capacity)
 	_maximum_override = clampi(int(state.get("max", USE_DEFAULT)), USE_DEFAULT, food_capacity)
 	request_food(int(state.get("requested", 0)))
-
-func _apply_default_appearance(sprite: Sprite2D, art: ArtCatalog) -> void:
-	sprite.texture = art.canteen
-	sprite.modulate = Color.WHITE

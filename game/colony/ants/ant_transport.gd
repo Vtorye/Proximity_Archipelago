@@ -213,7 +213,7 @@ func _receive_shipment() -> bool:
 	elif delivery_nest is Workplace:
 		if not delivery_nest.receive_inputs(cargo):
 			return false
-		delivery_nest.show_stock_change(type, count)
+		delivery_nest.stock_changed.emit(type, count)
 	else:
 		var store: Building = delivery_nest if delivery_nest is Canteen else ant.logistics.store_of(delivery_nest)
 		if not inventory.close_shipment(cargo, true, store):
@@ -223,7 +223,7 @@ func _receive_shipment() -> bool:
 			if delivery_nest == order_target:
 				delivery_nest.fulfil(str(type.id), count)
 		else:
-			delivery_nest.show_stock_change(type, count)
+			delivery_nest.stock_changed.emit(type, count)
 	_set_incoming(-count)
 	if delivery_nest == order_target and delivery_nest is Canteen:
 		delivery_nest.fulfil_food_request(count)

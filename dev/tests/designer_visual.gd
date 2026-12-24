@@ -202,7 +202,7 @@ func _check_new_base(barracks: House) -> void:
 	expect(menu._population.text.contains("5 / 20") and not menu.controls[&"buy_worker"].disabled, "a built base can recruit beyond the barracks limit")
 	await capture("02j-built-base-residents")
 	await key(KEY_ESCAPE)
-	expect(barracks.appearance_sprite.modulate != base.appearance_sprite.modulate, "the world distinguishes barracks and base sprites")
+	expect(BuildingVisual.find_for(barracks).modulate != BuildingVisual.find_for(base).modulate, "the world distinguishes barracks and base sprites")
 	await capture("02k-base-and-barracks")
 	world.units.process_mode = Node.PROCESS_MODE_INHERIT
 

@@ -21,7 +21,7 @@ func _run() -> void:
 	expect(screen.world.population.count() == 15, "the authored colony starts with three inhabited nests")
 	expect(screen.world.queen != null and screen.world.chapter_rules != null, "the queen and chapter rules are authored in the scene")
 	expect(not screen.hud.get_node("%Timer").visible and not screen.hud.colony_summary.is_visible_in_tree(), "the timer and resource HUD are hidden during the introduction")
-	expect(not screen.world.queen.visible, "the queen has no sprite on the map")
+	expect(not screen.world.queen.get_node("Visual").visible, "the queen has no sprite on the map")
 	expect(screen.get_node_or_null("Interface/ChapterPanel") == null, "the separate tutorial interface is removed")
 	expect(not screen.hud.get_node("%TasksTab").visible and not screen.hud.get_node("%ColonyTab").visible, "unexplained task and colony tabs are hidden")
 	expect(not screen.world.inventory.quantities_known and screen.hud.colony_summary.get_node("%Totals").get_parsed_text().contains("∞"), "materials appear infinite before the planner arrives")

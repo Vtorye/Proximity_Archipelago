@@ -4,12 +4,15 @@
 [ext_resource type="Texture2D" path="res://graphics/ui/icons/royal.svg" id="placeholder"]
 [ext_resource type="Resource" path="res://game/building/options/queen_statue_demolition.tres" id="demolition"]
 
-[node name="Statue" type="Node2D" node_paths=PackedStringArray("appearance_sprite")]
-appearance_sprite = NodePath("Sprite")
+[ext_resource type="Script" path="res://graphics/building_visual.gd" id="building_visual"]
+
+[node name="Statue" type="Node2D"]
 script = ExtResource("building")
 title = "ui.building.statue_placeholder"
 demolition_rules = ExtResource("demolition")
 
-[node name="Sprite" type="Sprite2D" parent="."]
+[node name="Sprite" type="Sprite2D" parent="." node_paths=PackedStringArray("building")]
+script = ExtResource("building_visual")
+building = NodePath("..")
 texture = ExtResource("placeholder")
 modulate = Color(0.8, 0.8, 0.8, 1)

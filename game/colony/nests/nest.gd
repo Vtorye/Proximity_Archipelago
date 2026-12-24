@@ -1,9 +1,15 @@
 class_name House
 extends Warehouse
 
+signal nest_role_changed
+
 @export var base_footprint_offsets: Array[Vector2i] = [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]
 @export var capacity: int = 5
-@export var is_main_nest := false
+@export var is_main_nest := false:
+	set(value):
+		if is_main_nest != value:
+			is_main_nest = value
+			nest_role_changed.emit()
 ## Population limit used only by the main nest.
 @export_range(1, 1000) var main_resident_limit := 20
 @export var human_scene: PackedScene
@@ -13,7 +19,6 @@ extends Warehouse
 @export_range(1, 10000) var storage_capacity := 120
 ## Whether this store's goods are earmarked for construction before stock orders.
 @export var funds_construction := true
-var development_tint := Color.WHITE
 var terrain_capacity_multiplier := 1.0
 
 var _residents: Array[Node2D] = []
@@ -21,15 +26,6 @@ var residents: Array[Node2D]:
 	get:
 		_prune()
 		return _residents.duplicate()
-
-func _ready() -> void:
-	refresh_appearance()
-
-
-func refresh_appearance() -> void:
-	var sprite: Sprite2D = appearance_sprite
-	if sprite != null:
-		sprite.modulate = development_tint * (Color.WHITE if is_main_nest else ColonyStyle.color(&"barracks_tint"))
 
 func footprint() -> Array[Vector2i]:
 	if not is_main_nest or option is SceneBuildOption:
@@ -99,9 +95,6 @@ func _on_setup() -> bool:
 	elif option is SceneBuildOption and option.spawn_count > 0:
 		capacity = option.spawn_count
 	return true
-
-func _apply_default_appearance(sprite: Sprite2D, art: ArtCatalog) -> void:
-	sprite.texture = art.nest
 
 func capture_storage_settings() -> Dictionary:
 	var state := super.capture_storage_settings()

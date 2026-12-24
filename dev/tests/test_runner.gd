@@ -64,6 +64,7 @@ func _run() -> void:
 	await _test_assignment_load()
 	await _test_rules()
 	await _test_art_resolution()
+	await _test_road_miracle_without_visual()
 	await _test_camera_settings()
 	await preload("res://dev/tests/designer_regressions.gd").new().run(self)
 	await preload("res://dev/tests/task_regressions.gd").new().run(self)
@@ -539,6 +540,30 @@ func _test_art_resolution() -> void:
 	world.free()
 	await get_tree().process_frame
 
+	world = WORLD.instantiate() as World
+	world.auto_start = false
+	world.art = null
+	world.get_node("WorldVisuals").free()
+	world.map.get_node("TerrainSurface").free()
+	add_child(world)
+	expect(world.ready_for_play and world.population.count() == 5, "world startup and population do not require a terrain view or art catalog")
+	expect(world.route_service.world_to_cell(world.route_service.cell_to_world(cell)) == cell, "navigation still uses the authored grid when its renderer is absent")
+	world.free()
+	await get_tree().process_frame
+
+func _test_road_miracle_without_visual() -> void:
+	var miracle := preload("res://visual_novel/chapters/zero/road_miracle.tscn").instantiate() as RoadMiracle
+	miracle.get_node("Visual").free()
+	miracle.healing_timer.wait_time = 0.02
+	add_child(miracle)
+	miracle.offer_at(Vector2(24, 40))
+	miracle.heal()
+	expect(miracle.healing and not miracle.healing_timer.is_stopped(), "road repair starts without an animation")
+	await miracle.healed
+	expect(miracle.healing_timer.is_stopped(), "the authored timer completes road repair without the visual")
+	miracle.queue_free()
+	await get_tree().process_frame
+
 func _test_camera_settings() -> void:
 	var camera := WorldCamera.new()
 	var settings := camera.get("settings") as Resource
@@ -617,11 +642,12 @@ func _test_assignment_lifecycle() -> void:
 	var origin := ant.global_position
 	ant._physics_process(0.5)
 	expect(ant.global_position != origin, "the waiting worker moves away from the nest entrance")
-	var feedback := ant._visual.no_work_origin
+	var view := ant.get_node("Visual") as AntVisual
+	var feedback := view.no_work_origin
 	expect(feedback.get_child_count() == 1, "the waiting worker shows one floating icon")
 	if feedback.get_child_count() == 1:
 		var indicator := feedback.get_child(0)
-		expect(indicator.icon.texture == ant._visual.no_work_icon and not indicator.amount_label.visible,
+		expect(indicator.icon.texture == view.no_work_icon and not indicator.amount_label.visible,
 			"the floating icon uses the sad ant texture without a resource amount")
 	ant._physics_process(0.5)
 	expect(feedback.get_child_count() == 1, "waiting frames do not stack floating icons")

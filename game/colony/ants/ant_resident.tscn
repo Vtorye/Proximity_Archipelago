@@ -4,4 +4,5 @@
 [node name="Ant" type="Node2D"]
 script = ExtResource("script")
 
-[node name="Visual" parent="." instance=ExtResource("visual")]
+[node name="Visual" parent="." instance=ExtResource("visual") node_paths=PackedStringArray("ant")]
+ant = NodePath("..")

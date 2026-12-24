@@ -3,6 +3,7 @@ extends RefCounted
 ## Royal orders without replacement; completion is tied to finished construction.
 signal changed
 signal order_replaced(task: TaskSpec)
+signal level_changed
 enum Reward { ROAD, DISCOUNT, SPEED, SATIETY }
 var world: World
 var deck: TaskDeck
@@ -10,7 +11,11 @@ var pending_reward := false
 var plank_order_offered := false
 var plank_order_completed := false
 var buffs: Array[int] = []
-var level := 0
+var level := 0:
+	set(value):
+		if level != value:
+			level = value
+			level_changed.emit()
 var closed := 0
 var completed_count := 0
 var skipped_count := 0
@@ -30,7 +35,6 @@ func configure(colony: World, definitions: TaskDeck, random_seed: int = 0, openi
 	deck = definitions
 	_rng.seed = random_seed
 	world.population.spawned.connect(func(ant: AntAgent): apply_ant_buffs(ant))
-	world.registry.added.connect(func(building: Building): _skin(building))
 	world.build_controller.can_place_order = can_place
 	if deck.feast != null:
 		world.build_controller.built.connect(_on_built)
@@ -318,7 +322,6 @@ func _next_level(opening_order: TaskSpec = null) -> void:
 		_fill_parallel_orders()
 	else:
 		_refresh_stage_pool(opening_order)
-	for building in world.registry.all(): _skin(building)
 	if level > 1: world.prices.record(GameEvents.Kind.LEVEL_ADVANCED, StringName(str(level)))
 	changed.emit()
 
@@ -388,11 +391,6 @@ func _apply_upgrade() -> void:
 			_unlock_road()
 		1: world.prices.apply_multiplier(stage().upgrade_factor)
 		2: _increase_speed(stage().upgrade_factor)
-
-func _skin(building: Building) -> void:
-	if not building is House or deck.development_tints.is_empty(): return
-	building.development_tint = deck.development_tints[mini(level - 1, deck.development_tints.size() - 1)]
-	building.refresh_appearance()
 
 func capture_state() -> Dictionary:
 	return {

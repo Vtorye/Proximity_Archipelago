@@ -107,13 +107,13 @@ func _gate_passage(test: Node) -> void:
 		return
 	test.expect(not gate.is_open() and not world.route_service.walkable(cell), "A finished gate starts closed")
 	test.expect(controller.toggle_gate(gate) and gate.is_open() and world.route_service.walkable(cell)
-		and gate.preview_texture() == gate.open_texture, "Opening a gate enables routing and swaps its sprite")
+		and BuildingVisual.find_for(gate).texture == BuildingVisual.find_for(gate).open_texture, "Opening a gate enables routing and swaps its sprite")
 	test.expect(world.registry.at(cell) == gate and not world.route_service.walkable(adjacent),
 		"An open gate retains its occupied footprint and other gates stay closed")
 	var ant := world.population.agents()[0]
 	ant.global_position = world.route_service.cell_to_world(cell)
 	test.expect(controller.toggle_gate(gate) and not gate.is_open() and not world.route_service.walkable(cell)
-		and gate.preview_texture() == gate_option.icon, "Closing restores the obstacle and closed sprite")
+		and BuildingVisual.find_for(gate).texture == gate_option.icon, "Closing restores the obstacle and closed sprite")
 	test.expect(world.route_service.walkable(world.route_service.world_to_cell(ant.global_position)),
 		"Closing moves a crossing ant onto a walkable cell")
 	world.free()
