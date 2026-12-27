@@ -18,6 +18,7 @@ func _world(test: Node, physical := false) -> World:
 	return world
 
 func run(test: Node) -> void:
+	await check_grass_mask(test)
 	await _placement_and_prices(test)
 	await _yield(test)
 	await _capacity(test)
@@ -25,6 +26,63 @@ func run(test: Node) -> void:
 	await _physical_build(test)
 	await _authoring(test)
 	_texture_replacement(test)
+
+func check_grass_mask(test: Node) -> void:
+	var world: World = LevelLayout.DEFAULT_WORLD.instantiate()
+	var map := world.map as TerrainMap
+	world.remove_child(map)
+	world.free()
+	map.clear()
+	# Isolate the edited terrain resource even when the catalog uses external .tres files.
+	var local := TerrainCatalog.new()
+	for item in map.catalog.types:
+		local.types.append(item.duplicate() as TerrainType)
+	local.default_ground = local.by_id(map.catalog.default_ground.id)
+	map.catalog = local
+	var ids := [&"wet", &"rocky", &"dry", &"sand", &"grass", &"soil", &"fertile", &"water", &"coast"]
+	for i in range(ids.size()):
+		var type := local.by_id(ids[i])
+		test.expect(type.grass_cover == (type.id in [&"grass", &"soil", &"fertile"]), "grass cover flag for " + type.id)
+		map.paint_tile(Vector2i(123 + i, 4), type.tile, true)
+	var road := Vector2i(127, 4)
+	map.paint_tile(road, local.by_id(&"road").tile)
+	map.paint_tile(Vector2i(125, 4), local.by_id(&"road_plus").tile)
+	map.paint_tile(Vector2i(128, 5), local.by_id(&"road").tile)
+	test.expect(map.ground_at(road).grass_cover and not map.ground_at(Vector2i(125, 4)).grass_cover
+		and map.ground_at(Vector2i(128, 5)) == local.default_ground, "both road types respect underlays and legacy fallback")
+	var custom := local.by_id(&"coast")
+	custom.surface_blend = Color.BLACK
+	custom.grass_cover = true
+	test.add_child(map)
+	await test.get_tree().process_frame
+	var surface := map.get_node("TerrainSurface")
+	var left: Sprite2D = surface._patches[Vector2i.ZERO]
+	var right: Sprite2D = surface._patches[Vector2i.RIGHT]
+	var mask := left.material.get_shader_parameter(&"grass_mask") as ImageTexture
+	var adjacent := right.material.get_shader_parameter(&"grass_mask") as ImageTexture
+	test.expect(mask != null and adjacent != null and mask != adjacent, "independent grass textures for adjacent patches")
+	# The dummy rendering driver cannot read GPU texture contents.
+	if DisplayServer.get_name() != "headless":
+		var a := mask.get_image()
+		var b := adjacent.get_image()
+		var origin_a := Vector2i(left.get_instance_shader_parameter(&"patch_origin"))
+		var origin_b := Vector2i(right.get_instance_shader_parameter(&"patch_origin"))
+		test.expect(a.get_format() == Image.FORMAT_R8 and a.get_size() == Vector2i(left.texture.get_size()), "R8 grass texture matches ground padding")
+		for x in range(122, 133):
+			var cell := Vector2i(x, 4)
+			var value := 1.0 if x >= 127 and x <= 129 else 0.0
+			test.expect(a.get_pixelv(cell - origin_a).r == value and b.get_pixelv(cell - origin_b).r == value, "mask overlap at " + str(cell))
+		test.expect(b.get_pixelv(Vector2i(128, 5) - origin_b).r == 1.0, "legacy road shows default turf")
+	local.by_id(&"grass").grass_cover = false
+	await test.get_tree().process_frame
+	test.expect(left.material.get_shader_parameter(&"grass_mask") == mask, "catalog edits reuse the grass texture")
+	if DisplayServer.get_name() != "headless":
+		var origin := Vector2i(left.get_instance_shader_parameter(&"patch_origin"))
+		test.expect(mask.get_image().get_pixelv(road - origin).r == 0.0, "changing a resource refreshes turf beneath roads")
+	map.paint_tile(Vector2i(110, 4), local.by_id(&"soil").tile)
+	await test.get_tree().process_frame
+	test.expect(left.material.get_shader_parameter(&"grass_mask") != mask, "resizing a patch replaces its grass texture")
+	map.free()
 
 func _placement_and_prices(test: Node) -> void:
 	var world: World = _world(test)

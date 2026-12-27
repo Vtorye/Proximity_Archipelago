@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("type")
 id = &"fertile"
+grass_cover = true
 display_name = "ui.terrain.fertile"
 tile = Vector4i(5, 0, 0, 0)
 texture = ExtResource("texture")

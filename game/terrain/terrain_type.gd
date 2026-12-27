@@ -17,6 +17,12 @@ enum Kind { LAND, ROAD, WATER }
 	set(value):
 		surface_blend = value
 		emit_changed()
+## Add turf and wind-blown blades to shader-rendered land, including under roads.
+@export var grass_cover := false:
+	set(value):
+		if grass_cover == value: return
+		grass_cover = value
+		emit_changed()
 ## Optional color for dirt or grass terrain. Alpha controls its strength.
 @export var surface_tint := Color(1.0, 1.0, 1.0, 0.0):
 	set(value):

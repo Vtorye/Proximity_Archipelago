@@ -5,8 +5,15 @@ const ROUNDED_ROCK := Vector2i(9, 8)
 func _run() -> void:
 	seed(20261108)
 	AppSettings.reset_defaults()
+	if "--grass-reel" in OS.get_cmdline_user_args():
+		AppSettings.menu_music_path = ""
+		AppSettings.background_music_paths.clear()
 	get_viewport().add_child(load("res://game/application/boot.tscn").instantiate())
 	await frames(35)
+	if "--grass-bench" in OS.get_cmdline_user_args() or "--grass-reel" in OS.get_cmdline_user_args():
+		await _grass_walkthrough()
+		return
+	await preload("res://dev/tests/terrain_regressions.gd").new().check_grass_mask(self)
 	if get_viewport() is Window:
 		await RenderingServer.frame_post_draw
 		var window := Vector2(get_window().size)
@@ -44,6 +51,9 @@ func _run() -> void:
 	screen.camera.set_level(1)
 	_focus(Vector2i(68, 43))
 	await capture("02b-starter-bay", 45)
+	screen.hud.hide()
+	await capture("02c-generated-bay", 2)
+	await _check_turf()
 	Router.goto(&"match", _fixture())
 	await frames(35)
 	screen = Router._current
@@ -78,11 +88,14 @@ func _run() -> void:
 	await click_at(cell_point(sand))
 	await capture("06-sand-road-price", 20)
 	await click(menu.controls[&"cancel"])
-	_focus(Vector2i(3, 2))
+	# Keep both sources in view and move the pointer between them. A stale
+	# building hover takes priority over the inspected tile in the panel.
+	_focus(Vector2i(6, 2))
+	await hover(Vector2i(3, 2))
 	await click_at(cell_point(Vector2i(3, 2)), MOUSE_BUTTON_RIGHT)
 	expect(screen.hud.navigation_panel._detail.get_parsed_text().contains("150%"), "a fertile berry source explains its production modifier")
 	await capture("07-fertile-berry-inspector", 20)
-	_focus(Vector2i(9, 2))
+	await hover(Vector2i(9, 2))
 	await click_at(cell_point(Vector2i(9, 2)), MOUSE_BUTTON_RIGHT)
 	expect(screen.hud.navigation_panel._detail.get_parsed_text().contains("75%"), "a dry berry source explains its lower production")
 	await capture("08-dry-berry-inspector", 20)
@@ -184,6 +197,123 @@ func _focus(cell: Vector2i) -> void:
 		# Keep the target above the bottom-docked construction palette.
 		screen.camera.position.y += 35.0 / screen.camera.zoom.y
 	screen.camera.force_update_scroll()
+
+func _grass_walkthrough() -> void:
+	var benchmark := "--grass-bench" in OS.get_cmdline_user_args()
+	while Router.is_navigating(): await frames(1)
+	await Router.goto(&"match", LevelStore.load_level("builtin/five_soils"))
+	await frames(40)
+	screen = Router._current
+	screen.hud.hide()
+	screen.world.process_mode = Node.PROCESS_MODE_DISABLED
+	if "--no-blades" in OS.get_cmdline_user_args():
+		for patch in screen.world.map.get_node("TerrainSurface")._patches.values():
+			patch.material.set_shader_parameter(&"draw_grass_blades", false)
+	screen.camera.set_level(1)
+	_focus(Vector2i(68, 43))
+	await frames(30)
+	await capture("bay-authored", 2)
+	if benchmark:
+		await _measure("bay", Vector2.ZERO)
+	else:
+		for level in [1, 2]:
+			screen.camera.set_level(level)
+			_focus(Vector2i(68, 43))
+			await frames(90)
+	_paint_seam(screen.world.map)
+	screen.camera.set_level(2)
+	_focus(Vector2i(123, 38))
+	await frames(30)
+	await capture("grass-seam", 2)
+	if benchmark:
+		await _measure("seam", Vector2(144, 0))
+	else:
+		for i in range(120):
+			screen.camera.position.x += 1.2
+			screen.camera.force_update_scroll()
+			await frames(1)
+		for level in range(screen.camera.settings.minimum_level, screen.camera.settings.maximum_level() + 1):
+			screen.camera.set_level(level)
+			_focus(Vector2i(128, 38))
+			await capture("grass-zoom-%d" % level, 26)
+	AppSettings.quit_game(0)
+
+func _measure(label: String, travel: Vector2) -> void:
+	var origin: Vector2 = screen.camera.position
+	const SAMPLES := 240
+	for trial in range(3):
+		var times := PackedFloat64Array()
+		screen.camera.position = origin
+		await frames(30)
+		var last := Time.get_ticks_usec()
+		for i in range(SAMPLES):
+			screen.camera.position = origin + travel * float(i) / SAMPLES
+			screen.camera.force_update_scroll()
+			await RenderingServer.frame_post_draw
+			var now := Time.get_ticks_usec()
+			times.append((now - last) / 1000.0)
+			last = now
+		times.sort()
+		print("GRASS ", label, " ", trial, " median_ms=", times[SAMPLES / 2], " p95_ms=", times[ceili(SAMPLES * 0.95) - 1])
+
+func _paint_seam(map: TerrainMap) -> void:
+	for x in range(110, 147):
+		for y in range(27, 49):
+			var id := &"soil"
+			if y >= 42: id = &"dry"
+			elif y < 35: id = &"fertile"
+			map.paint_tile(Vector2i(x, y), map.catalog.by_id(id).tile, true)
+		map.paint_tile(Vector2i(x, 38), map.catalog.by_id(&"road").tile, true)
+
+func _check_turf() -> void:
+	var map := screen.world.map as TerrainMap
+	_paint_seam(map)
+	screen.camera.set_level(3)
+	_focus(Vector2i(128, 40))
+	await frames(4)
+	var surface := map.get_node("TerrainSurface")
+	for patch in surface._patches.values():
+		for key in [&"wind_amplitude", &"tooth_height", &"turf_side_width", &"turf_shadow_width"]:
+			patch.material.set_shader_parameter(key, 0.0)
+		patch.material.set_shader_parameter(&"draw_grass_blades", false)
+	var image := await capture("02d-smooth-boundary", 1)
+	var scale := Vector2(image.get_size()) / get_viewport().get_visible_rect().size
+	for x in [127, 128]:
+		var center := cell_point(Vector2i(x, 41)) * scale
+		var span := cell_point(Vector2i(x, 42)).y * scale.y - center.y
+		var cutoff: float = surface._patches[Vector2i.RIGHT].material.get_shader_parameter(&"land_types_cutoff")
+		var crossing := roundi(center.y + span * cutoff)
+		var upper := image.get_pixel(int(center.x), crossing - 1)
+		var lower := image.get_pixel(int(center.x), crossing + 1)
+		expect(upper.g > upper.r and lower.r > lower.g, "smooth turf ends at the material cutoff on column %d" % x)
+	for patch in surface._patches.values():
+		for key in [&"tooth_height", &"turf_side_width", &"turf_shadow_width"]:
+			patch.material.set_shader_parameter(key, load("res://graphics/terrain/terrain_surface_material.tres").get_shader_parameter(key))
+		patch.material.set_shader_parameter(&"draw_grass_blades", true)
+	# Two diagonals, convex and concave corners, a one-cell land bridge and a three-way junction.
+	var pattern := ["sdsffsss", "dssffdds", "sssdssds", "sddsssss", "sdsdsdds"]
+	var kinds := {"s": &"soil", "d": &"dry", "f": &"fertile"}
+	for y in range(pattern.size()):
+		for x in range(pattern[y].length()):
+			map.paint_tile(Vector2i(124 + x, 38 + y), map.catalog.by_id(kinds[pattern[y][x]]).tile, true)
+	await frames(3)
+	var still := await capture("02e-turf-corners", 3)
+	for origin in [Vector2i(124, 38), Vector2i(126, 41)]:
+		var mid := Vector2i((cell_point(origin) + cell_point(origin + Vector2i.ONE)) * scale * 0.5)
+		var sample := still.get_pixelv(mid)
+		expect(sample.r > sample.g and sample.b > 0.5, "diagonally touching turf leaves the center open")
+	var road := Vector2i(128, 40)
+	var bounds := Rect2i(Vector2i(cell_point(road) * scale) - Vector2i(40, 40), Vector2i(80, 80))
+	var original := still.get_region(bounds)
+	var roads := surface.get_node("Roads") as Node2D
+	roads.hide()
+	for id in [&"road", &"road_plus", &"soil"]:
+		map.paint_tile(road, map.catalog.by_id(id).tile)
+		await frames(2)
+		await RenderingServer.frame_post_draw
+		var ground := get_viewport().get_texture().get_image().get_region(bounds)
+		expect(ground.get_data() == original.get_data(), "stationary turf beneath %s is unchanged" % id)
+	roads.show()
 
 func _open_construction() -> ConstructionMenu:
 	await key(KEY_B)

@@ -59,11 +59,6 @@ uniform float waveline_wave_amplitude = 2.0;
 uniform float waveline_alpha_power = 2.0;
 uniform float waveline_cutoff = 0.00000001;
 
-uniform bool draw_grass_blades = true;
-uniform float grass_blades_hight = 0.007;
-uniform float grass_blades_ampletude = 70;
-uniform float grass_sway_speed : hint_range(0.0, 8.0, 0.05) = 1.3;
-uniform float grass_sway_distance : hint_range(0.0, 0.02, 0.0001) = 0.002;
 
 varying float scale_change;
 
@@ -77,20 +72,7 @@ vec4 sample_mask(vec2 uv) {
 	return texture(world_curr_col, uv);
 }
 
-vec4 sample_soil_color(vec2 uv) {
-	// Calculate the same bilinear coverage as the ground mask, grouping
-	// weights by soil color before choosing a material at the cutoff.
-	vec2 texel = uv * defoult_viewport_side - patch_origin - 0.5;
-	ivec2 corner = ivec2(floor(texel));
-	vec2 f = fract(texel);
-	vec4 weights = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y),
-		(1.0 - f.x) * f.y, f.x * f.y);
-	vec4 colors[4] = {
-		texelFetch(terrain_tint, corner, 0),
-		texelFetch(terrain_tint, corner + ivec2(1, 0), 0),
-		texelFetch(terrain_tint, corner + ivec2(0, 1), 0),
-		texelFetch(terrain_tint, corner + ivec2(1, 1), 0)
-	};
+vec4 sample_soil_color(vec4 colors[4], vec4 weights) {
 	if (all(equal(colors[0], colors[1])) && all(equal(colors[0], colors[2])) &&
 			all(equal(colors[0], colors[3]))) {
 		return colors[0];
@@ -125,9 +107,6 @@ float island_alpha(vec2 uv) {
 	return sample_mask(uv).a;
 }
 
-float tringle(float x, float ampletude, float hight) {
-    return abs(2.0 * fract(x * ampletude) - 1.0) * hight;
-}
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -135,41 +114,11 @@ float hash12(vec2 p) {
 	return fract((p3.x + p3.y) * p3.z);
 }
 
-//vec3 map_turrain_colors(vec3 in_col) {
-	//vec3 col = grass_color;
-	//if (in_col.r > land_types_cutoff) {
-		//col = dirt_color;
-	//}
-	//if (in_col.b > land_types_cutoff) {
-		//col = mountains_color;
-	//}
-	//if (in_col.g > land_types_cutoff) {
-		//col = grass_color;
-	//}
-	//return col;
-//}
+#include "grass.gdshaderinc"
 
-vec3 terrain_color(vec3 curr_col, vec2 uv) {
-	vec3 col = grass_color;
-	vec2 soil_uv = uv;
-	//vec3 curr_col_with_grass = curr_col.xyz;
-	
-	if (draw_grass_blades && curr_col.g > land_types_cutoff) { // grass blades 
-		float grass_offset = tringle(uv.x + sin(TIME * grass_sway_speed) * grass_sway_distance, grass_blades_ampletude, -grass_blades_hight) * scale_change;
-		
-		soil_uv.y += grass_offset;
-		vec3 grass_blades = sample_mask(soil_uv).xyz;
-		
-		//col = grass_blades;
-		curr_col = grass_blades;
-	}
-	
-	if (curr_col.r > land_types_cutoff) { // dirt
-		col = dirt_color;
-	}
-
+vec3 terrain_color(vec3 curr_col, vec2 uv, vec4 soil_color) {
+	vec3 col = curr_col.r > land_types_cutoff ? dirt_color : grass_color;
 	if (tile_mask && curr_col.b <= land_types_cutoff) {
-		vec4 soil_color = sample_soil_color(soil_uv);
 		col = mix(col, soil_color.rgb, soil_color.a);
 	}
 	
@@ -235,7 +184,58 @@ vec3 terrain_color(vec3 curr_col, vec2 uv) {
 		}
 	}
 	return col;
-	//return map_turrain_colors(curr_col);
+}
+
+vec3 tile_land(vec2 uv, vec3 base, vec2 p, float pixel) {
+	vec2 texel = p - patch_origin - 0.5;
+	ivec2 cell = ivec2(floor(texel));
+	vec2 f = fract(texel);
+	vec4 weights = weights_at(f);
+	vec4 cover = cover_at(cell);
+	vec4 tints[4];
+	for (int i = 0; i < 4; i++) {
+		tints[i] = texelFetch(terrain_tint, cell + ivec2(i % 2, i / 2), 0);
+	}
+	if (all(equal(cover, vec4(0.0)))) {
+		return terrain_color(base, uv, sample_soil_color(tints, weights));
+	}
+	if (all(equal(cover, vec4(1.0)))) {
+		return blades(turf_color(tints, cover, weights, f, p, pixel, 1.0), p, pixel);
+	}
+
+	vec4 valid;
+	vec3 open_blend = vec3(0.0);
+	for (int i = 0; i < 4; i++) {
+		vec3 blend = texelFetch(world_curr_col, cell + ivec2(i % 2, i / 2), 0).rgb;
+		valid[i] = any(greaterThan(blend, vec3(0.0))) ? 1.0 : 0.0;
+		open_blend += blend * weights[i] * (1.0 - cover[i]);
+	}
+	vec4 open_weights = weights * (valid - cover);
+	float open_sum = dot(open_weights, vec4(1.0));
+	if (open_sum == 0.0) {
+		return blades(turf_color(tints, cover, weights, f, p, pixel, 1.0), p, pixel);
+	}
+	vec4 field = turf_field(cover, valid, f, weights);
+	float slope = length(field.yz);
+	vec2 outward = -field.yz / max(slope, 0.00001);
+	float d = field.x / max(slope, 0.00001);
+	bool directed = slope > 0.00001;
+	if (directed) d += teeth(p, outward, pixel) * field.w;
+	float facing = max(dot(outward, direction_degrees(turf_shadow_angle)), 0.0);
+	float side = directed ? turf_side_width * mix(0.34, 1.0, facing) : 0.0;
+	float shadow = directed ? turf_shadow_width : 0.0;
+	float aa = 0.6 * pixel;
+	vec3 ground = vec3(0.0);
+	if (d < aa) {
+		ground = terrain_color(open_blend / open_sum, uv, sample_soil_color(tints, open_weights / open_sum));
+		float shade = 1.0 - smoothstep(side, side + shadow + aa, -d);
+		ground *= 1.0 - shade * min(shadow / pixel, 1.0) * turf_shadow * mix(0.5, 1.0, facing);
+		ground = mix(ground, turf_side_color, smoothstep(-side - aa, -side + aa, d) * min(side / pixel, 1.0));
+		if (d <= -aa) return ground;
+	}
+	float inner = smoothstep(aa, aa + pixel + side + shadow, d);
+	vec3 turf = turf_color(tints, cover, weights, f, p, pixel, inner);
+	return mix(ground, blades(turf, p, pixel), smoothstep(-aa, aa, d));
 }
 
 vec4 waveline(float alpha) {
@@ -264,6 +264,8 @@ vec3 sea_color(vec3 base_color, vec2 screen_uv) {
 
 vec4 terrain_surface(vec2 texture_uv) {
 	vec2 uv = get_aspect_correct_uv(texture_uv);
+	vec2 p = texture_uv * vec2(textureSize(world_curr_col, 0)) + patch_origin;
+	float pixel = max(fwidth(p).x, fwidth(p).y);
 	if (tile_mask) {
 		vec2 texel = texture_uv * vec2(textureSize(world_curr_col, 0));
 		vec4 cell = texelFetch(world_curr_col, ivec2(texel), 0);
@@ -271,16 +273,18 @@ vec4 terrain_surface(vec2 texture_uv) {
 		if (cell.a == 1.0 && dot(cell.rgb, vec3(1.0)) == 0.0) {
 			discard;
 		}
-		uv = (texel + patch_origin) / defoult_viewport_side;
+		uv = p / defoult_viewport_side;
 	}
 	vec4 curr_col = sample_mask(uv);
 	vec4 res_col;
 
 	if (curr_col.a > alfa_cutoff) {
-		res_col = vec4(terrain_color(curr_col.xyz, uv), 1.0);
-
 		if (draw_coast && island_alpha(uv + coast_offset) < alfa_cutoff) {
 			res_col = vec4(coast_color, 1.0);
+		} else if (tile_mask) {
+			res_col = vec4(tile_land(uv, curr_col.rgb, p, pixel), 1.0);
+		} else {
+			res_col = vec4(terrain_color(curr_col.rgb, uv, vec4(0.0)), 1.0);
 		}
 	} else {
 		res_col.a = 0.0;

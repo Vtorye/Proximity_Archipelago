@@ -4,6 +4,7 @@
 [resource]
 script = ExtResource("type")
 id = &"grass"
+grass_cover = true
 display_name = "ui.terrain.grass"
 tile = Vector4i(3, 0, 0, 0)
 surface_blend = Color(0, 1, 0, 1)

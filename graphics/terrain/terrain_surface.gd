@@ -19,14 +19,37 @@ const SAMPLE_MARGIN := 16
 var _patches: Dictionary[Vector2i, Sprite2D] = {}
 var _road_cells: Dictionary[Vector2i, Color] = {}
 var _queued := false
+var _source_material: ShaderMaterial
+var _grass_settings: Dictionary[StringName, Variant] = {}
 
 func _ready() -> void:
+	set_process(false)
 	if map == null:
 		return
 	map.changed.connect(_queue_rebuild)
 	map.catalog_updated.connect(_queue_rebuild)
 	map.cells_updated.connect(_queue_rebuild)
 	_queue_rebuild()
+
+# ShaderMaterial parameter edits do not emit Resource.changed. Watch only
+# authored grass uniforms in the editor, never the per-patch data textures.
+func _cache_grass_settings() -> void:
+	_grass_settings.clear()
+	var in_grass := false
+	for uniform in _source_material.shader.get_shader_uniform_list(true):
+		var key := StringName(uniform.name)
+		if uniform.usage & PROPERTY_USAGE_GROUP:
+			in_grass = String(key).get_slice("/", 0) == "Grass"
+		elif in_grass:
+			_grass_settings[key] = _source_material.get_shader_parameter(key)
+
+func _process(_delta: float) -> void:
+	for key in _grass_settings:
+		var value: Variant = _source_material.get_shader_parameter(key)
+		if value == _grass_settings[key]: continue
+		_grass_settings[key] = value
+		for patch in _patches.values():
+			(patch.material as ShaderMaterial).set_shader_parameter(key, value)
 
 func _queue_rebuild() -> void:
 	if _queued:
@@ -48,6 +71,7 @@ func _rebuild_surface() -> void:
 		return
 	var samples: Dictionary[Vector2i, Color] = {}
 	var tints: Dictionary[Vector2i, Color] = {}
+	var turf: Dictionary[Vector2i, bool] = {}
 	var regions: Dictionary[Vector2i, Rect2i] = {}
 	_road_cells.clear()
 	_roads.queue_redraw()
@@ -64,6 +88,8 @@ func _rebuild_surface() -> void:
 			var blend := ground.surface_blend if ground != null and ground.kind == TerrainType.Kind.LAND else Color.BLACK
 			samples[cell] = Color(blend.r, blend.g, blend.b, 1.0)
 			if blend.r > 0.0 or blend.g > 0.0 or blend.b > 0.0:
+				if ground.grass_cover:
+					turf[cell] = true
 				if ground.surface_tint.a > 0.0:
 					tints[cell] = ground.surface_tint
 				_include_region(Rect2i(cell, Vector2i.ONE).grow(1), regions)
@@ -72,13 +98,14 @@ func _rebuild_surface() -> void:
 			_patches[key].hide()
 			_patches[key].queue_free()
 			_patches.erase(key)
+	set_process(Engine.is_editor_hint() and not regions.is_empty())
 	if regions.is_empty():
 		return
 	var tile_size := Vector2(map.tile_set.tile_size)
 	position = map.map_to_local(Vector2i.ZERO) - tile_size * 0.5
 	scale = tile_size
 	for key in regions:
-		_update_patch(key, regions[key], samples, tints)
+		_update_patch(key, regions[key], samples, tints, turf)
 		move_child(_roads, -1)
 
 func _draw_roads() -> void:
@@ -97,10 +124,12 @@ func _include_region(area: Rect2i, regions: Dictionary[Vector2i, Rect2i]) -> voi
 			var region := area.intersection(grid)
 			regions[key] = regions[key].merge(region) if regions.has(key) else region
 
-func _update_patch(key: Vector2i, bounds: Rect2i, samples: Dictionary[Vector2i, Color], tints: Dictionary[Vector2i, Color]) -> void:
+func _update_patch(key: Vector2i, bounds: Rect2i, samples: Dictionary[Vector2i, Color],
+		tints: Dictionary[Vector2i, Color], turf: Dictionary[Vector2i, bool]) -> void:
 	var padded := bounds.grow(SAMPLE_MARGIN)
 	var image := Image.create_empty(padded.size.x, padded.size.y, false, Image.FORMAT_RGBA8)
 	var tint_image := Image.create_empty(padded.size.x, padded.size.y, false, Image.FORMAT_RGBA8)
+	var grass_image := Image.create_empty(padded.size.x, padded.size.y, false, Image.FORMAT_R8)
 	for y in range(padded.size.y):
 		for x in range(padded.size.x):
 			var pixel := Vector2i(x, y)
@@ -109,9 +138,15 @@ func _update_patch(key: Vector2i, bounds: Rect2i, samples: Dictionary[Vector2i, 
 				image.set_pixelv(pixel, samples[cell])
 			if tints.has(cell):
 				tint_image.set_pixelv(pixel, tints[cell])
+			if turf.has(cell):
+				grass_image.set_pixelv(pixel, Color.WHITE)
 	var patch := _patches.get(key) as Sprite2D
 	if patch == null:
 		patch = PATCH.instantiate() as Sprite2D
+		if Engine.is_editor_hint() and _source_material == null:
+			_source_material = patch.material as ShaderMaterial
+			_source_material.shader.changed.connect(_cache_grass_settings)
+			_cache_grass_settings()
 		patch.material = patch.material.duplicate()
 		add_child(patch)
 		_patches[key] = patch
@@ -122,14 +157,18 @@ func _update_patch(key: Vector2i, bounds: Rect2i, samples: Dictionary[Vector2i, 
 	patch.set_instance_shader_parameter(&"water_color", _water.color)
 	var existing := patch.texture as ImageTexture
 	var material := patch.material as ShaderMaterial
-	var tint_texture := material.get_shader_parameter(&"terrain_tint") as ImageTexture
 	if existing != null and Vector2i(existing.get_size()) == padded.size:
 		existing.update(image)
 	else:
 		var texture := ImageTexture.create_from_image(image)
 		patch.texture = texture
 		material.set_shader_parameter(&"world_curr_col", texture)
-	if tint_texture != null and Vector2i(tint_texture.get_size()) == padded.size:
-		tint_texture.update(tint_image)
+	_update_mask(material, &"terrain_tint", tint_image)
+	_update_mask(material, &"grass_mask", grass_image)
+
+func _update_mask(material: ShaderMaterial, key: StringName, image: Image) -> void:
+	var texture := material.get_shader_parameter(key) as ImageTexture
+	if texture != null and Vector2i(texture.get_size()) == image.get_size():
+		texture.update(image)
 	else:
-		material.set_shader_parameter(&"terrain_tint", ImageTexture.create_from_image(tint_image))
+		material.set_shader_parameter(key, ImageTexture.create_from_image(image))
