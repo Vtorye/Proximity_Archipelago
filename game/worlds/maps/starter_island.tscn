@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://game/campaign/tribute_effects.gd" id="tribute_effects"]
 [ext_resource type="Resource" path="res://game/colony/ants/default_satiety.tres" id="satiety"]
 [ext_resource type="Resource" path="res://game/worlds/generation/default_island_generation.tres" id="islands"]
+[ext_resource type="PackedScene" path="res://graphics/evening/day_night_cycle.tscn" id="day_night"]
 [ext_resource type="Texture2D" uid="uid://cs2d7s20em84t" path="res://graphics/terrain/tiles/fertile.svg" id="19_mvcoq"]
 [ext_resource type="Texture2D" uid="uid://cm6m5swipnpj8" path="res://graphics/terrain/tiles/rocky.svg" id="20_bcmvv"]
 [ext_resource type="Texture2D" uid="uid://gbvjkdmhjbke" path="res://graphics/terrain/tiles/dry.svg" id="21_yxje7"]
@@ -161,7 +162,7 @@ sources/7 = SubResource("TileSetAtlasSource_m71r1")
 sources/8 = SubResource("TileSetAtlasSource_exf6b")
 sources/9 = SubResource("TileSetAtlasSource_r1qei")
 
-[node name="World" type="Node2D" unique_id=1653711899 node_paths=PackedStringArray("map", "tribute_effects", "waves", "prices", "construction_service", "terrain_rules", "inventory", "logistics", "build_controller", "route_service", "registry", "population", "planner", "match_controller", "units", "buildings", "preview_mount")]
+[node name="World" type="Node2D" unique_id=1653711899 node_paths=PackedStringArray("map", "tribute_effects", "waves", "prices", "construction_service", "terrain_rules", "inventory", "logistics", "build_controller", "route_service", "registry", "population", "planner", "match_controller", "day_night_cycle", "units", "buildings", "preview_mount")]
 process_mode = 4
 script = ExtResource("world")
 art = ExtResource("art")
@@ -190,6 +191,9 @@ match_controller = NodePath("MatchController")
 units = NodePath("Units")
 buildings = NodePath("Buildings")
 preview_mount = NodePath("BuildPreviewLayer")
+day_night_cycle = NodePath("DayNightCycle")
+
+[node name="DayNightCycle" parent="." instance=ExtResource("day_night")]
 
 [node name="Waves" type="Node2D" parent="." unique_id=1215530649]
 z_index = 3

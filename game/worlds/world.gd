@@ -49,6 +49,7 @@ var terrain: TerrainRules
 @export var population: ColonyPopulation
 @export var planner: TripPlanner
 @export var match_controller: MatchController
+@export var day_night_cycle: DayNightCycle
 @export var units: Node2D
 @export var buildings: Node2D
 ## World-space construction ghosts; owned by this world, independent of map ancestry.

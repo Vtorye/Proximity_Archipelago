@@ -12,9 +12,17 @@ no_work_origin = NodePath("NoWorkOrigin")
 no_work_feedback = ExtResource("feedback")
 no_work_icon = ExtResource("sad_ant")
 
-[node name="Body" parent="." instance=ExtResource("body")]
+[node name="CanvasAnchor" type="RemoteTransform2D" parent="."]
+
+[node name="Artwork" type="Node2D" parent="CanvasAnchor"]
+
+[node name="Body" parent="CanvasAnchor/Artwork" instance=ExtResource("body")]
 visible = false
-show_behind_parent = true
+unified_body_color = true
+
+[node name="Indicators" type="Node2D" parent="CanvasAnchor/Artwork"]
 
 [node name="NoWorkOrigin" type="Marker2D" parent="."]
 position = Vector2(-8, -31)
+
+[connection signal="draw" from="CanvasAnchor/Artwork/Indicators" to="." method="_draw_indicators"]

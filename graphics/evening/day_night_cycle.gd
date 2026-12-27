@@ -1,5 +1,6 @@
+class_name DayNightCycle
 extends Node
-## Publishes the night intensity authored in the day cycle animation.
+## Tracks the world's time within the authored, looping day cycle.
 
 signal night_amount_changed(amount: float)
 
@@ -10,3 +11,11 @@ signal night_amount_changed(amount: float)
 			return
 		night_amount = value
 		night_amount_changed.emit(night_amount)
+
+@onready var _timeline: AnimationPlayer = $Timeline
+
+func capture_time() -> float:
+	return _timeline.current_animation_position
+
+func restore_time(seconds: float) -> void:
+	_timeline.seek(fposmod(seconds, _timeline.current_animation_length), true)

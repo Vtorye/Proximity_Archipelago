@@ -20,6 +20,7 @@
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/food.tres" id="food"]
 [ext_resource type="Script" uid="uid://c7py1sayhbamc" path="res://game/economy/stock/world_inventory.gd" id="inventory"]
 [ext_resource type="Resource" path="res://game/worlds/generation/default_island_generation.tres" id="islands"]
+[ext_resource type="PackedScene" path="res://graphics/evening/day_night_cycle.tscn" id="day_night"]
 [ext_resource type="Script" uid="uid://cr5sxbcc3gekh" path="res://game/colony/logistics/colony_logistics.gd" id="logistics"]
 [ext_resource type="PackedScene" path="res://game/colony/nests/nest.tscn" id="nest"]
 [ext_resource type="Resource" uid="uid://cwg6he5xyq7c7" path="res://game/colony/nests/base_nest.tres" id="nest_option"]
@@ -161,7 +162,7 @@ sources/7 = SubResource("TileSetAtlasSource_b2yuh")
 sources/8 = SubResource("TileSetAtlasSource_hsrgb")
 sources/9 = SubResource("TileSetAtlasSource_fllkh")
 
-[node name="World" type="Node2D" unique_id=1653711899 node_paths=PackedStringArray("map", "tribute_effects", "waves", "prices", "construction_service", "terrain_rules", "inventory", "logistics", "build_controller", "route_service", "registry", "population", "planner", "match_controller", "units", "buildings", "preview_mount")]
+[node name="World" type="Node2D" unique_id=1653711899 node_paths=PackedStringArray("map", "tribute_effects", "waves", "prices", "construction_service", "terrain_rules", "inventory", "logistics", "build_controller", "route_service", "registry", "population", "planner", "match_controller", "day_night_cycle", "units", "buildings", "preview_mount")]
 process_mode = 4
 script = ExtResource("world")
 art = ExtResource("art")
@@ -190,6 +191,9 @@ match_controller = NodePath("MatchController")
 units = NodePath("Units")
 buildings = NodePath("Buildings")
 preview_mount = NodePath("BuildPreviewLayer")
+day_night_cycle = NodePath("DayNightCycle")
+
+[node name="DayNightCycle" parent="." instance=ExtResource("day_night")]
 
 [node name="Waves" type="Node2D" parent="." unique_id=1215530649]
 z_index = 3

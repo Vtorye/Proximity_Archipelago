@@ -9,8 +9,3 @@ script = ExtResource("body")
 [node name="AbdomenPivot" type="Node2D" parent="."]
 
 [node name="Abdomen" parent="AbdomenPivot" instance=ExtResource("abdomen")]
-
-[node name="NightViewAnchor" type="RemoteTransform2D" parent="."]
-
-[connection signal="visibility_changed" from="." to="." method="_sync_night_view_visibility"]
-[connection signal="visibility_changed" from="AbdomenPivot/Abdomen/Fill" to="." method="_sync_night_view_visibility"]

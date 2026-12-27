@@ -4,6 +4,7 @@ signal text_size_changed
 signal language_changed
 signal grid_visibility_changed
 signal dialogue_text_shake_changed
+signal quit_requested
 const PATH := "user://settings.cfg"
 @export var defaults: AppDefaults = preload("res://game/application/app_defaults.tres")
 @export var sounds: SoundCatalog = preload("res://game/application/audio/sound_catalog.tres")
@@ -245,6 +246,7 @@ func quit_game(exit_code: int = 0) -> void:
 	if quitting:
 		return
 	quitting = true
+	quit_requested.emit()
 	stop_audio()
 	# stop() queues a fade on the audio thread, then native cleanup runs on a frame.
 	# Cover an in-flight mix block and the following fade block using real time:

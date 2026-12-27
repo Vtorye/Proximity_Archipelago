@@ -1,20 +1,30 @@
 extends Node
-## Composites ant night colors and building lights during the night cycle.
+## Updates ant colors and building lights during the night cycle.
+
+signal ant_colors_changed(amount: float, body_color: Color)
 
 const LANTERN_SCENE := preload("res://graphics/evening/lantern_glow.tscn")
 
-## Sheen on ant heads and thoraxes. Alpha controls its opacity at full night.
-@export var ant_body_sheen := Color(0.72, 1.0, 0.65, 0.62)
+@export_group("Ant Night Color", "ant_body_night_")
+## Hue of the ant body at full night, measured around the color wheel.
+@export_range(0.0, 1.0, 0.001) var ant_body_night_hue := 0.29761667
+## Saturation of the ant body at full night.
+@export_range(0.0, 1.0, 0.01) var ant_body_night_saturation := 0.25
+## Brightness of the ant body at full night.
+@export_range(0.0, 1.0, 0.01) var ant_body_night_brightness := 0.4
+
+@export_group("Building Lights")
 ## Distance the building glow extends beyond the artwork's largest half-size.
 @export_range(1.0, 64.0, 0.5, "suffix:px") var building_margin := 19.0
 @export var building_color := Color(1.0, 0.87, 0.65, 0.64)
 
+var ant_body_night_color: Color:
+	get:
+		return Color.from_hsv(ant_body_night_hue, ant_body_night_saturation, ant_body_night_brightness)
+
 var _night_amount := 0.0
 var _material: ShaderMaterial
-@onready var _ant_emission: Node2D = $AntEmissionLayer/AntBodies
-
-func _ready() -> void:
-	_ant_emission.modulate.a = _night_amount
+@onready var _ant_artwork: Node2D = $AntArtworkLayer/Ants
 
 func configure(population: ColonyPopulation, registry: BuildingRegistry) -> void:
 	population.spawned.connect(_add_ant)
@@ -26,15 +36,16 @@ func configure(population: ColonyPopulation, registry: BuildingRegistry) -> void
 
 func set_night_amount(amount: float) -> void:
 	_night_amount = amount
-	if _ant_emission != null:
-		_ant_emission.modulate.a = amount
+	ant_colors_changed.emit(amount, ant_body_night_color)
 	if _material != null:
 		_material.set_shader_parameter(&"night_amount", amount)
 
 func _add_ant(ant: AntAgent) -> void:
 	var visual := AntVisual.find_for(ant)
 	if visual != null:
-		visual.attach_night_view(_ant_emission, ant_body_sheen)
+		visual.mount_artwork(_ant_artwork)
+		ant_colors_changed.connect(visual.set_night_colors)
+		visual.set_night_colors(_night_amount, ant_body_night_color)
 
 func _add_building(building: Building) -> void:
 	var sprite := BuildingVisual.find_for(building)

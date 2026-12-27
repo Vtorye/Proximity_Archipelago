@@ -29,6 +29,7 @@ func run(test: Node) -> void:
 	await test.get_tree().process_frame
 	world = _world(test)
 	world.match_controller.reset_countdown(143.0)
+	world.day_night_cycle.restore_time(100.25)
 	var snapshot := SessionSave.capture(world)
 	var available := world.build_controller.options
 	var stock := world.inventory.capture_stock()
@@ -36,6 +37,15 @@ func run(test: Node) -> void:
 	test.expect(SessionSave.is_valid_snapshot(snapshot, world), "a valid live snapshot passes the public preflight")
 	test.expect(SessionSave.write(world, "user://voyage-isolation.save") == OK, "valid save isolation fixture writes successfully")
 	test.expect(world.build_controller.options == available and world.inventory.capture_stock() == stock and world.population.agents() == residents, "validation and saving leave available options, stock and residents unchanged")
+	var saved := SessionSave.read("user://voyage-isolation.save")
+	var restored := _world(test)
+	test.expect(SessionSave.apply(restored, saved) and is_equal_approx(restored.day_night_cycle.capture_time(), 100.25)
+		and is_equal_approx(restored.day_night_cycle.night_amount, world.day_night_cycle.night_amount),
+		"loading restores the exact evening position and its lighting immediately")
+	saved.erase("day_cycle_time")
+	test.expect(SessionSave.apply(restored, saved) and is_zero_approx(restored.day_night_cycle.capture_time())
+		and is_zero_approx(restored.day_night_cycle.night_amount), "legacy snapshots start in daylight")
+	restored.free()
 	_test_malformed_snapshots(test, snapshot)
 	var orphan := world.population.agents()[0]
 	var home := orphan.home
@@ -100,6 +110,7 @@ func _test_malformed_snapshots(test: Node, snapshot: Dictionary) -> void:
 		"voyage offer": func(bad: Dictionary): bad.voyage.offers = ["bad"],
 		"canteen state": func(bad: Dictionary): bad.buildings[1].food_order = {"max": []},
 		"lifetime value": func(bad: Dictionary): bad.buildings[0].lifetime_remaining = NAN,
+		"day cycle time": func(bad: Dictionary): bad.day_cycle_time = NAN,
 	}
 	for label in cases:
 		var bad := snapshot.duplicate(true)

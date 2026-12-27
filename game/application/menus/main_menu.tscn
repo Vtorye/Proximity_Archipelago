@@ -9,6 +9,7 @@
 
 [ext_resource type="Script" path="res://game/ui/components/ui_text_binding.gd" id="ui_text_binding"]
 [ext_resource type="Script" uid="uid://be1grw07dbeiw" path="res://game/application/menus/main_menu.gd" id="script"]
+[ext_resource type="PackedScene" path="res://graphics/evening/day_night_lighting.tscn" id="lighting"]
 [ext_resource type="Texture2D" path="res://visual_novel/portraits/queen/main_menu_queen.png" id="queen"]
 
 [ext_resource type="StyleBox" path="res://graphics/ui/theme/dialog_panel.tres" id="dialog"]
@@ -77,7 +78,10 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 zoom = Vector2(2, 2)
 
+[node name="DayNightLighting" parent="Backdrop" instance=ExtResource("lighting")]
+
 [node name="Interface" type="CanvasLayer" parent="."]
+layer = 5
 
 [node name="MenuContent" type="Control" parent="Interface"]
 layout_mode = 3

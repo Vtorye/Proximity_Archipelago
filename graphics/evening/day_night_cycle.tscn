@@ -33,7 +33,6 @@ _data = {
 }
 
 [node name="DayNightCycle" type="Node"]
-process_mode = 1
 script = ExtResource("1_cycle")
 
 [node name="Timeline" type="AnimationPlayer" parent="."]

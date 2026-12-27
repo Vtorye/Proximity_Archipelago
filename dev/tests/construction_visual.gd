@@ -359,11 +359,17 @@ func _check_tutorial_and_backdrop() -> void:
 	var tiles := match_world.map.tile_map_data
 	var save_path: String = Router._current._save_path
 	var saved_bytes := FileAccess.get_file_as_bytes(save_path)
+	match_world.day_night_cycle.restore_time(100.25)
+	var evening := match_world.day_night_cycle.night_amount
 	Router.goto(&"main_menu")
 	await frames(35)
 	backdrop = Router._current.get_node_or_null("%Backdrop/World") as World
 	expect(backdrop != null and backdrop.chapter_rules == chapter_rules and backdrop.map.tile_map_data == tiles,
 		"returning to the menu shows the map just played")
+	var grade: ColorRect = Router._current.get_node("%Backdrop/DayNightLighting/GradeLayer/ColorGrade")
+	expect(backdrop != null and is_equal_approx(backdrop.day_night_cycle.capture_time(), 100.25)
+		and evening > 0.0 and is_equal_approx(grade.self_modulate.a, evening),
+		"the animated menu backdrop keeps the evening lighting of the last played island")
 	expect(FileAccess.get_file_as_bytes(save_path) == saved_bytes, "the background keeps the player's save untouched")
 
 

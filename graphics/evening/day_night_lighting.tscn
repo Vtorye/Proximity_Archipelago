@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://graphics/evening/day_night_lighting.gd" id="lighting"]
+[ext_resource type="PackedScene" path="res://graphics/evening/evening_atmosphere.tscn" id="atmosphere"]
+[ext_resource type="PackedScene" path="res://graphics/evening/night_lanterns.tscn" id="lanterns"]
+[ext_resource type="PackedScene" path="res://graphics/evening/evening_grade.tscn" id="grade"]
+
+[node name="DayNightLighting" type="Node2D"]
+script = ExtResource("lighting")
+
+[node name="EveningAtmosphere" parent="." instance=ExtResource("atmosphere")]
+
+[node name="NightLanterns" parent="." instance=ExtResource("lanterns")]
+
+[node name="GradeLayer" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="ColorGrade" parent="GradeLayer" instance=ExtResource("grade")]

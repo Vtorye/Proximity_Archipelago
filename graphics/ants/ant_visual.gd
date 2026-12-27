@@ -2,7 +2,6 @@ class_name AntVisual
 extends Node2D
 ## Poses the unit and draws status indicators from the current simulation state.
 const FloatingFeedback := preload("res://game/economy/stock/feedback/stock_transfer.gd")
-const BODY_SCENE := preload("res://graphics/ants/ant_body.tscn")
 
 @export var ant: AntAgent
 @export var sprite: Node2D
@@ -20,7 +19,10 @@ const BODY_SCENE := preload("res://graphics/ants/ant_body.tscn")
 
 var elapsed := 0.0
 var _next_no_work_feedback := 0.0
-@onready var _body: AntBody = $Body
+@onready var _artwork: Node2D = $CanvasAnchor/Artwork
+@onready var _body: AntBody = $CanvasAnchor/Artwork/Body
+@onready var _indicators: Node2D = $CanvasAnchor/Artwork/Indicators
+@onready var _canvas_anchor: RemoteTransform2D = $CanvasAnchor
 
 static func find_for(agent: AntAgent) -> AntVisual:
 	for node in agent.find_children("*", "Node2D", true, false):
@@ -29,15 +31,25 @@ static func find_for(agent: AntAgent) -> AntVisual:
 			return visual
 	return null
 
-func attach_night_view(host: Node2D, sheen: Color) -> void:
-	_body.attach_night_view(host, BODY_SCENE, sheen)
+## Mount the existing artwork in the canvas above the map grade.
+func mount_artwork(host: Node2D) -> void:
+	if _artwork.get_parent() != _canvas_anchor:
+		return
+	_artwork.reparent(host)
+	_canvas_anchor.remote_path = _canvas_anchor.get_path_to(_artwork)
+	visibility_changed.connect(_sync_artwork_visibility)
+	tree_exiting.connect(_artwork.queue_free, CONNECT_ONE_SHOT)
+	_sync_artwork_visibility()
+
+func set_night_colors(amount: float, body_color: Color) -> void:
+	_body.set_night_colors(amount, body_color)
 
 func _ready() -> void:
 	if ant == null:
 		return
 	ant.simulation_advanced.connect(_advance)
 	ant.status_changed.connect(_on_status_changed)
-	ant.health_changed.connect(queue_redraw)
+	ant.health_changed.connect(_indicators.queue_redraw)
 	ant.state_restored.connect(_refresh)
 	_refresh()
 
@@ -64,7 +76,11 @@ func _refresh() -> void:
 			AntAgent.Role.WARRIOR: abdomen = ColonyStyle.color(&"warrior_abdomen")
 			AntAgent.Role.CARRIER: abdomen = ColonyStyle.color(&"carrier_abdomen")
 		_body.set_pose(forward, leg_phase, abdomen)
-	queue_redraw()
+	_indicators.queue_redraw()
+
+func _sync_artwork_visibility() -> void:
+	if is_instance_valid(_artwork):
+		_artwork.visible = is_visible_in_tree()
 
 func _show_no_work_feedback() -> void:
 	if elapsed < _next_no_work_feedback or no_work_origin == null or no_work_feedback == null or no_work_icon == null:
@@ -74,14 +90,14 @@ func _show_no_work_feedback() -> void:
 	indicator.play_icon(no_work_icon)
 	_next_no_work_feedback = elapsed + no_work_interval
 
-func _draw() -> void:
+func _draw_indicators() -> void:
 	if ant == null or ant.status in [AntAgent.Status.HOME, AntAgent.Status.DEAD]:
 		return
 	if ant.transport.carrying:
-		draw_rect(cargo_marker, ColonyStyle.color(&"carried_goods"))
+		_indicators.draw_rect(cargo_marker, ColonyStyle.color(&"carried_goods"))
 	if ant.health < ant.max_health:
-		draw_rect(health_bar, ColonyStyle.color(&"ant_bar_background"))
-		draw_rect(Rect2(health_bar.position, Vector2(health_bar.size.x * ant.health / ant.max_health, health_bar.size.y)), ColonyStyle.color(&"health_fill"))
+		_indicators.draw_rect(health_bar, ColonyStyle.color(&"ant_bar_background"))
+		_indicators.draw_rect(Rect2(health_bar.position, Vector2(health_bar.size.x * ant.health / ant.max_health, health_bar.size.y)), ColonyStyle.color(&"health_fill"))
 	if ant.needs.fraction() < satiety_bar_threshold:
-		draw_rect(satiety_bar, ColonyStyle.color(&"ant_bar_background"))
-		draw_rect(Rect2(satiety_bar.position, Vector2(satiety_bar.size.x * ant.needs.fraction(), satiety_bar.size.y)), ColonyStyle.color(&"satiety_fill"))
+		_indicators.draw_rect(satiety_bar, ColonyStyle.color(&"ant_bar_background"))
+		_indicators.draw_rect(Rect2(satiety_bar.position, Vector2(satiety_bar.size.x * ant.needs.fraction(), satiety_bar.size.y)), ColonyStyle.color(&"satiety_fill"))

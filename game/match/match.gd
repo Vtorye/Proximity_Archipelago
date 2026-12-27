@@ -22,11 +22,9 @@ const NEST_POPUP := preload("res://game/colony/nests/ui/nest_menu.tscn")
 const FIRST_ISLAND := preload("res://visual_novel/chapters/first/first_island.tscn")
 const ZERO_ISLAND := preload("res://visual_novel/chapters/zero/zero_island.tscn")
 const HONOUR_ISLAND := preload("res://visual_novel/chapters/honour/honour_island.tscn")
-const AirborneParticles := preload("res://graphics/evening/airborne_particles.gd")
-const NightLanterns := preload("res://graphics/evening/night_lanterns.gd")
+const DayNightLighting := preload("res://graphics/evening/day_night_lighting.gd")
 
-@onready var _evening_atmosphere: AirborneParticles = $EveningAtmosphere
-@onready var _night_lanterns: NightLanterns = $NightLanterns
+@onready var _day_night_lighting: DayNightLighting = $DayNightLighting
 
 var nest_popup: NestMenu
 var _construction: ConstructionMenu
@@ -47,6 +45,7 @@ func can_enter(next_payload: Variant) -> bool:
 	return not next_payload is Dictionary or not next_payload.has("snapshot") or SessionSave.is_valid_snapshot(next_payload.snapshot)
 
 func _ready() -> void:
+	AppSettings.quit_requested.connect(_remember_played)
 	_tutorial_start = payload is Dictionary and payload.get("tutorial", false) == true
 	var snapshot: Dictionary = payload.get("snapshot", {}) if payload is Dictionary else {}
 	# The validated snapshot owns its map and mode. Outer shell fields only select
@@ -116,7 +115,6 @@ func _ready() -> void:
 	world.match_controller.completed.connect(_on_completed)
 	var map_bounds := world.map_bounds()
 	camera.bounds = map_bounds
-	_evening_atmosphere.configure(map_bounds)
 	camera.position = camera.bounds.get_center() + initial_camera_offset
 	if chapter == prologue:
 		camera.set_level((world.chapter_rules as HonourPrologueRules).initial_zoom_level)
@@ -140,7 +138,7 @@ func _ready() -> void:
 		if payload is Dictionary and payload.has("journey"): world.voyage.apply(payload.journey)
 	if payload is Dictionary and payload.has("snapshot"):
 		_snapshot_applied = SessionSave.apply(world, payload.snapshot)
-	_night_lanterns.configure(world.population, world.registry)
+	_day_night_lighting.configure(world)
 	campaign_panel.configure(world)
 	campaign_panel.save_requested.connect(save_game)
 	campaign_panel.travel_requested.connect(_travel)
@@ -217,14 +215,15 @@ func on_blur() -> void:
 	story.finish()
 	Engine.time_scale = 1.0
 	_close_nest_popup()
-	if _active:
-		_remember_played()
+	_remember_played()
 	_active = false
 	if world != null:
 		world.stop()
 	selection.clear()
 
 func _remember_played() -> void:
+	if not _active:
+		return
 	var error := SessionSave.remember_played(world)
 	if error != OK:
 		push_warning("Could not remember the last played island: %s" % error_string(error))

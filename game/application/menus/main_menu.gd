@@ -1,9 +1,12 @@
 extends Screen
 
+const DayNightLighting := preload("res://graphics/evening/day_night_lighting.gd")
+
 var _delete_path := ""
 var controls: Dictionary[StringName, Button] = {}
 @onready var _backdrop: Node2D = %Backdrop
 @onready var _backdrop_camera: Camera2D = %BackdropCamera
+@onready var _day_night_lighting: DayNightLighting = $Backdrop/DayNightLighting
 
 func _ready() -> void:
 	_start_backdrop()
@@ -53,6 +56,8 @@ func _start_backdrop() -> void:
 		_mount_backdrop(world)
 	_backdrop_camera.position = world.map_bounds().get_center()
 	_backdrop_camera.make_current()
+	world.day_night_cycle.process_mode = Node.PROCESS_MODE_DISABLED
+	_day_night_lighting.configure(world)
 	world.start()
 
 func _mount_backdrop(world: World) -> void:
