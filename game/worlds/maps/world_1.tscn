@@ -217,9 +217,10 @@ tile_map_data = PackedByteArray("AAAAAAAAAwADAAAAAAABAAAAAwADAAAAAAACAAAAAwADAAA
 tile_set = SubResource("TileSet_wici0")
 script = ExtResource("terrain_map")
 
-[node name="TerrainSurface" parent="Map" unique_id=836431269 node_paths=PackedStringArray("map") instance=ExtResource("terrain_surface")]
+[node name="TerrainSurface" parent="Map" unique_id=836431269 node_paths=PackedStringArray("map", "building_registry") instance=ExtResource("terrain_surface")]
 scale = Vector2(16, 16)
 map = NodePath("..")
+building_registry = NodePath("../../BuildingRegistry")
 
 [node name="Home" parent="." unique_id=21046194 instance=ExtResource("nest")]
 position = Vector2(392, 408)

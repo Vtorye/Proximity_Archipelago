@@ -2,6 +2,7 @@ class_name AntVisual
 extends Node2D
 ## Poses the unit and draws status indicators from the current simulation state.
 const FloatingFeedback := preload("res://game/economy/stock/feedback/stock_transfer.gd")
+const BODY_SCENE := preload("res://graphics/ants/ant_body.tscn")
 
 @export var ant: AntAgent
 @export var sprite: Node2D
@@ -20,6 +21,16 @@ const FloatingFeedback := preload("res://game/economy/stock/feedback/stock_trans
 var elapsed := 0.0
 var _next_no_work_feedback := 0.0
 @onready var _body: AntBody = $Body
+
+static func find_for(agent: AntAgent) -> AntVisual:
+	for node in agent.find_children("*", "Node2D", true, false):
+		var visual := node as AntVisual
+		if visual != null and visual.ant == agent:
+			return visual
+	return null
+
+func attach_night_view(host: Node2D, sheen: Color) -> void:
+	_body.attach_night_view(host, BODY_SCENE, sheen)
 
 func _ready() -> void:
 	if ant == null:

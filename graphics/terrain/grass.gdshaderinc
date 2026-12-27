@@ -127,7 +127,7 @@ vec3 region_color(vec3 colors[4], vec4 members_mask, vec4 weights, vec2 f, mat2 
 	// gradient of the difference without another texture lookup.
 	vec4 first = vec4(0.0), second = vec4(0.0);
 	vec3 a = vec3(0.0), b = vec3(0.0);
-	float top = 0.0, next_weight = 0.0, third = 0.0;
+	float top = 0.0, next_weight = 0.0;
 	vec4 remaining = members_mask;
 	for (int i = 0; i < 4; i++) {
 		if (remaining[i] == 0.0) continue;
@@ -138,22 +138,17 @@ vec3 region_color(vec3 colors[4], vec4 members_mask, vec4 weights, vec2 f, mat2 
 		remaining -= members;
 		float w = dot(members, weights);
 		if (w > top || (w == top && before_rgb(colors[i], a))) {
-			third = next_weight;
 			next_weight = top; second = first; b = a;
 			top = w; first = members; a = colors[i];
 		} else if (w > next_weight || (w == next_weight && before_rgb(colors[i], b))) {
-			third = next_weight;
 			next_weight = w; second = members; b = colors[i];
-		} else {
-			third = max(third, w);
 		}
 	}
 	if (next_weight == 0.0) return a;
 	float d = outline_distance(top - next_weight, weight_gradient(first - second, f), jacobian);
 	if (d >= 0.5 * outline_width + aa) return a;
-	float junction = smoothstep(0.0, next_weight, next_weight - third);
 	vec3 color = mix(b, a, smoothstep(-aa, aa, d));
-	return mix(color, ink, outline_coverage(d, aa) * strength * junction);
+	return mix(color, ink, outline_coverage(d, aa) * strength);
 }
 
 vec3 turf_color(vec4 tints[4], vec4 cover, vec4 weights, vec2 f, mat2 jacobian, float aa, float inner) {

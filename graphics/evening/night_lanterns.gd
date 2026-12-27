@@ -1,18 +1,20 @@
 extends Node
-## Attaches scene-authored lights to the visible ants and buildings in this match.
+## Composites ant night colors and building lights during the night cycle.
 
 const LANTERN_SCENE := preload("res://graphics/evening/lantern_glow.tscn")
-const LANTERN_ANCHOR := preload("res://graphics/evening/lantern_anchor.tscn")
 
-@export_range(1.0, 64.0, 0.5, "suffix:px") var ant_radius := 13.0
+## Sheen on ant heads and thoraxes. Alpha controls its opacity at full night.
+@export var ant_body_sheen := Color(0.72, 1.0, 0.65, 0.62)
 ## Distance the building glow extends beyond the artwork's largest half-size.
 @export_range(1.0, 64.0, 0.5, "suffix:px") var building_margin := 19.0
-@export var ant_color := Color(1.0, 0.73, 0.32, 0.54)
 @export var building_color := Color(1.0, 0.87, 0.65, 0.64)
 
 var _night_amount := 0.0
 var _material: ShaderMaterial
-@onready var _ant_lantern_layer: CanvasLayer = $AntLanternLayer
+@onready var _ant_emission: Node2D = $AntEmissionLayer/AntBodies
+
+func _ready() -> void:
+	_ant_emission.modulate.a = _night_amount
 
 func configure(population: ColonyPopulation, registry: BuildingRegistry) -> void:
 	population.spawned.connect(_add_ant)
@@ -24,24 +26,15 @@ func configure(population: ColonyPopulation, registry: BuildingRegistry) -> void
 
 func set_night_amount(amount: float) -> void:
 	_night_amount = amount
+	if _ant_emission != null:
+		_ant_emission.modulate.a = amount
 	if _material != null:
 		_material.set_shader_parameter(&"night_amount", amount)
 
 func _add_ant(ant: AntAgent) -> void:
-	# The camera-following canvas draws after the night filter to preserve the warm light.
-	var lantern := _attach_lantern(_ant_lantern_layer, ant_color)
-	_fit_lantern(lantern, ant.global_position, ant_radius)
-	var anchor := LANTERN_ANCHOR.instantiate() as RemoteTransform2D
-	ant.add_child(anchor)
-	anchor.remote_path = anchor.get_path_to(lantern)
-	ant.status_changed.connect(func(_status: AntAgent.Status): _update_ant_visibility(ant, lantern))
-	ant.visibility_changed.connect(_update_ant_visibility.bind(ant, lantern))
-	ant.tree_exiting.connect(lantern.queue_free, CONNECT_ONE_SHOT)
-	_update_ant_visibility(ant, lantern)
-
-func _update_ant_visibility(ant: AntAgent, lantern: MeshInstance2D) -> void:
-	if is_instance_valid(lantern):
-		lantern.visible = ant.is_visible_in_tree() and ant.status != AntAgent.Status.HOME and ant.status != AntAgent.Status.DEAD
+	var visual := AntVisual.find_for(ant)
+	if visual != null:
+		visual.attach_night_view(_ant_emission, ant_body_sheen)
 
 func _add_building(building: Building) -> void:
 	var sprite := BuildingVisual.find_for(building)

@@ -5,6 +5,9 @@
 [node name="NightLanterns" type="Node"]
 script = ExtResource("1_lanterns")
 
-[node name="AntLanternLayer" type="CanvasLayer" parent="."]
+[node name="AntEmissionLayer" type="CanvasLayer" parent="."]
 layer = 2
 follow_viewport_enabled = true
+
+[node name="AntBodies" type="Node2D" parent="AntEmissionLayer"]
+modulate = Color(1, 1, 1, 0)

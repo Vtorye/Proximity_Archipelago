@@ -1,6 +1,16 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://graphics/ants/ant_body.gd" id="body"]
+[ext_resource type="PackedScene" path="res://graphics/ants/ant_abdomen.tscn" id="abdomen"]
 
 [node name="AntBody" type="Node2D"]
 script = ExtResource("body")
+
+[node name="AbdomenPivot" type="Node2D" parent="."]
+
+[node name="Abdomen" parent="AbdomenPivot" instance=ExtResource("abdomen")]
+
+[node name="NightViewAnchor" type="RemoteTransform2D" parent="."]
+
+[connection signal="visibility_changed" from="." to="." method="_sync_night_view_visibility"]
+[connection signal="visibility_changed" from="AbdomenPivot/Abdomen/Fill" to="." method="_sync_night_view_visibility"]
