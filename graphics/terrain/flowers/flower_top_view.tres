@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="FlowerAppearance" format=3]
+
+[ext_resource type="Script" path="res://graphics/terrain/flowers/flower_appearance.gd" id="1_appearance"]
+
+[resource]
+resource_local_to_scene = true
+script = ExtResource("1_appearance")

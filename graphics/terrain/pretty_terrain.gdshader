@@ -45,11 +45,10 @@ uniform bool mountains_do_discard_outside_region;
 uniform float mountains_discard_outside_region_margin : hint_range(0.0, 0.5, 0.05) = 0.1;
 
 uniform bool draw_coast = true;
+/** Offset in reference UVs. On tile maps, 0.003 shifts the shadow by 0.15 cells. */
 uniform vec2 coast_offset = vec2(0.003);
 uniform vec3 coast_color : source_color;
-
-//uniform vec2 shadow_offset = vec2(-0.015, -0.02);
-//uniform vec3 shadow_color : source_color = vec3(0.0);
+uniform vec3 coast_shadow_color : source_color = vec3(0.22, 0.28, 0.39);
 
 uniform vec3 waveline_color : source_color;
 uniform float waveline_wave_scale = 33.0;
@@ -72,30 +71,6 @@ vec4 sample_mask(vec2 uv) {
 	return texture(world_curr_col, uv);
 }
 
-vec4 sample_soil_color(vec4 colors[4], vec4 weights) {
-	if (all(equal(colors[0], colors[1])) && all(equal(colors[0], colors[2])) &&
-			all(equal(colors[0], colors[3]))) {
-		return colors[0];
-	}
-	float strongest = land_types_cutoff;
-	vec4 soil_color = vec4(0.0);
-	for (int i = 0; i < 4; i++) {
-		if (colors[i].a == 0.0) {
-			continue;
-		}
-		float coverage = 0.0;
-		for (int j = 0; j < 4; j++) {
-			if (all(equal(colors[i], colors[j]))) {
-				coverage += weights[j];
-			}
-		}
-		if (coverage > strongest) {
-			strongest = coverage;
-			soil_color = colors[i];
-		}
-	}
-	return soil_color;
-}
 
 vec2 get_aspect_correct_uv(vec2 uv) {
 	vec2 size = vec2(textureSize(world_curr_col, 0));
@@ -116,126 +91,128 @@ float hash12(vec2 p) {
 
 #include "grass.gdshaderinc"
 
-vec3 terrain_color(vec3 curr_col, vec2 uv, vec4 soil_color) {
-	vec3 col = curr_col.r > land_types_cutoff ? dirt_color : grass_color;
-	if (tile_mask && curr_col.b <= land_types_cutoff) {
-		col = mix(col, soil_color.rgb, soil_color.a);
-	}
-	
-	if (curr_col.b > land_types_cutoff) { // mountains
-		
-		// arbitrary constants that keep the different random rolls independent of each other
-		const vec2 peak_x_salt = vec2(13.5, 71.3);
-		const vec2 peak_y_salt = vec2(39.1, 5.7);
-		const vec2 height_salt = vec2(3.3, 9.9);
-		
-		col = mountains_color;
+vec3 mountain_color(vec2 uv) {
+	// arbitrary constants that keep the different random rolls independent of each other
+	const vec2 peak_x_salt = vec2(13.5, 71.3);
+	const vec2 peak_y_salt = vec2(39.1, 5.7);
+	const vec2 height_salt = vec2(3.3, 9.9);
 
-		float adjusted_mountain_size = mountain_size * scale_change;
-		vec2 grid_pos = uv / adjusted_mountain_size;
-		vec2 cell_id = floor(grid_pos);
+	vec3 col = mountains_color;
 
-		// check the 3x3 neighbourhood to let neighbouring mountains overlap
-		for (int row = -1; row <= 1; row++) {
-			for (int column = -1; column <= 1; column++) {
-				vec2 neighbor_cell = cell_id + vec2(float(column), float(row));
+	float adjusted_mountain_size = mountain_size * scale_change;
+	vec2 grid_pos = uv / adjusted_mountain_size;
+	vec2 cell_id = floor(grid_pos);
 
-				if (hash12(neighbor_cell) > mountain_density) {
-					continue; // randomly discard this mountain
+	// check the 3x3 neighbourhood to let neighbouring mountains overlap
+	for (int row = -1; row <= 1; row++) {
+		for (int column = -1; column <= 1; column++) {
+			vec2 neighbor_cell = cell_id + vec2(float(column), float(row));
+
+			if (hash12(neighbor_cell) > mountain_density) {
+				continue; // randomly discard this mountain
+			}
+
+			// random peak position within the cell
+			vec2 peak_pos = vec2(
+				mix(mountain_peak_x_range.x, mountain_peak_x_range.y, hash12(neighbor_cell + peak_x_salt)),
+				mix(mountain_peak_y_range.x, mountain_peak_y_range.y, hash12(neighbor_cell + peak_y_salt))
+			);
+
+			// discard the mountain if corners fall outside the mountain region
+			if (mountains_do_discard_outside_region) {
+				float m = mountains_discard_outside_region_margin;
+				vec2 down_left_corner_uv = (neighbor_cell + peak_pos + vec2(-0.5 + m, 1.0 - m)) * adjusted_mountain_size;
+				vec2 down_right_corner_uv = (neighbor_cell + peak_pos + vec2(0.5 - m, 1.0 - m)) * adjusted_mountain_size;
+				vec2 up_left_corner_uv = (neighbor_cell + peak_pos + vec2(-0.5 + m, m)) * adjusted_mountain_size;
+				vec2 up_right_corner_uv = (neighbor_cell + peak_pos + vec2(0.5 - m, m)) * adjusted_mountain_size;
+				if (
+						sample_mask(down_left_corner_uv).b <= land_types_cutoff ||
+						sample_mask(down_right_corner_uv).b <= land_types_cutoff ||
+						sample_mask(up_left_corner_uv).b <= land_types_cutoff ||
+						sample_mask(up_right_corner_uv).b <= land_types_cutoff
+						) {
+					continue;
 				}
+			}
 
-				// random peak position within the cell
-				vec2 peak_pos = vec2(
-					mix(mountain_peak_x_range.x, mountain_peak_x_range.y, hash12(neighbor_cell + peak_x_salt)),
-					mix(mountain_peak_y_range.x, mountain_peak_y_range.y, hash12(neighbor_cell + peak_y_salt))
-				);
+			// fragment position within the cell, relative to the peak
+			vec2 peak_local_pos = grid_pos - neighbor_cell - peak_pos;
 
-				// discard the mountain if corners fall outside the mountain region
-				if (mountains_do_discard_outside_region) {
-					float m = mountains_discard_outside_region_margin;
-					vec2 down_left_corner_uv = (neighbor_cell + peak_pos + vec2(-0.5 + m, 1.0 - m)) * adjusted_mountain_size;
-					vec2 down_right_corner_uv = (neighbor_cell + peak_pos + vec2(0.5 - m, 1.0 - m)) * adjusted_mountain_size;
-					vec2 up_left_corner_uv = (neighbor_cell + peak_pos + vec2(-0.5 + m, m)) * adjusted_mountain_size;
-					vec2 up_right_corner_uv = (neighbor_cell + peak_pos + vec2(0.5 - m, m)) * adjusted_mountain_size;
-					if (
-							sample_mask(down_left_corner_uv).b <= land_types_cutoff ||
-							sample_mask(down_right_corner_uv).b <= land_types_cutoff ||
-							sample_mask(up_left_corner_uv).b <= land_types_cutoff ||
-							sample_mask(up_right_corner_uv).b <= land_types_cutoff
-							) {
-						continue;
-					}
-				}
+			float height_scale = 1.0 + (hash12(neighbor_cell + height_salt) * 2.0 - 1.0) * mountain_height_variation;
+			// Mirror the original noise beyond its unit square on larger maps.
+			vec2 noise_uv = tile_mask ? 1.0 - abs(mod(uv, 2.0) - 1.0) : uv;
+			float hight = texture(mountains_noise, noise_uv).x * 2. * height_scale;
+			float mountain_hight = hight / 2. - pow(peak_local_pos.x, 2.) * 2. * hight;
 
-				// fragment position within the cell, relative to the peak
-				vec2 peak_local_pos = grid_pos - neighbor_cell - peak_pos;
-
-				float height_scale = 1.0 + (hash12(neighbor_cell + height_salt) * 2.0 - 1.0) * mountain_height_variation;
-				// Mirror the original noise beyond its unit square on larger maps.
-				vec2 noise_uv = tile_mask ? 1.0 - abs(mod(uv, 2.0) - 1.0) : uv;
-				float hight = texture(mountains_noise, noise_uv).x * 2. * height_scale;
-				float mountain_hight = hight / 2. - pow(peak_local_pos.x, 2.) * 2. * hight;
-
-				float gradient_value = 1. - peak_local_pos.y; // 1 at the cell bottom, 0 at the cell top
-				if (gradient_value >= 0. && gradient_value < mountain_hight) {
-					col = mix(mountains_color, mountain_pieck_color, gradient_value);
-				}
+			float gradient_value = 1. - peak_local_pos.y; // 1 at the cell bottom, 0 at the cell top
+			if (gradient_value >= 0. && gradient_value < mountain_hight) {
+				col = mix(mountains_color, mountain_pieck_color, gradient_value);
 			}
 		}
 	}
 	return col;
 }
 
-vec3 tile_land(vec2 uv, vec3 base, vec2 p, float pixel) {
-	vec2 texel = p - patch_origin - 0.5;
-	ivec2 cell = ivec2(floor(texel));
-	vec2 f = fract(texel);
+// A single signed distance controls both material selection and the stroke.
+// Missing or artist-drawn tiles have zero weight on both sides.
+float region_distance(vec4 inside, vec4 valid, vec2 f, vec4 weights, mat2 jacobian) {
+	if (dot(inside, weights) == 0.0) return -1.0;
+	if (dot(valid - inside, weights) == 0.0) return 1.0;
+	vec3 field = turf_field(inside, valid, f, weights);
+	return outline_distance(field.x, field.yz, jacobian);
+}
+
+vec3 blend_edge(vec3 outside, vec3 inside, vec3 ink, float d, float aa) {
+	float top = smoothstep(-aa, aa, d - 0.5 * outline_width);
+	float line = outline_coverage(d, aa);
+	return outside * (1.0 - top - line) + ink * line + inside * top;
+}
+
+vec3 tile_land(vec2 uv, ivec2 cell, vec2 f, mat2 jacobian, vec2 p, float pixel) {
 	vec4 weights = weights_at(f);
 	vec4 cover = cover_at(cell);
 	vec4 tints[4];
 	for (int i = 0; i < 4; i++) {
 		tints[i] = texelFetch(terrain_tint, cell + ivec2(i % 2, i / 2), 0);
 	}
-	if (all(equal(cover, vec4(0.0)))) {
-		return terrain_color(base, uv, sample_soil_color(tints, weights));
-	}
+	float aa = 0.6 * pixel;
+	float band = 0.5 * outline_width + aa;
 	if (all(equal(cover, vec4(1.0)))) {
-		return blades(turf_color(tints, cover, weights, f, p, pixel, 1.0), p, pixel);
+		return blades(turf_color(tints, cover, weights, f, jacobian, aa, 1.0), p, pixel);
 	}
 
-	vec4 valid;
-	vec3 open_blend = vec3(0.0);
+	vec4 land = vec4(0.0);
+	vec4 rock = vec4(0.0);
+	vec3 colors[4];
 	for (int i = 0; i < 4; i++) {
 		vec3 blend = texelFetch(world_curr_col, cell + ivec2(i % 2, i / 2), 0).rgb;
-		valid[i] = any(greaterThan(blend, vec3(0.0))) ? 1.0 : 0.0;
-		open_blend += blend * weights[i] * (1.0 - cover[i]);
+		if (any(greaterThan(blend, vec3(0.0)))) land[i] = 1.0;
+		if (blend.b > land_types_cutoff && cover[i] == 0.0) rock[i] = 1.0;
+		vec3 base = blend.r > land_types_cutoff ? dirt_color : grass_color;
+		colors[i] = mix(base, tints[i].rgb, tints[i].a);
 	}
-	vec4 open_weights = weights * (valid - cover);
-	float open_sum = dot(open_weights, vec4(1.0));
-	if (open_sum == 0.0) {
-		return blades(turf_color(tints, cover, weights, f, p, pixel, 1.0), p, pixel);
-	}
-	vec4 field = turf_field(cover, valid, f, weights);
-	float slope = length(field.yz);
-	vec2 outward = -field.yz / max(slope, 0.00001);
-	float d = field.x / max(slope, 0.00001);
-	bool directed = slope > 0.00001;
-	if (directed) d += teeth(p, outward, pixel) * field.w;
-	float facing = max(dot(outward, direction_degrees(turf_shadow_angle)), 0.0);
-	float side = directed ? turf_side_width * mix(0.34, 1.0, facing) : 0.0;
-	float shadow = directed ? turf_shadow_width : 0.0;
-	float aa = 0.6 * pixel;
+
+	// A shore next to atlas artwork alone has no ground to extend into the water.
+	if (dot(land, weights) == 0.0) discard;
+	float turf_d = region_distance(cover, land, f, weights, jacobian);
 	vec3 ground = vec3(0.0);
-	if (d < aa) {
-		ground = terrain_color(open_blend / open_sum, uv, sample_soil_color(tints, open_weights / open_sum));
-		float shade = 1.0 - smoothstep(side, side + shadow + aa, -d);
-		ground *= 1.0 - shade * min(shadow / pixel, 1.0) * turf_shadow * mix(0.5, 1.0, facing);
-		ground = mix(ground, turf_side_color, smoothstep(-side - aa, -side + aa, d) * min(side / pixel, 1.0));
-		if (d <= -aa) return ground;
+	if (turf_d < aa - 0.5 * outline_width) {
+		// Keep the rock cutoff and procedural peaks separate from the soil palette.
+		vec4 bare = land - cover;
+		vec4 soil = bare - rock;
+		float soil_d = region_distance(soil, bare, f, weights, jacobian);
+		vec3 stone = vec3(0.0);
+		if (soil_d < band) stone = mountain_color(uv);
+		if (soil_d > -band) {
+			ground = region_color(colors, soil, weights, f, jacobian, aa, soil_outline_color, 1.0);
+		}
+		ground = blend_edge(stone, ground, rock_outline_color, soil_d, aa);
+		if (turf_d <= -band) return ground;
 	}
-	float inner = smoothstep(aa, aa + pixel + side + shadow, d);
-	vec3 turf = turf_color(tints, cover, weights, f, p, pixel, inner);
-	return mix(ground, blades(turf, p, pixel), smoothstep(-aa, aa, d));
+
+	float inner = smoothstep(0.5 * outline_width, band, turf_d);
+	vec3 turf = turf_color(tints, cover, weights, f, jacobian, aa, inner);
+	return blend_edge(ground, blades(turf, p, pixel), outline_color, turf_d, aa);
 }
 
 vec4 waveline(float alpha) {
@@ -262,47 +239,69 @@ vec3 sea_color(vec3 base_color, vec2 screen_uv) {
 	return mix(mist, vec3(1.0), white_corner * cloud_white_corner_opacity);
 }
 
+float shore_distance(ivec2 cell, vec2 f, mat2 jacobian) {
+	vec4 shore;
+	for (int i = 0; i < 4; i++) {
+		shore[i] = texelFetch(world_curr_col, cell + ivec2(i % 2, i / 2), 0).a;
+	}
+	return outline_distance(dot(weights_at(f), shore) - alfa_cutoff, weight_gradient(shore, f), jacobian);
+}
+
+// The shore uses the same wave profile as inland boundaries. Water retains
+// its animated crests outside the outline, even at subpixel zoom levels.
+vec4 tile_surface(vec2 uv, vec2 p, vec2 texel, float pixel, float alpha) {
+	if (alpha <= waveline_cutoff) return vec4(0.0);
+	ivec2 cell = ivec2(floor(texel - 0.5));
+	mat2 jacobian;
+	vec2 f = outline_coords(fract(texel - 0.5), p, pixel, jacobian);
+	float aa = 0.6 * pixel;
+	float band = 0.5 * outline_width + aa;
+	float d = band;
+	if (draw_coast && alpha < 1.0) {
+		d = shore_distance(cell, f, jacobian);
+	} else if (alpha <= alfa_cutoff) {
+		return waveline(alpha);
+	}
+	vec3 land = vec3(0.0);
+	if (d > -band) land = tile_land(uv, cell, f, jacobian, p, pixel);
+	if (d >= band) return vec4(land, 1.0);
+	float top = smoothstep(-aa, aa, d - 0.5 * outline_width);
+	float line = outline_coverage(d, aa);
+
+	// Translate the complete silhouette, including its wave phase. Only the
+	// part beyond the original stroke is visible over the water.
+	vec2 offset = coast_offset * defoult_viewport_side;
+	vec2 source = texel - offset - 0.5;
+	mat2 shadow_jacobian;
+	vec2 shadow_f = outline_coords(fract(source), p - offset, pixel, shadow_jacobian);
+	float shadow_d = shore_distance(ivec2(floor(source)), shadow_f, shadow_jacobian);
+	float shadow = max(0.0, smoothstep(-aa, aa, shadow_d + 0.5 * outline_width) - top - line);
+	vec4 waves = waveline(alpha);
+	float foam = (1.0 - top - line - shadow) * waves.a;
+	float opacity = top + line + shadow + foam;
+	vec3 rgb = land * top + coast_color * line + coast_shadow_color * shadow + waves.rgb * foam;
+	return vec4(rgb / max(opacity, 0.00001), opacity);
+}
+
 vec4 terrain_surface(vec2 texture_uv) {
-	vec2 uv = get_aspect_correct_uv(texture_uv);
-	vec2 p = texture_uv * vec2(textureSize(world_curr_col, 0)) + patch_origin;
-	float pixel = max(fwidth(p).x, fwidth(p).y);
 	if (tile_mask) {
 		vec2 texel = texture_uv * vec2(textureSize(world_curr_col, 0));
+		vec2 p = texel + patch_origin;
+		float pixel = max(fwidth(p).x, fwidth(p).y);
 		vec4 cell = texelFetch(world_curr_col, ivec2(texel), 0);
-		// Opaque black reserves a cell for the TileMapLayer's own road or custom tile.
-		if (cell.a == 1.0 && dot(cell.rgb, vec3(1.0)) == 0.0) {
-			discard;
-		}
-		uv = p / defoult_viewport_side;
+		// Opaque black reserves an atlas tile for its own artwork.
+		if (cell.a == 1.0 && dot(cell.rgb, vec3(1.0)) == 0.0) discard;
+		return tile_surface(p / defoult_viewport_side, p, texel, pixel, texture(world_curr_col, texture_uv).a);
 	}
+
+	vec2 uv = get_aspect_correct_uv(texture_uv);
 	vec4 curr_col = sample_mask(uv);
-	vec4 res_col;
-
-	if (curr_col.a > alfa_cutoff) {
-		if (draw_coast && island_alpha(uv + coast_offset) < alfa_cutoff) {
-			res_col = vec4(coast_color, 1.0);
-		} else if (tile_mask) {
-			res_col = vec4(tile_land(uv, curr_col.rgb, p, pixel), 1.0);
-		} else {
-			res_col = vec4(terrain_color(curr_col.rgb, uv, vec4(0.0)), 1.0);
-		}
-	} else {
-		res_col.a = 0.0;
-		
-		vec4 wave_col = vec4(0.);
-		if (curr_col.a > waveline_cutoff) {
-			wave_col = waveline(curr_col.a); // wave line
-		}
-		
-		//if (island_alpha(uv + shadow_offset) > alfa_cutoff) { // shadow
-			//res_col = vec4(shadow_color, 1.);
-		//}
-		
-		res_col = wave_col;
-		
+	if (curr_col.a <= alfa_cutoff) {
+		return curr_col.a > waveline_cutoff ? waveline(curr_col.a) : vec4(0.0);
 	}
-
-	return res_col;
+	if (draw_coast && island_alpha(uv + coast_offset) < alfa_cutoff) return vec4(coast_color, 1.0);
+	if (curr_col.b > land_types_cutoff) return vec4(mountain_color(uv), 1.0);
+	return vec4(curr_col.r > land_types_cutoff ? dirt_color : grass_color, 1.0);
 }
 
 void fragment() {

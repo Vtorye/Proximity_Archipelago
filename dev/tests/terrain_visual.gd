@@ -137,9 +137,18 @@ func _run() -> void:
 
 func _check_rounded_soil() -> void:
 	var cell := ROUNDED_ROCK
+	var material := preload("res://graphics/terrain/terrain_surface_material.tres") as ShaderMaterial
+	var shadow: Color = material.get_shader_parameter(&"coast_shadow_color")
+	screen.hud.hide()
+	await RenderingServer.frame_post_draw
+	var overview := get_viewport().get_texture().get_image()
+	var fit := Vector2(overview.get_size()) / get_viewport().get_visible_rect().size
+	var left := Vector2i(cell_point(Vector2i(0, 5)) * fit)
+	var right := Vector2i(cell_point(Vector2i(17, 5)) * fit)
+	expect(_has_outline(overview, right, Vector2i(overview.get_width() - right.x, 0), shadow), "the right shore casts a shadow")
+	expect(not _has_outline(overview, left, Vector2i(-left.x, 0), shadow), "the left shore has no shadow")
 	screen.camera.set_level(3)
 	_focus(cell)
-	screen.hud.hide()
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
 	var scale := Vector2(image.get_size()) / get_viewport().get_visible_rect().size
@@ -153,9 +162,32 @@ func _check_rounded_soil() -> void:
 			corners_in_ground += 1
 	var rock := image.get_pixelv(Vector2i(center))
 	expect(rock.b > rock.r and corners_in_ground >= 3, "the rocky cell has a stone center and rounded corners at high zoom")
+	# Row 9 crosses uninterrupted strips of rock, dry soil, wet soil and sand.
+	var soil_ink: Color = material.get_shader_parameter(&"soil_outline_color")
+	var row := Vector2i(center + Vector2(0, tile_span.y))
+	var dx := Vector2i(roundi(tile_span.x), 0)
+	var dy := Vector2i(0, roundi(tile_span.y))
+	expect(_has_outline(image, row - dx * 2, dx, material.get_shader_parameter(&"rock_outline_color")), "rock has an outline against dry soil")
+	expect(not _has_outline(image, row, dx, soil_ink), "adjacent dry cells have no internal outline")
+	expect(_has_outline(image, row + dx, dx, soil_ink), "dry and wet soil have a shared outline")
+	expect(_has_outline(image, row + dx * 4, dx, soil_ink), "wet soil and sand have a shared outline")
+	expect(_has_outline(image, row, dy, material.get_shader_parameter(&"coast_color")), "the shore has an outline against the water")
+	expect(_has_outline(image, row, dy, shadow), "the lower shore retains a separate shadow below the outline")
 	await capture("03a-rounded-soil-closeup", 20)
 	screen.hud.show()
 	screen.camera.set_level(2)
+
+func _has_outline(image: Image, start: Vector2i, span: Vector2i, ink: Color) -> bool:
+	var bounds := Rect2i(Vector2i.ZERO, image.get_size())
+	var step := span.sign()
+	for i in range(absi(span.x) + absi(span.y)):
+		var point := start + step * i
+		if not bounds.has_point(point):
+			break
+		var color := image.get_pixelv(point)
+		if absi(color.r8 - ink.r8) <= 1 and absi(color.g8 - ink.g8) <= 1 and absi(color.b8 - ink.b8) <= 1:
+			return true
+	return false
 
 func _check_built_road(world: World, cell: Vector2i) -> void:
 	var menu := await _open_construction()
@@ -216,6 +248,11 @@ func _grass_walkthrough() -> void:
 	if benchmark:
 		await _measure("bay", Vector2.ZERO)
 	else:
+		var rules: IslandGenerationRules = screen.world.island_generation
+		var objects: Array[Node] = []
+		objects.assign(screen.world.placed_buildings())
+		TerrainPainter.populate(screen.world.map, objects, rules, rules.soil_seed)
+		await frames(3)
 		for level in [1, 2]:
 			screen.camera.set_level(level)
 			_focus(Vector2i(68, 43))
@@ -272,24 +309,49 @@ func _check_turf() -> void:
 	_focus(Vector2i(128, 40))
 	await frames(4)
 	var surface := map.get_node("TerrainSurface")
+	var first := get_viewport().get_texture().get_image()
+	await frames(24)
+	await RenderingServer.frame_post_draw
+	var moved := get_viewport().get_texture().get_image()
+	var size := first.get_size()
+	var field := Rect2i(0, size.y / 3, size.x, size.y / 3)
+	var edge := Rect2i(0, roundi(size.y * 0.75), size.x, size.y / 10)
+	var blades_enabled: bool = surface._patches[Vector2i.RIGHT].material.get_shader_parameter(&"draw_grass_blades")
+	var field_changed := first.get_region(field).get_data() != moved.get_region(field).get_data()
+	if blades_enabled:
+		expect(field_changed, "wind animates the turf while the camera is stationary")
+		_check_blade_paint(moved.get_region(field), map, surface._patches[Vector2i.RIGHT].material)
+	else:
+		expect(not field_changed, "turf stays still with blades disabled")
+		var plain := Image.create_empty(field.size.x, field.size.y, false, moved.get_format())
+		plain.fill(map.catalog.by_id(&"soil").surface_tint)
+		expect(moved.get_region(field).get_data() == plain.get_data(), "no blade outlines remain on the plain soil strip")
+	expect(first.get_region(edge).get_data() == moved.get_region(edge).get_data(), "wind does not displace the outline or the exposed ground")
+	_check_outline_width(moved, map, surface._patches[Vector2i.RIGHT].material)
 	for patch in surface._patches.values():
-		for key in [&"wind_amplitude", &"tooth_height", &"turf_side_width", &"turf_shadow_width"]:
+		for key in [&"wind_amplitude", &"edge_wave_height", &"outline_width"]:
 			patch.material.set_shader_parameter(key, 0.0)
 		patch.material.set_shader_parameter(&"draw_grass_blades", false)
-	var image := await capture("02d-smooth-boundary", 1)
+	await capture("02d-smooth-boundary", 1)
+	# Read the fitted canvas directly. Saved screenshots may include window bars.
+	var image := get_viewport().get_texture().get_image()
 	var scale := Vector2(image.get_size()) / get_viewport().get_visible_rect().size
 	for x in [127, 128]:
 		var center := cell_point(Vector2i(x, 41)) * scale
 		var span := cell_point(Vector2i(x, 42)).y * scale.y - center.y
 		var cutoff: float = surface._patches[Vector2i.RIGHT].material.get_shader_parameter(&"land_types_cutoff")
-		var crossing := roundi(center.y + span * cutoff)
+		# Pixel centers lie half a pixel below integer canvas coordinates.
+		var crossing := floori(center.y + span * cutoff)
 		var upper := image.get_pixel(int(center.x), crossing - 1)
 		var lower := image.get_pixel(int(center.x), crossing + 1)
-		expect(upper.g > upper.r and lower.r > lower.g, "smooth turf ends at the material cutoff on column %d" % x)
+		# Compare the blue channel halfway between the two painted colors.
+		# An antialiased pixel may already have more red than green on turf.
+		var midpoint := (map.catalog.by_id(&"soil").surface_tint.b + map.catalog.by_id(&"dry").surface_tint.b) * 0.5
+		expect(upper.b < midpoint and lower.b > midpoint, "smooth turf ends at the material cutoff on column %d" % x)
 	for patch in surface._patches.values():
-		for key in [&"tooth_height", &"turf_side_width", &"turf_shadow_width"]:
+		for key in [&"edge_wave_height", &"outline_width"]:
 			patch.material.set_shader_parameter(key, load("res://graphics/terrain/terrain_surface_material.tres").get_shader_parameter(key))
-		patch.material.set_shader_parameter(&"draw_grass_blades", true)
+		patch.material.set_shader_parameter(&"draw_grass_blades", blades_enabled)
 	# Two diagonals, convex and concave corners, a one-cell land bridge and a three-way junction.
 	var pattern := ["sdsffsss", "dssffdds", "sssdssds", "sddsssss", "sdsdsdds"]
 	var kinds := {"s": &"soil", "d": &"dry", "f": &"fertile"}
@@ -297,7 +359,8 @@ func _check_turf() -> void:
 		for x in range(pattern[y].length()):
 			map.paint_tile(Vector2i(124 + x, 38 + y), map.catalog.by_id(kinds[pattern[y][x]]).tile, true)
 	await frames(3)
-	var still := await capture("02e-turf-corners", 3)
+	await capture("02e-turf-corners", 3)
+	var still := get_viewport().get_texture().get_image()
 	for origin in [Vector2i(124, 38), Vector2i(126, 41)]:
 		var mid := Vector2i((cell_point(origin) + cell_point(origin + Vector2i.ONE)) * scale * 0.5)
 		var sample := still.get_pixelv(mid)
@@ -314,6 +377,54 @@ func _check_turf() -> void:
 		var ground := get_viewport().get_texture().get_image().get_region(bounds)
 		expect(ground.get_data() == original.get_data(), "stationary turf beneath %s is unchanged" % id)
 	roads.show()
+
+func _check_blade_paint(field: Image, map: TerrainMap, material: ShaderMaterial) -> void:
+	# The middle band is plain soil. Look for an opaque rim on both sides
+	# of a soil-colored interior, ignoring antialiased boundary pixels.
+	var fill := map.catalog.by_id(&"soil").surface_tint
+	var darkening: float = material.get_shader_parameter(&"blade_outline_darkening")
+	var rim := fill * (1.0 - darkening)
+	var pixels_per_cell := (cell_point(Vector2i.RIGHT) - cell_point(Vector2i.ZERO)).length() * field.get_width() / get_viewport().get_visible_rect().size.x
+	var blade_width: float = material.get_shader_parameter(&"blade_width")
+	for y in range(field.get_height()):
+		var left := -1
+		var filled := false
+		for x in range(field.get_width()):
+			var sample := field.get_pixel(x, y)
+			if absi(sample.g8 - rim.g8) <= 1 and absi(sample.r8 - rim.r8) <= 1:
+				if filled and x - left <= blade_width * pixels_per_cell:
+					expect(true, "blades have a solid rim and the local soil fill")
+					return
+				left = x
+				filled = false
+			elif left >= 0 and sample.to_rgba32() == fill.to_rgba32():
+				filled = true
+	expect(false, "blades have a solid rim and the local soil fill")
+
+func _check_outline_width(image: Image, map: TerrainMap, material: ShaderMaterial) -> void:
+	# Measure perpendicular to the wave at crests, troughs and slopes across the patch seam.
+	var scale := Vector2(image.get_size()) / get_viewport().get_visible_rect().size
+	var center := cell_point(Vector2i(128, 41)) * scale
+	var span := cell_point(Vector2i(128, 42)).y * scale.y - center.y
+	var width: float = material.get_shader_parameter(&"outline_width")
+	var amplitude: float = material.get_shader_parameter(&"edge_wave_height")
+	var wavelength: float = material.get_shader_parameter(&"edge_wave_step")
+	var cutoff: float = material.get_shader_parameter(&"land_types_cutoff")
+	var ink: Color = material.get_shader_parameter(&"outline_color")
+	var soil := map.catalog.by_id(&"soil").surface_tint
+	var dry := map.catalog.by_id(&"dry").surface_tint
+	var max_error := 0.0
+	for x in range(int(center.x - span), int(center.x + span)):
+		var phase := TAU * (128.5 + (x + 0.5 - center.x) / span) / wavelength
+		var y := center.y + (cutoff - amplitude * sin(phase)) * span
+		var slope := amplitude * TAU / wavelength * cos(phase)
+		var run := 0
+		for row in range(floori(y - width * span), ceili(y + width * span)):
+			var background := soil if row + 0.5 < y else dry
+			if image.get_pixel(x, row).g < (ink.g + background.g) * 0.5:
+				run += 1
+		max_error = maxf(max_error, absf(run / sqrt(1.0 + slope * slope) - width * span))
+	expect(max_error <= 1.0, "wave outline keeps its normal width within one raster pixel (error %.2f)" % max_error)
 
 func _open_construction() -> ConstructionMenu:
 	await key(KEY_B)
