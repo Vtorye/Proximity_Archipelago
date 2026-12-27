@@ -2,7 +2,8 @@ class_name NavigationOverlay
 extends Node2D
 
 const PRESENTATION: UiPresentation = preload("res://game/ui/ui_presentation.tres")
-const WORKER_APPEARANCE: WorkerAppearance = preload("res://graphics/ants/worker_appearance.tres")
+const WORKER_APPEARANCE: AntAppearance = preload("res://graphics/ants/worker_appearance.tres")
+const CARRIER_APPEARANCE: AntAppearance = preload("res://graphics/ants/carrier_appearance.tres")
 enum Mode { HIDDEN, ENTRY, PRIORITY, REACH, ZONES }
 enum Zone { WORKER = 1, CARRIER = 2, WARRIOR = 4 }
 const ROLE_ZONES: Dictionary[int, int] = {
@@ -152,7 +153,7 @@ func _refresh_zones() -> void:
 static func zone_color(mask: int) -> Color:
 	match mask:
 		Zone.WORKER: return WORKER_APPEARANCE.abdomen_color
-		Zone.CARRIER: return ColonyStyle.color(&"carrier_abdomen")
+		Zone.CARRIER: return CARRIER_APPEARANCE.abdomen_color
 		Zone.WORKER | Zone.CARRIER: return ColonyStyle.color(&"nav_zone_worker_carrier")
 		Zone.WARRIOR: return ColonyStyle.color(&"nav_zone_warrior")
 		Zone.WORKER | Zone.WARRIOR: return ColonyStyle.color(&"nav_zone_worker_warrior")

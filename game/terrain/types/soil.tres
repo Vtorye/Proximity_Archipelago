@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("type")
 id = &"soil"
-grass_cover = true
 display_name = "ui.terrain.soil"
 tile = Vector4i(3, 1, 0, 0)
 surface_blend = Color(1, 0, 0, 1)
+grass_cover = true
 surface_tint = Color(0.632, 0.637, 0.255, 1)
 restores_ground = true

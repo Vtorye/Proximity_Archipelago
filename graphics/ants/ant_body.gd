@@ -29,6 +29,7 @@ extends Node2D
 var _forward := Vector2.UP
 var _leg_phase := 0.0
 var _abdomen_tint := Color.WHITE
+var _abdomen_glow_brightness := 1.0
 var _night_amount := 0.0
 var _night_body_color := Color.WHITE
 @onready var _abdomen_pivot: Node2D = $AbdomenPivot
@@ -37,12 +38,13 @@ var _night_body_color := Color.WHITE
 func _ready() -> void:
 	_update_abdomen_colors()
 
-func set_pose(forward: Vector2, leg_phase: float, abdomen_tint := Color.WHITE) -> void:
+func set_pose(forward: Vector2, leg_phase: float, abdomen_tint := Color.WHITE, glow_brightness := 1.0) -> void:
 	_forward = forward
 	_leg_phase = leg_phase
 	_abdomen_pivot.rotation = Vector2.UP.angle_to(forward)
-	if _abdomen_tint != abdomen_tint:
+	if _abdomen_tint != abdomen_tint or _abdomen_glow_brightness != glow_brightness:
 		_abdomen_tint = abdomen_tint
+		_abdomen_glow_brightness = glow_brightness
 		_update_abdomen_colors()
 	queue_redraw()
 
@@ -56,8 +58,9 @@ func _update_abdomen_colors() -> void:
 	var color := abdomen_color * _abdomen_tint
 	var peak := color.v
 	if peak > 0.0 and _night_amount > 0.0:
-		# Brighten the existing role color without changing its hue.
-		var lit := Color(color.r / peak, color.g / peak, color.b / peak, color.a)
+		# Scale the role color to its configured night brightness while preserving its hue.
+		var glow_scale := _abdomen_glow_brightness / peak
+		var lit := Color(color.r * glow_scale, color.g * glow_scale, color.b * glow_scale, color.a)
 		color = color.lerp(lit, _night_amount)
 	_abdomen_shape.color = color
 

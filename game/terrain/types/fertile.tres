@@ -6,11 +6,11 @@
 [resource]
 script = ExtResource("type")
 id = &"fertile"
-grass_cover = true
 display_name = "ui.terrain.fertile"
 tile = Vector4i(5, 0, 0, 0)
 texture = ExtResource("texture")
 surface_blend = Color(0, 1, 0, 1)
+grass_cover = true
 surface_tint = Color(0.552941, 0.694118, 0.517647, 1)
 berry_multiplier = 1.5
 preserve_ground = true

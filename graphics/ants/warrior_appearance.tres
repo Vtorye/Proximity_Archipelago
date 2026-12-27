@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://graphics/ants/ant_appearance.gd" id="appearance"]
+
+[resource]
+script = ExtResource("appearance")
+abdomen_color = Color(0.256, 0.656, 0.336, 1)
+abdomen_glow_brightness = 0.8

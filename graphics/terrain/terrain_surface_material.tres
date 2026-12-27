@@ -2,15 +2,6 @@
 
 [ext_resource type="Shader" uid="uid://dh3tc8qjga42i" path="res://graphics/terrain/pretty_terrain.gdshader" id="1_shader"]
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_06xp3"]
-frequency = 0.0396
-fractal_octaves = 10
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_iw1w7"]
-width = 200
-height = 200
-noise = SubResource("FastNoiseLite_06xp3")
-
 [sub_resource type="Gradient" id="Gradient_cloud_density"]
 resource_name = "Cloud Density"
 offsets = PackedFloat32Array(0.25, 0.43, 0.6, 0.74)
@@ -23,18 +14,23 @@ frequency = 0.0085
 fractal_octaves = 4
 
 [sub_resource type="NoiseTexture2D" id="NoiseTexture2D_clouds"]
-color_ramp = SubResource("Gradient_cloud_density")
 noise = SubResource("FastNoiseLite_clouds")
+color_ramp = SubResource("Gradient_cloud_density")
 seamless = true
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_06xp3"]
+frequency = 0.0396
+fractal_octaves = 10
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_iw1w7"]
+width = 200
+height = 200
+noise = SubResource("FastNoiseLite_06xp3")
 
 [resource]
 shader = ExtResource("1_shader")
 shader_parameter/viewport_side = 50
 shader_parameter/tile_mask = true
-shader_parameter/cloud_noise = SubResource("NoiseTexture2D_clouds")
-shader_parameter/cloud_opacity = 0.82
-shader_parameter/cloud_drift_per_hour = Vector2i(12, -4)
-shader_parameter/cloud_white_corner_opacity = 1.0
 shader_parameter/alfa_cutoff = 0.37
 shader_parameter/land_types_cutoff = 0.335
 shader_parameter/dirt_color = Color(0.6, 0.466667, 0.372549, 1)
@@ -59,13 +55,41 @@ shader_parameter/waveline_wave_speed = 1.0
 shader_parameter/waveline_wave_amplitude = 2.0
 shader_parameter/waveline_alpha_power = 2.0
 shader_parameter/waveline_cutoff = 1e-08
-shader_parameter/draw_grass_blades = false
+shader_parameter/cloud_noise = SubResource("NoiseTexture2D_clouds")
+shader_parameter/cloud_color = Color(0.66, 0.75, 0.88, 1)
+shader_parameter/cloud_opacity = 0.82
+shader_parameter/cloud_open_center = 0.34
+shader_parameter/cloud_pattern_scale = Vector2(0.85, 1.35)
+shader_parameter/cloud_drift_per_hour = Vector2i(12, -4)
+shader_parameter/cloud_white_corner_range = Vector2(1, 1.25)
+shader_parameter/cloud_white_corner_opacity = 1.0
 shader_parameter/edge_wave_step = 0.44
 shader_parameter/edge_wave_height = 0.04
+shader_parameter/outline_width = 0.06
 shader_parameter/outline_color = Color(0.4, 0.415, 0.15, 1)
+shader_parameter/inner_outline_strength = 0.55
 shader_parameter/soil_outline_color = Color(0.54, 0.407, 0.32, 1)
 shader_parameter/rock_outline_color = Color(0.36, 0.35, 0.49, 1)
-shader_parameter/outline_width = 0.06
+shader_parameter/draw_grass_blades = false
+shader_parameter/tuft_step = 1.43
+shader_parameter/tuft_density = 0.73
+shader_parameter/tuft_jitter = 0.83
+shader_parameter/third_blade = 0.68
+shader_parameter/root_spacing = 0.035
+shader_parameter/blade_length = 0.28
+shader_parameter/blade_variation = 0.28
+shader_parameter/blade_width = 0.105
+shader_parameter/blade_lean = 0.52
+shader_parameter/blade_outline_width = 0.032
+shader_parameter/blade_outline_darkening = 0.43
+shader_parameter/wind_angle = 15.0
+shader_parameter/wind_wavelength = 12.0
+shader_parameter/wind_speed = 3.0
+shader_parameter/wind_amplitude = 0.065
+shader_parameter/wave_fade_start = 4.5
+shader_parameter/wave_fade_end = 2.0
+shader_parameter/blade_fade_start = 7.0
+shader_parameter/blade_fade_end = 2.8
 shader_parameter/draw_rock_slabs = true
 shader_parameter/rock_base_color = Color(0.678431, 0.607843, 0.733333, 1)
 shader_parameter/rock_seed = 0
@@ -78,12 +102,3 @@ shader_parameter/rock_warp_amount = 0.06
 shader_parameter/rock_crack_color = Color(0.54902, 0.490196, 0.607843, 1)
 shader_parameter/rock_crack_width = 0.04
 shader_parameter/rock_crack_fade = Vector2(0.7, 0.25)
-shader_parameter/tuft_step = 1.43
-shader_parameter/root_spacing = 0.035
-shader_parameter/blade_length = 0.28
-shader_parameter/blade_variation = 0.28
-shader_parameter/blade_width = 0.105
-shader_parameter/blade_outline_width = 0.032
-shader_parameter/blade_outline_darkening = 0.43
-shader_parameter/wind_amplitude = 0.065
-shader_parameter/wind_speed = 3.0

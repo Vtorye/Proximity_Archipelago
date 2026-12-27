@@ -1,14 +1,15 @@
-[gd_resource type="Resource" script_class="SceneBuildOption" format=3]
+[gd_resource type="Resource" script_class="SceneBuildOption" format=3 uid="uid://ttn5bmlii62n"]
 
+[ext_resource type="Script" uid="uid://clwif6xxyitqt" path="res://game/economy/price_rule.gd" id="8_vlgfm"]
 [ext_resource type="Script" uid="uid://dohq4yj0b3afb" path="res://game/economy/stock/resource_amount.gd" id="amount"]
+[ext_resource type="Resource" uid="uid://bc4vd8o7qyldd" path="res://game/economy/stock/resource_types/food.tres" id="food"]
 [ext_resource type="Texture2D" uid="uid://dm5kimeop2cqg" path="res://graphics/sprites/buildings/ship.svg" id="icon"]
 [ext_resource type="Script" uid="uid://ctb7np3cfufgu" path="res://game/building/scene_build_option.gd" id="option"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/planks.tres" id="planks"]
+[ext_resource type="Resource" path="res://game/economy/stock/resource_types/polished_stone.tres" id="polished_stone"]
 [ext_resource type="PackedScene" path="res://game/campaign/ship.tscn" id="scene"]
 [ext_resource type="Resource" uid="uid://dnvvlsc4kjs1t" path="res://game/economy/stock/resource_types/stone.tres" id="stone"]
 [ext_resource type="Resource" uid="uid://btsdqgmh3ee22" path="res://game/economy/stock/resource_types/wood.tres" id="wood"]
-[ext_resource type="Resource" path="res://game/economy/stock/resource_types/planks.tres" id="planks"]
-[ext_resource type="Resource" path="res://game/economy/stock/resource_types/polished_stone.tres" id="polished_stone"]
-[ext_resource type="Resource" path="res://game/economy/stock/resource_types/food.tres" id="food"]
 
 [sub_resource type="Resource" id="wood_cost"]
 script = ExtResource("amount")

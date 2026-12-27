@@ -1,11 +1,12 @@
-[gd_resource type="Resource" script_class="TerrainType" format=3]
-[ext_resource type="Script" path="res://game/terrain/terrain_type.gd" id="type"]
+[gd_resource type="Resource" script_class="TerrainType" format=3 uid="uid://v7316l7k6uqu"]
+
+[ext_resource type="Script" uid="uid://dpryvfum3wfo2" path="res://game/terrain/terrain_type.gd" id="type"]
 
 [resource]
 script = ExtResource("type")
 id = &"grass"
-grass_cover = true
 display_name = "ui.terrain.grass"
 tile = Vector4i(3, 0, 0, 0)
 surface_blend = Color(0, 1, 0, 1)
+grass_cover = true
 move_cost = 1.0

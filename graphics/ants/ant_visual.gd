@@ -5,12 +5,15 @@ const FloatingFeedback := preload("res://game/economy/stock/feedback/stock_trans
 
 @export var ant: AntAgent
 @export var sprite: Node2D
-@export var worker_appearance: WorkerAppearance = preload("res://graphics/ants/worker_appearance.tres")
 @export var cargo_marker := Rect2(-1, -6, 3, 3)
 @export var health_bar := Rect2(-4, -10, 8, 1)
 @export var satiety_bar := Rect2(-4, -8, 8, 1)
 @export_range(0.0, 1.0, 0.01) var satiety_bar_threshold := 0.25
 @export_range(0.0, 60.0, 0.1, "or_greater") var stride_frequency := 22.0
+@export_group("Abdomen Appearance")
+@export var worker_appearance: AntAppearance = preload("res://graphics/ants/worker_appearance.tres")
+@export var carrier_appearance: AntAppearance = preload("res://graphics/ants/carrier_appearance.tres")
+@export var warrior_appearance: AntAppearance = preload("res://graphics/ants/warrior_appearance.tres")
 @export_group("No Work Feedback")
 @export var no_work_origin: Marker2D
 @export var no_work_feedback: PackedScene
@@ -71,11 +74,11 @@ func _refresh() -> void:
 	_body.visible = active and sprite == null
 	if _body.visible:
 		var leg_phase := sin(elapsed * stride_frequency) if ant.status == AntAgent.Status.WALKING else 0.0
-		var abdomen := worker_appearance.abdomen_color
+		var appearance := worker_appearance
 		match ant.role:
-			AntAgent.Role.WARRIOR: abdomen = ColonyStyle.color(&"warrior_abdomen")
-			AntAgent.Role.CARRIER: abdomen = ColonyStyle.color(&"carrier_abdomen")
-		_body.set_pose(forward, leg_phase, abdomen)
+			AntAgent.Role.WARRIOR: appearance = warrior_appearance
+			AntAgent.Role.CARRIER: appearance = carrier_appearance
+		_body.set_pose(forward, leg_phase, appearance.abdomen_color, appearance.abdomen_glow_brightness)
 	_indicators.queue_redraw()
 
 func _sync_artwork_visibility() -> void:

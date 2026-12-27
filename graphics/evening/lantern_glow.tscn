@@ -13,4 +13,4 @@ size = Vector2(2, 2)
 show_behind_parent = true
 material = SubResource("ShaderMaterial_glow")
 mesh = SubResource("QuadMesh_glow")
-self_modulate = Color(1, 0.87, 0.65, 0.64)
+self_modulate = Color(1, 0.48, 0.08, 0.32)

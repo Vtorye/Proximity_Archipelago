@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="StartingStock" format=3]
+[gd_resource type="Resource" script_class="StartingStock" format=3 uid="uid://cokg7sxb8m7w7"]
 
 [ext_resource type="Script" uid="uid://dohq4yj0b3afb" path="res://game/economy/stock/resource_amount.gd" id="amount"]
 [ext_resource type="Resource" uid="uid://bc4vd8o7qyldd" path="res://game/economy/stock/resource_types/food.tres" id="food"]

@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="TaskDeck" format=3 uid="uid://clier5qj0teei"]
 
+[ext_resource type="Script" uid="uid://cdmimrfnsanfy" path="res://game/building/build_option.gd" id="20_sp5xj"]
 [ext_resource type="Script" uid="uid://bbv8cv7briafs" path="res://game/tasks/task_deck.gd" id="deck"]
 [ext_resource type="Resource" uid="uid://hd7mbi1by4i2" path="res://game/tasks/requests/request_statue_feast.tres" id="q0"]
 [ext_resource type="Resource" uid="uid://wmybruumrjxc" path="res://game/tasks/requests/request_quarry_feast.tres" id="q1"]

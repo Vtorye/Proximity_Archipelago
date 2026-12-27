@@ -1,12 +1,13 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://vcra5ocuxgec"]
 
-[ext_resource type="Script" path="res://graphics/evening/night_lanterns.gd" id="1_lanterns"]
+[ext_resource type="Script" uid="uid://dsna82o3mag2e" path="res://graphics/evening/night_lanterns.gd" id="1_lanterns"]
 
-[node name="NightLanterns" type="Node"]
+[node name="NightLanterns" type="Node" unique_id=1904319992]
 script = ExtResource("1_lanterns")
+ant_body_night_color = Color(0.54088014, 0.99999994, 0.6979185, 1)
 
-[node name="AntArtworkLayer" type="CanvasLayer" parent="."]
+[node name="AntArtworkLayer" type="CanvasLayer" parent="." unique_id=200869437]
 layer = 2
 follow_viewport_enabled = true
 
-[node name="Ants" type="Node2D" parent="AntArtworkLayer"]
+[node name="Ants" type="Node2D" parent="AntArtworkLayer" unique_id=1347760703]

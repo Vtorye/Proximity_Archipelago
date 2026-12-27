@@ -5,22 +5,17 @@ signal ant_colors_changed(amount: float, body_color: Color)
 
 const LANTERN_SCENE := preload("res://graphics/evening/lantern_glow.tscn")
 
-@export_group("Ant Night Color", "ant_body_night_")
-## Hue of the ant body at full night, measured around the color wheel.
-@export_range(0.0, 1.0, 0.001) var ant_body_night_hue := 0.29761667
-## Saturation of the ant body at full night.
-@export_range(0.0, 1.0, 0.01) var ant_body_night_saturation := 0.25
-## Brightness of the ant body at full night.
-@export_range(0.0, 1.0, 0.01) var ant_body_night_brightness := 0.4
-
-@export_group("Building Lights")
-## Distance the building glow extends beyond the artwork's largest half-size.
+@export_group("Building Lights", "building_")
+## Tint of the light around anthills and buildings.
+@export_color_no_alpha var building_color := Color(1.0, 0.48, 0.08)
+## Opacity at full night. 0% hides the light and 100% gives the strongest glow.
+@export_range(0, 100, 1, "suffix:%") var building_opacity := 32
+## How far the light extends beyond the widest half of the building sprite.
 @export_range(1.0, 64.0, 0.5, "suffix:px") var building_margin := 19.0
-@export var building_color := Color(1.0, 0.87, 0.65, 0.64)
 
-var ant_body_night_color: Color:
-	get:
-		return Color.from_hsv(ant_body_night_hue, ant_body_night_saturation, ant_body_night_brightness)
+@export_group("Ants at Night", "ant_body_night_")
+## Body color when the night reaches full intensity.
+@export_color_no_alpha var ant_body_night_color := Color(0.580004, 0.8, 0.52)
 
 var _night_amount := 0.0
 var _material: ShaderMaterial
@@ -51,7 +46,8 @@ func _add_building(building: Building) -> void:
 	var sprite := BuildingVisual.find_for(building)
 	if sprite == null:
 		return
-	var lantern := _attach_lantern(building, building_color)
+	var light_color := Color(building_color, building_opacity / 100.0)
+	var lantern := _attach_lantern(building, light_color)
 	sprite.visibility_changed.connect(_update_building_lantern.bind(building, sprite, lantern))
 	sprite.texture_changed.connect(_update_building_lantern.bind(building, sprite, lantern), CONNECT_DEFERRED)
 	if building is Workplace:
