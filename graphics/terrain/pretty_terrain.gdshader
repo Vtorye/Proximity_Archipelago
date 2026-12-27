@@ -90,6 +90,7 @@ float hash12(vec2 p) {
 }
 
 #include "grass.gdshaderinc"
+#include "rock.gdshaderinc"
 
 vec3 mountain_color(vec2 uv) {
 	// arbitrary constants that keep the different random rolls independent of each other
@@ -168,7 +169,7 @@ vec3 blend_edge(vec3 outside, vec3 inside, vec3 ink, float d, float aa) {
 	return outside * (1.0 - top - line) + ink * line + inside * top;
 }
 
-vec3 tile_land(vec2 uv, ivec2 cell, vec2 f, mat2 jacobian, vec2 p, float pixel) {
+vec3 tile_land(ivec2 cell, vec2 f, mat2 jacobian, vec2 p, float pixel) {
 	vec4 weights = weights_at(f);
 	vec4 cover = cover_at(cell);
 	vec4 tints[4];
@@ -197,12 +198,12 @@ vec3 tile_land(vec2 uv, ivec2 cell, vec2 f, mat2 jacobian, vec2 p, float pixel) 
 	float turf_d = region_distance(cover, land, f, weights, jacobian);
 	vec3 ground = vec3(0.0);
 	if (turf_d < aa - 0.5 * outline_width) {
-		// Keep the rock cutoff and procedural peaks separate from the soil palette.
+		// Keep rock separate from the soil palette and reuse the existing outline.
 		vec4 bare = land - cover;
 		vec4 soil = bare - rock;
 		float soil_d = region_distance(soil, bare, f, weights, jacobian);
 		vec3 stone = vec3(0.0);
-		if (soil_d < band) stone = mountain_color(uv);
+		if (soil_d < band) stone = rock_color(p, pixel);
 		if (soil_d > -band) {
 			ground = region_color(colors, soil, weights, f, jacobian, aa, soil_outline_color, 1.0);
 		}
@@ -249,7 +250,7 @@ float shore_distance(ivec2 cell, vec2 f, mat2 jacobian) {
 
 // The shore uses the same wave profile as inland boundaries. Water retains
 // its animated crests outside the outline, even at subpixel zoom levels.
-vec4 tile_surface(vec2 uv, vec2 p, vec2 texel, float pixel, float alpha) {
+vec4 tile_surface(vec2 p, vec2 texel, float pixel, float alpha) {
 	if (alpha <= waveline_cutoff) return vec4(0.0);
 	ivec2 cell = ivec2(floor(texel - 0.5));
 	mat2 jacobian;
@@ -263,7 +264,7 @@ vec4 tile_surface(vec2 uv, vec2 p, vec2 texel, float pixel, float alpha) {
 		return waveline(alpha);
 	}
 	vec3 land = vec3(0.0);
-	if (d > -band) land = tile_land(uv, cell, f, jacobian, p, pixel);
+	if (d > -band) land = tile_land(cell, f, jacobian, p, pixel);
 	if (d >= band) return vec4(land, 1.0);
 	float top = smoothstep(-aa, aa, d - 0.5 * outline_width);
 	float line = outline_coverage(d, aa);
@@ -291,7 +292,7 @@ vec4 terrain_surface(vec2 texture_uv) {
 		vec4 cell = texelFetch(world_curr_col, ivec2(texel), 0);
 		// Opaque black reserves an atlas tile for its own artwork.
 		if (cell.a == 1.0 && dot(cell.rgb, vec3(1.0)) == 0.0) discard;
-		return tile_surface(p / defoult_viewport_side, p, texel, pixel, texture(world_curr_col, texture_uv).a);
+		return tile_surface(p, texel, pixel, texture(world_curr_col, texture_uv).a);
 	}
 
 	vec2 uv = get_aspect_correct_uv(texture_uv);

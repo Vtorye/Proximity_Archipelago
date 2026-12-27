@@ -20,7 +20,7 @@ var _patches: Dictionary[Vector2i, Sprite2D] = {}
 var _road_cells: Dictionary[Vector2i, Color] = {}
 var _queued := false
 var _source_material: ShaderMaterial
-var _grass_settings: Dictionary[StringName, Variant] = {}
+var _surface_settings: Dictionary[StringName, Variant] = {}
 
 func _ready() -> void:
 	set_process(false)
@@ -32,22 +32,26 @@ func _ready() -> void:
 	_queue_rebuild()
 
 # ShaderMaterial parameter edits do not emit Resource.changed. Watch only
-# authored grass uniforms in the editor, never the per-patch data textures.
-func _cache_grass_settings() -> void:
-	_grass_settings.clear()
-	var in_grass := false
+# authored surface uniforms in the editor, never the per-patch data textures.
+func _cache_surface_settings() -> void:
+	_surface_settings.clear()
+	var authored := false
 	for uniform in _source_material.shader.get_shader_uniform_list(true):
 		var key := StringName(uniform.name)
 		if uniform.usage & PROPERTY_USAGE_GROUP:
-			in_grass = String(key).get_slice("/", 0) == "Grass"
-		elif in_grass:
-			_grass_settings[key] = _source_material.get_shader_parameter(key)
+			var group := String(key).get_slice("/", 0)
+			authored = group == "Grass" or group == "Rock"
+		elif authored:
+			_surface_settings[key] = _source_material.get_shader_parameter(key)
+	for patch in _patches.values():
+		for key in _surface_settings:
+			(patch.material as ShaderMaterial).set_shader_parameter(key, _surface_settings[key])
 
 func _process(_delta: float) -> void:
-	for key in _grass_settings:
+	for key in _surface_settings:
 		var value: Variant = _source_material.get_shader_parameter(key)
-		if value == _grass_settings[key]: continue
-		_grass_settings[key] = value
+		if value == _surface_settings[key]: continue
+		_surface_settings[key] = value
 		for patch in _patches.values():
 			(patch.material as ShaderMaterial).set_shader_parameter(key, value)
 
@@ -145,8 +149,8 @@ func _update_patch(key: Vector2i, bounds: Rect2i, samples: Dictionary[Vector2i, 
 		patch = PATCH.instantiate() as Sprite2D
 		if Engine.is_editor_hint() and _source_material == null:
 			_source_material = patch.material as ShaderMaterial
-			_source_material.shader.changed.connect(_cache_grass_settings)
-			_cache_grass_settings()
+			_source_material.shader.changed.connect(_cache_surface_settings)
+			_cache_surface_settings()
 		patch.material = patch.material.duplicate()
 		add_child(patch)
 		_patches[key] = patch

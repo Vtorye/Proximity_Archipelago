@@ -10,6 +10,9 @@ func _run() -> void:
 		AppSettings.background_music_paths.clear()
 	get_viewport().add_child(load("res://game/application/boot.tscn").instantiate())
 	await frames(35)
+	if "--rock-preview" in OS.get_cmdline_user_args() or "--rock-bench" in OS.get_cmdline_user_args():
+		await _rock_preview()
+		return
 	if "--grass-bench" in OS.get_cmdline_user_args() or "--grass-reel" in OS.get_cmdline_user_args():
 		await _grass_walkthrough()
 		return
@@ -229,6 +232,120 @@ func _focus(cell: Vector2i) -> void:
 		# Keep the target above the bottom-docked construction palette.
 		screen.camera.position.y += 35.0 / screen.camera.zoom.y
 	screen.camera.force_update_scroll()
+
+func _rock_preview() -> void:
+	while Router.is_navigating(): await frames(1)
+	await Router.goto(&"match", LevelStore.load_level("builtin/five_soils"))
+	await frames(40)
+	screen = Router._current
+	screen.hud.hide()
+	var world: World = screen.world
+	world.process_mode = Node.PROCESS_MODE_DISABLED
+	var map: TerrainMap = world.map
+	var args := OS.get_cmdline_user_args()
+	var benchmark := "--rock-bench" in args
+	var surface := map.get_node("TerrainSurface")
+	if "--flat-rock" in args:
+		for patch in surface._patches.values():
+			patch.material.set_shader_parameter(&"draw_rock_slabs", false)
+	for level in [1, 2]:
+		screen.camera.set_level(level)
+		_focus(Vector2i(75, 39))
+		await capture("rock-authored-%d" % level, 3)
+	if benchmark:
+		await _measure("rock-quarry", Vector2.ZERO)
+	else:
+		_focus(Vector2i(65, 19))
+		await capture("rock-second-quarry", 3)
+		_focus(Vector2i(79, 47))
+		await capture("rock-wet-quarry", 3)
+		_focus(Vector2i(75, 39))
+		for step: float in [1.6, 2.6]:
+			for patch in surface._patches.values():
+				patch.material.set_shader_parameter(&"rock_step", step)
+			await capture("rock-step-%.1f" % step, 3)
+		var material := preload("res://graphics/terrain/terrain_surface_material.tres") as ShaderMaterial
+		for patch in surface._patches.values():
+			patch.material.set_shader_parameter(&"rock_step", material.get_shader_parameter(&"rock_step"))
+		var rules: IslandGenerationRules = world.island_generation
+		var objects: Array[Node] = []
+		objects.assign(world.placed_buildings())
+		TerrainPainter.populate(map, objects, rules, rules.soil_seed)
+		await frames(3)
+		for cell: Vector2i in [Vector2i(75, 39), Vector2i(65, 19), Vector2i(79, 47), Vector2i(68, 43)]:
+			_focus(cell)
+			await capture("rock-generated-%d-%d" % [cell.x, cell.y], 3)
+	for x in range(110, 147):
+		for y in range(27, 49):
+			map.paint_tile(Vector2i(x, y), map.catalog.by_id(&"rocky").tile, true)
+	await frames(3)
+	if "--flat-rock" in args:
+		for patch in surface._patches.values():
+			patch.material.set_shader_parameter(&"draw_rock_slabs", false)
+	_focus(Vector2i(128, 40))
+	if benchmark:
+		await _measure("rock-seam", Vector2(144, 0))
+	else:
+		for level in range(screen.camera.settings.minimum_level, screen.camera.settings.maximum_level() + 1):
+			screen.camera.set_level(level)
+			_focus(Vector2i(128, 40))
+			await capture("rock-seam-%d" % level, 3)
+		await _check_rock_stability(map)
+	_finish()
+
+func _check_rock_stability(map: TerrainMap) -> void:
+	var rocky := map.catalog.by_id(&"rocky").tile
+	for y in range(-20, -4):
+		for x in range(-12, 12):
+			map.paint_tile(Vector2i(x, y), rocky, true)
+	var surface := map.get_node("TerrainSurface")
+	var roads := surface.get_node("Roads") as Node2D
+	var target := Vector2i(-1, -12)
+	screen.camera.set_level(2)
+	_focus(Vector2i(0, -12))
+	await frames(3)
+	var overview: Image = await capture("rock-negative-seam", 1)
+	var fit := Vector2(overview.get_size()) / get_viewport().get_visible_rect().size
+	var center := Vector2i(cell_point(target) * fit)
+	var radius := roundi(cell_point(target + Vector2i.RIGHT).distance_to(cell_point(target)) * fit.x * 0.8)
+	var bounds := Rect2i(center - Vector2i.ONE * radius, Vector2i.ONE * radius * 2)
+	var original := overview.get_region(bounds)
+	await frames(24)
+	expect(original.get_data() == (await _rock_region(bounds)).get_data(), "rock stays still with the camera fixed")
+
+	var patch := surface._patches[Vector2i(-1, -1)] as Sprite2D
+	var origin: Vector2 = patch.get_instance_shader_parameter(&"patch_origin")
+	map.paint_tile(Vector2i(-12, -24), rocky, true)
+	var moved := await _rock_region(bounds)
+	expect(patch.get_instance_shader_parameter(&"patch_origin") != origin, "the fixture moves the negative patch origin")
+	var max_error := 0.0
+	for y in range(original.get_height()):
+		for x in range(original.get_width()):
+			var diff := original.get_pixel(x, y) - moved.get_pixel(x, y)
+			max_error = maxf(max_error, maxf(absf(diff.r), maxf(absf(diff.g), absf(diff.b))))
+	expect(max_error <= 1.01 / 255.0, "rock-colored pixels survive a patch origin shift (max error %.3f)" % (max_error * 255.0))
+
+	map.paint_tile(target, map.catalog.by_id(&"soil").tile, true)
+	expect((await _rock_region(bounds)).get_data() != moved.get_data(), "soil covers the rock pattern")
+	map.paint_tile(target, rocky, true)
+	expect((await _rock_region(bounds)).get_data() == moved.get_data(), "repainting rock recovers the original pattern")
+
+	for id in [&"road", &"road_plus"]:
+		map.paint_tile(target, map.catalog.by_id(id).tile)
+		roads.show()
+		expect((await _rock_region(bounds)).get_data() != moved.get_data(), "%s draws over rock" % id)
+		roads.hide()
+		expect(map.ground_at(target).id == &"rocky" and (await _rock_region(bounds)).get_data() == moved.get_data(),
+			"%s reveals the original rock with its overlay hidden" % id)
+	map.paint_tile(target, map.catalog.by_id(&"soil").tile)
+	roads.show()
+	expect(map.surface_at(target).id == &"rocky" and (await _rock_region(bounds)).get_data() == moved.get_data(),
+		"restoring the ground in play removes the road and recovers rock")
+
+func _rock_region(bounds: Rect2i) -> Image:
+	await frames(3)
+	await RenderingServer.frame_post_draw
+	return PixelCapture.from_viewport(get_viewport(), get_window().size).get_region(bounds)
 
 func _grass_walkthrough() -> void:
 	var benchmark := "--grass-bench" in OS.get_cmdline_user_args()
