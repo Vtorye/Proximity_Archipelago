@@ -6,6 +6,4 @@
 [node name="AntBody" type="Node2D"]
 script = ExtResource("body")
 
-[node name="AbdomenPivot" type="Node2D" parent="."]
-
-[node name="Abdomen" parent="AbdomenPivot" instance=ExtResource("abdomen")]
+[node name="Abdomen" parent="." instance=ExtResource("abdomen")]

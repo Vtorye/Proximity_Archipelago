@@ -4,6 +4,8 @@ extends Node
 signal ant_colors_changed(amount: float, body_color: Color)
 
 const LANTERN_SCENE := preload("res://graphics/evening/lantern_glow.tscn")
+const LIGHT_ARTWORK_SCENE := preload("res://graphics/evening/building_light_artwork.tscn")
+const BuildingLightArtwork := preload("res://graphics/evening/building_light_artwork.gd")
 
 @export_group("Building Lights", "building_")
 ## Tint of the light around anthills and buildings.
@@ -19,9 +21,11 @@ const LANTERN_SCENE := preload("res://graphics/evening/lantern_glow.tscn")
 
 var _night_amount := 0.0
 var _material: ShaderMaterial
+var _building_artwork: Node2D
 @onready var _ant_artwork: Node2D = $AntArtworkLayer/Ants
 
-func configure(population: ColonyPopulation, registry: BuildingRegistry) -> void:
+func configure(population: ColonyPopulation, registry: BuildingRegistry, building_artwork: Node2D) -> void:
+	_building_artwork = building_artwork
 	population.spawned.connect(_add_ant)
 	registry.added.connect(_add_building)
 	for ant in population.agents():
@@ -31,6 +35,8 @@ func configure(population: ColonyPopulation, registry: BuildingRegistry) -> void
 
 func set_night_amount(amount: float) -> void:
 	_night_amount = amount
+	_building_artwork.modulate.a = amount
+	_building_artwork.visible = amount > 0.0
 	ant_colors_changed.emit(amount, ant_body_night_color)
 	if _material != null:
 		_material.set_shader_parameter(&"night_amount", amount)
@@ -48,22 +54,31 @@ func _add_building(building: Building) -> void:
 		return
 	var light_color := Color(building_color, building_opacity / 100.0)
 	var lantern := _attach_lantern(building, light_color)
-	sprite.visibility_changed.connect(_update_building_lantern.bind(building, sprite, lantern))
-	sprite.texture_changed.connect(_update_building_lantern.bind(building, sprite, lantern), CONNECT_DEFERRED)
+	var artwork := LIGHT_ARTWORK_SCENE.instantiate() as BuildingLightArtwork
+	sprite.add_child(artwork)
+	artwork.mount(sprite, _building_artwork)
+	var update := _update_building_light.bind(building, sprite, lantern, artwork)
+	sprite.visibility_changed.connect(update)
+	sprite.texture_changed.connect(update, CONNECT_DEFERRED)
 	if building is Workplace:
-		building.improvement_changed.connect(_update_building_lantern.bind(building, sprite, lantern))
-	_update_building_lantern(building, sprite, lantern)
+		building.improvement_changed.connect(update)
+	update.call()
 
-func _update_building_lantern(building: Building, sprite: BuildingVisual, lantern: MeshInstance2D) -> void:
-	if not is_instance_valid(lantern) or not is_instance_valid(sprite) or not is_instance_valid(building):
+func _update_building_light(building: Building, sprite: BuildingVisual, lantern: MeshInstance2D, artwork: BuildingLightArtwork) -> void:
+	if not is_instance_valid(artwork) or not is_instance_valid(lantern) or not is_instance_valid(sprite) or not is_instance_valid(building):
 		return
 	var natural_source := building is Workplace and not building.colony_owned and building.improvement == null
-	lantern.visible = sprite.visible and sprite.texture != null and not natural_source
-	if lantern.visible:
+	var lit := sprite.is_visible_in_tree() and sprite.texture != null and not natural_source and building_opacity > 0
+	if lit != lantern.visible:
+		# Draw emitting sprites over every glow, including neighboring buildings' circles.
+		sprite.z_index += 1 if lit else -1
+	lantern.visible = lit
+	artwork.set_lit(lit)
+	if lit:
 		var sprite_to_building := building.global_transform.affine_inverse() * sprite.global_transform
-		var artwork: Rect2 = sprite_to_building * sprite.get_rect()
-		var radius := maxf(artwork.size.x, artwork.size.y) * 0.5 + building_margin
-		_fit_lantern(lantern, artwork.get_center(), radius)
+		var bounds: Rect2 = sprite_to_building * sprite.get_rect()
+		var radius := maxf(bounds.size.x, bounds.size.y) * 0.5 + building_margin
+		_fit_lantern(lantern, bounds.get_center(), radius)
 
 func _attach_lantern(host: Node, color: Color) -> MeshInstance2D:
 	var lantern := LANTERN_SCENE.instantiate() as MeshInstance2D
@@ -72,6 +87,7 @@ func _attach_lantern(host: Node, color: Color) -> MeshInstance2D:
 		_material.set_shader_parameter(&"night_amount", _night_amount)
 	lantern.material = _material
 	lantern.self_modulate = color
+	lantern.hide()
 	host.add_child(lantern)
 	return lantern
 

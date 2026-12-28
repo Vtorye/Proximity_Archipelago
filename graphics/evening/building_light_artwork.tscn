@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://graphics/evening/building_light_artwork.gd" id="1_artwork"]
+[ext_resource type="Shader" path="res://graphics/evening/building_light_artwork.gdshader" id="2_mask"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mask"]
+shader = ExtResource("2_mask")
+
+[node name="LightArtwork" type="RemoteTransform2D"]
+script = ExtResource("1_artwork")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+visible = false
+material = SubResource("ShaderMaterial_mask")

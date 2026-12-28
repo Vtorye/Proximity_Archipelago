@@ -4,6 +4,8 @@
 
 [node name="NightLanterns" type="Node" unique_id=1904319992]
 script = ExtResource("1_lanterns")
+building_color = Color(0.9551906, 0.51017624, 0.26911858, 1)
+building_opacity = 35
 ant_body_night_color = Color(0.54088014, 0.99999994, 0.6979185, 1)
 
 [node name="AntArtworkLayer" type="CanvasLayer" parent="." unique_id=200869437]

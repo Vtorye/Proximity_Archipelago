@@ -5,6 +5,8 @@ const FloatingFeedback := preload("res://game/economy/stock/feedback/stock_trans
 
 @export var ant: AntAgent
 @export var sprite: Node2D
+## Maximum fixed offset of the artwork along each axis, as a fraction of a tile.
+@export_range(0.0, 0.25, 0.01) var tile_track_offset := 0.18
 @export var cargo_marker := Rect2(-1, -6, 3, 3)
 @export var health_bar := Rect2(-4, -10, 8, 1)
 @export var satiety_bar := Rect2(-4, -8, 8, 1)
@@ -50,6 +52,13 @@ func set_night_colors(amount: float, body_color: Color) -> void:
 func _ready() -> void:
 	if ant == null:
 		return
+	var track_offset := tile_track_offset * ant.route_service.cell_size()
+	if track_offset > 0.0:
+		var random := RandomNumberGenerator.new()
+		global_position += Vector2(
+			random.randf_range(-track_offset, track_offset),
+			random.randf_range(-track_offset, track_offset)
+		)
 	ant.simulation_advanced.connect(_advance)
 	ant.status_changed.connect(_on_status_changed)
 	ant.health_changed.connect(_indicators.queue_redraw)
@@ -66,19 +75,20 @@ func _on_status_changed(_status: AntAgent.Status) -> void:
 	_refresh()
 
 func _refresh() -> void:
-	var forward := ant.facing_direction
+	var facing_angle := Vector2.UP.angle_to(ant.facing_direction)
 	var active := ant.status not in [AntAgent.Status.HOME, AntAgent.Status.DEAD]
 	if sprite != null:
 		sprite.visible = active
-		sprite.rotation = forward.angle() + PI * 0.5
+		sprite.rotation = facing_angle
 	_body.visible = active and sprite == null
 	if _body.visible:
+		_body.rotation = facing_angle
 		var leg_phase := sin(elapsed * stride_frequency) if ant.status == AntAgent.Status.WALKING else 0.0
 		var appearance := worker_appearance
 		match ant.role:
 			AntAgent.Role.WARRIOR: appearance = warrior_appearance
 			AntAgent.Role.CARRIER: appearance = carrier_appearance
-		_body.set_pose(forward, leg_phase, appearance.abdomen_color, appearance.abdomen_glow_brightness)
+		_body.set_pose(leg_phase, appearance.abdomen_color, appearance.abdomen_glow_brightness)
 	_indicators.queue_redraw()
 
 func _sync_artwork_visibility() -> void:

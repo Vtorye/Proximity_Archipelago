@@ -8,10 +8,11 @@ const EveningGrade := preload("res://graphics/evening/evening_grade.gd")
 @onready var _atmosphere: AirborneParticles = $EveningAtmosphere
 @onready var _lanterns: NightLanterns = $NightLanterns
 @onready var _grade: EveningGrade = $GradeLayer/ColorGrade
+@onready var _building_artwork: Node2D = $GradeLayer/BuildingArtwork
 
 func configure(world: World) -> void:
 	_atmosphere.configure(world.map_bounds())
-	_lanterns.configure(world.population, world.registry)
+	_lanterns.configure(world.population, world.registry, _building_artwork)
 	world.day_night_cycle.night_amount_changed.connect(_set_night_amount)
 	_set_night_amount(world.day_night_cycle.night_amount)
 

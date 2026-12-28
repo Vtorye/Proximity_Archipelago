@@ -26,8 +26,8 @@ func _advance(direction: Vector2, delta: float) -> void:
 	if ant_body != null:
 		_animation_time += delta
 		ant_body.rotation = direction.angle() + PI * 0.5
-		ant_body.set_pose(Vector2.UP, sin(_animation_time * stride_frequency))
+		ant_body.set_pose(sin(_animation_time * stride_frequency))
 
 func _stop() -> void:
 	if ant_body != null:
-		ant_body.set_pose(Vector2.UP, 0.0)
+		ant_body.set_pose(0.0)

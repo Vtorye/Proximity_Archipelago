@@ -18,6 +18,7 @@ func run(test: Node) -> void:
 	await _hungry_retarget(test)
 	await _home_worker_seeks_meal_before_harvesting(test)
 	await _worker_refuels_for_borderline_timber(test)
+	await _ant_artwork_on_straight_tracks(test)
 	await _replanning_progress(test)
 	await _second_nest_meal_return(test)
 
@@ -523,6 +524,39 @@ func _workload_ui(test: Node) -> void:
 	waiting_ant._decide()
 	test.expect(waiting_ant.waiting_reason == WorkPlan.WaitReason.SLOTS_FULL and hud._waiting.text == (TranslationServer.translate("ui.hud.waiting") % 1) and hud._waiting.visible, "a wandering worker retains the visible full-workplace explanation")
 	hud.free()
+	world.free()
+	await test.get_tree().process_frame
+
+func _ant_artwork_on_straight_tracks(test: Node) -> void:
+	var world: World = test.make_world()
+	var navigation := world.route_service
+	var residents := world.population.agents()
+	var start_cell := navigation.world_to_cell(residents[0].global_position)
+	var end_cell := navigation.snapshot().neighbors(start_cell)[0]
+	var start := navigation.cell_to_world(start_cell)
+	var end := navigation.cell_to_world(end_cell)
+	var offsets: Array[Vector2] = []
+	for ant: AntAgent in residents.slice(0, 2):
+		var visual := AntVisual.find_for(ant)
+		var body := visual._body
+		var offset := body.global_position - ant.global_position
+		offsets.append(offset)
+		var route := navigation.make_route([start_cell, end_cell])
+		var seconds := world.planner.travel_seconds(route.cost, ant.movement_speed())
+		ant._walk(route, &"wander")
+		for quarter in range(1, 4):
+			ant._physics_process(seconds / 4.0)
+			visual._canvas_anchor.force_update_transform()
+			var expected := start.lerp(end, quarter / 4.0)
+			test.expect(ant.global_position.is_equal_approx(expected) and body.global_position.is_equal_approx(expected + offset),
+				"the ant and its mounted artwork follow parallel straight tracks")
+		var abdomen := body._abdomen_shape
+		var local_abdomen := body.to_local(abdomen.global_position)
+		ant._last_direction = Vector2(1.0, -1.0).normalized()
+		visual._refresh()
+		test.expect(is_equal_approx(body.rotation, PI / 4.0) and body.to_local(abdomen.global_position).is_equal_approx(local_abdomen),
+			"the whole ant rotates without shifting the abdomen within its silhouette")
+	test.expect(not offsets[0].is_equal_approx(offsets[1]), "ants sharing a route have different artwork offsets")
 	world.free()
 	await test.get_tree().process_frame
 
