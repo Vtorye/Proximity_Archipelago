@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://graphics/evening/evening_grade.gd" id="2_grade"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grade"]
+resource_local_to_scene = true
 resource_name = "Evening Grade"
 shader = ExtResource("1_shader")
 shader_parameter/night_brightness = 0.63

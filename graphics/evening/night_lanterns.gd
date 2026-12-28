@@ -1,96 +1,165 @@
 extends Node
-## Updates ant colors and building lights during the night cycle.
-
-signal ant_colors_changed(amount: float, body_color: Color)
+## A single screen-resolution coverage mask for terrain, world sprites and ant bodies.
 
 const LANTERN_SCENE := preload("res://graphics/evening/lantern_glow.tscn")
-const LIGHT_ARTWORK_SCENE := preload("res://graphics/evening/building_light_artwork.tscn")
-const BuildingLightArtwork := preload("res://graphics/evening/building_light_artwork.gd")
 
-@export_group("Building Lights", "building_")
-## Tint of the light around anthills and buildings.
-@export_color_no_alpha var building_color := Color(1.0, 0.48, 0.08)
-## Opacity at full night. 0% hides the light and 100% gives the strongest glow.
+@export_group("Light sources")
+## Toggle local lighting without changing the current night palette.
+@export var enabled := true:
+	set(value):
+		enabled = value
+		if is_node_ready():
+			_lights.visible = enabled
+			_mask.render_target_update_mode = SubViewport.UPDATE_ONCE
+## The default covers the half-diagonal of a 2×2 or 3×1 gap between lights.
+## Zero disables this class of light.
+@export_range(0.0, 12.0, 0.05, "suffix:tiles") var building_radius := 1.6
+@export_range(0.0, 12.0, 0.05, "suffix:tiles") var nest_radius := 1.65
+@export_group("Ground")
+@export_color_no_alpha var building_color := Color("#ffae58")
 @export_range(0, 100, 1, "suffix:%") var building_opacity := 32
-## How far the light extends beyond the widest half of the building sprite.
-@export_range(1.0, 64.0, 0.5, "suffix:px") var building_margin := 19.0
-
-@export_group("Ants at Night", "ant_body_night_")
-## Body color when the night reaches full intensity.
+@export_color_no_alpha var outline_color := Color("#4c2b1d")
+## Inner stroke, with a one-pixel minimum at overview zoom.
+@export_range(0.0, 0.25, 0.005, "suffix:tiles") var outline_width := 0.055
+@export_group("Objects")
+## How much of the warm daytime palette to recover inside the light at full night.
+@export_range(0.0, 1.0, 0.01) var object_strength := 0.78
 @export_color_no_alpha var ant_body_night_color := Color(0.580004, 0.8, 0.52)
+@export var ant_light: ShaderMaterial
 
 var _night_amount := 0.0
-var _material: ShaderMaterial
-var _building_artwork: Node2D
+# Share brightness settings to stay within Compatibility's instance uniform budget.
+var _abdomen_lights: Dictionary[float, ShaderMaterial] = {}
+var _grid: RouteService
+var _sources: Dictionary[Building, MeshInstance2D] = {}
+var _positions_dirty := false
+@onready var _mask: SubViewport = $LightMask
+@onready var _lights: Node2D = $LightMask/Sources
+@onready var _ground: ColorRect = $GroundLight
 @onready var _ant_artwork: Node2D = $AntArtworkLayer/Ants
 
-func configure(population: ColonyPopulation, registry: BuildingRegistry, building_artwork: Node2D) -> void:
-	_building_artwork = building_artwork
+func configure(population: ColonyPopulation, registry: BuildingRegistry, grid: RouteService, grade: ShaderMaterial) -> void:
+	_grid = grid
+	_lights.visible = enabled
+	var ground := _ground.material as ShaderMaterial
+	ground.set_shader_parameter(&"fill", Color(building_color, building_opacity / 100.0))
+	ground.set_shader_parameter(&"ink", outline_color)
+	for surface: ShaderMaterial in [ground, grade, ant_light]:
+		surface.set_shader_parameter(&"light_mask", _mask.get_texture())
+	grade.set_shader_parameter(&"light_color", building_color)
+	grade.set_shader_parameter(&"object_strength", object_strength)
+	ant_light.set_shader_parameter(&"night_body_color", ant_body_night_color)
 	population.spawned.connect(_add_ant)
 	registry.added.connect(_add_building)
+	registry.removed.connect(_remove_building)
+	registry.changed.connect(func(): _positions_dirty = true)
 	for ant in population.agents():
 		_add_ant(ant)
 	for building in registry.all():
 		_add_building(building)
+	RenderingServer.frame_pre_draw.connect(_sync_camera)
 
 func set_night_amount(amount: float) -> void:
 	_night_amount = amount
-	_building_artwork.modulate.a = amount
-	_building_artwork.visible = amount > 0.0
-	ant_colors_changed.emit(amount, ant_body_night_color)
-	if _material != null:
-		_material.set_shader_parameter(&"night_amount", amount)
+	_ground.visible = amount > 0.0
+	_ground.self_modulate.a = amount
+	ant_light.set_shader_parameter(&"night_amount", amount)
+	for light: ShaderMaterial in _abdomen_lights.values():
+		light.set_shader_parameter(&"night_amount", amount)
+
+func _sync_camera() -> void:
+	if _night_amount <= 0.0:
+		return
+	if _positions_dirty:
+		_refresh_positions()
+		_positions_dirty = false
+	var viewport := get_viewport()
+	var stretch := viewport.get_stretch_transform()
+	var pixels := Vector2i((viewport.get_visible_rect().size * stretch.get_scale()).round())
+	var camera := stretch * viewport.canvas_transform
+	if _mask.size == pixels and _mask.canvas_transform == camera:
+		return
+	_mask.size = pixels
+	_mask.canvas_transform = camera
+	_ground.position = camera.affine_inverse() * Vector2.ZERO
+	_ground.size = Vector2(pixels) / camera.get_scale()
+	var width := outline_width * _grid.cell_size() * camera.x.length()
+	_ground.material.set_shader_parameter(&"stroke_px", maxf(1.0, width) if width > 0.0 else 0.0)
+	_mask.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _add_ant(ant: AntAgent) -> void:
 	var visual := AntVisual.find_for(ant)
-	if visual != null:
-		visual.mount_artwork(_ant_artwork)
-		ant_colors_changed.connect(visual.set_night_colors)
-		visual.set_night_colors(_night_amount, ant_body_night_color)
+	if visual == null:
+		return
+	var brightness := visual.appearance().abdomen_glow_brightness
+	if not _abdomen_lights.has(brightness):
+		var light := ant_light.duplicate() as ShaderMaterial
+		light.set_shader_parameter(&"is_abdomen", true)
+		light.set_shader_parameter(&"abdomen_brightness", brightness)
+		_abdomen_lights[brightness] = light
+	visual.mount_artwork(_ant_artwork, ant_light, _abdomen_lights[brightness])
 
 func _add_building(building: Building) -> void:
 	var sprite := BuildingVisual.find_for(building)
 	if sprite == null:
 		return
-	var light_color := Color(building_color, building_opacity / 100.0)
-	var lantern := _attach_lantern(building, light_color)
-	var artwork := LIGHT_ARTWORK_SCENE.instantiate() as BuildingLightArtwork
-	sprite.add_child(artwork)
-	artwork.mount(sprite, _building_artwork)
-	var update := _update_building_light.bind(building, sprite, lantern, artwork)
+	var update := _update_source.bind(sprite)
 	sprite.visibility_changed.connect(update)
-	sprite.texture_changed.connect(update, CONNECT_DEFERRED)
+	sprite.texture_changed.connect(update)
 	if building is Workplace:
 		building.improvement_changed.connect(update)
-	update.call()
+		building.deposit_changed.connect(update)
+	elif building is House:
+		building.nest_role_changed.connect(update)
+	_sources[building] = null
+	_update_source(sprite)
 
-func _update_building_light(building: Building, sprite: BuildingVisual, lantern: MeshInstance2D, artwork: BuildingLightArtwork) -> void:
-	if not is_instance_valid(artwork) or not is_instance_valid(lantern) or not is_instance_valid(sprite) or not is_instance_valid(building):
+func _remove_building(building: Building) -> void:
+	if not _sources.has(building):
 		return
-	var natural_source := building is Workplace and not building.colony_owned and building.improvement == null
-	var lit := sprite.is_visible_in_tree() and sprite.texture != null and not natural_source and building_opacity > 0
-	if lit != lantern.visible:
-		# Draw emitting sprites over every glow, including neighboring buildings' circles.
-		sprite.z_index += 1 if lit else -1
-	lantern.visible = lit
-	artwork.set_lit(lit)
-	if lit:
-		var sprite_to_building := building.global_transform.affine_inverse() * sprite.global_transform
-		var bounds: Rect2 = sprite_to_building * sprite.get_rect()
-		var radius := maxf(bounds.size.x, bounds.size.y) * 0.5 + building_margin
-		_fit_lantern(lantern, bounds.get_center(), radius)
+	var source := _sources[building]
+	_sources.erase(building)
+	if source != null:
+		source.hide()
+		source.queue_free()
+		_mask.render_target_update_mode = SubViewport.UPDATE_ONCE
 
-func _attach_lantern(host: Node, color: Color) -> MeshInstance2D:
-	var lantern := LANTERN_SCENE.instantiate() as MeshInstance2D
-	if _material == null:
-		_material = lantern.material.duplicate() as ShaderMaterial
-		_material.set_shader_parameter(&"night_amount", _night_amount)
-	lantern.material = _material
-	lantern.self_modulate = color
-	lantern.hide()
-	host.add_child(lantern)
-	return lantern
+func _refresh_positions() -> void:
+	# Single-cell relocations change registry occupancy without removing the building.
+	for building in _sources:
+		var source := _sources[building]
+		if source != null and source.visible:
+			_position_source(building, source)
 
-func _fit_lantern(lantern: MeshInstance2D, center: Vector2, radius: float) -> void:
-	lantern.scale = Vector2.ONE * radius
-	lantern.position = center
+func _update_source(sprite: BuildingVisual) -> void:
+	var building := sprite.building
+	if not _sources.has(building):
+		return
+	var natural := building is Workplace and not building.colony_owned and building.improvement == null
+	var radius := nest_radius if building is House and building.is_main_nest else building_radius
+	var source := _sources[building]
+	if natural or radius <= 0.0 or sprite.texture == null or not sprite.is_visible_in_tree():
+		if source != null and source.visible:
+			source.hide()
+			_mask.render_target_update_mode = SubViewport.UPDATE_ONCE
+		return
+	var extent := Vector2.ONE * radius * _grid.cell_size()
+	if source == null:
+		source = LANTERN_SCENE.instantiate()
+		_lights.add_child(source)
+		_sources[building] = source
+	if not source.visible or source.scale != extent:
+		source.scale = extent
+		source.show()
+		_mask.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_position_source(building, source)
+
+func _position_source(building: Building, source: MeshInstance2D) -> void:
+	var cells := building.footprint()
+	var center := Vector2.ZERO
+	for cell in cells:
+		center += _grid.cell_to_world(cell)
+	center /= cells.size()
+	if source.position != center:
+		source.position = center
+		_mask.render_target_update_mode = SubViewport.UPDATE_ONCE

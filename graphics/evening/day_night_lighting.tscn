@@ -14,9 +14,5 @@ script = ExtResource("lighting")
 
 [node name="GradeLayer" type="CanvasLayer" parent="."]
 layer = 1
-follow_viewport_enabled = true
 
 [node name="ColorGrade" parent="GradeLayer" instance=ExtResource("grade")]
-
-[node name="BuildingArtwork" type="Node2D" parent="GradeLayer"]
-visible = false

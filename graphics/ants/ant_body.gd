@@ -28,40 +28,27 @@ extends Node2D
 
 var _leg_phase := 0.0
 var _abdomen_tint := Color.WHITE
-var _abdomen_glow_brightness := 1.0
-var _night_amount := 0.0
-var _night_body_color := Color.WHITE
 @onready var _abdomen_shape: Polygon2D = $Abdomen/Fill
 
 func _ready() -> void:
 	_update_abdomen_colors()
 
-func set_pose(leg_phase: float, abdomen_tint := Color.WHITE, glow_brightness := 1.0) -> void:
+func set_pose(leg_phase: float, abdomen_tint := Color.WHITE) -> void:
 	_leg_phase = leg_phase
-	if _abdomen_tint != abdomen_tint or _abdomen_glow_brightness != glow_brightness:
+	if _abdomen_tint != abdomen_tint:
 		_abdomen_tint = abdomen_tint
-		_abdomen_glow_brightness = glow_brightness
 		_update_abdomen_colors()
 	queue_redraw()
 
-func set_night_colors(amount: float, body_color: Color) -> void:
-	_night_amount = amount
-	_night_body_color = body_color
-	_update_abdomen_colors()
-	queue_redraw()
+func set_light_materials(body_light: ShaderMaterial, abdomen_light: ShaderMaterial) -> void:
+	material = body_light
+	_abdomen_shape.material = abdomen_light
 
 func _update_abdomen_colors() -> void:
-	var color := abdomen_color * _abdomen_tint
-	var peak := color.v
-	if peak > 0.0 and _night_amount > 0.0:
-		# Scale the role color to its configured night brightness while preserving its hue.
-		var glow_scale := _abdomen_glow_brightness / peak
-		var lit := Color(color.r * glow_scale, color.g * glow_scale, color.b * glow_scale, color.a)
-		color = color.lerp(lit, _night_amount)
-	_abdomen_shape.color = color
+	_abdomen_shape.color = abdomen_color * _abdomen_tint
 
 func _draw() -> void:
-	var body := thorax_color.lerp(_night_body_color, _night_amount)
+	var body := thorax_color
 	var head := body if unified_body_color else head_color
 	var legs := body if unified_body_color else legs_color
 	for pair in range(3):

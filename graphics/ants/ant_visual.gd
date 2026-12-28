@@ -36,18 +36,22 @@ static func find_for(agent: AntAgent) -> AntVisual:
 			return visual
 	return null
 
+func appearance() -> AntAppearance:
+	match ant.role:
+		AntAgent.Role.WARRIOR: return warrior_appearance
+		AntAgent.Role.CARRIER: return carrier_appearance
+		_: return worker_appearance
+
 ## Mount the existing artwork in the canvas above the map grade.
-func mount_artwork(host: Node2D) -> void:
+func mount_artwork(host: Node2D, body_light: ShaderMaterial, abdomen_light: ShaderMaterial) -> void:
 	if _artwork.get_parent() != _canvas_anchor:
 		return
 	_artwork.reparent(host)
+	_body.set_light_materials(body_light, abdomen_light)
 	_canvas_anchor.remote_path = _canvas_anchor.get_path_to(_artwork)
 	visibility_changed.connect(_sync_artwork_visibility)
 	tree_exiting.connect(_artwork.queue_free, CONNECT_ONE_SHOT)
 	_sync_artwork_visibility()
-
-func set_night_colors(amount: float, body_color: Color) -> void:
-	_body.set_night_colors(amount, body_color)
 
 func _ready() -> void:
 	if ant == null:
@@ -84,11 +88,7 @@ func _refresh() -> void:
 	if _body.visible:
 		_body.rotation = facing_angle
 		var leg_phase := sin(elapsed * stride_frequency) if ant.status == AntAgent.Status.WALKING else 0.0
-		var appearance := worker_appearance
-		match ant.role:
-			AntAgent.Role.WARRIOR: appearance = warrior_appearance
-			AntAgent.Role.CARRIER: appearance = carrier_appearance
-		_body.set_pose(leg_phase, appearance.abdomen_color, appearance.abdomen_glow_brightness)
+		_body.set_pose(leg_phase, appearance().abdomen_color)
 	_indicators.queue_redraw()
 
 func _sync_artwork_visibility() -> void:

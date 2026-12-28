@@ -18,6 +18,7 @@ no_work_icon = ExtResource("sad_ant")
 
 [node name="Body" parent="CanvasAnchor/Artwork" instance=ExtResource("body")]
 visible = false
+thorax_color = Color(1, 0.858824, 0.27451, 1)
 unified_body_color = true
 
 [node name="Indicators" type="Node2D" parent="CanvasAnchor/Artwork"]

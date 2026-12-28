@@ -1,12 +1,38 @@
 [gd_scene format=3 uid="uid://vcra5ocuxgec"]
 
 [ext_resource type="Script" uid="uid://dsna82o3mag2e" path="res://graphics/evening/night_lanterns.gd" id="1_lanterns"]
+[ext_resource type="Shader" path="res://graphics/evening/ground_light.gdshader" id="ground"]
+[ext_resource type="Shader" path="res://graphics/evening/ant_light.gdshader" id="ants"]
+
+[sub_resource type="ShaderMaterial" id="Ground"]
+resource_local_to_scene = true
+shader = ExtResource("ground")
+
+[sub_resource type="ShaderMaterial" id="Ants"]
+resource_local_to_scene = true
+shader = ExtResource("ants")
 
 [node name="NightLanterns" type="Node" unique_id=1904319992]
 script = ExtResource("1_lanterns")
-building_color = Color(0.9551906, 0.51017624, 0.26911858, 1)
-building_opacity = 35
 ant_body_night_color = Color(0.54088014, 0.99999994, 0.6979185, 1)
+ant_light = SubResource("Ants")
+
+[node name="LightMask" type="SubViewport" parent="."]
+disable_3d = true
+transparent_bg = true
+disable_input = true
+size = Vector2i(2, 2)
+render_target_update_mode = 0
+
+[node name="Sources" type="Node2D" parent="LightMask"]
+
+[node name="GroundLight" type="ColorRect" parent="."]
+visible = false
+z_index = -1
+material = SubResource("Ground")
+offset_right = 1.0
+offset_bottom = 1.0
+mouse_filter = 2
 
 [node name="AntArtworkLayer" type="CanvasLayer" parent="." unique_id=200869437]
 layer = 2

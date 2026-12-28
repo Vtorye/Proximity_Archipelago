@@ -3,14 +3,13 @@
 [ext_resource type="Shader" path="res://graphics/evening/lantern_glow.gdshader" id="1_glow"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_glow"]
-resource_name = "Lantern Glow"
+resource_name = "Light Coverage"
 shader = ExtResource("1_glow")
 
 [sub_resource type="QuadMesh" id="QuadMesh_glow"]
 size = Vector2(2, 2)
 
 [node name="LanternGlow" type="MeshInstance2D"]
-show_behind_parent = true
+visible = false
 material = SubResource("ShaderMaterial_glow")
 mesh = SubResource("QuadMesh_glow")
-self_modulate = Color(1, 0.48, 0.08, 0.32)

@@ -1,10 +1,9 @@
 shader_type canvas_item;
-render_mode unshaded, blend_add;
+render_mode unshaded;
 
-uniform float night_amount : hint_range(0.0, 1.0, 0.01) = 1.0;
-
+// Opaque coverage, so overlapping discs never increase light intensity.
 void fragment() {
-	vec2 from_center = UV * 2.0 - 1.0;
-	float inside_circle = 1.0 - step(1.0, dot(from_center, from_center));
-	COLOR.a *= inside_circle * night_amount;
+	vec2 p = UV * 2.0 - 1.0;
+	float distance_to_edge = 1.0 - length(p);
+	COLOR = vec4(1.0, 1.0, 1.0, smoothstep(0.0, fwidth(distance_to_edge), distance_to_edge));
 }
