@@ -7,7 +7,7 @@ extends Control
 
 const PRESENTATION: UiPresentation = preload("res://game/ui/ui_presentation.tres")
 const ResourceChip = preload("res://game/match/hud/hud_resource_chip.gd")
-signal nest_selected(nest: House)
+signal nest_selected(nest: StockDepot)
 signal settings_requested
 signal pause_requested
 signal speed_requested(multiplier: float)
@@ -169,7 +169,7 @@ func refresh() -> void:
 			stock_chips[type.id].set_display_amount(world.inventory.display_amount(type, world.inventory.quantity(type)))
 		if progress.has(type.id):
 			progress[type.id].set_amount(world.inventory.quantity(type))
-	var agents: Array[AntAgent] = world.population.agents()
+	var agents: Array[AntAgent] = world.population.residents()
 	var busy := 0
 	var unsafe_work := 0
 	var missing_inputs := 0

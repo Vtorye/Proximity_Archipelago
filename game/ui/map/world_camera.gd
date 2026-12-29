@@ -8,7 +8,7 @@ var level: int
 @export var bounds := Rect2(0, 0, 800, 800)
 var dragging := false
 var left_button_drag := true
-var _focused_nest: House
+var _focused_nest: StockDepot
 
 func _ready() -> void:
 	level = settings.clamp_level(settings.initial_level)
@@ -36,7 +36,7 @@ func pan(relative: Vector2) -> void:
 		panned_by_player.emit(position.distance_to(before) * zoom.x)
 	force_update_scroll()
 
-func focus_nest(nest: House) -> void:
+func focus_nest(nest: StockDepot) -> void:
 	if not is_instance_valid(nest) or not nest.is_inside_tree():
 		return
 	clear_nest_focus()

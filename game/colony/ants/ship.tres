@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AntProfile" format=3]
+
+[ext_resource type="Script" path="res://game/colony/ants/ant_profile.gd" id="profile"]
+
+[resource]
+resource_local_to_scene = true
+script = ExtResource("profile")
+title = "ui.port.ship"
+speed = 48.0
+carry_capacity = 12
+satiety_capacity = 120.0
+meal_fraction = 0.35

@@ -5,22 +5,8 @@ const FloatingFeedback := preload("res://game/economy/stock/feedback/stock_trans
 
 @export var ant: AntAgent
 @export var sprite: Node2D
-## Maximum fixed offset of the artwork along each axis, as a fraction of a tile.
-@export_range(0.0, 0.25, 0.01) var tile_track_offset := 0.18
-@export var cargo_marker := Rect2(-1, -6, 3, 3)
-@export var health_bar := Rect2(-4, -10, 8, 1)
-@export var satiety_bar := Rect2(-4, -8, 8, 1)
-@export_range(0.0, 1.0, 0.01) var satiety_bar_threshold := 0.25
-@export_range(0.0, 60.0, 0.1, "or_greater") var stride_frequency := 22.0
-@export_group("Abdomen Appearance")
-@export var worker_appearance: AntAppearance = preload("res://graphics/ants/worker_appearance.tres")
-@export var carrier_appearance: AntAppearance = preload("res://graphics/ants/carrier_appearance.tres")
-@export var warrior_appearance: AntAppearance = preload("res://graphics/ants/warrior_appearance.tres")
-@export_group("No Work Feedback")
+@export var settings: AntVisualSettings
 @export var no_work_origin: Marker2D
-@export var no_work_feedback: PackedScene
-@export var no_work_icon: Texture2D
-@export_range(1.0, 60.0, 0.1, "suffix:s") var no_work_interval := 4.0
 
 var elapsed := 0.0
 var _next_no_work_feedback := 0.0
@@ -38,9 +24,9 @@ static func find_for(agent: AntAgent) -> AntVisual:
 
 func appearance() -> AntAppearance:
 	match ant.role:
-		AntAgent.Role.WARRIOR: return warrior_appearance
-		AntAgent.Role.CARRIER: return carrier_appearance
-		_: return worker_appearance
+		AntAgent.Role.WARRIOR: return settings.warrior
+		AntAgent.Role.CARRIER: return settings.carrier
+		_: return settings.worker
 
 ## Mount the existing artwork in the canvas above the map grade.
 func mount_artwork(host: Node2D, body_light: ShaderMaterial, abdomen_light: ShaderMaterial) -> void:
@@ -54,9 +40,10 @@ func mount_artwork(host: Node2D, body_light: ShaderMaterial, abdomen_light: Shad
 	_sync_artwork_visibility()
 
 func _ready() -> void:
+	_body.thorax_color = settings.daytime_body_color
 	if ant == null:
 		return
-	var track_offset := tile_track_offset * ant.route_service.cell_size()
+	var track_offset := settings.tile_track_offset * ant.route_service.cell_size()
 	if track_offset > 0.0:
 		var random := RandomNumberGenerator.new()
 		global_position += Vector2(
@@ -87,7 +74,7 @@ func _refresh() -> void:
 	_body.visible = active and sprite == null
 	if _body.visible:
 		_body.rotation = facing_angle
-		var leg_phase := sin(elapsed * stride_frequency) if ant.status == AntAgent.Status.WALKING else 0.0
+		var leg_phase := sin(elapsed * settings.stride_frequency) if ant.status == AntAgent.Status.WALKING else 0.0
 		_body.set_pose(leg_phase, appearance().abdomen_color)
 	_indicators.queue_redraw()
 
@@ -96,21 +83,26 @@ func _sync_artwork_visibility() -> void:
 		_artwork.visible = is_visible_in_tree()
 
 func _show_no_work_feedback() -> void:
-	if elapsed < _next_no_work_feedback or no_work_origin == null or no_work_feedback == null or no_work_icon == null:
+	if elapsed < _next_no_work_feedback or no_work_origin == null or settings.no_work_feedback == null or settings.no_work_icon == null:
 		return
-	var indicator := no_work_feedback.instantiate() as FloatingFeedback
+	var indicator := settings.no_work_feedback.instantiate() as FloatingFeedback
 	no_work_origin.add_child(indicator)
-	indicator.play_icon(no_work_icon)
-	_next_no_work_feedback = elapsed + no_work_interval
+	indicator.play_icon(settings.no_work_icon)
+	_next_no_work_feedback = elapsed + settings.no_work_interval
 
 func _draw_indicators() -> void:
 	if ant == null or ant.status in [AntAgent.Status.HOME, AntAgent.Status.DEAD]:
 		return
 	if ant.transport.carrying:
-		_indicators.draw_rect(cargo_marker, ColonyStyle.color(&"carried_goods"))
+		_indicators.draw_rect(settings.cargo_marker, settings.cargo_color)
 	if ant.health < ant.max_health:
-		_indicators.draw_rect(health_bar, ColonyStyle.color(&"ant_bar_background"))
-		_indicators.draw_rect(Rect2(health_bar.position, Vector2(health_bar.size.x * ant.health / ant.max_health, health_bar.size.y)), ColonyStyle.color(&"health_fill"))
-	if ant.needs.fraction() < satiety_bar_threshold:
-		_indicators.draw_rect(satiety_bar, ColonyStyle.color(&"ant_bar_background"))
-		_indicators.draw_rect(Rect2(satiety_bar.position, Vector2(satiety_bar.size.x * ant.needs.fraction(), satiety_bar.size.y)), ColonyStyle.color(&"satiety_fill"))
+		var bar := settings.health_bar
+		_indicators.draw_rect(bar, settings.bar_background_color)
+		bar.size.x *= ant.health / ant.max_health
+		_indicators.draw_rect(bar, settings.health_fill_color)
+	var satiety := ant.needs.fraction()
+	if satiety < settings.satiety_bar_threshold:
+		var bar := settings.satiety_bar
+		_indicators.draw_rect(bar, settings.bar_background_color)
+		bar.size.x *= satiety
+		_indicators.draw_rect(bar, settings.satiety_fill_color)

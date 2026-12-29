@@ -174,7 +174,7 @@ static func is_valid_snapshot(data: Variant, probe: World = null) -> bool:
 	return valid
 
 static func _valid_contents(data: Dictionary, probe: World) -> bool:
-	for key in ["wave_mode", "endless", "queen_timer"]:
+	for key in ["wave_mode", "endless", "queen_timer", "scattered_islands"]:
 		if data.layout.has(key) and not data.layout[key] is bool: return false
 	var layout := LevelLayout.decode(data.layout)
 	if layout == null: return false
@@ -219,8 +219,18 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 			if pending_demolitions.has(index) or layout.objects[index].cell != site.cell: return false
 			pending_demolitions[index] = true
 	if not data.sites.is_empty() and not probe.build_controller.physical_construction: return false
+	var port_counts: Dictionary[Port, int] = {}
 	for ant in data.ants:
 		if not _valid_ant(ant, buildings, data.sites.size(), resource_ids): return false
+		if ant.role == AntAgent.Role.CARRIER and buildings[ant.home] is Port:
+			var port := buildings[ant.home] as Port
+			port_counts[port] = port_counts.get(port, 0) + 1
+			if port_counts[port] > port.resident_limit(): return false
+		if ant.role == AntAgent.Role.SHIP:
+			if probe.sea_routes == null or not (layout.ports_enabled or probe.has_port_blueprint()): return false
+			if ant.has("job"):
+				if ant.job.site >= 0 and definitions[data.sites[ant.job.site].option] != probe.build_controller.catalog.port: return false
+				if not _reference(ant.job.source, buildings, false, Port): return false
 		if not probe.build_controller.physical_construction and (ant.has("job") or ant.status == AntAgent.Status.CONSTRUCTING or ant._destination in [&"site_pickup", &"site_delivery", &"site_assembly"]): return false
 	if data.has("tasks") and not _valid_tasks(data.tasks, probe.active_task_deck()): return false
 	if data.has("upgrades"):
@@ -277,7 +287,9 @@ static func _valid_building_state(state: Variant, building: Building, probe: Wor
 			for id in state.orders:
 				var order: Variant = state.orders[id]
 				if not _string(id) or not order is Dictionary or not order.get("min") is int or not order.get("max") is int: return false
-	if building is House:
+	if building is StockDepot:
+		if building is Port:
+			if not _number(state.get("ship_seconds", 0.0)) or not _counts(state.get("order_age", {})): return false
 		if state.has("funds_construction") and not state.funds_construction is bool: return false
 		if state.has("storage_capacity") and (not state.storage_capacity is int or state.storage_capacity < 0): return false
 		if state.has("stock") and not _counts(state.stock): return false
@@ -313,13 +325,24 @@ static func _valid_site(state: Variant, buildings: Array[Building], definitions:
 	if not _amounts(state.get("required")) or not _counts(state.get("delivered")) or not _counts(state.get("transit")) or not _number(state.get("progress")): return false
 	if not state.get("crates") is Array: return false
 	for row in state.crates:
-		if not row is Array or row.size() != 2 or not _reference(row[0], buildings, false, House) or not _amounts(row[1]): return false
+		if not row is Array or row.size() != 2 or not _reference(row[0], buildings, false, StockDepot) or not _amounts(row[1]): return false
 	for key in ["task_id", "variant_id"]:
 		if state.has(key) and not _string(state[key]): return false
 	return true
 
 static func _valid_ant(state: Variant, buildings: Array[Building], site_count: int, resource_ids: Array[StringName]) -> bool:
-	if not state is Dictionary or not _reference(state.get("home"), buildings, true, House): return false
+	if not state is Dictionary: return false
+	if state.get("role") == AntAgent.Role.SHIP:
+		if state.get("home") != -1: return false
+		for key in ["berth", "meal_port", "pickup", "delivery", "order_target", "export_source"]:
+			if not _reference(state.get(key, -1), buildings, false, Port): return false
+		if state.get("meal", false) and state.get("meal_port", -1) == -1: return false
+		if not state.get("reserved_pickup", 0) is int or state.get("reserved_pickup", 0) < 0: return false
+		if state.get("reserved_pickup", 0) > 0:
+			if state.get("pickup", -1) == -1 or state.get("order_target", -1) == -1: return false
+			if not _string(state.get("order_type")) or not resource_ids.has(StringName(state.order_type)): return false
+	elif state.has("reserved_pickup") or not _reference(state.get("home"), buildings, true, StockDepot): return false
+	elif buildings[state.home] is Port and state.get("role") != AntAgent.Role.CARRIER: return false
 	if not state.get("role") is int or state.role not in AntAgent.Role.values() or not state.get("status") is int or state.status < 0 or state.status >= AntAgent.Status.size(): return false
 	if not _vector(state.get("position")) or not _vector(state.get("_last_direction")) or not _string(state.get("_destination")): return false
 	for key in ["speed", "work_time", "capacity", "satiety"]:
@@ -350,7 +373,7 @@ static func _valid_ant(state: Variant, buildings: Array[Building], site_count: i
 	if state.has("job"):
 		var job: Variant = state.job
 		if not job is Dictionary or not job.get("site") is int or job.site < -1 or job.site >= site_count: return false
-		if not _reference(job.get("source"), buildings, false, House) or not _amounts(job.get("materials")): return false
+		if not _reference(job.get("source"), buildings, false, StockDepot) or not _amounts(job.get("materials")): return false
 		if not job.get("picked_up") is bool or not job.get("assembly") is bool: return false
 	return true
 
@@ -463,6 +486,7 @@ static func capture(world: World) -> Dictionary:
 	data.layout["wave_mode"] = world.combat != null
 	if world.endless:
 		data.layout["endless"] = true
+		if world.scattered_islands: data.layout["scattered_islands"] = true
 		data.layout["queen_timer"] = world.match_controller.countdown_enabled
 	data["stock"] = world.inventory.capture_stock()
 	if world.progression != null:
@@ -477,7 +501,7 @@ static func capture(world: World) -> Dictionary:
 		if building is Warehouse:
 			# Incoming loads are rebuilt from carrier state.
 			state = building.capture_storage_settings()
-		if building is House:
+		if building is StockDepot:
 			state["stock"] = world.inventory.capture_depot(building)
 		elif building is Canteen:
 			state["stock"] = world.inventory.capture_depot(building)
@@ -535,7 +559,7 @@ static func apply(world: World, data: Variant) -> bool:
 		var building: Building = buildings[index]
 		var state: Dictionary = data.buildings[index]
 		building.royal_order = state.get("royal_order", building.royal_order)
-		if building is House:
+		if building is StockDepot:
 			building.restore_storage_settings(state)
 			world.inventory.restore_depot(building, state.get("stock", world.inventory.capture_depot(building)))
 		elif building is Canteen:
@@ -648,8 +672,11 @@ static func apply(world: World, data: Variant) -> bool:
 		sites.append(site)
 	world.route_service.rebuild(world.registry.blocked_cells())
 	for state in data.ants:
-		var home: House = buildings[state.home]
-		var ant: AntAgent = world.population.restore_resident(home, state.role)
+		var ant: AntAgent
+		if state.role == AntAgent.Role.SHIP:
+			ant = world.population.restore_ship()
+		else:
+			ant = world.population.restore_resident(buildings[state.home], state.role)
 		if ant != null:
 			ant.restore_state(state, buildings, sites)
 	if world.build_controller.construction != null:

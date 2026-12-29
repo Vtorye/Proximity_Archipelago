@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="AntVisualSettings" format=3 uid="uid://5iuynoje7dvm"]
+
+[ext_resource type="Shader" uid="uid://xwka6307430o" path="res://graphics/evening/ant_light.gdshader" id="ant_light"]
+[ext_resource type="Resource" uid="uid://dq2v88hypjagv" path="res://graphics/ants/carrier_appearance.tres" id="carrier"]
+[ext_resource type="PackedScene" path="res://game/economy/stock/feedback/stock_transfer.tscn" id="feedback"]
+[ext_resource type="Texture2D" uid="uid://diew2jb6caem0" path="res://graphics/ants/sad_ant.svg" id="no_work_icon"]
+[ext_resource type="Script" uid="uid://duim5x608rtkp" path="res://graphics/ants/ant_visual_settings.gd" id="settings"]
+[ext_resource type="Resource" uid="uid://c30ax3k80qmkk" path="res://graphics/ants/warrior_appearance.tres" id="warrior"]
+[ext_resource type="Resource" uid="uid://cmy06kvpbfhab" path="res://graphics/ants/worker_appearance.tres" id="worker"]
+
+[sub_resource type="ShaderMaterial" id="AntLight"]
+shader = ExtResource("ant_light")
+shader_parameter/night_body_color = Color(0, 0, 0, 1)
+shader_parameter/night_amount = 0.0
+shader_parameter/is_abdomen = false
+shader_parameter/abdomen_brightness = 0.0
+
+[resource]
+script = ExtResource("settings")
+daytime_body_color = Color(0.09403605, 0.016249444, 0.001835755, 1)
+nighttime_body_color = Color(0.54088014, 0.99999994, 0.6979185, 1)
+worker = ExtResource("worker")
+carrier = ExtResource("carrier")
+warrior = ExtResource("warrior")
+tile_track_offset = 0.18
+stride_frequency = 22.0
+cargo_marker = Rect2(-1, -6, 3, 3)
+cargo_color = Color(0.84313726, 0.7372549, 0.4509804, 1)
+health_bar = Rect2(-4, -10, 8, 1)
+health_fill_color = Color(0.8980392, 0.54509807, 0.4627451, 1)
+satiety_bar = Rect2(-4, -8, 8, 1)
+satiety_fill_color = Color(0.92941177, 0.72156864, 0.42352942, 1)
+bar_background_color = Color(0.21960784, 0.15294118, 0.11764706, 1)
+satiety_bar_threshold = 0.25
+no_work_feedback = ExtResource("feedback")
+no_work_icon = ExtResource("no_work_icon")
+no_work_interval = 4.0
+light_material = SubResource("AntLight")

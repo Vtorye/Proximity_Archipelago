@@ -31,6 +31,16 @@ func resume() -> bool:
 			_return_cargo()
 			return true
 		return false
+	if ant.role == AntAgent.Role.SHIP:
+		var pickup := not job.assembly and not job.picked_up
+		if pickup and (not is_instance_valid(job.source) or not ant.logistics.owns(job.source)): return false
+		var target := job.source.cell if pickup else job.site.cell
+		var water := ant.route_service.request_route(cell, target)
+		if not water.is_valid(): return false
+		ant.transport.carrying = has_cargo()
+		var action := &"site_assembly" if job.assembly else (&"site_pickup" if pickup else &"site_delivery")
+		ant._walk(water, action)
+		return true
 	var origin: Vector2i = ant.assignment_origin()
 	var radius: int = ant.definition.assignment_radius
 	if AntProfile.assignment_entries(job.site.entry_cells(), origin, radius).is_empty():
@@ -111,7 +121,7 @@ func tick(delta: float) -> void:
 		release()
 		ant._go_home()
 		return
-	if not ant._is_foodless() and not ant.needs.can_afford(ant.planner.escape_energy(cell, ant.unloaded_speed) + ant.needs.rules.construction_reserve):
+	if ant.role != AntAgent.Role.SHIP and not ant._is_foodless() and not ant.needs.can_afford(ant.planner.escape_energy(cell, ant.unloaded_speed) + ant.needs.rules.construction_reserve):
 		release()
 		ant._seek_food()
 		return

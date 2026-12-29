@@ -209,7 +209,7 @@ func _on_time_changed(_seconds: int) -> void:
 func _update_waiting() -> void:
 	var missing := 0
 	var occupied := 0
-	for ant in director.world.population.agents():
+	for ant in director.world.population.residents():
 		if ant.status != AntAgent.Status.HOME: continue
 		if ant.waiting_reason == WorkPlan.WaitReason.MISSING_INPUTS: missing += 1
 		elif ant.waiting_reason == WorkPlan.WaitReason.SLOTS_FULL: occupied += 1

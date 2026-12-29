@@ -3,6 +3,9 @@ extends RefCounted
 
 static func text(code: PlacementCheck.Code) -> String:
 	match code:
+		PlacementCheck.Code.NO_SEA_ACCESS: return TranslationServer.translate("ui.port.no_access")
+		PlacementCheck.Code.NO_SHIP: return TranslationServer.translate("ui.port.no_ship")
+		PlacementCheck.Code.SHIP_RANGE: return TranslationServer.translate("ui.port.range")
 		PlacementCheck.Code.OK, PlacementCheck.Code.TUTORIAL_RESTRICTED: return ""
 		PlacementCheck.Code.INSTANCE_LIMIT: return TranslationServer.translate("ui.placement.instance_limit")
 		PlacementCheck.Code.BUSY: return TranslationServer.translate("ui.placement.busy")

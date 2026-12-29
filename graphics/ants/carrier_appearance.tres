@@ -1,7 +1,7 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" script_class="AntAppearance" format=3 uid="uid://dq2v88hypjagv"]
 
-[ext_resource type="Script" path="res://graphics/ants/ant_appearance.gd" id="appearance"]
+[ext_resource type="Script" uid="uid://bgkvhuoworp78" path="res://graphics/ants/ant_appearance.gd" id="appearance"]
 
 [resource]
 script = ExtResource("appearance")
-abdomen_color = Color(0.64, 0.36, 0.91, 1)
+abdomen_color = Color(0.7919626, 0.4482516, 0.16746113, 1)

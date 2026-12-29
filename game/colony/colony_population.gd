@@ -14,6 +14,8 @@ var construction: ConstructionService
 @export var recruitment: RecruitmentCatalog = preload("res://game/colony/nests/recruitment.tres")
 @export var worker_scene: PackedScene
 @export var carrier_scene: PackedScene
+@export var ship_scene: PackedScene
+var sea_routes: RouteService
 @export var warrior_scene: PackedScene
 var allow_warriors := false
 var starting_main_nest_carriers := 1
@@ -51,29 +53,30 @@ func _on_building_added(building: Building) -> void:
 		_add_resident(house, ant)
 	changed.emit()
 
-func roles() -> Array[int]:
+func roles(house: StockDepot = null) -> Array[int]:
+	if house is Port: return [AntAgent.Role.CARRIER]
 	return [AntAgent.Role.WORKER, AntAgent.Role.CARRIER, AntAgent.Role.WARRIOR] if allow_warriors else [AntAgent.Role.WORKER, AntAgent.Role.CARRIER]
 
 ## Use the same authored profile for construction coverage and recruitment.
-func carrier_definition(house: House) -> AntProfile:
-	if house.human_scene == null:
-		return null
-	var scene := carrier_scene if carrier_scene != null else house.human_scene
+func carrier_definition(house: StockDepot) -> AntProfile:
+	var scene := carrier_scene
+	if scene == null and house is House: scene = house.human_scene
+	if scene == null: return null
 	if not _carrier_definitions.has(scene):
 		var resident := scene.instantiate()
 		_carrier_definitions[scene] = resident.definition if resident is AntAgent else null
 		resident.free()
 	return _carrier_definitions[scene]
 
-func can_recruit(house: House, role: AntAgent.Role) -> bool:
+func can_recruit(house: StockDepot, role: AntAgent.Role) -> bool:
 	return (
 		not _recruiting and not _removing and recruitment != null and logistics.owns(house)
-		and role in roles()
+		and role in roles(house) and (not house is Port or carrier_scene != null)
 		and house.has_space() and navigation.walkable(planner.accessible_entry(house))
 		and planner.inventory.nest_can_pay(logistics.store_of(house), recruitment.price(role))
 	)
 
-func recruit(house: House, role: AntAgent.Role) -> bool:
+func recruit(house: StockDepot, role: AntAgent.Role) -> bool:
 	if not can_recruit(house, role):
 		return false
 	var ant: AntAgent = _create_resident(house, role)
@@ -92,7 +95,7 @@ func recruit(house: House, role: AntAgent.Role) -> bool:
 	changed.emit()
 	return true
 
-func kill_resident(house: House, role: AntAgent.Role) -> bool:
+func kill_resident(house: StockDepot, role: AntAgent.Role) -> bool:
 	if _recruiting or _removing or not logistics.owns(house):
 		return false
 	for ant: AntAgent in house.residents:
@@ -104,11 +107,12 @@ func kill_resident(house: House, role: AntAgent.Role) -> bool:
 			return true
 	return false
 
-func _create_resident(house: House, role: AntAgent.Role) -> AntAgent:
-	if house.human_scene == null:
-		return null
+func _create_resident(house: StockDepot, role: AntAgent.Role) -> AntAgent:
+	if role == AntAgent.Role.SHIP or (house is Port and role != AntAgent.Role.CARRIER): return null
 	var scene: PackedScene = [worker_scene, carrier_scene, warrior_scene][role]
-	var instance: Node = (scene if scene != null else house.human_scene).instantiate()
+	if scene == null and house is House: scene = house.human_scene
+	if scene == null: return null
+	var instance: Node = scene.instantiate()
 	if not instance is AntAgent:
 		instance.free()
 		return null
@@ -118,22 +122,28 @@ func _create_resident(house: House, role: AntAgent.Role) -> AntAgent:
 	ant.needs.capacity_multiplier = satiety_multiplier
 	if ant.profile == null and house.option is SceneBuildOption and house.option.spawn_count > 0:
 		ant.speed = house.option.spawn_speed
-	if ant.profile == null and role == AntAgent.Role.CARRIER:
+	if ant.profile == null and role == AntAgent.Role.CARRIER and house is House:
 		ant.speed *= house.carrier_speed_multiplier
 		ant.carry_capacity = house.carrier_capacity
 	if role == AntAgent.Role.WORKER:
 		ant.speed *= worker_speed_multiplier
 	ant.configure(house, planner, navigation, logistics)
+	_attach_construction(ant)
+	return ant
+
+func _attach_construction(ant: AntAgent) -> void:
 	if construction != null:
 		ant.construction = AntConstruction.new()
 		ant.construction.ant = ant
 		ant.construction.service = construction
-	return ant
 
-func _add_resident(house: House, ant: AntAgent) -> void:
+func _add_resident(house: StockDepot, ant: AntAgent) -> void:
 	var entry: Vector2i = planner.accessible_entry(house)
 	house.add_resident(ant)
 	ant.position = units.to_local(navigation.cell_to_world(entry))
+	_add_agent(ant)
+
+func _add_agent(ant: AntAgent) -> void:
 	units.add_child(ant)
 	ant.status_changed.connect(func(_status: AntAgent.Status): changed.emit())
 	ant.waiting_changed.connect(func(): changed.emit())
@@ -141,7 +151,12 @@ func _add_resident(house: House, ant: AntAgent) -> void:
 	spawned.emit(ant)
 
 func _on_building_removed(building: Building) -> void:
-	if building is House:
+	if building is Port:
+		for ant in agents():
+			if ant.role != AntAgent.Role.SHIP: continue
+			if ant.berth == building: ant.berth = null
+			ant.transport.port_removed(building)
+	if building is StockDepot:
 		for resident in building.residents:
 			if is_instance_valid(resident) and resident is AntAgent:
 				resident.die(AntAgent.DeathCause.DEMOLISHED)
@@ -150,14 +165,37 @@ func _on_building_removed(building: Building) -> void:
 			ant.workplace_removed(building)
 	changed.emit()
 
+func residents() -> Array[AntAgent]:
+	return agents().filter(func(agent: AntAgent) -> bool: return agent.role != AntAgent.Role.SHIP)
+
 func count() -> int:
-	return agents().size()
+	return residents().size()
+
+func spawn_ship(port: Port) -> AntAgent:
+	var ship := _create_ship()
+	ship.berth = port
+	ship.position = units.to_local(sea_routes.cell_to_world(port.berth_cell()))
+	_add_agent(ship)
+	return ship
+
+func restore_ship() -> AntAgent:
+	var ship := _create_ship()
+	_add_agent(ship)
+	return ship
+
+func _create_ship() -> AntAgent:
+	var ship := ship_scene.instantiate() as AntAgent
+	ship.role = AntAgent.Role.SHIP
+	ship.apply_profile()
+	ship.configure(null, planner, sea_routes, logistics)
+	_attach_construction(ship)
+	return ship
 
 func set_satiety_multiplier(multiplier: float) -> void:
 	if is_equal_approx(satiety_multiplier, multiplier):
 		return
 	satiety_multiplier = multiplier
-	for ant in agents():
+	for ant in residents():
 		ant.needs.capacity_multiplier = multiplier
 		ant.refresh_meal_reservation.call_deferred()
 	planner.queue_workplace_refresh()
@@ -171,7 +209,8 @@ func agents() -> Array[AntAgent]:
 	return result
 
 ## Restore uses the same scene, dependencies and signal connections as recruitment.
-func restore_resident(house: House, role: AntAgent.Role) -> AntAgent:
+func restore_resident(house: StockDepot, role: AntAgent.Role) -> AntAgent:
+	if house is Port and not house.has_space(): return null
 	var ant: AntAgent = _create_resident(house, role)
 	if ant != null:
 		_add_resident(house, ant)

@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/colony/ants/ui/ship_info.gd" id="row"]
+[ext_resource type="Texture2D" path="res://graphics/sprites/buildings/ship.svg" id="ship"]
+
+[node name="ShipInfo" type="VBoxContainer"]
+script = ExtResource("row")
+size_flags_horizontal = 3
+
+[node name="Heading" type="HBoxContainer" parent="."]
+
+[node name="Vessel" type="TextureRect" parent="Heading"]
+texture = ExtResource("ship")
+stretch_mode = 3
+
+[node name="State" type="Label" parent="Heading"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.8745, 0.7765, 0.5451, 1)
+
+[node name="Route" type="Label" parent="."]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+
+[node name="Cargo" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+fit_content = true
+scroll_active = false
+
+[node name="Food" type="HBoxContainer" parent="."]
+
+[node name="Meal" type="Label" parent="Food"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+
+[node name="Energy" type="ProgressBar" parent="Food"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 8)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+show_percentage = false
+
+[node name="Separator" type="HSeparator" parent="."]

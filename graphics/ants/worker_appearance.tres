@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("appearance")
-abdomen_color = Color(0.25, 0.5, 0.98, 1)
+abdomen_color = Color(0.26853576, 0.41083682, 0.7753754, 1)

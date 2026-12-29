@@ -112,6 +112,8 @@ func refresh() -> void:
 			product = building.recipe.outputs[0].type
 		if show_scores:
 			description += "\n" + overlay.explanation(building)
+	elif building is Port:
+		description = tr(building.display_title()) + "\n" + tr("ui.nest.population") % [building.residents.size(), building.resident_limit()]
 	elif building is House:
 		description = _stock_header(building)
 	elif building != null:

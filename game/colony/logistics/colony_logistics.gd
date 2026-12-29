@@ -8,6 +8,8 @@ var main_nest: House
 var construction: ConstructionService
 var inventory: WorldInventory
 var navigation: RouteService
+var sea_routes: RouteService
+var _ports: Array[Port] = []
 var _depots: Array[House] = []
 var _canteens: Array[Canteen] = []
 var _processors: Array[Workplace] = []
@@ -23,7 +25,32 @@ func configure(stock: WorldInventory, routes: RouteService, registry: BuildingRe
 	registry.added.connect(_add_building)
 	registry.removed.connect(_remove_building)
 
+func nearest_port(cell: Vector2i, food_required := false, space := 0, exclude: Port = null) -> Port:
+	var best: Port
+	var lowest := INF
+	for port in _ports:
+		if port == exclude: continue
+		if food_required and inventory.unclaimed(port, inventory.type_by_id(WorldInventory.FOOD_ID)) <= 0:
+			continue
+		if space > 0 and _order_room(port, "") < space: continue
+		var distance := sea_routes.get_path_cost(cell, port.berth_cell())
+		if distance < lowest:
+			best = port
+			lowest = distance
+	return best
+
+func port_at(cell: Vector2i) -> Port:
+	for port in _ports:
+		if port.berth_cell() == cell: return port
+	return null
+
+func ports() -> Array[Port]:
+	return _ports.duplicate()
+
 func _add_building(building: Building) -> void:
+	if building is Port and building.colony_owned:
+		_ports.append(building)
+		inventory.register_depot(building)
 	if building is CargoShip and building.colony_owned:
 		_ships.append(building)
 	if building is Workplace and building.colony_owned and building.uses_local_inputs():
@@ -42,6 +69,11 @@ func _add_building(building: Building) -> void:
 		inventory.register_depot(house)
 
 func _remove_building(building: Building) -> void:
+	if building is Port:
+		_ports.erase(building)
+		_fields.erase(building)
+		inventory.destroy_nest(building, main_nest)
+		inventory.unregister_depot(building)
 	if building is CargoShip:
 		_ships.erase(building)
 		_fields.erase(building)
@@ -78,6 +110,8 @@ func owns(building: Building) -> bool:
 		return false
 	if building is CargoShip:
 		return _ships.has(building)
+	if building is Port:
+		return _ports.has(building)
 	if building is Canteen:
 		return _canteens.has(building)
 	if building is Workplace:
@@ -85,16 +119,17 @@ func owns(building: Building) -> bool:
 	return building is House and (building == main_nest or _depots.has(building))
 
 ## A worker's cargo goes only to the storage of the nest it lives in.
-func accepts_home(house: House, count: int) -> bool:
+func accepts_home(house: StockDepot, count: int) -> bool:
 	return owns(house) and inventory.can_deposit(null if house == main_nest else house, count)
 
-func can_remove(house: House) -> bool:
+func can_remove(house: StockDepot) -> bool:
+	if house is Port and not house.shipyard.is_stopped(): return false
 	return house != main_nest and inventory.depot_fill(house) == 0
 
-func closest_depot(cell: Vector2i, count: int, origin := TileGrid.NO_CELL, radius := 0) -> House:
-	var best: House
+func closest_depot(cell: Vector2i, count: int, origin := TileGrid.NO_CELL, radius := 0) -> StockDepot:
+	var best: StockDepot
 	var lowest := INF
-	for house in nests():
+	for house in depots():
 		if not accepts_home(house, count):
 			continue
 		var field := field_to(house, origin, radius)
@@ -134,8 +169,15 @@ func field_to(house: Building, origin := TileGrid.NO_CELL, radius := 0) -> Navig
 			return navigation.reverse_field(allowed)
 	return _field(house)
 
-func deposit(house: House, cargo: Array[ResourceAmount]) -> bool:
+func deposit(house: StockDepot, cargo: Array[ResourceAmount]) -> bool:
 	return owns(house) and inventory.deposit(store_of(house), cargo)
+
+## Both kinds of local store can receive land deliveries.
+func depots() -> Array[StockDepot]:
+	var stores: Array[StockDepot] = []
+	stores.assign(nests())
+	stores.append_array(_ports)
+	return stores
 
 ## Every owned nest; the first base is main_nest and is stored under the null key in WorldInventory.
 func nests() -> Array[House]:
@@ -147,7 +189,7 @@ func nests() -> Array[House]:
 	return list
 
 ## Key used by WorldInventory for this nest's stock: null for the first base.
-func store_of(house: House) -> House:
+func store_of(house: StockDepot) -> StockDepot:
 	return null if house == main_nest else house
 
 func _order_types() -> Array[ResourceType]:
@@ -166,12 +208,12 @@ func _incoming_total(house: Warehouse) -> int:
 func _order_stock(receiver: Warehouse, type: ResourceType) -> int:
 	if receiver is CargoShip:
 		return receiver.manifest.get(str(type.id), 0)
-	return inventory.stock_of(store_of(receiver as House), type)
+	return inventory.stock_of(store_of(receiver as StockDepot), type)
 
 func _order_room(receiver: Warehouse, id: String) -> int:
 	if receiver is CargoShip:
 		return receiver.loading_room(id) if receiver.accepting_cargo else 0
-	return inventory.free_space(store_of(receiver as House)) - _incoming_total(receiver)
+	return inventory.free_space(store_of(receiver as StockDepot)) - _incoming_total(receiver)
 
 ## Refill to the maximum below the minimum or when accepting another warehouse's surplus.
 ## One-time requests also contribute to demand, within the available space.
@@ -203,6 +245,8 @@ func order_surplus(source: Warehouse, type: ResourceType) -> int:
 		if not source.accepting_cargo:
 			return 0
 		minimum = maxi(minimum, source.required_amount(id))
+	if source is Port:
+		return maxi(0, inventory.unclaimed(source, type) - minimum)
 	return maxi(0, _order_stock(source, type) - minimum)
 
 ## Refill below a receiver's minimum, or distribute an overflowing donor's stock
@@ -217,7 +261,7 @@ func transfer_amount(source: Warehouse, target: Building, type: ResourceType) ->
 	if exported > 0 and target is Warehouse and int(target.requests.get(id, 0)) >= 0:
 		wanted = maxi(wanted, mini(exported, _order_room(target, id)))
 	var surplus := order_surplus(source, type)
-	if source is House:
+	if source is StockDepot:
 		surplus = mini(surplus, inventory.available(type))
 	return maxi(0, mini(surplus, wanted))
 
@@ -250,7 +294,7 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, o
 	var best_priority := false
 	var fields: Dictionary[Building, NavigationField] = {}
 	var lowest := INF
-	var houses := nests()
+	var houses := depots()
 	var warehouses: Array[Warehouse] = []
 	warehouses.assign(houses)
 	warehouses.append_array(_ships)
@@ -260,7 +304,7 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, o
 	targets.append_array(_processors)
 	targets.append_array(_ships)
 	var types := _order_types()
-	var pending: Dictionary[House, bool] = {}
+	var pending: Dictionary[StockDepot, bool] = {}
 	if construction != null: pending = construction.pending_supply_sources()
 	var surplus_by_type: Dictionary[ResourceType, Dictionary] = {}
 	for type in types:
@@ -274,7 +318,7 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, o
 			var sources: Dictionary[Warehouse, int] = surplus_by_type[type]
 			var priority: bool = target is CargoShip and target.required_need(type) > 0
 			for source in sources:
-				if not priority and (best_priority or (source is House and pending.has(source))):
+				if not priority and (best_priority or (source is StockDepot and pending.has(source))):
 					continue
 				var need := mini(transfer_amount(source, target, type), capacity)
 				if need <= 0:
@@ -299,6 +343,37 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, o
 					best = StockOrder.new(source, target, type, need, null)
 	if best != null:
 		best.pickup = navigation.make_route(fields[best.source].path(from_cell))
+	return best
+
+## Same demand and surplus as land carriers. Only the graph and endpoints differ.
+func nearest_port_order(ship: AntAgent) -> StockOrder:
+	var start := sea_routes.world_to_cell(ship.global_position)
+	var best: StockOrder
+	var best_cost := INF
+	var oldest := 0
+	var types := _order_types()
+	for source in _ports:
+		var approach := sea_routes.get_path_cost(start, source.cell)
+		if not is_finite(approach) or approach > best_cost: continue
+		for target in _ports:
+			if source == target: continue
+			var distance := approach + sea_routes.get_path_cost(source.cell, target.cell)
+			if not is_finite(distance) or distance > best_cost: continue
+			for type in types:
+				var count := mini(ship.carry_capacity, transfer_amount(source, target, type))
+				if count <= 0: continue
+				var age: int = target.order_age.get(str(type.id), 0)
+				if distance == best_cost and age >= oldest: continue
+				var last_food := type.id == WorldInventory.FOOD_ID and inventory.unclaimed(source, type) == count
+				if not ship.can_sail(distance, target.cell, source if last_food else null):
+					# Leave a meal for the return when the donor is the only pantry.
+					if not last_food or count <= 1 or not ship.can_sail(distance, target.cell): continue
+					count -= 1
+				best_cost = distance
+				oldest = age
+				best = StockOrder.new(source, target, type, count, null)
+	if best != null:
+		best.pickup = sea_routes.request_route(start, best.source.cell)
 	return best
 
 func nearest_output(from_cell: Vector2i, capacity: int, can_collect: Callable, origin := TileGrid.NO_CELL, radius := 0) -> Workplace:

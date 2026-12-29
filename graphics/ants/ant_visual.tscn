@@ -1,29 +1,29 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d4h1ou8nxtqlh"]
 
-[ext_resource type="Script" path="res://graphics/ants/ant_visual.gd" id="visual"]
-[ext_resource type="PackedScene" path="res://game/economy/stock/feedback/stock_transfer.tscn" id="feedback"]
-[ext_resource type="Texture2D" path="res://graphics/ants/sad_ant.svg" id="sad_ant"]
 [ext_resource type="PackedScene" path="res://graphics/ants/ant_body.tscn" id="body"]
+[ext_resource type="Resource" uid="uid://5iuynoje7dvm" path="res://graphics/ants/ant_visual_settings.tres" id="settings"]
+[ext_resource type="Script" uid="uid://bcjri3vr0aumx" path="res://graphics/ants/ant_visual.gd" id="visual"]
 
-[node name="Visual" type="Node2D" node_paths=PackedStringArray("no_work_origin")]
+[node name="Visual" type="Node2D" unique_id=484673982 node_paths=PackedStringArray("no_work_origin")]
 scale = Vector2(0.5, 0.5)
 script = ExtResource("visual")
+settings = ExtResource("settings")
 no_work_origin = NodePath("NoWorkOrigin")
-no_work_feedback = ExtResource("feedback")
-no_work_icon = ExtResource("sad_ant")
 
-[node name="CanvasAnchor" type="RemoteTransform2D" parent="."]
+[node name="CanvasAnchor" type="RemoteTransform2D" parent="." unique_id=500368149]
 
-[node name="Artwork" type="Node2D" parent="CanvasAnchor"]
+[node name="Artwork" type="Node2D" parent="CanvasAnchor" unique_id=579894713]
 
-[node name="Body" parent="CanvasAnchor/Artwork" instance=ExtResource("body")]
+[node name="Body" parent="CanvasAnchor/Artwork" unique_id=1957784178 instance=ExtResource("body")]
 visible = false
-thorax_color = Color(1, 0.858824, 0.27451, 1)
+thorax_color = Color(0.14117648, 0.11764706, 0.09803922, 1)
+head_color = Color(0.2, 0.14509805, 0.11372549, 1)
+legs_color = Color(0.13333334, 0.14509805, 0.12941177, 1)
 unified_body_color = true
 
-[node name="Indicators" type="Node2D" parent="CanvasAnchor/Artwork"]
+[node name="Indicators" type="Node2D" parent="CanvasAnchor/Artwork" unique_id=198817392]
 
-[node name="NoWorkOrigin" type="Marker2D" parent="."]
+[node name="NoWorkOrigin" type="Marker2D" parent="." unique_id=388021573]
 position = Vector2(-8, -31)
 
 [connection signal="draw" from="CanvasAnchor/Artwork/Indicators" to="." method="_draw_indicators"]

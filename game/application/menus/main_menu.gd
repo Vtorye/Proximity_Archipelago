@@ -1,5 +1,7 @@
 extends Screen
 
+enum IslandLayout { SCATTERED, CENTRAL, CUSTOM }
+
 const DayNightLighting := preload("res://graphics/evening/day_night_lighting.gd")
 
 var _delete_path := ""
@@ -31,6 +33,8 @@ func _ready() -> void:
 	%Mode.item_selected.connect(func(index: int):
 		%EndlessOptions.visible = index == 1
 		%SkipLessons.visible = index == 0)
+	%WavesOption.toggled.connect(_update_starting_map)
+	_update_starting_map(%WavesOption.button_pressed)
 	%SaveList.item_activated.connect(_load_save)
 	%Load.pressed.connect(_load_selected)
 	%Delete.pressed.connect(_confirm_delete)
@@ -123,11 +127,27 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 
+func _update_starting_map(waves: bool) -> void:
+	var choice: OptionButton = %IslandLayout
+	var custom := choice.get_item_index(IslandLayout.CUSTOM)
+	if custom >= 0:
+		choice.remove_item(custom)
+	var file := LevelStore.starting_level(waves)
+	if not file.is_empty() and not LevelStore.load_level(file).is_empty():
+		choice.add_item("ui.play.custom_map", IslandLayout.CUSTOM)
+		choice.select(choice.get_item_index(IslandLayout.CUSTOM))
+	elif choice.selected < 0:
+		choice.select(choice.get_item_index(IslandLayout.SCATTERED))
+
 func _start_game() -> void:
 	var layout: Dictionary
 	if %Mode.selected == 1:
 		var waves: bool = %WavesOption.button_pressed
-		layout = LevelStore.load_level(LevelStore.starting_level(waves))
+		var selection: int = %IslandLayout.get_selected_id()
+		if selection == IslandLayout.CUSTOM:
+			layout = LevelStore.load_level(LevelStore.starting_level(waves))
+		else:
+			layout = {"scattered_islands": selection == IslandLayout.SCATTERED}
 		layout["endless"] = true
 		layout["wave_mode"] = waves
 		layout["queen_timer"] = %TimerOption.button_pressed

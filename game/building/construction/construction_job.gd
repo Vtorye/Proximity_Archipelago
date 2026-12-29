@@ -2,7 +2,7 @@ class_name ConstructionJob
 extends RefCounted
 ## One ant's exclusive material batch or assembly slot. No stock is duplicated.
 var site: ConstructionSite
-var source: House
+var source: StockDepot
 var materials: Array[ResourceAmount] = []
 var picked_up := false
 var assembly := false

@@ -9,6 +9,7 @@ signal kill_requested(role: AntAgent.Role)
 @export var buy_button: Button
 @export var kill_button: Button
 var _role: AntAgent.Role
+var _in_port := false
 
 func _ready() -> void:
 	buy_button.pressed.connect(AppSettings.play_click)
@@ -16,7 +17,8 @@ func _ready() -> void:
 	kill_button.pressed.connect(AppSettings.play_click)
 	kill_button.pressed.connect(func(): kill_requested.emit(_role))
 
-func configure(role: AntAgent.Role) -> void:
+func configure(role: AntAgent.Role, in_port := false) -> void:
+	_in_port = in_port
 	_role = role
 
 func refresh(count: int, can_recruit: bool, has_space: bool, warrior_hint: String) -> void:
@@ -25,7 +27,12 @@ func refresh(count: int, can_recruit: bool, has_space: bool, warrior_hint: Strin
 	count_label.tooltip_text = warrior_hint
 	kill_button.disabled = count == 0
 	buy_button.disabled = not can_recruit
-	buy_button.tooltip_text = "ui.nest.full" if not has_space else ("ui.nest.unaffordable" if not can_recruit else "ui.nest.from_main")
+	if not has_space:
+		buy_button.tooltip_text = "ui.nest.full"
+	elif _in_port:
+		buy_button.tooltip_text = "ui.port.recruit" if can_recruit else "ui.port.no_food"
+	else:
+		buy_button.tooltip_text = "ui.nest.from_main" if can_recruit else "ui.nest.unaffordable"
 
 func set_price(costs: Array[ResourceAmount]) -> void:
 	BuildCostText.show_price(price_label, costs)

@@ -282,6 +282,7 @@ func choose_reward(index: int) -> bool:
 	return true
 
 func apply_ant_buffs(ant: AntAgent) -> void:
+	if ant.role == AntAgent.Role.SHIP: return
 	ant.speed *= _speed
 	for buff in buffs:
 		if buff == Reward.SATIETY:
@@ -295,7 +296,7 @@ func grant_buff(kind: int) -> void:
 		Reward.DISCOUNT: world.prices.apply_multiplier(factor)
 		Reward.SPEED: _increase_speed(factor)
 		Reward.SATIETY:
-			for ant in world.population.agents():
+			for ant in world.population.residents():
 				ant.needs.scale_capacity(factor)
 
 func _unlock_road() -> void:
@@ -305,7 +306,7 @@ func _unlock_road() -> void:
 
 func _increase_speed(factor: float) -> void:
 	_speed *= factor
-	for ant in world.population.agents(): ant.speed *= factor
+	for ant in world.population.residents(): ant.speed *= factor
 	world.planner.queue_workplace_refresh()
 
 func _next_level(opening_order: TaskSpec = null) -> void:

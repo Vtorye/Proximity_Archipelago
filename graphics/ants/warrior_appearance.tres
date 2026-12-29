@@ -1,6 +1,6 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" script_class="AntAppearance" format=3 uid="uid://c30ax3k80qmkk"]
 
-[ext_resource type="Script" path="res://graphics/ants/ant_appearance.gd" id="appearance"]
+[ext_resource type="Script" uid="uid://bgkvhuoworp78" path="res://graphics/ants/ant_appearance.gd" id="appearance"]
 
 [resource]
 script = ExtResource("appearance")

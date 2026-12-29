@@ -24,9 +24,9 @@ const LANTERN_SCENE := preload("res://graphics/evening/lantern_glow.tscn")
 @export_group("Objects")
 ## How much of the warm daytime palette to recover inside the light at full night.
 @export_range(0.0, 1.0, 0.01) var object_strength := 0.78
-@export_color_no_alpha var ant_body_night_color := Color(0.580004, 0.8, 0.52)
-@export var ant_light: ShaderMaterial
+@export var ant_visual_settings: AntVisualSettings
 
+var ant_light: ShaderMaterial
 var _night_amount := 0.0
 # Share brightness settings to stay within Compatibility's instance uniform budget.
 var _abdomen_lights: Dictionary[float, ShaderMaterial] = {}
@@ -44,11 +44,12 @@ func configure(population: ColonyPopulation, registry: BuildingRegistry, grid: R
 	var ground := _ground.material as ShaderMaterial
 	ground.set_shader_parameter(&"fill", Color(building_color, building_opacity / 100.0))
 	ground.set_shader_parameter(&"ink", outline_color)
+	ant_light = ant_visual_settings.light_material.duplicate() as ShaderMaterial
 	for surface: ShaderMaterial in [ground, grade, ant_light]:
 		surface.set_shader_parameter(&"light_mask", _mask.get_texture())
 	grade.set_shader_parameter(&"light_color", building_color)
 	grade.set_shader_parameter(&"object_strength", object_strength)
-	ant_light.set_shader_parameter(&"night_body_color", ant_body_night_color)
+	ant_light.set_shader_parameter(&"night_body_color", ant_visual_settings.nighttime_body_color)
 	population.spawned.connect(_add_ant)
 	registry.added.connect(_add_building)
 	registry.removed.connect(_remove_building)

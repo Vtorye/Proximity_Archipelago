@@ -594,6 +594,9 @@ ui.play.new,New game,Новая игра
 ui.play.add,+ New game,+ Новая игра
 ui.play.campaign,Campaign,Кампания
 ui.play.endless,Endless,Бесконечно
+ui.play.scattered,Scattered islands,Россыпь островов
+ui.play.central,Central island,Центральный остров
+ui.play.custom_map,Editor map,Карта из редактора
 ui.play.waves,Enemy waves,Волны врагов
 ui.play.timer,Queen timer,Таймер королевы
 ui.play.start,Start,Начать
@@ -887,3 +890,30 @@ ui.campaign.load_freely,"Ship → Orders. Enter any cargo amount under Once, the
 ui.campaign.story.bay_feast,"After the first two requests, look under Build (B) → Feast. Finish a royal feast to earn a star. The Queen eats the evidence.",После первых двух заказов откроется «Пир» в «Стройке» (B). Достроишь королевский пир — получишь звезду. Сам пир Её Величество съест.
 ui.campaign.story.bay_replace,"Don’t like a request? Before building, spend a star on Replace in Requests. You get a different order, without credit or extra time.","Не нравится заказ? Пока стройка не началась, нажми «Заменить» в «Запросах». За звезду дадут другой заказ. Замена не идёт в зачёт и не добавляет времени."
 ui.campaign.story.branches,Four new road tiles will link our outposts. For an assault we need the Stonecutter branch. For the Spider’s plot we need the Plank Workshop branch.,"Проложим на мысе четыре клетки дороги. Для штурма открой ветку камнерезки, для сговора с Пауком — ветку доскоделки."
+ui.building.port,Port,Порт
+ui.construction.description.port,Shore depot for ships and land carriers. Ships can supply and build other ports.,Береговой склад для кораблей и логисток. Корабли доставляют грузы и строят другие порты.
+ui.world.strait,The Strait,Пролив
+ui.world.strait_description,Build a port on the water near the shore. Supply it with wood and food to send a ship across the strait.,Поставьте порт на воде у берега. Доставьте в него дерево и еду для корабля. Постройте второй порт за проливом.
+ui.port.ship,Ship,Корабль
+ui.port.hiring,Hiring,Найм
+ui.port.order,Build,Построить
+ui.port.materials,Missing materials. Open Orders.,Не хватает материалов. Откройте «Заказы».
+ui.port.building,Building · %d s,Строится · %d с
+ui.port.no_access,No supply port on this body of water,Нет доступного по воде порта снабжения
+ui.port.no_ship,Build a ship at a connected port,Постройте корабль в доступном по воде порту
+ui.port.range,Not enough range for a round trip,Не хватает сытости на путь туда и обратно
+ui.port.fleet,Fleet,Флот
+ui.port.courier_hint,Carriers work on this shore. Build a canteen nearby to feed them.,Носильщики работают на этом берегу. Для питания им нужна столовая поблизости.
+ui.port.recruit,Paid from this port's stock,Оплата со склада этого порта
+ui.port.no_food,Not enough food in this port,В этом порту не хватает еды
+ui.port.empty,No ships yet. Build one in Hiring.,Кораблей пока нет. Постройте корабль во вкладке «Найм».
+ui.port.satiety,Satiety %d/%d,Сытость %d/%d
+ui.port.hold,Cargo %d/%d,Трюм %d/%d
+ui.port.number,Ship %d,Корабль %d
+ui.port.idle,Waiting for work,Ждёт работы
+ui.port.eating,Eating in port,Ест в порту
+ui.port.hungry,Waiting for food,Ждёт еду
+ui.port.assembly,Building port,Строит порт
+ui.port.sailing,Under way,В пути
+ui.port.full,No storage space,Нет места на складе
+ui.port.stock,Incoming %d · Reserved %d,В пути %d · В резерве %d

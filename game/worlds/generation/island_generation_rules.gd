@@ -23,6 +23,24 @@ const MAINLAND_WATER_MARGIN := 1
 ## Maximum horizontal coast variation as a fraction of the mainland half-width.
 @export_range(0.0, 0.15, 0.005) var mainland_coast_variation := 0.025
 
+@export_group("Outer Islands")
+## Additional islands around the starting colony. Zero keeps the single-island layout.
+@export_range(0, 8) var outer_island_count := 0
+## Radius range in tiles, limited by available ocean and the map edge.
+@export var outer_island_radius := Vector2i(5, 7)
+## Minimum number of water tiles separating land masses.
+@export_range(1, 32) var channel_width := 3
+
+@export_group("Scattered Islands")
+## Includes the starting island. All islands use the outer island radius range.
+@export_range(2, 20) var scattered_count := 7
+## Solid land at each island's heart, including the nest and its canteen.
+@export_range(1, 32) var scattered_core_radius := 4
+## Minimum distance in tiles from the center of the map to the first nest.
+@export_range(1, 64) var scattered_start_offset := 12
+@export_range(0.001, 1.0, 0.001) var scattered_noise_frequency := 0.16
+@export_range(0.0, 2.0, 0.01) var scattered_noise_strength := 0.85
+
 @export_group("Deposits")
 ## The three budgets are wood, stone and berries, in that order.
 @export var deposit_budgets := Vector3i(900, 900, 900)
@@ -73,6 +91,8 @@ func is_valid() -> bool:
 		extent_limits.x > 0 and extent_limits.y >= extent_limits.x
 		and extent_limits.y <= floori(sqrt(LevelLayout.TILE_LIMIT))
 		and central_radius_ratio > 0.0
+		and outer_island_count >= 0 and channel_width > 0
+		and outer_island_radius.x > 0 and outer_island_radius.y >= outer_island_radius.x
 		and guaranteed_land_radius > canteen_distance and canteen_distance > 0
 		and deposit_budgets.x >= 0 and deposit_budgets.y >= 0 and deposit_budgets.z >= 0
 		and starter_deposits_per_resource > 0

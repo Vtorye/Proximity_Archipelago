@@ -88,7 +88,7 @@ func can_afford_all(costs: Array[ResourceAmount], main_only: bool = false, use_r
 		if cost == null or cost.amount < 0 or not is_registered(cost.type):
 			return false
 		totals[cost.type.id] = totals.get(cost.type.id, 0) + cost.amount
-		var limit: int = _physical_stock(cost.type) if use_reserved_food and cost.type.id == FOOD_ID else available(cost.type)
+		var limit: int = _withdrawable(cost.type) if use_reserved_food and cost.type.id == FOOD_ID else available(cost.type)
 		if main_only:
 			limit = mini(limit, main_quantity(cost.type))
 		if totals[cost.type.id] > limit:
@@ -112,7 +112,7 @@ func _store_stock(store: Building) -> Dictionary:
 
 ## Physical goods at one store (null is the first base). Meal reservations are ignored on purpose:
 ## recruiting may use food that is already promised to meals.
-func nest_can_pay(store: House, costs: Array[ResourceAmount]) -> bool:
+func nest_can_pay(store: StockDepot, costs: Array[ResourceAmount]) -> bool:
 	if store != null and not _depots.has(store):
 		return false
 	var totals: Dictionary[StringName, int] = {}
@@ -122,12 +122,12 @@ func nest_can_pay(store: House, costs: Array[ResourceAmount]) -> bool:
 		totals[cost.type.id] = totals.get(cost.type.id, 0) + cost.amount
 	var stock: Dictionary = _store_stock(store)
 	for id: StringName in totals:
-		if int(stock.get(id, 0)) < totals[id]:
+		if int(stock.get(id, 0)) - (int(store.held.get(id, 0)) if store is Port else 0) < totals[id]:
 			return false
 	return true
 
 ## Pay from one store only; the other nests' stock is never touched.
-func pay_at(store: House, costs: Array[ResourceAmount]) -> bool:
+func pay_at(store: StockDepot, costs: Array[ResourceAmount]) -> bool:
 	if not nest_can_pay(store, costs):
 		return false
 	var stock: Dictionary = _store_stock(store)
@@ -140,16 +140,15 @@ func pay_at(store: House, costs: Array[ResourceAmount]) -> bool:
 	return true
 
 ## Preview crates without debiting any stock. Orders share a temporary ledger.
-func allocate_build_materials(costs: Array[ResourceAmount], primary: House, sources: Array[House], planned: Dictionary) -> Variant:
+func allocate_build_materials(costs: Array[ResourceAmount], primary: House, sources: Array[StockDepot], planned: Dictionary) -> Variant:
 	var crates: Dictionary = {}
 	for cost in costs:
 		var remaining: int = cost.amount
 		for source in sources:
-			var stock := _store_stock(null if source == primary else source)
 			if not planned.has(source):
 				planned[source] = {}
 			var used: int = planned[source].get(cost.type.id, 0)
-			var taken: int = mini(remaining, stock.get(cost.type.id, 0) - used)
+			var taken: int = mini(remaining, unclaimed(null if source == primary else source, cost.type) - used)
 			if taken <= 0:
 				continue
 			planned[source][cost.type.id] = used + taken
@@ -177,14 +176,14 @@ func allocate_build_batch(quotes: Dictionary, suppliers: Dictionary, primary: Ho
 			var orders: Dictionary = demand[cost.type]
 			orders[command] = int(orders.get(command, 0)) + cost.amount
 	for type in demand:
-		var remaining_stock: Dictionary[House, int] = {}
+		var remaining_stock: Dictionary[StockDepot, int] = {}
 		var assigned: Dictionary[BuildCommand, Dictionary] = {}
 		for command: BuildCommand in demand[type]:
 			assigned[command] = {}
-			for source: House in suppliers[command]:
+			for source: StockDepot in suppliers[command]:
 				if not remaining_stock.has(source):
 					var reserved: int = treasury.get(type.id, 0) if source == primary else 0
-					remaining_stock[source] = stock_of(null if source == primary else source, type) - reserved
+					remaining_stock[source] = unclaimed(null if source == primary else source, type) - reserved
 			var needed: int = demand[type][command]
 			while needed > 0:
 				var moved := _assign_build_material(command, needed, suppliers, remaining_stock, assigned)
@@ -192,7 +191,7 @@ func allocate_build_batch(quotes: Dictionary, suppliers: Dictionary, primary: Ho
 				needed -= moved
 		for command in assigned:
 			var crates: Dictionary = allocations[command]
-			for source: House in assigned[command]:
+			for source: StockDepot in assigned[command]:
 				var amount: int = assigned[command][source]
 				if amount <= 0: continue
 				if not crates.has(source): crates[source] = []
@@ -202,16 +201,16 @@ func allocate_build_batch(quotes: Dictionary, suppliers: Dictionary, primary: Ho
 				crates[source].append(item)
 	return allocations
 
-func _assign_build_material(order: BuildCommand, needed: int, suppliers: Dictionary, stock: Dictionary[House, int], assigned: Dictionary[BuildCommand, Dictionary]) -> int:
+func _assign_build_material(order: BuildCommand, needed: int, suppliers: Dictionary, stock: Dictionary[StockDepot, int], assigned: Dictionary[BuildCommand, Dictionary]) -> int:
 	var queue: Array[BuildCommand] = [order]
-	var previous_source: Dictionary[BuildCommand, House] = {order: null}
-	var previous_order: Dictionary[House, BuildCommand] = {}
-	var available: House
+	var previous_source: Dictionary[BuildCommand, StockDepot] = {order: null}
+	var previous_order: Dictionary[StockDepot, BuildCommand] = {}
+	var available: StockDepot
 	var cursor := 0
 	while cursor < queue.size() and available == null:
 		var command := queue[cursor]
 		cursor += 1
-		for source: House in suppliers[command]:
+		for source: StockDepot in suppliers[command]:
 			if previous_order.has(source): continue
 			previous_order[source] = command
 			if stock[source] > 0:
@@ -240,7 +239,7 @@ func _assign_build_material(order: BuildCommand, needed: int, suppliers: Diction
 
 ## Commit the allocation once all orders and their combined budget have passed preflight.
 func debit_build_materials(crates: Dictionary, primary: House) -> void:
-	for source: House in crates:
+	for source: StockDepot in crates:
 		var stock := _store_stock(null if source == primary else source)
 		for item: ResourceAmount in crates[source]:
 			stock[item.type.id] -= item.amount
@@ -276,9 +275,39 @@ func reserve(type: ResourceType, amount: int = 1, restoring := false) -> StockRe
 	_notify()
 	return ticket
 
+func reserve_port_meal(port: Port, restoring := false) -> StockReservation:
+	return reserve_port_stock(port, type_by_id(FOOD_ID), 1, restoring)
+
+func reserve_port_stock(port: Port, type: ResourceType, count: int, restoring := false) -> StockReservation:
+	if not is_instance_valid(port) or unclaimed(port, type) < count: return null
+	begin_update()
+	var ticket := reserve(type, count, restoring)
+	if ticket != null:
+		ticket.port = port
+		port.hold(type, count)
+	end_update()
+	return ticket
+
+func consume_port_meal(ticket: StockReservation, port: Port) -> bool:
+	if not is_instance_valid(port) or not can_consume(ticket) or ticket.port != port or depot_quantity(port, ticket.type) < 1:
+		release(ticket)
+		return false
+	begin_update()
+	var stock := _store_stock(port)
+	stock[FOOD_ID] -= 1
+	_amounts[FOOD_ID] -= 1
+	release(ticket)
+	end_update()
+	port.stock_changed.emit(ticket.type, -1)
+	return true
+
+func unclaimed(store: StockDepot, type: ResourceType) -> int:
+	return stock_of(store, type) - (int(store.held.get(type.id, 0)) if store is Port else 0)
+
 func release(ticket: StockReservation) -> bool:
 	if ticket == null or not ticket.active or _tickets.get(ticket.id) != ticket:
 		return false
+	if is_instance_valid(ticket.port): ticket.port.hold(ticket.type, -ticket.amount)
 	_reserved[ticket.type.id] -= ticket.amount
 	_tickets.erase(ticket.id)
 	ticket.active = false
@@ -287,10 +316,20 @@ func release(ticket: StockReservation) -> bool:
 
 ## Recruitment and construction can spend stock after a meal is reserved.
 func can_consume(ticket: StockReservation) -> bool:
-	return ticket != null and ticket.active and _tickets.get(ticket.id) == ticket and _physical_stock(ticket.type) >= ticket.amount
+	if ticket == null or not ticket.active or _tickets.get(ticket.id) != ticket: return false
+	if is_instance_valid(ticket.port):
+		return depot_quantity(ticket.port, ticket.type) >= ticket.amount
+	return _withdrawable(ticket.type) >= ticket.amount
+
+## Inland claims may lose priority to recruitment, but can never draw from a local hold.
+func _withdrawable(type: ResourceType) -> int:
+	var count := _physical_stock(type)
+	for depot in _depots:
+		if depot is Port: count -= int(depot.held.get(type.id, 0))
+	return count
 
 func consume(ticket: StockReservation, canteen: Canteen = null) -> bool:
-	if not can_consume(ticket):
+	if not can_consume(ticket) or is_instance_valid(ticket.port):
 		release(ticket)
 		return false
 	begin_update()
@@ -319,11 +358,11 @@ func main_quantity(type: ResourceType) -> int:
 	return amount
 
 ## The first base owns starting stock; other nests have separate physical inventories.
-func nest_quantity(house: House, primary: House, type: ResourceType) -> int:
+func nest_quantity(house: StockDepot, primary: House, type: ResourceType) -> int:
 	return _main_stock.get(type.id, 0) if house == primary and type != null else depot_quantity(house, type)
 
 ## Enemy destruction loses physical stock; it cannot be promoted or refunded to another base.
-func destroy_nest(house: House, primary: House) -> void:
+func destroy_nest(house: StockDepot, primary: House) -> void:
 	begin_update()
 	var stock: Dictionary = _main_stock if house == primary else _depots.get(house, {})
 	for id: StringName in stock:
@@ -340,6 +379,9 @@ func register_depot(building: Building) -> void:
 	_depots[building] = {}
 
 func unregister_depot(building: Building) -> void:
+	if building is Port:
+		for ticket: StockReservation in _tickets.values().duplicate():
+			if ticket.port == building: release(ticket)
 	var stock: Dictionary = _depots.get(building, {})
 	for id: StringName in stock:
 		_main_stock[id] += stock[id]
@@ -357,7 +399,7 @@ func depot_fill(building: Building) -> int:
 	return count
 
 ## Physical goods held by one base (null is the first base).
-func storage_load(house: House) -> int:
+func storage_load(house: StockDepot) -> int:
 	var stock: Dictionary = _main_stock if house == null else _depots.get(house, {})
 	var total := 0
 	for id: StringName in stock:
@@ -376,19 +418,19 @@ func has_base_room(count: int) -> bool:
 	return false
 
 ## Each base holds up to base_capacity(); barracks use their own storage_capacity.
-func can_deposit(house: House, count: int) -> bool:
+func can_deposit(house: StockDepot, count: int) -> bool:
 	if count < 0:
 		return false
 	if house == null:
 		return storage_load(null) + count <= base_capacity()
 	if not _depots.has(house):
 		return false
-	if house.is_main_nest:
+	if house is House and house.is_main_nest:
 		return storage_load(house) + count <= base_capacity()
 	return count <= house.storage_capacity - depot_fill(house)
 
 ## force skips capacity limits for refunds so paid materials are never lost.
-func deposit(house: House, cargo: Array[ResourceAmount], force := false) -> bool:
+func deposit(house: StockDepot, cargo: Array[ResourceAmount], force := false) -> bool:
 	for item in cargo:
 		if item == null or item.amount <= 0 or not is_registered(item.type):
 			return false
@@ -405,16 +447,16 @@ func deposit(house: House, cargo: Array[ResourceAmount], force := false) -> bool
 	return true
 
 ## Goods a nest can still accept. Each base holds base_capacity(); barracks use storage_capacity.
-func free_space(house: House) -> int:
+func free_space(house: StockDepot) -> int:
 	if house == null:
 		return base_capacity() - storage_load(null)
 	if not _depots.has(house):
 		return 0
-	if house.is_main_nest:
+	if house is House and house.is_main_nest:
 		return base_capacity() - storage_load(house)
 	return house.storage_capacity - depot_fill(house)
 
-func stock_of(house: House, type: ResourceType) -> int:
+func stock_of(house: StockDepot, type: ResourceType) -> int:
 	if type == null:
 		return 0
 	if house == null:
@@ -423,8 +465,8 @@ func stock_of(house: House, type: ResourceType) -> int:
 
 ## Move exactly `amount` of one resource out of a nest for an order. null house is the first base.
 ## The goods stay in colony totals while in transit.
-func take_for_order(house: House, type: ResourceType, amount: int) -> Array[ResourceAmount]:
-	if amount <= 0 or not is_registered(type) or stock_of(house, type) < amount or available(type) < amount:
+func take_for_order(house: StockDepot, type: ResourceType, amount: int) -> Array[ResourceAmount]:
+	if amount <= 0 or not is_registered(type) or unclaimed(house, type) < amount or available(type) < amount:
 		return []
 	var stock := _store_stock(house)
 	stock[type.id] -= amount
@@ -460,7 +502,7 @@ func close_shipment(cargo: Array[ResourceAmount], delivered: bool, destination: 
 		if destination is Canteen:
 			if not can_deliver_food(destination, cargo):
 				return false
-		elif (destination != null and not destination is House) or not can_deposit(destination as House, cargo_size(cargo)):
+		elif (destination != null and not destination is StockDepot) or not can_deposit(destination as StockDepot, cargo_size(cargo)):
 			return false
 	var stock := _store_stock(destination)
 	for item in cargo:
@@ -491,7 +533,8 @@ func _withdraw(id: StringName, count: int, main_only: bool = false) -> void:
 		if main_only and (not house is House or not house.is_main_nest):
 			continue
 		var stock: Dictionary = _depots[house]
-		var taken: int = mini(stock.get(id, 0), remaining)
+		var held: int = house.held.get(id, 0) if house is Port else 0
+		var taken: int = mini(stock.get(id, 0) - held, remaining)
 		if taken > 0:
 			stock[id] -= taken
 			remaining -= taken

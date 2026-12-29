@@ -290,6 +290,14 @@ func _check_match_ui(endless: bool) -> void:
 		"The fast trail is visible and requires crowns")
 	_expect(quarry.disabled, "Starting supplies cannot fund the quarry blueprint")
 	var royal := screen.world.inventory.type_by_id(&"royal") as ResourceType
+	if endless:
+		var port := tree.get_skill_icon(&"port")
+		_expect(port != null and port.is_visible_in_tree() and port.disabled, "Port appears in the starting Endless tree")
+		if port != null:
+			screen.world.inventory.add(royal, 1)
+			_expect(not port.disabled, "First crown unlocks the port without prerequisites")
+			port.pressed.emit()
+			_expect(screen.world.progression.capture_state().has("port") and screen._construction.controls.has(&"port"), "Port enters construction palette on purchase")
 	var details: BuildDetailsPanel = screen.hud.get_node("%TaskDetails")
 	var info: Button = fast_trail.get_node("%Info")
 	info.pressed.emit()

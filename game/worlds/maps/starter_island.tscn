@@ -1,5 +1,7 @@
 [gd_scene format=4 uid="uid://rctdunlsdck2"]
 
+[ext_resource type="Resource" path="res://game/worlds/strait_stock.tres" id="strait_stock"]
+[ext_resource type="PackedScene" path="res://game/colony/ants/ship.tscn" id="ship_agent"]
 [ext_resource type="Resource" uid="uid://d2kl5l2u8nls1" path="res://graphics/catalog/colony_art.tres" id="art"]
 [ext_resource type="Resource" path="res://game/campaign/default_voyage.tres" id="voyage"]
 [ext_resource type="Resource" path="res://game/campaign/endless_voyage.tres" id="endless_voyage"]
@@ -162,13 +164,14 @@ sources/7 = SubResource("TileSetAtlasSource_m71r1")
 sources/8 = SubResource("TileSetAtlasSource_exf6b")
 sources/9 = SubResource("TileSetAtlasSource_r1qei")
 
-[node name="World" type="Node2D" unique_id=1653711899 node_paths=PackedStringArray("map", "tribute_effects", "waves", "prices", "construction_service", "terrain_rules", "inventory", "logistics", "build_controller", "route_service", "registry", "population", "planner", "match_controller", "day_night_cycle", "units", "buildings", "preview_mount")]
+[node name="World" type="Node2D" unique_id=1653711899 node_paths=PackedStringArray("map", "tribute_effects", "waves", "prices", "construction_service", "terrain_rules", "inventory", "logistics", "build_controller", "route_service", "sea_routes", "registry", "population", "planner", "match_controller", "day_night_cycle", "units", "buildings", "preview_mount")]
 process_mode = 4
 script = ExtResource("world")
 art = ExtResource("art")
 auto_start = false
 map = NodePath("Map")
 starting_stock = ExtResource("starting_stock")
+maritime_stock = ExtResource("strait_stock")
 task_deck = ExtResource("tasks")
 endless_task_deck = ExtResource("endless_tasks")
 tribute_effects = NodePath("TributeEffects")
@@ -184,6 +187,7 @@ inventory = NodePath("Inventory")
 logistics = NodePath("Logistics")
 build_controller = NodePath("Construction")
 route_service = NodePath("RouteService")
+sea_routes = NodePath("SeaRoutes")
 registry = NodePath("BuildingRegistry")
 population = NodePath("Ants")
 planner = NodePath("TripPlanner")
@@ -209,6 +213,7 @@ catalog = ExtResource("catalog")
 [node name="Ants" type="Node" parent="." unique_id=321182819]
 script = ExtResource("ants")
 worker_scene = ExtResource("worker")
+ship_scene = ExtResource("ship_agent")
 carrier_scene = ExtResource("carrier")
 warrior_scene = ExtResource("warrior")
 
@@ -278,6 +283,9 @@ tracked_types = Array[ExtResource("resource_type")]([ExtResource("wood"), ExtRes
 
 [node name="Inventory" type="Node" parent="." unique_id=1311536361]
 script = ExtResource("inventory")
+
+[node name="SeaRoutes" type="Node" parent="."]
+script = ExtResource("route_service")
 
 [node name="RouteService" type="Node" parent="." unique_id=1480587938]
 script = ExtResource("route_service")

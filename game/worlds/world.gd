@@ -10,6 +10,8 @@ signal tasks_configured(director: TaskDirector)
 @export var map: TileMapLayer
 ## External preset used when no scene-local entries are supplied.
 @export var starting_stock: StartingStock
+## Provision the initial dock without weakening minimum stock on other maps.
+@export var maritime_stock: StartingStock
 ## Nonempty scene-local entries override the shared preset.
 @export var starting_resources: Array[ResourceAmount] = []
 @export var task_deck: TaskDeck
@@ -31,6 +33,7 @@ var map_size: Vector2i:
 		return map.get_used_rect().size
 @export var diagnostics_enabled := false
 var endless := false
+var scattered_islands := false
 var voyage: Voyage
 @export var waves: CombatDirector
 var combat: CombatDirector
@@ -44,6 +47,7 @@ var terrain: TerrainRules
 @export var inventory: WorldInventory
 @export var logistics: ColonyLogistics
 @export var build_controller: BuildController
+@export var sea_routes: RouteService
 @export var route_service: RouteService
 @export var registry: BuildingRegistry
 @export var population: ColonyPopulation
@@ -72,7 +76,12 @@ func _ready() -> void:
 			return
 	else:
 		waves.process_mode = Node.PROCESS_MODE_DISABLED
+	build_controller.map = map
 	var build_options: Array[BuildOption] = build_controller.initial_options(endless)
+	var port_blueprint := has_port_blueprint()
+	if port_blueprint:
+		# A blueprint takes precedence over a map's free starting port.
+		build_options.erase(build_controller.catalog.port)
 	if waves.enabled:
 		for option in waves.rules.defenses.options:
 			if not build_options.has(option):
@@ -85,6 +94,11 @@ func _ready() -> void:
 		return
 	if not inventory.configure(get_starting_resources()):
 		return
+	if map is TerrainMap and sea_routes != null and (map.ports_enabled or port_blueprint):
+		var water := TileGrid.new()
+		water.setup_water(map)
+		sea_routes.setup(map)
+		sea_routes.configure_grid(water)
 	route_service.setup(map)
 	route_service.rebuild()
 	registry.added.connect(_configure_building)
@@ -95,6 +109,8 @@ func _ready() -> void:
 		prices.configure_terrain(terrain.price_multiplier)
 	logistics.configure(inventory, route_service, registry)
 	planner.configure(registry, route_service, inventory, inventory.type_by_id(&"food"), logistics, satiety_rules)
+	logistics.sea_routes = sea_routes
+	population.sea_routes = sea_routes
 	population.configure(units, route_service, planner, registry, logistics)
 	build_controller.prices = prices
 	build_controller.route_service = route_service
@@ -185,6 +201,8 @@ func _prepare_initial_routes() -> void:
 
 func get_starting_resources() -> Array[ResourceAmount]:
 	var preset := voyage_rules.starting_stock if voyage_rules != null and voyage_rules.starting_stock != null else starting_stock
+	if map is TerrainMap and map.ports_enabled and maritime_stock != null:
+		preset = maritime_stock
 	var entries := starting_resources if not starting_resources.is_empty() or preset == null else preset.entries
 	var deck := active_task_deck()
 	var has_feast := deck != null and deck.feast != null and deck.feast_reward != null
@@ -209,6 +227,12 @@ func get_starting_resources() -> Array[ResourceAmount]:
 
 func uses_progression() -> bool:
 	return (chapter_rules == null or chapter_rules is HonourPrologueRules) and active_task_deck() != null and voyage_rules != null and not voyage_rules.upgrades.is_empty()
+
+func has_port_blueprint() -> bool:
+	var catalog := build_controller.catalog
+	if catalog == null or catalog.port == null or not uses_progression(): return false
+	return voyage_rules.upgrades.any(func(unlock: ProgressionUnlock) -> bool:
+		return unlock.option == catalog.port)
 
 func active_task_deck() -> TaskDeck:
 	return endless_task_deck if endless and endless_task_deck != null else task_deck
@@ -250,6 +274,10 @@ func _subscribe_workplace(node: Node) -> void:
 		node.improvement_changed.connect(planner.queue_workplace_refresh)
 
 func _configure_building(building: Building) -> void:
+	if building is Port:
+		building.inventory = inventory
+		building.ship_completed.connect(population.spawn_ship)
+		building.shore = Port.shore_entries(building.option, building.cell, route_service.snapshot())
 	if building is Workplace: building.inventory = inventory
 	_subscribe_workplace(building)
 

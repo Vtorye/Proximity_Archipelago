@@ -12,6 +12,7 @@
 [ext_resource type="Resource" uid="uid://bi3bebyyyf4kk" path="res://game/colony/nests/barracks.tres" id="house"]
 [ext_resource type="Script" uid="uid://cdmimrfnsanfy" path="res://game/building/build_option.gd" id="option"]
 [ext_resource type="Resource" uid="uid://bplwj3mm25agi" path="res://game/colony/workplaces/plank_sawmill.tres" id="plank_sawmill"]
+[ext_resource type="Resource" uid="uid://ce0clf6ahglkq" path="res://game/colony/logistics/port.tres" id="port"]
 [ext_resource type="Resource" uid="uid://bkba8o70hl54c" path="res://game/colony/workplaces/quarry.tres" id="quarry"]
 [ext_resource type="Resource" uid="uid://b3bspiavx16wa" path="res://game/terrain/options/road.tres" id="road"]
 [ext_resource type="Resource" uid="uid://cv3ygwvsnayd2" path="res://game/terrain/options/road_plus.tres" id="road_plus"]
@@ -44,10 +45,11 @@ options = Array[ExtResource("option")]([ExtResource("wall"), ExtResource("gate")
 [sub_resource type="Resource" id="voyage"]
 script = ExtResource("category")
 title = "ui.construction.category.voyage"
-options = Array[ExtResource("option")]([ExtResource("ship")])
+options = Array[ExtResource("option")]([ExtResource("port"), ExtResource("ship")])
 
 [resource]
 script = ExtResource("catalog")
+port = ExtResource("port")
 options = Array[ExtResource("option")]([ExtResource("road"), ExtResource("ground"), ExtResource("house"), ExtResource("berry"), ExtResource("canteen"), ExtResource("base"), ExtResource("gate")])
 endless_options = Array[ExtResource("option")]([ExtResource("wall")])
 categories = Array[ExtResource("category")]([SubResource("terrain"), SubResource("colony"), SubResource("production"), SubResource("defense"), SubResource("voyage")])

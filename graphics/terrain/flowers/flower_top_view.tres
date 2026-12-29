@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="FlowerAppearance" format=3]
+[gd_resource type="Resource" script_class="FlowerAppearance" format=3 uid="uid://dqi0wtvicqa4v"]
 
-[ext_resource type="Script" path="res://graphics/terrain/flowers/flower_appearance.gd" id="1_appearance"]
+[ext_resource type="Script" uid="uid://b7fw2200wmrgn" path="res://graphics/terrain/flowers/flower_appearance.gd" id="1_appearance"]
 
 [resource]
 resource_local_to_scene = true

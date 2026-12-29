@@ -68,6 +68,7 @@ static func capture_data(map: TileMapLayer, buildings: Array[Node]) -> LevelData
 		data.objects.append(placement)
 	if map is TerrainMap:
 		data.underlays = map.underlays.duplicate()
+		data.ports_enabled = map.ports_enabled
 	return data
 
 static func encode(data: LevelData) -> Dictionary:
@@ -89,6 +90,8 @@ static func encode(data: LevelData) -> Dictionary:
 		layout["title"] = data.title
 	if not data.description.is_empty():
 		layout["description"] = data.description
+	if data.ports_enabled: layout["ports_enabled"] = true
+	if data.scattered_islands: layout["scattered_islands"] = true
 	if data.generated:
 		layout["seed"] = data.seed_value
 		layout["difficulty"] = data.difficulty
@@ -118,6 +121,8 @@ static func decode(layout: Dictionary) -> LevelData:
 		if row.size() == 4 and not _decode_supply(row[3], placement):
 			return null
 		data.objects.append(placement)
+	data.ports_enabled = layout.get("ports_enabled", false) == true
+	data.scattered_islands = layout.get("scattered_islands", false) == true
 	data.title = str(layout.get("title", ""))
 	data.description = str(layout.get("description", ""))
 	if layout.has("seed"):
@@ -150,8 +155,11 @@ static func instantiate_world(data: LevelData, template: PackedScene = null, end
 		return null
 	var world: World = (template if template != null else DEFAULT_WORLD).instantiate()
 	world.endless = endless
+	world.scattered_islands = endless and data.scattered_islands
 	var map: TileMapLayer = world.map
 	if map is TerrainMap:
+		map.ports_enabled = data.ports_enabled and world.sea_routes != null
+		world.build_controller.map = map
 		map.prepare_terrain()
 		map.underlays.clear()
 	map.clear()
@@ -159,49 +167,6 @@ static func instantiate_world(data: LevelData, template: PackedScene = null, end
 		world.free()
 		return null
 	return world
-
-## Prepare a fresh Endless world before buildings register and navigation starts.
-static func keep_starting_island(world: World) -> void:
-	var map := world.map as TerrainMap
-	var buildings := world.placed_buildings()
-	var home: House
-	for building in buildings:
-		if building is House and (home == null or building.is_main_nest):
-			home = building
-			if home.is_main_nest:
-				break
-	if map == null or map.catalog == null or home == null:
-		return
-	var water := map.catalog.by_id(&"water")
-	if water == null:
-		return
-
-	map.prepare_terrain()
-	var grid := TileGrid.new()
-	grid.setup(map, [])
-	if grid.component_count() <= 1:
-		return
-	home.cell = map.local_to_map(map.to_local(home.global_position))
-	var island := grid.component(home.cell)
-	for entry in home.entry_cells():
-		if island >= 0:
-			break
-		island = grid.component(entry)
-	if island < 0:
-		return
-
-	for building in buildings:
-		building.cell = map.local_to_map(map.to_local(building.global_position))
-		var component := grid.component(building.cell)
-		if component == island:
-			continue
-		# A shore building can stand in water and still belong to the starting island.
-		if component < 0 and building.entry_cells().any(func(cell: Vector2i) -> bool: return grid.component(cell) == island):
-			continue
-		building.free()
-	for cell in grid.walkable_cells():
-		if grid.component(cell) != island:
-			map.paint_tile(cell, water.tile, true)
 
 static func supports_cell(cell: Vector2i) -> bool:
 	return cell.x >= -CELL_LIMIT and cell.y >= -CELL_LIMIT and cell.x < CELL_LIMIT and cell.y < CELL_LIMIT

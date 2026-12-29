@@ -393,6 +393,17 @@ unique_name_in_owner = true
 layout_mode = 2
 visible = false
 
+[node name="IslandLayout" type="OptionButton" parent="Interface/MenuContent/NewGameOverlay/Center/Panel/NewGame/EndlessOptions"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+item_count = 2
+selected = 0
+popup/item_0/text = "ui.play.scattered"
+popup/item_0/id = 0
+popup/item_1/text = "ui.play.central"
+popup/item_1/id = 1
+
 [node name="WavesOption" type="CheckButton" parent="Interface/MenuContent/NewGameOverlay/Center/Panel/NewGame/EndlessOptions"]
 alignment = 1
 unique_name_in_owner = true

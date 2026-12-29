@@ -65,7 +65,7 @@ func _food_entries(removed: Array[Building]) -> Array[Vector2i]:
 func _agents_can_escape(grid: TileGrid, preview: TileGrid, field: NavigationField, removed: Array[Building]) -> bool:
 	var previous := route_service.food_field()
 	var egress_fields: Dictionary[Vector2i, NavigationField] = {}
-	for ant in population.agents():
+	for ant in population.residents():
 		if removed.has(ant.home): continue
 		var cell := route_service.world_to_cell(ant.global_position)
 		if not grid.walkable(cell): continue

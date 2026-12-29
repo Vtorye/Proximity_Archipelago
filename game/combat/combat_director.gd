@@ -52,7 +52,7 @@ func configure(colony: World, definition: WaveRules) -> void:
 	world.population.spawned.connect(_configure_ant)
 	world.population.allow_warriors = true
 	for building in world.registry.all(): _register(building)
-	for ant in world.population.agents(): _configure_ant(ant)
+	for ant in world.population.residents(): _configure_ant(ant)
 
 func configure_wave_interval_reduction(reduction: float, minimum: float) -> void:
 	spawner.interval_seconds = maxf(minimum, rules.wave_interval_seconds - reduction)
@@ -64,6 +64,7 @@ func active_assault_target() -> QueenActor:
 	return assault_target if alive(assault_target) else null
 
 func _configure_ant(ant: AntAgent) -> void:
+	if ant.role == AntAgent.Role.SHIP: return
 	ant.combat = AntCombat.new()
 	ant.combat.ant = ant
 	ant.combat.director = self
@@ -192,7 +193,7 @@ func prey(cell: Vector2i) -> Node2D:
 func assault_opponent(point: Vector2) -> AntAgent:
 	if active_assault_target() == null:
 		return null
-	for ant in world.population.agents():
+	for ant in world.population.residents():
 		if ant.role == AntAgent.Role.WARRIOR and can_melee(point, ant):
 			return ant
 	return null
@@ -263,7 +264,7 @@ func place_trap(cell: Vector2i) -> SpiderTrap:
 	trap.position = to_local(world.route_service.cell_to_world(cell))
 	traps[cell] = trap
 	add_child(trap)
-	for ant in world.population.agents():
+	for ant in world.population.residents():
 		if world.route_service.world_to_cell(ant.global_position) == cell: trap.trigger(ant)
 	changed.emit()
 	return trap

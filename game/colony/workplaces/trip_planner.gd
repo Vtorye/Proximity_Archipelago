@@ -258,7 +258,7 @@ func _on_workplace_membership_changed(building: Building) -> void:
 	queue_workplace_refresh()
 
 func _on_building_removed(building: Building) -> void:
-	if building is House:
+	if building is StockDepot:
 		for cell in building.entry_cells():
 			_work_fields.erase(cell)
 			_home_fields.erase(cell)

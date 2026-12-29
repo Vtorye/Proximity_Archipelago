@@ -16,13 +16,13 @@ var _servicing := false
 class ClaimCandidate:
 	var site: ConstructionSite
 	var entries: Array[Vector2i]
-	var source: House
+	var source: StockDepot
 	var start: Vector2i
 	var pickup_cost: float
 	var bound: float
 	var order: int
 
-	func _init(target: ConstructionSite, allowed: Array[Vector2i], origin: Vector2i, depot: House, approach_cost: float, estimate: float, ordinal: int) -> void:
+	func _init(target: ConstructionSite, allowed: Array[Vector2i], origin: Vector2i, depot: StockDepot, approach_cost: float, estimate: float, ordinal: int) -> void:
 		site = target
 		entries = allowed
 		start = origin
@@ -40,7 +40,7 @@ func _source_removed(building: Building) -> void:
 		if site.demolition_target == building:
 			cancel(site)
 			site.queue_free()
-	if building is House:
+	if building is StockDepot:
 		for site in sites: site.crates.erase(building)
 	elif building is Workplace:
 		for site in sites.duplicate():
@@ -97,12 +97,12 @@ func instantiate_site() -> ConstructionSite:
 	site.service = self
 	return site
 
-## Existing houses that can send a courier to one of the proposed entrances.
+## An empty port has no land crew until the player recruits one.
 func serving_homes(entries: Array[Vector2i], removed: Array[Building] = []) -> Dictionary[Vector2i, int]:
 	var result: Dictionary[Vector2i, int] = {}
 	var grid := controller.route_service.snapshot()
-	for house in controller.logistics.nests():
-		if removed.has(house): continue
+	for house in controller.logistics.depots():
+		if removed.has(house) or (house is Port and house.residents.is_empty()): continue
 		var profile := controller.population.carrier_definition(house)
 		if profile == null: continue
 		var origin := controller.population.planner.accessible_entry(house)
@@ -115,10 +115,10 @@ func serving_homes(entries: Array[Vector2i], removed: Array[Building] = []) -> D
 				break
 	return result
 
-func supply_sources(homes: Dictionary[Vector2i, int], removed: Array[Building] = []) -> Array[House]:
-	var result: Array[House] = []
+func supply_sources(homes: Dictionary[Vector2i, int], removed: Array[Building] = []) -> Array[StockDepot]:
+	var result: Array[StockDepot] = []
 	var grid := controller.route_service.snapshot()
-	for source in controller.logistics.nests():
+	for source in controller.logistics.depots():
 		if not source.funds_construction or removed.has(source): continue
 		var entries := source.entry_cells()
 		for origin in homes:
@@ -129,11 +129,38 @@ func supply_sources(homes: Dictionary[Vector2i, int], removed: Array[Building] =
 				break
 	return result
 
-func pending_supply_sources() -> Dictionary[House, bool]:
-	var result: Dictionary[House, bool] = {}
+## Check capacity per donor so busy ships count, but unreachable stock stays free.
+func add_marine_sources(sources: Array[StockDepot], cell: Vector2i, removed: Array[Building] = []) -> PlacementCheck.Code:
+	var routes := controller.logistics.sea_routes
+	if routes == null: return PlacementCheck.Code.NO_SEA_ACCESS
+	var result := PlacementCheck.Code.NO_SEA_ACCESS
+	var ships: Array[AntAgent] = []
+	for agent in controller.population.agents():
+		if agent.role == AntAgent.Role.SHIP and routes.snapshot().connected(routes.world_to_cell(agent.global_position), cell):
+			ships.append(agent)
+	for port in controller.logistics.ports():
+		if not port.funds_construction or removed.has(port) or not routes.snapshot().connected(cell, port.cell): continue
+		if result == PlacementCheck.Code.NO_SEA_ACCESS:
+			result = PlacementCheck.Code.NO_SHIP if ships.is_empty() else PlacementCheck.Code.SHIP_RANGE
+		var round_trip := 2.0 * routes.get_path_cost(port.cell, cell)
+		for agent in ships:
+			if round_trip * agent.definition.sailing_cost + agent.needs.safety_margin > agent.needs.capacity: continue
+			if not sources.has(port): sources.append(port)
+			result = PlacementCheck.Code.OK
+			break
+	return result
+
+func _site_sources(site: ConstructionSite) -> Array[StockDepot]:
+	var result := supply_sources(serving_homes(site.entry_cells()))
+	if site.candidate is Port:
+		add_marine_sources(result, site.cell)
+	return result
+
+func pending_supply_sources() -> Dictionary[StockDepot, bool]:
+	var result: Dictionary[StockDepot, bool] = {}
 	for site in sites:
 		if not site.active or site.supplied(): continue
-		for source in supply_sources(serving_homes(site.entry_cells())):
+		for source in _site_sources(site):
 			result[source] = true
 	return result
 
@@ -150,9 +177,9 @@ func claim(ant: AntAgent) -> ConstructionJob:
 	return result
 
 func _claim(ant: AntAgent) -> ConstructionJob:
-	if _servicing or ant.role != AntAgent.Role.CARRIER: return null
+	if _servicing or ant.role not in [AntAgent.Role.CARRIER, AntAgent.Role.SHIP]: return null
 	_servicing = true
-	var best := _find_job(ant)
+	var best := _find_ship_job(ant) if ant.role == AntAgent.Role.SHIP else _find_job(ant)
 	if best != null:
 		if best.assembly:
 			best.site.builder = ant
@@ -168,6 +195,34 @@ func _claim(ant: AntAgent) -> ConstructionJob:
 				limit -= count
 			best.site.crates[best.source] = crate.filter(func(item: ResourceAmount) -> bool: return item.amount > 0)
 	_servicing = false
+	return best
+
+## Only the choice of approach differs. Crates, builder lock and progress are shared.
+func _find_ship_job(ship: AntAgent) -> ConstructionJob:
+	var routes := ship.route_service
+	var origin := routes.world_to_cell(ship.global_position)
+	var lowest := INF
+	var best: ConstructionJob
+	for site in sites:
+		if not site.active or not site.candidate is Port: continue
+		if site.supplied():
+			if is_instance_valid(site.builder): continue
+			var approach := routes.get_path_cost(origin, site.cell)
+			if approach >= lowest or not ship.can_sail(approach, site.cell): continue
+			lowest = approach
+			best = ConstructionJob.new()
+			best.site = site
+			best.assembly = true
+			continue
+		_replenish(site)
+		for source: StockDepot in site.crates:
+			if not is_instance_valid(source) or not source is Port or site.crates[source].is_empty(): continue
+			var distance := routes.get_path_cost(origin, source.cell) + routes.get_path_cost(source.cell, site.cell)
+			if distance >= lowest or not ship.can_sail(distance, site.cell): continue
+			lowest = distance
+			best = ConstructionJob.new()
+			best.site = site
+			best.source = source
 	return best
 
 func _find_job(ant: AntAgent) -> ConstructionJob:
@@ -187,7 +242,7 @@ func _find_job(ant: AntAgent) -> ConstructionJob:
 			if is_finite(bound): candidates.append(ClaimCandidate.new(site, entries, cell, null, 0.0, bound, candidates.size()))
 			continue
 		_replenish(site)
-		for source: House in site.crates:
+		for source: StockDepot in site.crates:
 			if not is_instance_valid(source) or not source.is_inside_tree() or site.crates[source].is_empty(): continue
 			var pickup := controller.logistics.field_to(source, origin, radius)
 			if pickup == null: continue
@@ -334,7 +389,7 @@ func cancel(site: ConstructionSite) -> void:
 	if not site.active: return
 	site.active = false
 	sites.erase(site)
-	for source: House in site.crates: _refund(source, site.crates[source])
+	for source: StockDepot in site.crates: _refund(source, site.crates[source])
 	site.crates.clear()
 	if controller.prices != null and site.demolition_target == null: controller.prices.queue_order(site.option, -1)
 	if site.order != null: order_cancelled.emit()
@@ -348,10 +403,9 @@ func finished(site: ConstructionSite) -> void:
 
 func _replenish(site: ConstructionSite) -> void:
 	# A killed courier loses its load. Replacement materials must be paid for again.
-	var entries := site.entry_cells()
-	var sources := supply_sources(serving_homes(entries))
+	var sources := _site_sources(site)
 	# Old saves can contain crates paid for by a base outside the site's service area.
-	for source: House in site.crates.keys():
+	for source: StockDepot in site.crates.keys():
 		if sources.has(source):
 			continue
 		var materials: Array = site.crates[source]
@@ -360,7 +414,7 @@ func _replenish(site: ConstructionSite) -> void:
 	var missing: Array[ResourceAmount] = []
 	for required in site.required:
 		var accounted: int = site.delivered.get(required.type.id, 0) + site.transit.get(required.type.id, 0)
-		for source: House in site.crates:
+		for source: StockDepot in site.crates:
 			if not is_instance_valid(source) or not source.is_inside_tree(): continue
 			for item: ResourceAmount in site.crates[source]:
 				if item.type.id == required.type.id: accounted += item.amount
@@ -372,7 +426,7 @@ func _replenish(site: ConstructionSite) -> void:
 	if replacements == null:
 		return
 	controller.inventory.debit_build_materials(replacements, primary)
-	for source: House in replacements:
+	for source: StockDepot in replacements:
 		if not site.crates.has(source): site.crates[source] = []
 		site.crates[source].append_array(replacements[source])
 

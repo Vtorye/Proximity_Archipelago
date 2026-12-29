@@ -12,6 +12,47 @@ var order_target: Building
 var _order_type: ResourceType
 var _export_source: Warehouse
 
+var reserved_pickup := 0
+var _pickup_ticket: StockReservation
+
+func claim_port_order() -> bool:
+	var order := ant.logistics.nearest_port_order(ant)
+	if order == null: return false
+	pickup_source = order.source
+	order_target = order.target
+	_order_type = order.type
+	if not _hold_pickup(order.amount): return false
+	ant._walk(order.pickup, &"pickup")
+	return true
+
+func _hold_pickup(delta: int, restoring := false) -> bool:
+	var inventory := ant.planner.inventory
+	if delta > 0:
+		_pickup_ticket = inventory.reserve_port_stock(pickup_source as Port, _order_type, delta, restoring)
+		if _pickup_ticket == null: return false
+	else:
+		inventory.release(_pickup_ticket)
+		_pickup_ticket = null
+	if is_instance_valid(order_target):
+		var id := str(_order_type.id)
+		order_target.incoming[id] = maxi(0, int(order_target.incoming.get(id, 0)) + delta)
+	reserved_pickup += delta
+	return true
+
+func port_removed(port: Port) -> void:
+	if reserved_pickup > 0 and (pickup_source == port or order_target == port):
+		_hold_pickup(-reserved_pickup)
+		pickup_source = null
+		order_target = null
+	elif shipment and delivery_nest == port:
+		_set_incoming(-WorldInventory.cargo_size(cargo))
+		delivery_nest = null
+		order_target = null
+	else:
+		return
+	ant._set_status(AntAgent.Status.HOME)
+	ant._timer = 0.0
+
 func decide_pickup(foodless: bool) -> void:
 	var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
 	var origin: Vector2i = ant.assignment_origin()
@@ -69,11 +110,19 @@ func load_pickup() -> void:
 		return
 	var source := pickup_source as Warehouse
 	var target: Building = order_target
+	var limit := ant.carry_capacity
+	if reserved_pickup > 0:
+		limit = reserved_pickup
+		_hold_pickup(-reserved_pickup)
 	var type: ResourceType = _order_type
 	pickup_source = null
 	# Other couriers may have loaded or reserved room while this one was walking.
-	var amount := mini(ant.carry_capacity, ant.logistics.transfer_amount(source, target, type))
-	if amount > 0 and not ant.logistics.route_to(target, cell, origin, radius).is_valid():
+	var amount := mini(limit, ant.logistics.transfer_amount(source, target, type))
+	if amount > 0 and ant.role == AntAgent.Role.SHIP:
+		var last_food := type.id == WorldInventory.FOOD_ID and ant.planner.inventory.unclaimed(source as Port, type) == amount
+		if not ant.can_sail(ant.route_service.get_path_cost(cell, target.cell), target.cell, source as Port if last_food else null):
+			amount = 0
+	elif amount > 0 and not ant.logistics.route_to(target, cell, origin, radius).is_valid():
 		amount = 0
 	if amount > 0:
 		var inventory: WorldInventory = ant.planner.inventory
@@ -81,7 +130,7 @@ func load_pickup() -> void:
 		if source is CargoShip:
 			cargo = source.dispatch(type, amount, inventory)
 		else:
-			cargo = inventory.take_for_order(ant.logistics.store_of(source as House), type, amount)
+			cargo = inventory.take_for_order(ant.logistics.store_of(source as StockDepot), type, amount)
 		shipment = not cargo.is_empty()
 		if shipment:
 			pickup_source = source
@@ -104,6 +153,19 @@ func deliver() -> void:
 	var origin: Vector2i = ant.assignment_origin()
 	var radius: int = ant.definition.assignment_radius if ant.role == AntAgent.Role.CARRIER else 0
 	var route: Route = Route.invalid()
+	if ant.role == AntAgent.Role.SHIP:
+		delivery_nest = order_target if shipment and _order_target_accepts(count) else ant.logistics.nearest_port(cell, false, count)
+		if delivery_nest != null:
+			route = ant.route_service.request_route(cell, delivery_nest.cell)
+		if route.is_valid() and ant.needs.can_afford(route.cost * ant.definition.sailing_cost):
+			ant._walk(route, &"delivery")
+		elif delivery_nest != null:
+			ant._seek_port_meal(cell)
+		else:
+			ant._set_waiting_reason(WorkPlan.WaitReason.STORAGE_FULL)
+			ant._set_status(AntAgent.Status.HOME)
+			ant._timer = ant.definition.retry_seconds
+		return
 	if shipment and _order_target_accepts(count):
 		delivery_nest = order_target
 		route = ant.logistics.route_to(delivery_nest, cell, origin, radius)
@@ -131,7 +193,7 @@ func deliver() -> void:
 		ant._timer = ant.definition.retry_seconds
 
 ## Home storage when it has room for this cargo, otherwise null.
-func _home_storage(count: int) -> House:
+func _home_storage(count: int) -> StockDepot:
 	if not is_instance_valid(ant.home) or not ant.logistics.accepts_home(ant.home, count):
 		return null
 	return ant.home
@@ -192,14 +254,22 @@ func unload() -> void:
 			# Destination lost its room while this load was en route; keep the cargo and retry.
 			deliver()
 			return
-	elif not ant.logistics.deposit(delivery_nest as House, cargo):
+	elif ant.role == AntAgent.Role.SHIP:
+		if not is_instance_valid(delivery_nest) or not ant.planner.inventory.deposit(delivery_nest as Port, cargo):
+			deliver()
+			return
+		(delivery_nest as Port).show_stock_transfer(cargo, true)
+	elif not ant.logistics.deposit(delivery_nest as StockDepot, cargo):
 		deliver()
 		return
 	else:
-		(delivery_nest as House).show_stock_transfer(cargo, true)
+		(delivery_nest as StockDepot).show_stock_transfer(cargo, true)
 	_clear_cargo()
 	ant._set_waiting_reason(WorkPlan.WaitReason.NONE)
-	ant._go_home()
+	if ant.role == AntAgent.Role.SHIP:
+		ant._decide()
+	else:
+		ant._go_home()
 
 func _receive_shipment() -> bool:
 	if not is_instance_valid(delivery_nest) or not ant.logistics.owns(delivery_nest):
@@ -218,7 +288,7 @@ func _receive_shipment() -> bool:
 		var store: Building = delivery_nest if delivery_nest is Canteen else ant.logistics.store_of(delivery_nest)
 		if not inventory.close_shipment(cargo, true, store):
 			return false
-		if delivery_nest is House:
+		if delivery_nest is StockDepot:
 			delivery_nest.show_stock_transfer(cargo, true)
 			if delivery_nest == order_target:
 				delivery_nest.fulfil(str(type.id), count)
@@ -247,12 +317,14 @@ func _notify_export() -> void:
 		ant.logistics.export_delivered.emit(_export_source, cargo[0].type, WorldInventory.cargo_size(cargo))
 
 func discard() -> void:
+	if reserved_pickup > 0: _hold_pickup(-reserved_pickup)
 	if shipment:
 		ant.planner.inventory.close_shipment(cargo, false)
 		_set_incoming(-WorldInventory.cargo_size(cargo))
 	_clear_cargo()
 
 func capture_state(state: Dictionary, buildings: Array[Building]) -> void:
+	if reserved_pickup > 0: state["reserved_pickup"] = reserved_pickup
 	state["_carrying"] = carrying
 	state["_shipment"] = shipment
 	state["cargo"] = ResourceAmount.pack(cargo)
@@ -274,5 +346,6 @@ func restore_state(state: Dictionary, buildings: Array[Building]) -> void:
 	if int(state.get("order_target", -1)) >= 0:
 		order_target = buildings[state.order_target]
 		_order_type = ant.planner.inventory.type_by_id(StringName(state.get("order_type", "")))
+		if state.get("reserved_pickup", 0) > 0: _hold_pickup(state.reserved_pickup, true)
 		if shipment and order_target != null:
 			_set_incoming(WorldInventory.cargo_size(cargo))

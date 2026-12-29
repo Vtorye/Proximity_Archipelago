@@ -68,6 +68,8 @@ func initial_options(endless := false) -> Array[BuildOption]:
 	if catalog == null:
 		return []
 	var available := catalog.options.duplicate()
+	if map is TerrainMap and map.ports_enabled and catalog.port != null:
+		available.append(catalog.port)
 	if endless:
 		for option in catalog.endless_options:
 			if not available.has(option):
@@ -205,9 +207,14 @@ func _funding(quotes: Dictionary, removed: Array[Building]) -> Dictionary:
 				continue
 			var entries := command.removed_building.entry_cells() if command.is_courier_demolition() else construction_entries(command.option, command.cell)
 			var homes := construction.serving_homes(entries, removed)
-			if homes.is_empty():
+			var sources := construction.supply_sources(homes, removed)
+			if command.option != null and catalog != null and command.option == catalog.port:
+				var fleet := construction.add_marine_sources(sources, command.cell, removed)
+				if fleet != PlacementCheck.Code.OK and homes.is_empty():
+					return {"code": fleet}
+			elif homes.is_empty():
 				return {"code": PlacementCheck.Code.NO_BUILD_COVERAGE}
-			suppliers[command] = construction.supply_sources(homes, removed)
+			suppliers[command] = sources
 		var batch: Variant = inventory.allocate_build_batch(quotes, suppliers, logistics.main_nest, treasury)
 		if batch == null:
 			return {"code": PlacementCheck.Code.NO_BUILD_SUPPLY}
@@ -219,6 +226,8 @@ func _uses_couriers(command: BuildCommand, quote: Array[ResourceAmount]) -> bool
 
 func construction_entries(option: BuildOption, cell: Vector2i) -> Array[Vector2i]:
 	if option is SceneBuildOption:
+		if catalog != null and option == catalog.port:
+			return Port.shore_entries(option, cell, route_service.snapshot())
 		return option.entries_at(cell)
 	if option is WorkplaceUpgradeOption:
 		var workplace := registry.at(cell) as Workplace
@@ -264,7 +273,7 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 					or (building is Workplace and removed_improvements.has(building)):
 				last_result = PlacementCheck.result(PlacementCheck.Code.NO_BUILDING)
 				return false
-			if building is House and logistics != null and not logistics.can_remove(building):
+			if building is StockDepot and logistics != null and not logistics.can_remove(building):
 				last_result = PlacementCheck.result(PlacementCheck.Code.STOCK_DEPOT)
 				return false
 			if building.royal_order:
@@ -326,6 +335,8 @@ func try_build_plan(commands: Array[BuildCommand]) -> bool:
 			building.colony_owned = true
 			building.royal_order = option is TributeBuildOption and command.order != null
 			candidates.append(building)
+			if building is Port:
+				building.shore = construction_entries(option, cell)
 			if not building.setup(cell, option):
 				last_result = PlacementCheck.result(PlacementCheck.Code.INVALID_BUILDING)
 				break
@@ -485,7 +496,7 @@ func demolition_check(cell: Vector2i) -> PlacementCheck:
 	if building is ConstructionSite: return PlacementCheck.new()
 	if building != null and building.royal_order:
 		return PlacementCheck.result(PlacementCheck.Code.ROYAL_PROTECTED)
-	if building is House and logistics != null and not logistics.can_remove(building):
+	if building is StockDepot and logistics != null and not logistics.can_remove(building):
 		return PlacementCheck.result(PlacementCheck.Code.STOCK_DEPOT)
 	if not _safety().can_remove_food(building):
 		return PlacementCheck.result(PlacementCheck.Code.NO_ESCAPE)
@@ -520,7 +531,7 @@ func finish_demolition(site: ConstructionSite) -> bool:
 	if not is_instance_valid(building) or registry.at(building.cell) != building:
 		_remove_site(site)
 		return true
-	if building is House and logistics != null and not logistics.can_remove(building): return false
+	if building is StockDepot and logistics != null and not logistics.can_remove(building): return false
 	if not _safety().can_remove_food(building): return false
 	return _demolish_building(building, site)
 

@@ -2,8 +2,7 @@ class_name NavigationOverlay
 extends Node2D
 
 const PRESENTATION: UiPresentation = preload("res://game/ui/ui_presentation.tres")
-const WORKER_APPEARANCE: AntAppearance = preload("res://graphics/ants/worker_appearance.tres")
-const CARRIER_APPEARANCE: AntAppearance = preload("res://graphics/ants/carrier_appearance.tres")
+const ANT_VISUAL_SETTINGS: AntVisualSettings = preload("res://graphics/ants/ant_visual_settings.tres")
 enum Mode { HIDDEN, ENTRY, PRIORITY, REACH, ZONES }
 enum Zone { WORKER = 1, CARRIER = 2, WARRIOR = 4 }
 const ROLE_ZONES: Dictionary[int, int] = {
@@ -43,7 +42,7 @@ var _reach_walk_energy := 0.0
 var _reach_loaded_energy := 0.0
 var _reach_food_after_home := INF
 var _reach_work_seconds := 0.0
-var _zones: Dictionary[House, NestZone] = {}
+var _zones: Dictionary[StockDepot, NestZone] = {}
 
 func cycle() -> void:
 	set_mode((mode + 1) % Mode.size())
@@ -58,7 +57,7 @@ func set_mode(next: int) -> void:
 		_refresh_zones()
 		queue_redraw()
 		return
-	var ants: Array[AntAgent] = world.population.agents()
+	var ants: Array[AntAgent] = world.population.residents()
 	if not ants.is_empty(): reference_speed = ants[0].unloaded_speed
 	if mode == Mode.REACH:
 		_refresh_reach()
@@ -112,7 +111,7 @@ func _connect_world() -> void:
 func _process(delta: float) -> void:
 	if mode == Mode.HIDDEN: return
 	if mode == Mode.ENTRY or mode == Mode.PRIORITY:
-		var ants: Array[AntAgent] = world.population.agents()
+		var ants: Array[AntAgent] = world.population.residents()
 		if not ants.is_empty(): reference_speed = ants[0].unloaded_speed
 		if _revision != world.route_service.revision: _update_field()
 	_refresh += delta
@@ -124,8 +123,8 @@ func _process(delta: float) -> void:
 
 func _refresh_zones() -> void:
 	var grid := world.route_service.snapshot()
-	var current: Dictionary[House, NestZone] = {}
-	for house in world.logistics.nests():
+	var current: Dictionary[StockDepot, NestZone] = {}
+	for house in world.logistics.depots():
 		var entrance := world.planner.accessible_entry(house)
 		if not grid.walkable(entrance): continue
 		var zone := NestZone.new()
@@ -152,8 +151,8 @@ func _refresh_zones() -> void:
 
 static func zone_color(mask: int) -> Color:
 	match mask:
-		Zone.WORKER: return WORKER_APPEARANCE.abdomen_color
-		Zone.CARRIER: return CARRIER_APPEARANCE.abdomen_color
+		Zone.WORKER: return ANT_VISUAL_SETTINGS.worker.abdomen_color
+		Zone.CARRIER: return ANT_VISUAL_SETTINGS.carrier.abdomen_color
 		Zone.WORKER | Zone.CARRIER: return ColonyStyle.color(&"nav_zone_worker_carrier")
 		Zone.WARRIOR: return ColonyStyle.color(&"nav_zone_warrior")
 		Zone.WORKER | Zone.WARRIOR: return ColonyStyle.color(&"nav_zone_worker_warrior")

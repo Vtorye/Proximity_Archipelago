@@ -554,7 +554,7 @@ func _ant_artwork_on_straight_tracks(test: Node) -> void:
 		var local_abdomen := body.to_local(abdomen.global_position)
 		ant._last_direction = Vector2(1.0, -1.0).normalized()
 		visual._refresh()
-		test.expect(is_equal_approx(body.rotation, PI / 4.0) and body.to_local(abdomen.global_position).is_equal_approx(local_abdomen),
+		test.expect(is_equal_approx(body.rotation, PI / 4.0) and body.to_global(local_abdomen).is_equal_approx(abdomen.global_position),
 			"the whole ant rotates without shifting the abdomen within its silhouette")
 	test.expect(not offsets[0].is_equal_approx(offsets[1]), "ants sharing a route have different artwork offsets")
 	world.free()

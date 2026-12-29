@@ -183,7 +183,7 @@ func _test_endless_starting_map(test: Node) -> void:
 	var world: World = screen.world
 	var grid := TileGrid.new()
 	grid.setup(world.map, [])
-	test.expect(grid.component_count() == 1, "an authored Endless starting map keeps only the starting island")
+	test.expect(grid.component_count() >= 6, "an authored Endless starting map keeps the full archipelago")
 	test.expect(world.logistics.main_nest != null and world.logistics.main_nest.cell == Vector2i(68, 44),
 		"the Endless start keeps the authored main nest")
 	test.expect(LevelValidator.validate_world(world, "Endless start").is_empty(), "the remaining Endless terrain and buildings are playable")

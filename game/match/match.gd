@@ -71,6 +71,7 @@ func _ready() -> void:
 		seed_generator.randomize()
 		var template := LevelLayout.DEFAULT_WORLD.instantiate() as World
 		template.endless = layout.get("endless", false)
+		template.scattered_islands = template.endless and layout.get("scattered_islands", false)
 		var generated := IslandGenerator.generate_data(template, seed_generator.randi())
 		if generated != null:
 			world = LevelLayout.instantiate_world(generated, null, template.endless)
@@ -80,8 +81,6 @@ func _ready() -> void:
 			template.free()
 	if world == null:
 		world = LevelLayout.DEFAULT_WORLD.instantiate()
-	if snapshot.is_empty() and layout.get("endless", false) and layout.get("save_on_start", false):
-		LevelLayout.keep_starting_island(world)
 	if world.chapter_rules is ZeroChapterRules:
 		chapter = zero_chapter
 		zero_chapter.skip_lessons = payload.get("skip_lessons", false)
@@ -116,6 +115,8 @@ func _ready() -> void:
 	var map_bounds := world.map_bounds()
 	camera.bounds = map_bounds
 	camera.position = camera.bounds.get_center() + initial_camera_offset
+	if world.scattered_islands and world.logistics.main_nest != null:
+		camera.position = world.logistics.main_nest.global_position + initial_camera_offset
 	if chapter == prologue:
 		camera.set_level((world.chapter_rules as HonourPrologueRules).initial_zoom_level)
 	if world.campaign_island != null and world.logistics.main_nest != null:
@@ -563,7 +564,7 @@ func _inspect_building(cell: Vector2i) -> void:
 		return
 	var building: Building = world.registry.at(cell)
 	hud.navigation_panel.inspect_cell(cell)
-	if (building is House or building is Canteen or building is CargoShip) and world.logistics.owns(building):
+	if (building is Warehouse or building is Canteen) and world.logistics.owns(building):
 		camera.dragging = false
 		if Router.top_overlay() == null:
 			_open_nest_popup(building)

@@ -26,4 +26,6 @@ var description := ""
 var seed_value := 0
 var difficulty := 0
 var biome := 0
+var ports_enabled := false
+var scattered_islands := false
 var generated := false

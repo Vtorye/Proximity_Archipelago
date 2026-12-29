@@ -5,6 +5,8 @@ extends TileMapLayer
 signal catalog_updated
 signal cells_updated
 
+## Enable local port construction and water routes on this map.
+@export var ports_enabled := false
 @export var catalog: TerrainCatalog = preload("res://game/terrain/catalog.tres")
 @export var underlays: Dictionary[Vector2i, Vector4i] = {}
 var _prepared := false

@@ -35,6 +35,11 @@ func _run() -> void:
 		AppSettings.quit_game(0 if failures.is_empty() else 1)
 		return
 	seed(20261025)
+	if OS.get_cmdline_user_args().has("ports-only"):
+		await preload("res://dev/tests/port_regressions.gd").new().run(self)
+		print("PORT TESTS ", assertions, " failures ", failures)
+		AppSettings.quit_game(0 if failures.is_empty() else 1)
+		return
 	await preload("res://dev/tests/voyage_regressions.gd").new().run(self)
 	await preload("res://dev/tests/save_regressions.gd").new().run(self)
 	await preload("res://dev/tests/construction_context_regressions.gd").new().run(self)
@@ -75,6 +80,8 @@ func _run() -> void:
 	await _test_satiety_rules()
 	await _test_level_editor_layout()
 	await _test_match_conversation_without_scene_dialogue()
+	seed(20261025)
+	await preload("res://dev/tests/port_regressions.gd").new().run(self)
 	print("TEST REPORT ", JSON.stringify({"assertions": assertions, "failures": failures, "metrics": metrics}))
 	print("TESTS PASS" if failures.is_empty() else "TESTS FAIL")
 	AppSettings.quit_game(0 if failures.is_empty() else 1)
@@ -647,7 +654,7 @@ func _test_assignment_lifecycle() -> void:
 	expect(feedback.get_child_count() == 1, "the waiting worker shows one floating icon")
 	if feedback.get_child_count() == 1:
 		var indicator := feedback.get_child(0)
-		expect(indicator.icon.texture == view.no_work_icon and not indicator.amount_label.visible,
+		expect(indicator.icon.texture == view.settings.no_work_icon and not indicator.amount_label.visible,
 			"the floating icon uses the sad ant texture without a resource amount")
 	ant._physics_process(0.5)
 	expect(feedback.get_child_count() == 1, "waiting frames do not stack floating icons")

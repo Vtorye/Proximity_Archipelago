@@ -11,6 +11,9 @@ extends Resource
 @export_range(1, 1000) var health := 1
 @export_range(1, 100) var damage := 1
 
+## Energy spent per tile actually sailed. Land roles use SatietyRules instead.
+@export_range(0.01, 100.0, 0.01) var sailing_cost := 1.0
+
 @export_group("Assignments")
 ## Straight-line distance from the home entrance to a job entrance, in cells. Zero disables the limit.
 @export_range(0, 1000, 1, "or_greater", "suffix:cells") var assignment_radius := 0

@@ -29,6 +29,15 @@ func setup(map: TileMapLayer, blocked_cells: Array[Vector2i]) -> void:
 			if value > 0.0: values[cell] = value
 	configure_sparse(map.get_used_rect() if is_instance_valid(map) else Rect2i(), values)
 
+## Water is a separate graph. Each orthogonal edge costs one tile of sailing.
+func setup_water(map: TerrainMap) -> void:
+	var values: Dictionary[Vector2i, float] = {}
+	for cell in map.get_used_cells():
+		var surface := map.surface_at(cell)
+		if surface != null and surface.kind == TerrainType.Kind.WATER:
+			values[cell] = 1.0
+	configure_sparse(map.get_used_rect(), values)
+
 ## Dense fixtures remain accepted; runtime maps never allocate their bounding rectangle.
 func configure(region: Rect2i, costs: PackedFloat32Array) -> void:
 	assert(costs.size() == region.size.x * region.size.y)

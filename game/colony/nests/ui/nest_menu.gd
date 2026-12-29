@@ -1,11 +1,13 @@
 class_name NestMenu
 extends MenuBase
-## Per-building inventory and orders, with resident management for nests.
+## Inventory, orders and resident management for land and coastal stores.
 
 signal departure_requested
 
 var world: World
+var port: Port
 var house: House
+var depot: StockDepot
 var canteen: Canteen
 var ship: CargoShip
 var warehouse: Warehouse
@@ -27,7 +29,9 @@ func _ready() -> void:
 		return
 	world = payload.get("world") as World
 	var building := payload.get("building") as Building
+	port = building as Port
 	house = building as House
+	depot = building as StockDepot
 	canteen = building as Canteen
 	ship = building as CargoShip
 	warehouse = building as Warehouse
@@ -49,8 +53,25 @@ func _ready() -> void:
 	controls[&"orders"] = %Orders
 	%Orders.pressed.connect(AppSettings.play_click)
 	%Orders.pressed.connect(_show_tab.bind(&"orders"))
-	%Residents.visible = house != null
-	_funds.visible = house != null
+	%Residents.visible = depot != null
+	_funds.visible = warehouse is StockDepot
+	if port != null:
+		%Fleet.visible = true
+		%PortStock.visible = true
+		controls[&"fleet"] = %Fleet
+		%Fleet.pressed.connect(_show_tab.bind(&"fleet"))
+		%Fleet.pressed.connect(AppSettings.play_click)
+		for agent in world.population.agents(): _add_ship(agent)
+		world.population.spawned.connect(_add_ship)
+		%Residents.text = "ui.port.hiring"
+		%Shipyard.visible = true
+		%ShipOrder.pressed.connect(AppSettings.play_click)
+		controls[&"ship_order"] = %ShipOrder
+		%ShipOrder.pressed.connect(port.order_ship)
+		%Assigned.text = "ui.port.courier_hint"
+		%Assigned.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		port.order_changed.connect(refresh)
+	set_process(port != null)
 	if is_ship:
 		%Depart.pressed.connect(AppSettings.play_click)
 		%Depart.pressed.connect(func(): departure_requested.emit())
@@ -72,12 +93,12 @@ func _ready() -> void:
 		_order_rows[str(type.id)] = row
 	if is_canteen:
 		canteen.food_request_changed.connect(refresh)
-	elif house != null:
+	elif depot != null:
 		_setup_residents()
 	world.inventory.changed.connect(refresh)
 	building.tree_exiting.connect(func(): close_requested.emit(self))
 	AppSettings.language_changed.connect(refresh)
-	_show_tab(&"inventory")
+	_show_tab(&"residents" if port != null else &"inventory")
 	refresh()
 	default_focus = controls[&"close"]
 
@@ -86,18 +107,17 @@ func _setup_residents() -> void:
 	%Residents.pressed.connect(AppSettings.play_click)
 	%Residents.pressed.connect(_show_tab.bind(&"residents"))
 	_funds.toggled.connect(func(enabled: bool):
-		if is_instance_valid(house):
-			house.funds_construction = enabled)
-	for role in world.population.roles():
+		if is_instance_valid(depot):
+			depot.funds_construction = enabled)
+	for role in world.population.roles(depot):
 		var row: NestResidentRow = preload("res://game/colony/nests/ui/nest_resident_row.tscn").instantiate()
-		row.configure(role)
+		row.configure(role, port != null)
 		row.recruit_requested.connect(_recruit)
 		row.kill_requested.connect(_kill)
 		controls[_control_key("buy", role)] = row.buy_button
 		controls[_control_key("kill", role)] = row.kill_button
 		_resident_rows[role] = row
-		_residents_tab.add_child(row)
-	_residents_tab.move_child(%Assigned, -1)
+		%ResidentRows.add_child(row)
 	world.population.changed.connect(refresh)
 
 ## Typed views are exposed for native UI interaction without knowing their hierarchy.
@@ -123,6 +143,7 @@ func panel_bounds() -> Rect2:
 	return _dialog.get_global_rect()
 
 func _show_tab(key: StringName) -> void:
+	%FleetTab.visible = key == &"fleet"
 	_inventory_tab.visible = key == &"inventory"
 	_orders_tab.visible = key == &"orders"
 	_residents_tab.visible = key == &"residents"
@@ -144,11 +165,11 @@ func _set_owed(value: float, id: String) -> void:
 		canteen.request_food(roundi(value))
 
 func _recruit(role: AntAgent.Role) -> void:
-	world.population.recruit(house, role)
+	world.population.recruit(depot, role)
 	refresh()
 
 func _kill(role: AntAgent.Role) -> void:
-	world.population.kill_resident(house, role)
+	world.population.kill_resident(depot, role)
 	refresh()
 
 func refresh() -> void:
@@ -162,6 +183,11 @@ func refresh() -> void:
 	elif is_instance_valid(ship):
 		used = ship.fill()
 		capacity = ship.storage_capacity
+	elif is_instance_valid(port):
+		used = world.inventory.depot_fill(port)
+		capacity = port.storage_capacity
+		_refresh_shipyard()
+		BuildCostText.show_reward(%ShipPrice, port.ship_cost, port.shipyard.wait_time, "%s")
 	elif house.is_main_nest:
 		used = world.inventory.storage_load(world.logistics.store_of(house))
 		capacity = WorldInventory.base_capacity()
@@ -187,7 +213,7 @@ func refresh() -> void:
 				for field in [row.minimum_input, row.maximum_input, row.owed_input]:
 					field.editable = ship.accepting_cargo and (world.campaign_island == null or ship.required_amount(id) == 0)
 			else:
-				stock = world.inventory.nest_quantity(house, world.logistics.main_nest, type)
+				stock = world.inventory.nest_quantity(warehouse as StockDepot, world.logistics.main_nest, type)
 			var order := warehouse.order_of(id)
 			minimum = int(order.min)
 			maximum = int(order.max)
@@ -195,21 +221,46 @@ func refresh() -> void:
 		var display_amount: String = str(stock) if ship != null else world.inventory.display_amount(type, stock)
 		_stock_labels[type.id].set_amount(display_amount)
 		row.refresh(display_amount, minimum, maximum, owed)
-	if is_instance_valid(house):
+	if is_instance_valid(depot):
 		_refresh_residents()
 
+func _add_ship(agent: AntAgent) -> void:
+	if agent.role != AntAgent.Role.SHIP: return
+	var row = preload("res://game/colony/ants/ui/ship_info.tscn").instantiate()
+	%Ships.add_child(row)
+	row.configure(agent, %Ships.get_child_count() - 1)
+	%EmptyFleet.hide()
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(port):
+		var incoming := 0
+		var held := 0
+		for amount in port.incoming.values(): incoming += int(amount)
+		for amount in port.held.values(): held += amount
+		%PortStock.text = tr("ui.port.stock") % [incoming, held]
+		%EmptyFleet.visible = %Ships.get_child_count() == 1
+		if _residents_tab.visible:
+			_refresh_shipyard()
+
+func _refresh_shipyard() -> void:
+	var building := not port.shipyard.is_stopped()
+	var missing := not building and not port.can_order_ship()
+	%ShipOrder.disabled = building or missing
+	%ShipOrder.text = tr("ui.port.building") % ceili(port.shipyard.time_left) if building else tr("ui.port.order")
+	%ShipHint.text = "ui.port.materials" if missing else "ui.port.recruit"
+
 func _refresh_residents() -> void:
-	_funds.set_pressed_no_signal(house.funds_construction)
-	_population.text = tr("ui.nest.population") % [house.residents.size(), house.resident_limit()]
-	_population.tooltip_text = tr("ui.terrain.capacity_bonus") % roundi((house.terrain_capacity_multiplier - 1) * 100) if house.terrain_capacity_multiplier > 1 else ""
+	_funds.set_pressed_no_signal(depot.funds_construction)
+	_population.text = tr("ui.nest.population") % [depot.residents.size(), depot.resident_limit()]
+	_population.tooltip_text = tr("ui.terrain.capacity_bonus") % roundi((house.terrain_capacity_multiplier - 1) * 100) if house != null and house.terrain_capacity_multiplier > 1 else ""
 	var counts := {}
-	for role in world.population.roles(): counts[role] = 0
-	for ant: AntAgent in house.residents:
+	for role in _resident_rows: counts[role] = 0
+	for ant: AntAgent in depot.residents:
 		counts[ant.role] += 1
 	for role in counts:
 		var row: NestResidentRow = _resident_rows[role]
 		var hint: String = tr("ui.warrior.hint") % [world.waves.rules.warrior_health, world.waves.rules.attack_damage] if role == AntAgent.Role.WARRIOR else ""
-		row.refresh(counts[role], world.population.can_recruit(house, role), house.has_space(), hint)
+		row.refresh(counts[role], world.population.can_recruit(depot, role), depot.has_space(), hint)
 		if world.population.recruitment != null:
 			row.set_price(world.population.recruitment.price(role))
 		else:

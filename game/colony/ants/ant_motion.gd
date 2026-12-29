@@ -4,6 +4,7 @@ extends RefCounted
 var navigation: RouteService
 var route: Route
 var finished := true
+var distance_moved := 0.0
 
 func follow(next_route: Route, position := Vector2(INF, INF)) -> void:
 	route = next_route
@@ -20,6 +21,7 @@ static func speed_multiplier(move_cost: float) -> float:
 	return 1.0 / maxf(0.05, move_cost)
 
 func step(position: Vector2, speed: float, delta: float) -> Vector2:
+	distance_moved = 0.0
 	if finished:
 		return position
 	var budget: float = delta
@@ -27,6 +29,7 @@ func step(position: Vector2, speed: float, delta: float) -> Vector2:
 		var target: Vector2 = navigation.cell_to_world(route.current_cell())
 		var velocity: float = speed * speed_multiplier(navigation.entry_cost(route.current_cell()))
 		var distance: float = position.distance_to(target)
+		distance_moved += minf(distance, velocity * budget)
 		if distance > velocity * budget:
 			return position.move_toward(target, velocity * budget)
 		position = target

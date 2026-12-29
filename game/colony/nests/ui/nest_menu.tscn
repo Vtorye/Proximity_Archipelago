@@ -102,6 +102,29 @@ size_flags_horizontal = 3
 toggle_mode = true
 button_group = SubResource("tabs")
 
+[node name="Fleet" type="Button" parent="Center/Dialog/WindowContents/Margin/Content/Tabs"]
+unique_name_in_owner = true
+visible = false
+size_flags_horizontal = 3
+toggle_mode = true
+button_group = SubResource("tabs")
+text = "ui.port.fleet"
+
+[node name="FleetTab" type="ScrollContainer" parent="Center/Dialog/WindowContents/Margin/Content"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 180)
+horizontal_scroll_mode = 0
+
+[node name="Ships" type="VBoxContainer" parent="Center/Dialog/WindowContents/Margin/Content/FleetTab"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+
+[node name="EmptyFleet" type="Label" parent="Center/Dialog/WindowContents/Margin/Content/FleetTab/Ships"]
+unique_name_in_owner = true
+text = "ui.port.empty"
+autowrap_mode = 2
+
 [node name="InventoryTab" type="VBoxContainer" parent="Center/Dialog/WindowContents/Margin/Content"]
 unique_name_in_owner = true
 theme_override_constants/separation = 4
@@ -116,6 +139,12 @@ unique_name_in_owner = true
 columns = 2
 theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
+
+[node name="PortStock" type="Label" parent="Center/Dialog/WindowContents/Margin/Content/InventoryTab"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+visible = false
+autowrap_mode = 2
 
 [node name="OrdersTab" type="VBoxContainer" parent="Center/Dialog/WindowContents/Margin/Content"]
 unique_name_in_owner = true
@@ -182,11 +211,49 @@ mouse_filter = 2
 text = "Residents 12 / 20"
 theme_override_colors/font_color = Color(0.8745, 0.7765, 0.5451, 1)
 
+[node name="ResidentRows" type="VBoxContainer" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab"]
+unique_name_in_owner = true
+theme_override_constants/separation = 5
+
 [node name="Assigned" type="Label" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab"]
 theme_type_variation = &"Caption"
 unique_name_in_owner = true
 mouse_filter = 2
 text = "ui.nest.assigned"
+theme_override_colors/font_color = Color(0.6667, 0.651, 0.6118, 1)
+
+[node name="Shipyard" type="VBoxContainer" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Divider" type="HSeparator" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab/Shipyard"]
+
+[node name="ShipRow" type="HBoxContainer" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab/Shipyard"]
+theme_override_constants/separation = 8
+
+[node name="Labels" type="VBoxContainer" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab/Shipyard/ShipRow"]
+size_flags_horizontal = 3
+
+[node name="ShipTitle" type="Label" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab/Shipyard/ShipRow/Labels"]
+text = "ui.port.ship"
+
+[node name="ShipPrice" type="RichTextLabel" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab/Shipyard/ShipRow/Labels"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.6667, 0.651, 0.6118, 1)
+autowrap_mode = 3
+fit_content = true
+scroll_active = false
+
+[node name="ShipOrder" type="Button" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab/Shipyard/ShipRow"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+text = "ui.port.order"
+
+[node name="ShipHint" type="Label" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab/Shipyard"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+autowrap_mode = 3
 theme_override_colors/font_color = Color(0.6667, 0.651, 0.6118, 1)
 
 [node name="Depart" type="Button" parent="Center/Dialog/WindowContents/Margin/Content"]

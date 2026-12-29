@@ -7,6 +7,7 @@
 [ext_resource type="Resource" uid="uid://bplwj3mm25agi" path="res://game/colony/workplaces/plank_sawmill.tres" id="mill"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/planks.tres" id="planks"]
 [ext_resource type="Resource" path="res://game/economy/stock/resource_types/polished_stone.tres" id="polished"]
+[ext_resource type="Resource" path="res://game/campaign/port_unlock.tres" id="port_unlock"]
 [ext_resource type="Resource" uid="uid://bkba8o70hl54c" path="res://game/colony/workplaces/quarry.tres" id="quarry"]
 [ext_resource type="Resource" uid="uid://b3bspiavx16wa" path="res://game/terrain/options/road.tres" id="road"]
 [ext_resource type="Resource" uid="uid://cv3ygwvsnayd2" path="res://game/terrain/options/road_plus.tres" id="road_plus"]
@@ -97,7 +98,7 @@ island_generation = ExtResource("islands")
 waves = ExtResource("waves")
 starting_carriers = 2
 worker_speed_multiplier = 2.0
-upgrades = Array[ExtResource("unlock")]([SubResource("woodcutters"), SubResource("quarry"), SubResource("plank_sawmill"), SubResource("road_plus"), SubResource("stonecutter"), SubResource("speed_figurine"), SubResource("satiety_figurine"), SubResource("ship")])
+upgrades = Array[ExtResource("unlock")]([SubResource("woodcutters"), SubResource("quarry"), SubResource("plank_sawmill"), SubResource("road_plus"), SubResource("stonecutter"), SubResource("speed_figurine"), SubResource("satiety_figurine"), ExtResource("port_unlock"), SubResource("ship")])
 additional_products = Array[ExtResource("type")]([ExtResource("planks"), ExtResource("polished")])
 construction_price_multiplier = 0.65
 blueprint_price_growth = 0.125
