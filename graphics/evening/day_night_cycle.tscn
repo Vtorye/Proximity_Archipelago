@@ -17,6 +17,19 @@ tracks/0/keys = {
 resource_name = "day_cycle"
 length = 300.0
 loop_mode = 1
+markers = [{
+"name": &"Noon",
+"time": 30.0
+}, {
+"name": &"Evening",
+"time": 90.0
+}, {
+"name": &"Night",
+"time": 150.0
+}, {
+"name": &"Predawn",
+"time": 240.0
+}]
 tracks/0/type = "value"
 tracks/0/path = NodePath(".:night_amount")
 tracks/0/keys = {
@@ -36,6 +49,7 @@ _data = {
 script = ExtResource("1_cycle")
 
 [node name="Timeline" type="AnimationPlayer" parent="."]
+callback_mode_process = 2
 libraries = {
 &"": SubResource("AnimationLibrary_day_cycle")
 }

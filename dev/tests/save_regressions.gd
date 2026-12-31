@@ -29,7 +29,20 @@ func run(test: Node) -> void:
 	await test.get_tree().process_frame
 	world = _world(test)
 	world.match_controller.reset_countdown(143.0)
-	world.day_night_cycle.restore_time(100.25)
+	var cycle := world.day_night_cycle
+	var boundaries: Array[int] = []
+	cycle.day_started.connect(func(day: int): boundaries.append(day))
+	cycle.night_started.connect(func(day: int): boundaries.append(-day))
+	test.expect(cycle.day_number == 1 and cycle.phase == DayNightCycle.Phase.MORNING, "a new map starts on the first morning")
+	cycle.restore_time(149.75)
+	cycle.advance_time(0.25)
+	test.expect(cycle.phase == DayNightCycle.Phase.NIGHT and boundaries == [-1], "the night marker fires on the boundary")
+	cycle.advance_time(150.0)
+	test.expect(cycle.day_number == 2 and is_zero_approx(cycle.capture_time()) and boundaries == [-1, 2], "dawn belongs to the new day")
+	cycle.advance_time(601.25)
+	test.expect(boundaries == [-1, 2, -2, 3, -3, 4] and is_equal_approx(cycle.capture_time(), 1.25), "fast-forward preserves all days, nights and the remainder")
+	cycle.restore_time(100.25, 7)
+	test.expect(cycle.phase == DayNightCycle.Phase.EVENING and boundaries.size() == 6, "restoring another day does not simulate its events")
 	var snapshot := SessionSave.capture(world)
 	var available := world.build_controller.options
 	var stock := world.inventory.capture_stock()
@@ -40,8 +53,12 @@ func run(test: Node) -> void:
 	var saved := SessionSave.read("user://voyage-isolation.save")
 	var restored := _world(test)
 	test.expect(SessionSave.apply(restored, saved) and is_equal_approx(restored.day_night_cycle.capture_time(), 100.25)
+		and restored.day_night_cycle.day_number == 7 and restored.day_night_cycle.phase == DayNightCycle.Phase.EVENING
 		and is_equal_approx(restored.day_night_cycle.night_amount, world.day_night_cycle.night_amount),
 		"loading restores the exact evening position and its lighting immediately")
+	saved.erase("day_number")
+	test.expect(SessionSave.apply(restored, saved) and restored.day_night_cycle.day_number == 1
+		and is_equal_approx(restored.day_night_cycle.capture_time(), 100.25), "older saves keep the time within day one")
 	saved.erase("day_cycle_time")
 	test.expect(SessionSave.apply(restored, saved) and is_zero_approx(restored.day_night_cycle.capture_time())
 		and is_zero_approx(restored.day_night_cycle.night_amount), "legacy snapshots start in daylight")
@@ -111,6 +128,8 @@ func _test_malformed_snapshots(test: Node, snapshot: Dictionary) -> void:
 		"canteen state": func(bad: Dictionary): bad.buildings[1].food_order = {"max": []},
 		"lifetime value": func(bad: Dictionary): bad.buildings[0].lifetime_remaining = NAN,
 		"day cycle time": func(bad: Dictionary): bad.day_cycle_time = NAN,
+		"invalid day": func(bad: Dictionary): bad.day_number = 0,
+		"fractional day": func(bad: Dictionary): bad.day_number = 1.5,
 	}
 	for label in cases:
 		var bad := snapshot.duplicate(true)

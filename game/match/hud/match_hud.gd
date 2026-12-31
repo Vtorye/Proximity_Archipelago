@@ -134,6 +134,8 @@ func _build_hud() -> void:
 	world.inventory.changed.connect(refresh)
 	world.population.changed.connect(refresh)
 	world.match_controller.time_changed.connect(_on_time_changed)
+	world.day_night_cycle.calendar_changed.connect(_refresh_calendar)
+	_refresh_calendar()
 	if world.campaign_island != null and world.campaign_island.timed:
 		world.tasks.changed.connect(func(): set_countdown_visible(not world.tasks.campaign_done))
 	if world.tasks != null:
@@ -193,11 +195,17 @@ func refresh() -> void:
 
 func _refresh_localized_labels() -> void:
 	_refresh_saved_plan()
+	_refresh_calendar()
 	%GoalTitle.text = tr("ui.hud.goal") % world.match_controller.target_amount
 	_on_time_changed(ceili(world.match_controller.time_remaining))
 	if world.combat != null:
 		_refresh_wave_timer()
 	refresh()
+
+func _refresh_calendar() -> void:
+	var cycle := world.day_night_cycle
+	var phases := ["ui.hud.morning", "ui.hud.noon", "ui.hud.evening", "ui.hud.night", "ui.hud.predawn"]
+	%Calendar.text = tr("ui.hud.calendar") % [cycle.day_number, tr(phases[cycle.phase])]
 
 func _refresh_wave_timer() -> void:
 	var seconds: int = ceili(maxf(0, world.combat.spawner.remaining))

@@ -157,6 +157,7 @@ func _ready() -> void:
 		tribute_effects.configure(self, uses_tribute_ladder() or chapter_rules is ZeroChapterRules)
 	if campaign_island != null:
 		campaign_island.configure(self)
+	match_controller.completed.connect(_on_match_completed)
 	ready_for_play = true
 	if diagnostics_enabled:
 		var observer := DebugProbe.new()
@@ -167,6 +168,9 @@ func _ready() -> void:
 		start()
 	else:
 		process_mode = Node.PROCESS_MODE_DISABLED
+
+func _on_match_completed(_summary: MatchSummary) -> void:
+	day_night_cycle.set_process(false)
 
 func _register_initial_buildings() -> void:
 	# All setup() calls must finish before navigation is generated,

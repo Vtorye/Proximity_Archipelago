@@ -164,6 +164,7 @@ static func is_valid_snapshot(data: Variant, probe: World = null) -> bool:
 	if not data.layout.get("objects") is Array or data.buildings.size() != data.layout.objects.size() or data.ants.size() > 10000: return false
 	if not _number(data.get("time")) or not data.get("finished", false) is bool: return false
 	if not _number(data.get("day_cycle_time", 0.0)): return false
+	if data.has("day_number") and (not data.day_number is int or data.day_number < 1): return false
 	var owned_probe := probe == null
 	if owned_probe: probe = LevelLayout.create_world(data.layout)
 	if probe == null: return false
@@ -519,6 +520,7 @@ static func capture(world: World) -> Dictionary:
 		data["upgrades"] = world.progression.capture_state()
 	data["time"] = world.match_controller.time_remaining
 	data["day_cycle_time"] = world.day_night_cycle.capture_time()
+	data["day_number"] = world.day_night_cycle.day_number
 	data["finished"] = world.match_controller.is_finished()
 	data["options"] = world.build_controller.options.map(func(option: BuildOption): return str(option.id))
 	data["prices"] = world.prices.capture_state()
@@ -732,7 +734,7 @@ static func apply(world: World, data: Variant) -> bool:
 		for cell in data.combat.traps: world.combat.place_trap(cell)
 	world.match_controller.start(world.inventory)
 	world.match_controller.time_remaining = data.time
-	world.day_night_cycle.restore_time(data.get("day_cycle_time", 0.0))
+	world.day_night_cycle.restore_time(data.get("day_cycle_time", 0.0), data.get("day_number", 1))
 	# All homes, occupied beds, incoming cargo and ship holds must exist before
 	# stock notifications can turn waiting orders into real units.
 	for index in buildings.size():

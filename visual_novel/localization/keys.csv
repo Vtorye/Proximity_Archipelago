@@ -339,7 +339,13 @@ ui.settings.text_large,Large,Крупный
 ui.settings.text_xlarge,Very large,Очень крупный
 ui.resource.royal,Regalia,Регалии
 ui.resource.star,Stars,Звёзды
-ui.hud.match_timer,Execution in %d:%02d,До казни осталось: %d:%02d
+ui.hud.calendar,Day %d · %s,День %d · %s
+ui.hud.morning,Morning,Утро
+ui.hud.noon,Noon,Полдень
+ui.hud.evening,Evening,Вечер
+ui.hud.night,Night,Ночь
+ui.hud.predawn,Predawn,Под утро
+ui.hud.match_timer,Execution in %d:%02d,Казнь через %d:%02d
 ui.hud.wave_timer,Wave %d:%02d,Волна %d:%02d
 ui.colony.population,Ants: %d,Муравьи: %d
 ui.colony.store,%s (%d / %d),%s (%d / %d)

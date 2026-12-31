@@ -65,16 +65,25 @@ size_flags_vertical = 0
 [node name="CountersSlot" type="MarginContainer" parent="Top/MatchStatus"]
 mouse_filter = 2
 
-[node name="Counters" type="HBoxContainer" parent="Top/MatchStatus/CountersSlot"]
+[node name="Counters" type="HFlowContainer" parent="Top/MatchStatus/CountersSlot"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 32)
 alignment = 1
-theme_override_constants/separation = 8
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 0
 
 [node name="Timers" type="VBoxContainer" parent="Top/MatchStatus/CountersSlot/Counters"]
+custom_minimum_size = Vector2(114, 0)
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_override_constants/separation = 0
+
+[node name="Calendar" type="Label" parent="Top/MatchStatus/CountersSlot/Counters/Timers"]
+theme_type_variation = &"Caption"
+unique_name_in_owner = true
+mouse_filter = 2
+text = "Day 1 · Morning"
+autowrap_mode = 3
 
 [node name="Timer" type="Label" parent="Top/MatchStatus/CountersSlot/Counters/Timers"]
 theme_type_variation = &"Caption"
