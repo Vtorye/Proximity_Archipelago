@@ -13,6 +13,10 @@ var _rebuild_pending := false
 ## Tutorial presentation changes totals without reaching into this view's scene.
 func set_totals_visible(enabled: bool) -> void:
 	%Totals.visible = enabled
+	%Currencies.visible = enabled
+
+func add_currency_chip(chip: Control) -> void:
+	%Currencies.add_child(chip)
 
 func is_expanded() -> bool:
 	return _summary.button_pressed

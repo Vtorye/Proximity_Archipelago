@@ -12,6 +12,12 @@ func _ready() -> void:
 		%Reason.text = "ui.result.colony_destroyed"
 	elif summary != null and summary.reason == &"unpaid_commission":
 		%Reason.text = "ui.result.unpaid_commission"
+	elif summary != null and summary.reason == &"unpaid_tribute":
+		%Reason.text = tr("ui.result.unpaid_tribute") % [summary.tribute_due_day, summary.tribute_amount, summary.tribute_balance]
+		if summary.retry_day > 0:
+			%Again.text = tr("ui.result.retry_morning") % summary.retry_day
+		else:
+			%Again.text = "ui.pause.restart"
 	elif summary != null and summary.reason == &"queen_defeated":
 		%Heading.text = "ui.campaign.victory"
 		%Reason.text = "ui.campaign.victory_detail"
@@ -29,7 +35,7 @@ func _ready() -> void:
 			line.set_amount(entry.amount)
 			%Resources.add_child(line)
 		%TimeLeft.text = tr("ui.result.time_left") % [int(summary.time_left) / 60, int(summary.time_left) % 60]
-		%TimeLeft.show()
+		%TimeLeft.visible = summary.tribute_due_day == 0
 		if summary.development_level > 0:
 			%Level.text = tr("ui.result.level") % summary.development_level
 			%Completed.text = tr("ui.result.task_counts") % [summary.tasks_completed, summary.tasks_skipped]

@@ -1,11 +1,13 @@
 extends RefCounted
 ## Most combat fixtures skip construction time to isolate agent behavior.
-func _world(test: Node, width := 14, physical_construction := false) -> World:
+func _world(test: Node, width := 14, physical_construction := false, endless := false) -> World:
 	var tiles: Array = []
 	for x in range(width):
 		for y in range(7): tiles.append([x, y, 3, 2 if y == 3 else 0, 0, 0])
 	var world: World = LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [[0, 3, "build/base_nest"], [0, 2, "Food"], [6, 2, "Workplace"], [8, 4, "AppleTree"]]})
 	world.auto_start = false
+	world.endless = endless
+	world.match_controller.countdown_enabled = not endless
 	world.build_controller.physical_construction = physical_construction
 	world.task_deck = null
 	world.waves.enabled = true
@@ -43,9 +45,52 @@ func run(test: Node) -> void:
 	await _commission_destruction(test)
 	_spider_ignores_construction(test)
 	await _waves_and_walls(test)
+	_calendar_waves(test)
 	await _autonomous_battle(test)
 	await _base_promotion(test)
 	await _slow_terrain_replanning(test)
+
+func _calendar_waves(test: Node) -> void:
+	var world := _world(test, 14, true, true)
+	var cycle := world.day_night_cycle
+	var day := cycle.day_duration()
+	var wave := world.combat.spawner
+	world.combat._physics_process(day * 2)
+	cycle.advance_time(day + cycle.night_start_time() - 1.0)
+	test.expect(wave.number == 0 and wave.next_wave_day == 2, "elapsed physics time cannot start a calendar raid")
+	var before := SessionSave.capture(world)
+	test.expect(SessionSave.is_valid_snapshot(before), "a save just before the night marker passes preflight")
+	cycle.advance_time(1.0)
+	test.expect(wave.number == 1 and wave.next_wave_day == 5 and world.combat.spiders.size() == 1,
+		"the first wave starts at nightfall on day two without tribute")
+	var after := SessionSave.capture(world)
+	var restored := _world(test, 14, true, true)
+	test.expect(SessionSave.apply(restored, after) and restored.combat.spiders.size() == 1
+		and restored.combat.spawner.next_wave_day == 5, "a night save restores the active raid only once")
+	restored.day_night_cycle.advance_time(day * 3)
+	test.expect(restored.combat.spawner.number == 2 and restored.combat.spiders.size() == 3,
+		"night five adds two spiders even when the previous wave is alive")
+	restored.day_night_cycle.advance_time(day * 6)
+	test.expect(restored.combat.spiders.size() == 6 and restored.combat.spawner.next_wave_day == 14,
+		"fast-forward visits every raid and respects the population cap")
+	restored.free()
+	after.combat.next_wave_day = 2
+	test.expect(not SessionSave.is_valid_snapshot(after), "the current night cannot be pending after its marker")
+	restored = _world(test, 14, true, true)
+	test.expect(SessionSave.apply(restored, before), "an imminent raid can be restored")
+	restored.day_night_cycle.advance_time(1.0)
+	test.expect(restored.combat.spiders.size() == 1, "the restored night starts exactly one wave")
+	restored.free()
+	before.combat.erase("next_wave_day")
+	before.combat.merge({"remaining": 12.0, "interval": 125.0})
+	restored = _world(test, 14, true, true)
+	test.expect(SessionSave.apply(restored, before), "old endless snapshots still load their second-based wave schedule")
+	restored.day_night_cycle.advance_time(1.0)
+	test.expect(restored.combat.spawner.number == 0, "legacy waves ignore nightfall")
+	restored.combat._physics_process(12.0)
+	test.expect(restored.combat.spawner.number == 1, "legacy waves retain the saved countdown")
+	restored.free()
+	world.free()
 
 func _statue_countdown_penalty(test: Node) -> void:
 	var world := _world(test)

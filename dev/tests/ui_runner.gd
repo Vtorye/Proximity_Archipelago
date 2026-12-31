@@ -23,7 +23,7 @@ func _ready() -> void:
 			if argument.begins_with("--virtual-resolution="):
 				var dimensions: PackedStringArray = argument.get_slice("=", 1).split("x")
 				var viewport := SubViewport.new()
-				viewport.size = Vector2i(640, 360)
+				viewport.size = get_window().content_scale_size
 				viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 				viewport.handle_input_locally = true
 				add_child(viewport)
@@ -161,7 +161,7 @@ func open_fixed_match(waves := false, endless := false) -> void:
 	layout["wave_mode"] = waves
 	if endless:
 		layout["endless"] = true
-		layout["queen_timer"] = true
+		layout["queen_tribute"] = true
 	Router.goto(&"match", layout)
 
 func choose_building(menu: ConstructionMenu, id: StringName) -> void:
@@ -526,18 +526,27 @@ func _layout_only() -> void:
 	var toast: Label = screen.hud.get_node("%Toast")
 	var bottom: Control = screen.hud.get_node("%Bottom")
 	expect(toast.get_global_rect().end.y <= bottom.get_global_rect().position.y, "notifications stay above the wrapped toolbar")
-	await click(menu.controls[&"cancel"])
+	# No draft has been placed, so the cancel-all panel is hidden.
+	await key(KEY_ESCAPE)
+	expect(screen._construction == null, "Esc closes the empty construction palette")
 	# Royal-order placement docks its palette on the opposite side of the HUD.
 	await click(screen.hud.get_node("%TasksTab"))
 	await click(screen.hud.task_panel.get_node("%Category"))
-	var task: TaskSpec = screen.world.tasks.slots[0]
-	screen._begin_royal_order(task.id, task.variants[0].id)
+	var request: TaskRequest = screen.hud.task_panel.get_node("%Requests").get_child(0)
+	await click(request._offers.front().placement)
 	await frames(5)
 	menu = screen._construction
-	expect(menu != null, "layout opens task-order construction")
+	expect(menu != null and menu.order != null, "layout opens task-order construction")
+	if menu == null:
+		return
 	for id in [&"routes", &"pause", &"settings"]:
 		var action: Button = screen.hud.controls[id]
 		expect(not menu.panel.get_global_rect().intersects(action.get_global_rect()), "task palette leaves %s reachable" % id)
+	screen.hud.toast(tr("ui.storage.protected"))
+	await frames(4)
+	expect(toast.get_global_rect().position.y >= screen.hud.get_node("%MatchStatus").get_global_rect().end.y, "notifications clear the clock")
+	for bounds in screen.hud.task_panel.visible_bounds():
+		expect(not toast.get_global_rect().intersects(bounds), "task panel leaves notifications readable")
 	await capture(tag + "task-order")
 	await click(menu.controls[&"cancel"])
 	await click(screen.hud.controls[&"settings"])

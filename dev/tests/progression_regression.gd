@@ -430,7 +430,7 @@ func _check_endless_voyage(world: World) -> void:
 	var departure := SessionSave.capture(world)
 	_expect(departure.voyage.departed and SessionSave.is_valid_snapshot(departure), "Endless can save after departure")
 	var next := world.voyage.travel(0)
-	_expect(next.get("endless", false) and next.get("queen_timer") == world.match_controller.countdown_enabled,
+	_expect(next.get("endless", false) and next.get("queen_tribute") == (world.match_controller.tribute_enabled or world.match_controller.countdown_enabled),
 		"Sailing preserves endless mode and its countdown setting")
 	_expect(not next.is_empty() and not next.journey.has("upgrades") and not next.journey.has("feast_permit"),
 		"Sailing starts a new Endless progression tree and commission ladder")

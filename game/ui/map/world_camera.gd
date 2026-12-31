@@ -12,7 +12,7 @@ var _focused_nest: StockDepot
 
 func _ready() -> void:
 	level = settings.clamp_level(settings.initial_level)
-	zoom = Vector2.ONE * settings.zoom_at(level)
+	zoom = Vector2.ONE * settings.base_zoom * settings.zoom_at(level)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not enabled_input:
@@ -73,7 +73,7 @@ func pan_from_input(delta: float) -> bool:
 	var direction := Input.get_vector(&"camera_left", &"camera_right", &"camera_up", &"camera_down")
 	if direction.is_zero_approx():
 		return false
-	pan(-direction * delta * settings.pan_speed)
+	pan(-direction * delta * settings.pan_speed * settings.base_zoom)
 	return true
 
 func set_level(value: int) -> void:
@@ -81,7 +81,7 @@ func set_level(value: int) -> void:
 	if next == level:
 		return
 	level = next
-	zoom = Vector2.ONE * settings.zoom_at(level)
+	zoom = Vector2.ONE * settings.base_zoom * settings.zoom_at(level)
 	if is_instance_valid(_focused_nest):
 		_center_on_nest()
 	else:

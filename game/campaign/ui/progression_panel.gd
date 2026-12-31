@@ -85,6 +85,10 @@ func _show_card(button: Button, skill: SkillDefinition, state: SkillManager.Skil
 	if upgrade.purchase_construction and upgrade.option != null:
 		cost = _progression.construction_price(upgrade, _pending_prices) if _progression != null else upgrade.option.get(&"costs")
 	card.show_upgrade(upgrade, skill, state, cost, _display_text)
+	if _progression != null and state == SkillManager.SkillState.AVAILABLE:
+		var preview := _progression.tribute_preview(cost)
+		if not preview.is_empty():
+			card.tooltip_text += "\n" + preview
 	if not Engine.is_editor_hint():
 		var handler := _on_info_requested.bind(skill.id)
 		if not card.info_requested.is_connected(handler):

@@ -151,7 +151,7 @@ func _start_game() -> void:
 			layout = {"scattered_islands": selection == IslandLayout.SCATTERED}
 		layout["endless"] = true
 		layout["wave_mode"] = waves
-		layout["queen_timer"] = %TimerOption.button_pressed
+		layout["queen_tribute"] = %TributeOption.button_pressed
 	else:
 		layout = {"campaign_island": 1} if %SkipLessons.button_pressed else {"tutorial": true, "zero_tutorial": true}
 	layout["save_path"] = SessionSave.new_path()

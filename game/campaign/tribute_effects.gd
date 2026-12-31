@@ -32,7 +32,8 @@ func refresh() -> void:
 			var tribute := commission_for(building)
 			if tribute == null:
 				continue
-			pressure += tribute.countdown_pressure
+			if world.match_controller.countdown_enabled:
+				pressure += tribute.countdown_pressure
 			speed_multiplier = minf(speed_multiplier, 1.0 - tribute.ant_slowdown)
 			energy_multiplier = minf(energy_multiplier, 1.0 - tribute.ant_walk_energy_saving)
 	world.match_controller.countdown_rate = 1.0 + pressure

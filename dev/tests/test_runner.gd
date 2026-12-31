@@ -42,6 +42,7 @@ func _run() -> void:
 		return
 	await preload("res://dev/tests/voyage_regressions.gd").new().run(self)
 	await preload("res://dev/tests/save_regressions.gd").new().run(self)
+	preload("res://dev/tests/tribute_regressions.gd").new().run(self)
 	await preload("res://dev/tests/construction_context_regressions.gd").new().run(self)
 	await preload("res://dev/tests/building_visual_regressions.gd").new().run(self)
 	await preload("res://dev/tests/encapsulation_regressions.gd").new().run(self)
@@ -583,11 +584,12 @@ func _test_camera_settings() -> void:
 	settings.set("initial_level", 0)
 	camera.set("settings", settings)
 	add_child(camera)
-	expect(camera.zoom.is_equal_approx(Vector2.ONE * 1.5), "camera initializes from its assigned settings")
+	var base := Vector2.ONE * camera.settings.base_zoom
+	expect(camera.zoom.is_equal_approx(base * 1.5), "camera initializes from its assigned settings")
 	camera.set_level(99)
-	expect(camera.zoom.is_equal_approx(Vector2.ONE * 3.0), "zoom clamps to the end of the configured steps")
+	expect(camera.zoom.is_equal_approx(base * 3.0), "zoom clamps to the end of the configured steps")
 	camera.set_level(-99)
-	expect(camera.zoom.is_equal_approx(Vector2.ONE * 0.75), "zoom clamps to the start of the configured steps")
+	expect(camera.zoom.is_equal_approx(base * 0.75), "zoom clamps to the start of the configured steps")
 	camera.queue_free()
 	await get_tree().process_frame
 

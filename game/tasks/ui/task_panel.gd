@@ -76,6 +76,9 @@ func set_pan_mode(enabled: bool) -> void:
 	_pan_mode = enabled
 	_update_strip_visibility()
 
+func show_basic_orders() -> void:
+	_category.button_pressed = true
+
 func _toggle_tab(pressed: bool, tab: Button) -> void:
 	if pressed:
 		for other: Button in [_category, _advanced, _upgrades]:

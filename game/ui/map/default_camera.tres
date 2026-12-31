@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("settings")
+base_zoom = 1.75
 zoom_steps = PackedFloat32Array(0.25, 0.5, 1, 2, 4, 6)
 minimum_level = -1
 initial_level = 2

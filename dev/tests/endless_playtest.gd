@@ -15,22 +15,22 @@ func _run() -> void:
 	add_child(preload("res://game/application/boot.tscn").instantiate())
 	var selected := OS.get_cmdline_user_args()
 	for waves in [false, true]:
-		for timer in [false, true]:
-			var mode := "%d%d" % [int(waves), int(timer)]
+		for tribute in [false, true]:
+			var mode := "%d%d" % [int(waves), int(tribute)]
 			if selected.is_empty() or mode in selected:
-				await _play_mode(waves, timer)
+				await _play_mode(waves, tribute)
 	if selected.is_empty() or "orders" in selected:
 		await _play_advanced_orders()
 	print("ENDLESS PLAYTEST ", JSON.stringify({"failures": failures}))
 	AppSettings.quit_game(0 if failures.is_empty() else 1)
 
-func _play_mode(waves: bool, timer: bool) -> void:
-	scenario = "spiders=%s timer=%s" % [waves, timer]
-	var screen := await _start_mode(waves, timer, 2071 + int(waves) * 29 + int(timer) * 37)
+func _play_mode(waves: bool, tribute: bool) -> void:
+	scenario = "spiders=%s tribute=%s" % [waves, tribute]
+	var screen := await _start_mode(waves, tribute, 2071 + int(waves) * 29 + int(tribute) * 37)
 	if screen == null:
 		return
 	var world: World = screen.world
-	_expect(world.endless and world.ready_for_play and world.match_controller.countdown_enabled == timer
+	_expect(world.endless and world.ready_for_play and world.match_controller.tribute_enabled == tribute and not world.match_controller.countdown_enabled
 		and (world.combat != null) == waves and world.tasks.presents_orders() and not world.tasks.slots.is_empty(),
 		"the menu applies both toggles and always offers commissions")
 	_check_boards(world)
@@ -40,7 +40,7 @@ func _play_mode(waves: bool, timer: bool) -> void:
 	var ship_blueprint := _blueprint(world, &"ship")
 	var first_price: int = world.progression.purchase_price(ship_blueprint).front().amount
 	Engine.time_scale = 4.0
-	if not _expect(await _sail(screen, timer, waves), "sailed from the starting island"):
+	if not _expect(await _sail(screen, tribute, waves), "sailed from the starting island"):
 		return
 	_expect(world.voyage.departure_manifest.get("wood", 0) >= 4, "real carriers put goods on board")
 	var arrival_wood := int(world.voyage.departure_manifest.get("wood", 0))
@@ -50,7 +50,7 @@ func _play_mode(waves: bool, timer: bool) -> void:
 	_expect(screen.campaign_panel.controls.slice(0, 3).all(func(button: Button): return not button.disabled),
 		"all three destinations generate playable maps")
 	var previous_screen := screen.get_instance_id()
-	screen.campaign_panel.controls[int(waves) + int(timer)].pressed.emit()
+	screen.campaign_panel.controls[int(waves) + int(tribute)].pressed.emit()
 	if not await _until(func(): return not Router.is_navigating() and Router._current.get_instance_id() != previous_screen, 10.0):
 		_expect(false, "the selected destination opens")
 		return
@@ -60,7 +60,7 @@ func _play_mode(waves: bool, timer: bool) -> void:
 		and not world.build_controller.options.has(world.voyage_rules.ship)
 		and world.tasks.level == 1 and world.tasks.presents_orders() and not world.tasks.feast_permit,
 		"arrival starts a fresh tree and first-tier commissions")
-	_expect(world.match_controller.countdown_enabled == timer and (world.combat != null) == waves,
+	_expect(world.match_controller.tribute_enabled == tribute and not world.match_controller.countdown_enabled and (world.combat != null) == waves,
 		"both toggles carry across islands")
 	_check_boards(world)
 	var wood := world.inventory.type_by_id(&"wood")
@@ -80,9 +80,9 @@ func _play_mode(waves: bool, timer: bool) -> void:
 	_expect(restored.world.tasks.capture_state().slots == snapshot.tasks.slots, "reloading preserves both boards' offers")
 	restored.free()
 	Engine.time_scale = 4.0
-	_expect(await _sail(screen, not timer, waves), "sailed from island two")
+	_expect(await _sail(screen, not tribute, waves), "sailed from island two")
 
-func _start_mode(waves: bool, timer: bool, map_seed: int) -> Screen:
+func _start_mode(waves: bool, tribute: bool, map_seed: int) -> Screen:
 	print("ENDLESS START ", scenario, " seed=", map_seed)
 	seed(map_seed)
 	var template := LevelLayout.DEFAULT_WORLD.instantiate() as World
@@ -109,7 +109,7 @@ func _start_mode(waves: bool, timer: bool, map_seed: int) -> Screen:
 	var islands: OptionButton = menu.get_node("%IslandLayout")
 	_expect(islands.get_selected_id() == menu.IslandLayout.SCATTERED, "Endless defaults to scattered islands even with a configured map")
 	islands.select(islands.get_item_index(menu.IslandLayout.CUSTOM))
-	menu.get_node("%TimerOption").button_pressed = timer
+	menu.get_node("%TributeOption").button_pressed = tribute
 	menu.get_node("%Start").pressed.emit()
 	if not await _until(func(): return Router.current_screen_key() == &"match" and not Router.is_navigating(), 10.0):
 		_expect(false, "starting the selected mode opens the match")
@@ -256,7 +256,8 @@ func _sail(screen: Screen, commissions_first: bool, waves: bool) -> bool:
 	panel.skill_tree.get_skill_icon(&"ship").pressed.emit()
 	if not _expect(world.progression.has_purchase(ship_blueprint), "tree button buys the ship blueprint"):
 		return false
-	if waves and not await _until(func(): return world.combat.spawner.number > 0 and world.combat.spiders.is_empty(), 200.0):
+	if waves and not await _until(func(): return world.combat.spawner.number > 0 and world.combat.spiders.is_empty(),
+			world.day_night_cycle.day_duration() * (world.combat.spawner.next_wave_day - 1) + world.day_night_cycle.night_start_time() + 200.0):
 		return _failure_details(world, "the colony repels a spider wave before building the ship")
 	world.population.recruit(home, AntAgent.Role.CARRIER)
 	var hull := world.voyage_rules.ship
@@ -268,7 +269,8 @@ func _sail(screen: Screen, commissions_first: bool, waves: bool) -> bool:
 			world.inventory.add(item.type, shortfall)
 	if not await _until(func(): return _queue(world, hull), 150.0):
 		return _failure_details(world, "ship construction can be ordered")
-	if not await _until(func(): return _ship(world) != null, 220.0):
+	# The hull now needs large batches of both processed materials.
+	if not await _until(func(): return _ship(world) != null, 440.0):
 		return _failure_details(world, "carriers and builders finish the ship")
 	var ship := _ship(world)
 	home.set_order("wood", "min", 0)
@@ -282,7 +284,7 @@ func _sail(screen: Screen, commissions_first: bool, waves: bool) -> bool:
 	print("ENDLESS SAIL ", JSON.stringify({
 		"mode": scenario, "island": world.voyage.island, "seconds": snappedf(elapsed, 0.1),
 		"commissions": world.tasks.completed_count, "waves": world.combat.spawner.number if waves else 0,
-		"time_left": snappedf(world.match_controller.time_remaining, 0.1), "ants": world.population.count(),
+		"day": world.day_night_cycle.day_number, "ants": world.population.count(),
 		"wood_loaded": ship.manifest.get("wood", 0),
 	}))
 	screen._inspect_building(ship.cell)
@@ -351,8 +353,10 @@ func _failure_details(world: World, message: String) -> bool:
 	var stock := {}
 	for type in world.inventory.registered_types():
 		stock[type.id] = world.inventory.quantity(type)
-	return _expect(false, "%s at %.1fs, stock %s, ants %s, time left %.1fs" % [
-		message, elapsed, stock, world.population.count(), world.match_controller.time_remaining])
+	for site in world.construction_service.sites:
+		print(site.option.id, " delivered ", site.delivered, " in transit ", site.transit)
+	return _expect(false, "%s at %.1fs, stock %s, ants %s, day %d" % [
+		message, elapsed, stock, world.population.count(), world.day_night_cycle.day_number])
 
 func _expect(condition: bool, message: String) -> bool:
 	if not condition:

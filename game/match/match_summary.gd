@@ -4,6 +4,10 @@ var development_level := 0
 var tasks_completed := 0
 var tasks_skipped := 0
 var campaign_island := 0
+var tribute_due_day := 0
+var tribute_amount := 0
+var tribute_balance := 0
+var retry_day := 0
 ## Immutable values captured when a match commits its result.
 
 var won: bool

@@ -1,6 +1,8 @@
 class_name CameraSettings
 extends Resource
 
+## Canvas units per world pixel at 1×. Keeps map framing independent of HUD density.
+@export_range(0.1, 8.0, 0.01, "or_greater") var base_zoom := 1.0
 @export var zoom_steps := PackedFloat32Array([0.25, 0.5, 1, 2, 4, 6]):
 	set(value):
 		if value.is_empty():

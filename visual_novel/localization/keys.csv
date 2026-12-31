@@ -347,6 +347,9 @@ ui.hud.night,Night,Ночь
 ui.hud.predawn,Predawn,Под утро
 ui.hud.match_timer,Execution in %d:%02d,Казнь через %d:%02d
 ui.hud.wave_timer,Wave %d:%02d,Волна %d:%02d
+ui.hud.wave_night,Wave · Night %d,Волна · ночь %d
+ui.hud.wave_tonight,Wave tonight,Волна этой ночью
+ui.hud.wave_started,Spider wave %d has begun,Началась волна пауков №%d
 ui.colony.population,Ants: %d,Муравьи: %d
 ui.colony.store,%s (%d / %d),%s (%d / %d)
 ui.colony.amount,%s: %d,%s: %d
@@ -612,7 +615,20 @@ ui.play.scattered,Scattered islands,Россыпь островов
 ui.play.central,Central island,Центральный остров
 ui.play.custom_map,Editor map,Карта из редактора
 ui.play.waves,Enemy waves,Волны врагов
-ui.play.timer,Queen timer,Таймер королевы
+ui.play.tribute,Queen's tribute,Дань королеве
+ui.play.tribute_hint,Pay crowns at dawn. Complete royal requests to earn them. A missed payment ends the game.,Платите короны на рассвете. Выполняйте заказы королевы для пополнения казны. Неуплата означает поражение.
+ui.tribute.due,Tribute %d/%d · %s,Дань %d/%d · %s
+ui.tribute.days,in %d days,через %d дн.
+ui.tribute.one_day,in 1 day,через 1 день
+ui.tribute.today,today,сегодня
+ui.tribute.bill,Day %d at dawn · Crowns due: %d · Treasury: %d,Утро дня %d · Корон к уплате: %d · В казне: %d
+ui.tribute.short,Crowns short: %d,Не хватает корон: %d
+ui.tribute.next,Next payment on day %d · Crowns: %d,Следующий сбор в день %d · Корон: %d
+ui.tribute.requests,Open royal requests,Открыть заказы королевы
+ui.tribute.purchase,After purchase: %d of %d crowns for tribute,После покупки на дань останется %d из %d корон
+ui.tribute.paid,Paid %d · Next payment on day %d: %d,Уплачено корон: %d · В день %d потребуется %d
+ui.result.unpaid_tribute,Day %d · Unpaid tribute: %d crowns. Treasury: %d.,День %d · На дань нужно корон: %d. В казне: %d.
+ui.result.retry_morning,Retry from the morning of day %d,Начать с утра дня %d
 ui.play.start,Start,Начать
 ui.play.legacy,Previous save,Прежнее сохранение
 ui.play.island_saves,Island autosaves,Автосохранения по островам

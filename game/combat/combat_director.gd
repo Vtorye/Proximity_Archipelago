@@ -43,10 +43,12 @@ func configure(colony: World, definition: WaveRules) -> void:
 	world = colony
 	rules = definition
 	spawner.director = self
-	spawner.interval_seconds = rules.wave_interval_seconds
-	spawner.remaining = rules.first_wave_seconds
-	if world.endless and rules.endless_first_wave_seconds > 0.0:
-		spawner.remaining = rules.endless_first_wave_seconds
+	if world.endless:
+		spawner.next_wave_day = rules.first_wave_day
+		world.day_night_cycle.night_started.connect(spawner.on_night_started)
+	else:
+		spawner.interval_seconds = rules.wave_interval_seconds
+		spawner.remaining = rules.first_wave_seconds
 	world.registry.added.connect(_register)
 	world.registry.removed.connect(_unregister)
 	world.population.spawned.connect(_configure_ant)
@@ -55,7 +57,8 @@ func configure(colony: World, definition: WaveRules) -> void:
 	for ant in world.population.residents(): _configure_ant(ant)
 
 func configure_wave_interval_reduction(reduction: float, minimum: float) -> void:
-	spawner.interval_seconds = maxf(minimum, rules.wave_interval_seconds - reduction)
+	if not spawner.uses_calendar():
+		spawner.interval_seconds = maxf(minimum, rules.wave_interval_seconds - reduction)
 
 func running() -> bool:
 	return world != null and not get_tree().paused and world.ready_for_play and world.match_controller != null and world.match_controller.is_active()
@@ -311,7 +314,7 @@ func clear_trap(cell: Vector2i) -> bool:
 
 func _physics_process(delta: float) -> void:
 	if not running(): return
-	if automatic_waves:
+	if automatic_waves and not spawner.uses_calendar():
 		spawner.tick(delta)
 	for building in world.registry.all():
 		if not building is DefenseBuilding or building.kind != DefenseBuilding.Kind.TOWER: continue

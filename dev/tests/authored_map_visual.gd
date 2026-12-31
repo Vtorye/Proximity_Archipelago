@@ -30,7 +30,7 @@ func _run() -> void:
 	expect(world.map_size == Vector2i(136, 84) and world.population.count() == 5, "the full-size authored map starts with its intended colony")
 	screen.camera.set_level(0)
 	await click(screen.hud.controls[&"zoom_out"])
-	expect(screen.camera.level == screen.camera.settings.minimum_level and screen.camera.zoom == Vector2(0.25, 0.25) and screen.hud.controls[&"zoom_out"].disabled, "the overview zoom button reaches its quarter-scale limit")
+	expect(screen.camera.level == screen.camera.settings.minimum_level and screen.camera.zoom == Vector2(0.25, 0.25) * screen.camera.settings.base_zoom and screen.hud.controls[&"zoom_out"].disabled, "the overview zoom button reaches its quarter-scale limit")
 	await capture("02-archipelago-overview", 45)
 	screen.hud.hide()
 	await capture("02a-unobstructed-archipelago", 30)

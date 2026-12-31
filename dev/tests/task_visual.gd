@@ -51,16 +51,12 @@ func _run() -> void:
 	screen.world.match_controller.time_changed.emit(179)
 	await frames(4)
 	expect(is_instance_valid(stable_button), "inventory and timer updates preserve the button being clicked")
-	var before: float = screen.world.match_controller.time_remaining
 	var royal: ResourceType = screen.world.inventory.type_by_id(&"royal")
 	var quantity: int = screen.world.inventory.quantity(royal)
-	# Freeze only the countdown while checking the exact authored time reward.
-	screen.world.match_controller.countdown_suspended = true
 	var completed: TaskBuildOrder = await action(false)
-	screen.world.match_controller.countdown_suspended = false
-	expect(completed != null and is_equal_approx(screen.world.match_controller.time_remaining, before + completed.time_reward())
-		and tasks.level == 1 and tasks.closed == 1 and screen.world.inventory.quantity(royal) > quantity,
-		"committing the requested building grants its authored time and rare-resource rewards")
+	expect(completed != null and tasks.time_reward(completed) == 0.0 and screen.world.match_controller.time_remaining == 0.0
+		and tasks.level == 1 and tasks.closed == 1 and screen.world.inventory.quantity(royal) == quantity + 2,
+		"completing a basic request grants two crowns without a time bonus")
 	expect(advanced_tab.disabled and not tasks.can_build_feast(), "one basic commission leaves Requests II and feasts locked")
 	await action(false, true)
 	expect(tasks.level == 2 and tasks.closed == 0 and not advanced_tab.disabled, "finishing two basic commissions opens Requests II")
@@ -70,7 +66,7 @@ func _run() -> void:
 		"Requests II renders the advanced commissions independently")
 	await capture("01b-advanced-endless-requests", 30)
 	expect(not screen.world.build_controller.options.has(load("res://game/colony/workplaces/sawmill.tres")), "earning regalia leaves the purchase to the player")
-	await capture("02-time-and-rare-reward", 30)
+	await capture("02-crown-reward", 30)
 	# Controlled progression stock only; production balance and request definitions stay unchanged.
 	for type in screen.world.inventory.registered_types():
 		if type != tasks.deck.feast_reward.type:
@@ -150,10 +146,14 @@ func _run() -> void:
 	await capture("09-navigation-and-task-actions", 30)
 	await key(KEY_N)
 	await key(KEY_N)
-	screen.world.match_controller._process(100000.0)
+	var spend := ResourceAmount.new()
+	spend.type = royal
+	spend.amount = screen.world.inventory.quantity(royal)
+	screen.world.inventory.try_spend(spend)
+	screen.world.day_night_cycle.advance_time(900.0)
 	await frames(8)
 	expect(Router.top_overlay().payload.development_level == 4, "result reports the reached colony level")
-	await capture("10-task-expiry-result", 30)
+	await capture("10-unpaid-tribute-result", 30)
 	load("res://dev/tests/pixel_font_checks.gd").verify(self, Router.top_overlay())
 	await click(Router.top_overlay().controls[&"main"])
 	await frames(40)
@@ -255,7 +255,8 @@ func action(cancel: bool, fund_order := false) -> TaskBuildOrder:
 
 func _placement_cell(option: BuildOption, order: TaskBuildOrder = null) -> Vector2i:
 	var cells: Array[Vector2i] = screen.world.map.get_used_cells()
-	cells.sort_custom(func(a: Vector2i, b: Vector2i): return a.distance_squared_to(Vector2i(26, 22)) < b.distance_squared_to(Vector2i(26, 22)))
+	var home: Vector2i = screen.world.logistics.main_nest.cell
+	cells.sort_custom(func(a: Vector2i, b: Vector2i): return a.distance_squared_to(home) < b.distance_squared_to(home))
 	var area: Rect2 = get_viewport().get_visible_rect().grow(-8.0)
 	var obstacles: Array[Rect2] = screen.hud.build_obstacles()
 	obstacles.append_array(screen._construction.visible_bounds())

@@ -1,17 +1,14 @@
 class_name MatchController
 extends Node
-## Owns the match rules: countdown, victory and defeat. Receives its inventory explicitly before start.
-##
-## Victory: every type in tracked_types has at least target_amount in the world inventory.
-## Defeat: the timer reaches 0 without victory.
-## Only one result is ever produced per match.
+## Owns match outcomes, timed objectives and the optional Endless tribute schedule.
 
 enum Result { WIN, LOSS }
-enum Reason { TARGET_REACHED, TIME_UP, COLONY_DESTROYED, QUEEN_DEFEATED, UNPAID_COMMISSION }
+enum Reason { TARGET_REACHED, TIME_UP, COLONY_DESTROYED, QUEEN_DEFEATED, UNPAID_COMMISSION, UNPAID_TRIBUTE }
 
 ## Emitted once per whole second left (and once at start).
 signal time_changed(seconds_left: int)
 signal completed(summary: MatchSummary)
+signal tribute_paid(amount: int)
 
 @export var match_duration: float = 180.0
 @export var target_amount: int = 100
@@ -27,6 +24,50 @@ var _started := false
 var _last_seconds := -1
 var _inventory: WorldInventory
 var _duration_override := 0.0
+var _tribute_rules: VoyageRules
+var tribute_enabled: bool:
+	get: return _tribute_rules != null
+var tributes_paid := 0
+var tribute_due_day := 0
+var tribute_amount := 0
+
+func configure_tribute(rules: VoyageRules, clock: DayNightCycle) -> bool:
+	if rules == null or clock == null or not rules.valid_tribute_schedule():
+		push_error("Queen tribute needs a valid first day, interval and nondecreasing positive amounts.")
+		return false
+	countdown_enabled = false
+	_tribute_rules = rules
+	tribute_due_day = rules.first_tribute_day
+	tribute_amount = rules.tribute_after(0)
+	clock.day_started.connect(_on_day_started)
+	return true
+
+func tribute_balance() -> int:
+	return _inventory.quantity(_inventory.type_by_id(&"royal")) if _inventory != null else 0
+
+func following_tribute_day() -> int:
+	return tribute_due_day + _tribute_rules.tribute_interval_days
+
+func following_tribute_amount() -> int:
+	return _tribute_rules.tribute_after(tributes_paid + 1)
+
+func _on_day_started(day: int) -> void:
+	if not is_active() or day < tribute_due_day:
+		return
+	var cost := ResourceAmount.new()
+	cost.type = _inventory.type_by_id(&"royal")
+	cost.amount = tribute_amount
+	# Inventory listeners must see the new bill together with the new balance.
+	_inventory.begin_update()
+	if not _inventory.try_spend(cost):
+		_inventory.end_update()
+		_finish(Result.LOSS, Reason.UNPAID_TRIBUTE)
+		return
+	tribute_due_day = following_tribute_day()
+	tribute_amount = following_tribute_amount()
+	tributes_paid += 1
+	_inventory.end_update()
+	tribute_paid.emit(cost.amount)
 
 func configure_duration_reduction(reduction: float, minimum: float) -> void:
 	_duration_override = maxf(minimum, match_duration - reduction)
@@ -64,11 +105,11 @@ func start(stock: WorldInventory) -> bool:
 	_inventory = stock
 	if not _inventory.changed.is_connected(_on_inventory_changed):
 		_inventory.changed.connect(_on_inventory_changed)
-	time_remaining = starting_duration()
+	time_remaining = 0.0 if tribute_enabled else starting_duration()
 	_started = true
 	_last_seconds = ceili(time_remaining)
 	time_changed.emit(_last_seconds)
-	set_process(true)
+	set_process(not tribute_enabled)
 	_evaluate.call_deferred()
 	return true
 
@@ -131,7 +172,13 @@ func _finish(result: Result, reason: Reason) -> void:
 		cause = &"queen_defeated"
 	elif reason == Reason.UNPAID_COMMISSION:
 		cause = &"unpaid_commission"
+	elif reason == Reason.UNPAID_TRIBUTE:
+		cause = &"unpaid_tribute"
 	var summary: MatchSummary = MatchSummary.capture(result == Result.WIN, cause, time_remaining, _inventory)
+	if tribute_enabled:
+		summary.tribute_due_day = tribute_due_day
+		summary.tribute_amount = tribute_amount
+		summary.tribute_balance = tribute_balance()
 	completed.emit(summary)
 
 func lose_colony() -> void:
@@ -142,12 +189,14 @@ func lose_unpaid_commission() -> void:
 		_finish(Result.LOSS, Reason.UNPAID_COMMISSION)
 
 func add_time(seconds: float) -> void:
-	if _finished or not _started or seconds < 0 or not is_finite(seconds): return
+	if tribute_enabled or _finished or not _started or seconds < 0 or not is_finite(seconds): return
 	time_remaining += seconds
 	_last_seconds = ceili(time_remaining)
 	time_changed.emit(_last_seconds)
 
 func reset_countdown(seconds: float) -> void:
+	if tribute_enabled:
+		return
 	time_remaining = seconds
 	_last_seconds = ceili(seconds)
 	time_changed.emit(_last_seconds)

@@ -63,6 +63,7 @@ text = "ui.result.victory"
 theme_override_colors/font_color = Color(0.8745, 0.7765, 0.5451, 1)
 
 [node name="Reason" type="Label" parent="Center/Dialog/WindowContents/Margin/Content"]
+autowrap_mode = 3
 unique_name_in_owner = true
 mouse_filter = 2
 text = "ui.result.goal_reached"

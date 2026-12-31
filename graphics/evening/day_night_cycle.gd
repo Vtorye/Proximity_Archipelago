@@ -56,6 +56,9 @@ func advance_time(seconds: float) -> void:
 		calendar_changed.emit()
 		if phase == Phase.MORNING:
 			day_started.emit(day_number)
+			# A missed payment can end the match in the middle of fast-forward.
+			if not is_processing():
+				return
 		elif phase == Phase.NIGHT:
 			night_started.emit(day_number)
 	# Manual playback lets event listeners observe the exact marker before the
@@ -64,6 +67,13 @@ func advance_time(seconds: float) -> void:
 
 func capture_time() -> float:
 	return _timeline.current_animation_position
+
+func day_duration() -> float:
+	return _timeline.current_animation_length
+
+## Save preflight also uses the authored marker on a world outside the tree.
+func night_start_time() -> float:
+	return $Timeline.get_animation(&"day_cycle").get_marker_time(&"Night")
 
 func restore_time(seconds: float, day: int = 1) -> void:
 	var position := fposmod(seconds, _timeline.current_animation_length)

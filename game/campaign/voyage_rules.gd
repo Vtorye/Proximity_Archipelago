@@ -28,6 +28,14 @@ extends Resource
 @export_range(0, 1000, 1, "or_greater") var points_per_task := 100
 @export_range(0, 1000, 1, "or_greater") var points_per_island := 500
 
+@export_group("Queen Tribute")
+## Dawn of the first payment on each new map. The arrival day is day one.
+@export_range(2, 365, 1, "or_greater") var first_tribute_day := 4
+## Full game days between payments.
+@export_range(1, 365, 1, "or_greater") var tribute_interval_days := 3
+## Crowns per payment. Repeat the final amount indefinitely.
+@export var tribute_amounts: Array[int] = []
+
 @export_group("Difficulty")
 ## Base construction and commission prices, before terrain and local modifiers.
 @export_range(0.1, 2.0, 0.01) var construction_price_multiplier := 1.0
@@ -41,3 +49,16 @@ extends Resource
 @export_range(1.0, 600.0, 0.1, "or_greater") var minimum_match_time := 90.0
 @export_range(0.0, 60.0, 0.1, "or_greater") var wave_interval_reduction := 5.0
 @export_range(1.0, 600.0, 0.1, "or_greater") var minimum_wave_interval := 20.0
+
+func valid_tribute_schedule() -> bool:
+	if first_tribute_day < 2 or tribute_interval_days < 1 or tribute_amounts.is_empty():
+		return false
+	var previous := 0
+	for amount in tribute_amounts:
+		if amount < 1 or amount < previous:
+			return false
+		previous = amount
+	return true
+
+func tribute_after(payments: int) -> int:
+	return tribute_amounts[mini(payments, tribute_amounts.size() - 1)]

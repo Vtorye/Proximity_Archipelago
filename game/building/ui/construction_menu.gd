@@ -382,7 +382,8 @@ func _forget_replaced_order(task: TaskSpec) -> void:
 func _toggle_description(option: BuildOption) -> void:
 	if not context.prices_visible:
 		return
-	description_panel.toggle(option, context.controller, _pricing_cell)
+	var timed := context.tasks != null and context.tasks.world.match_controller.countdown_enabled
+	description_panel.toggle(option, context.controller, _pricing_cell, null, timed)
 	_layout_windows.call_deferred()
 
 func _on_visibility_changed() -> void:

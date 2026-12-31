@@ -309,8 +309,9 @@ func _move_pointer(point: Vector2) -> void:
 	await frames(3)
 
 func _check_dots(image: Image, button: Button) -> void:
-	var factor: float = minf(float(image.get_width()) / 640.0, float(image.get_height()) / 360.0)
-	var offset: Vector2 = (Vector2(image.get_size()) - Vector2(640, 360) * factor) / 2.0
+	var canvas := get_viewport().get_visible_rect().size
+	var factor: float = minf(float(image.get_width()) / canvas.x, float(image.get_height()) / canvas.y)
+	var offset: Vector2 = (Vector2(image.get_size()) - canvas * factor) / 2.0
 	var center: Vector2 = button.get_global_rect().get_center() * factor + offset
 	var total := Vector2.ZERO
 	var count := 0
@@ -334,7 +335,8 @@ func _check_tutorial_and_backdrop() -> void:
 			"the colony and its camera render on the main viewport")
 		expect(viewport.snap_2d_transforms_to_pixel and viewport.snap_2d_vertices_to_pixel,
 			"the menu uses the match pixel snap settings")
-		expect(camera.zoom == Vector2(2, 2), "the menu shows the colony at 2x zoom")
+		var view := get_viewport().get_visible_rect().size / camera.zoom
+		expect(view.is_equal_approx(Vector2(320, 180)), "the menu keeps the original 2x colony framing")
 		var portrait := Router._current.get_node_or_null("Interface/MenuContent/Queen") as TextureRect
 		expect(portrait != null and portrait.texture != null and not portrait.visible,
 			"the menu retains the Queen portrait as a hidden node")
@@ -345,7 +347,7 @@ func _check_tutorial_and_backdrop() -> void:
 		expect(positions.keys().any(func(ant: AntAgent) -> bool:
 			return is_instance_valid(ant) and ant.position.distance_to(positions[ant]) > 0.1),
 			"real ants move on their own in the menu")
-		expect(camera.position == backdrop.map_bounds().get_center() and camera.zoom == Vector2(2, 2),
+		expect(camera.position == backdrop.map_bounds().get_center() and get_viewport().get_visible_rect().size / camera.zoom == view,
 			"the menu camera keeps a fixed, enlarged view of the center of the island")
 	await capture("13-main-menu-colony")
 	await click(Router._current.controls[&"play"])

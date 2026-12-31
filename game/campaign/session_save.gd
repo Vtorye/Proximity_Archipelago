@@ -175,8 +175,15 @@ static func is_valid_snapshot(data: Variant, probe: World = null) -> bool:
 	return valid
 
 static func _valid_contents(data: Dictionary, probe: World) -> bool:
-	for key in ["wave_mode", "endless", "queen_timer", "scattered_islands"]:
+	for key in ["wave_mode", "endless", "queen_timer", "queen_tribute", "scattered_islands"]:
 		if data.layout.has(key) and not data.layout[key] is bool: return false
+	if data.layout.get("queen_tribute", false) != data.has("tribute"): return false
+	if data.has("tribute"):
+		if not data.layout.get("endless", false) or data.layout.get("queen_timer", false): return false
+		if not data.tribute is Dictionary or not data.get("day_number") is int: return false
+		if not data.tribute.get("paid") is int or data.tribute.paid < 0: return false
+		if not data.tribute.get("amount") is int or data.tribute.amount < 1: return false
+		if not data.tribute.get("due_day") is int or data.tribute.due_day <= data.day_number: return false
 	var layout := LevelLayout.decode(data.layout)
 	if layout == null: return false
 	var by_cell: Dictionary[Vector2i, Building] = {}
@@ -281,6 +288,10 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 			if data.campaign.won and (finale.health > 0 or finale.route == 0): return false
 	if data.has("combat"):
 		if not data.layout.get("wave_mode", false) or (probe.ready_for_play and probe.combat == null) or not _valid_combat(data.combat): return false
+		if data.combat.has("next_wave_day"):
+			if not data.layout.get("endless", false) or not data.get("day_number") is int: return false
+			if data.combat.next_wave_day < data.day_number: return false
+			if data.combat.next_wave_day == data.day_number and data.get("day_cycle_time", 0.0) >= probe.day_night_cycle.night_start_time(): return false
 	if data.has("chapter"):
 		if not data.chapter is Dictionary: return false
 		for key in ["created", "topics"]:
@@ -454,7 +465,9 @@ static func _valid_voyage(state: Variant) -> bool:
 
 static func _valid_combat(state: Variant) -> bool:
 	if not state is Dictionary or not state.get("number") is int or state.number < 0: return false
-	if not _number(state.get("remaining"), -INF) or not _number(state.get("interval")): return false
+	if state.has("next_wave_day"):
+		if not state.next_wave_day is int or state.has("remaining") or state.has("interval"): return false
+	elif not _number(state.get("remaining"), -INF) or not _number(state.get("interval")): return false
 	if not state.get("spiders") is Array or not state.get("traps") is Array: return false
 	for spider in state.spiders:
 		if not spider is Dictionary or not _vector(spider.get("position")) or not spider.get("health") is int or spider.health < 0 or not _number(spider.get("_attack")): return false
@@ -514,7 +527,13 @@ static func capture(world: World) -> Dictionary:
 	if world.endless:
 		data.layout["endless"] = true
 		if world.scattered_islands: data.layout["scattered_islands"] = true
-		data.layout["queen_timer"] = world.match_controller.countdown_enabled
+		var controller := world.match_controller
+		if controller.tribute_enabled:
+			data.layout["queen_tribute"] = true
+			data["tribute"] = {"paid": controller.tributes_paid, "amount": controller.tribute_amount,
+				"due_day": controller.tribute_due_day}
+		else:
+			data.layout["queen_timer"] = controller.countdown_enabled
 	data["stock"] = world.inventory.capture_stock()
 	if world.progression != null:
 		data["upgrades"] = world.progression.capture_state()
@@ -567,13 +586,26 @@ static func capture(world: World) -> Dictionary:
 		data["tasks"] = world.tasks.capture_state()
 	if world.voyage != null: data["voyage"] = world.voyage.capture_state()
 	if world.combat != null:
-		data["combat"] = {"number": world.combat.spawner.number, "remaining": world.combat.spawner.remaining, "interval": world.combat.spawner.interval_seconds, "spiders": [], "traps": world.combat.traps.keys()}
+		var spawner := world.combat.spawner
+		data["combat"] = {"number": spawner.number, "spiders": [], "traps": world.combat.traps.keys()}
+		if spawner.uses_calendar():
+			data.combat["next_wave_day"] = spawner.next_wave_day
+		else:
+			data.combat["remaining"] = spawner.remaining
+			data.combat["interval"] = spawner.interval_seconds
 		for spider in world.combat.spiders:
 			data.combat.spiders.append(spider.capture_state())
 	return data
 
 static func apply(world: World, data: Variant) -> bool:
 	if world == null or not world.ready_for_play or not is_valid_snapshot(data, world): return false
+	if data.has("tribute"):
+		var controller := world.match_controller
+		if not controller.tribute_enabled and not controller.configure_tribute(world.voyage_rules, world.day_night_cycle):
+			return false
+		controller.tributes_paid = data.tribute.paid
+		controller.tribute_amount = data.tribute.amount
+		controller.tribute_due_day = data.tribute.due_day
 	if world.chapter_rules is ZeroChapterRules:
 		data = ZeroChapter.migrate_statue_orders(world, data)
 	# Restore into a fresh world before simulation begins. Old startup residents never consume saved stock.
@@ -724,16 +756,19 @@ static func apply(world: World, data: Variant) -> bool:
 	if world.tribute_effects != null and world.tribute_effects.world != null:
 		world.tribute_effects.refresh()
 	if data.has("combat"):
-		world.combat.spawner.number = data.combat.number
-		world.combat.spawner.remaining = data.combat.remaining
-		world.combat.spawner.interval_seconds = data.combat.interval
+		var spawner := world.combat.spawner
+		spawner.number = data.combat.number
+		spawner.next_wave_day = data.combat.get("next_wave_day", 0)
+		if not spawner.uses_calendar():
+			spawner.remaining = data.combat.remaining
+			spawner.interval_seconds = data.combat.interval
 		for state in data.combat.spiders:
 			var spider: SpiderAgent = world.combat.spawn_spider(world.route_service.world_to_cell(world.combat.to_global(state.position)), state.get("scene", ""))
 			if spider != null:
 				spider.restore_state(state)
 		for cell in data.combat.traps: world.combat.place_trap(cell)
 	world.match_controller.start(world.inventory)
-	world.match_controller.time_remaining = data.time
+	world.match_controller.time_remaining = 0.0 if world.match_controller.tribute_enabled else data.time
 	world.day_night_cycle.restore_time(data.get("day_cycle_time", 0.0), data.get("day_number", 1))
 	# All homes, occupied beds, incoming cargo and ship holds must exist before
 	# stock notifications can turn waiting orders into real units.

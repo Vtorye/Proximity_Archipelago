@@ -17,6 +17,8 @@ type = ExtResource("stone")
 
 [resource]
 script = ExtResource("rules")
+first_wave_day = 2
+wave_interval_days = 3
 wave_interval_seconds = 125.0
 initial_spiders = 1
 maximum_spiders = 6

@@ -37,6 +37,8 @@ var _camera_moved := false
 var _tutorial_start := false
 var _chapter_active := false
 var _chapter_checkpoint: Dictionary = {}
+## A retry belongs to this play session and never overwrites the player's save.
+var _tribute_morning: Dictionary = {}
 var _save_path := SessionSave.PATH
 var _follow_actor: Node2D
 var _snapshot_applied := true
@@ -102,7 +104,15 @@ func _ready() -> void:
 		world.match_controller.countdown_enabled = world.campaign_island.timed
 	world.endless = layout.get("endless", false)
 	if world.endless:
+		# A legacy save keeps its countdown until the player leaves this map.
 		world.match_controller.countdown_enabled = layout.get("queen_timer", false)
+		if layout.get("queen_tribute", false):
+			if not world.match_controller.configure_tribute(world.voyage_rules, world.day_night_cycle):
+				world.free()
+				world = null
+				_snapshot_applied = false
+				return
+			world.day_night_cycle.day_started.connect(_remember_tribute_morning)
 	world.name = "World"
 	world.auto_start = false
 	if _chapter_active:
@@ -153,6 +163,7 @@ func _ready() -> void:
 	hud.construction_requested.connect(_on_construction_requested)
 	hud.construction_hovered.connect(_hover_build_catalog)
 	hud.order_requested.connect(_begin_royal_order)
+	hud.tribute_orders_requested.connect(_open_tribute_orders)
 	hud.upgrade_construction_requested.connect(_begin_upgrade_construction)
 	hud.section_requested.connect(_select_section)
 	hud.construction_bounds_changed.connect(_update_construction_dock)
@@ -192,6 +203,8 @@ func on_focus() -> void:
 		return
 	_active = true
 	world.start()
+	if world.match_controller.tribute_enabled and is_zero_approx(world.day_night_cycle.capture_time()):
+		_remember_tribute_morning(world.day_night_cycle.day_number)
 	if world.campaign_island != null:
 		island_objectives.refresh()
 		if world.campaign_island.won:
@@ -225,6 +238,9 @@ func on_blur() -> void:
 func _remember_played() -> void:
 	if not _active:
 		return
+	# A missed payment is terminal and cannot be loaded as a playable morning.
+	if world.match_controller.tribute_enabled and world.day_night_cycle.day_number >= world.match_controller.tribute_due_day:
+		return
 	var error := SessionSave.remember_played(world)
 	if error != OK:
 		push_warning("Could not remember the last played island: %s" % error_string(error))
@@ -246,6 +262,8 @@ func _on_completed(summary: MatchSummary) -> void:
 	if not _active or Router.is_navigating():
 		return
 	selection.clear()
+	if summary.reason == &"unpaid_tribute" and not _tribute_morning.is_empty():
+		summary.retry_day = _tribute_morning.day_number
 	island_objectives.hide()
 	story.finish()
 	if world.voyage != null and world.voyage.departed: return
@@ -522,8 +540,19 @@ func _save_chapter_checkpoint(path: String) -> void:
 func save_game(path := "") -> Error:
 	return SessionSave.write(world, _save_path if path.is_empty() else path, {}, path.is_empty() and world.voyage != null)
 
+func _remember_tribute_morning(day: int) -> void:
+	if not world.match_controller.is_active():
+		return
+	_tribute_morning = {}
+	if day + 1 == world.match_controller.tribute_due_day:
+		var snapshot := SessionSave.capture(world)
+		if SessionSave.is_valid_snapshot(snapshot, world):
+			_tribute_morning = snapshot.duplicate(true)
+
 func retry_game() -> void:
 	var saved := SessionSave.read(_checkpoint_path()) if _chapter_active else {}
+	if not _tribute_morning.is_empty() and world.match_controller.tribute_due_day == world.day_night_cycle.day_number:
+		saved = _tribute_morning
 	if world.campaign_island != null:
 		saved = SessionSave.read(SessionSave.island_checkpoint_path(_save_path, world.campaign_island.number))
 		if not saved.is_empty() and SessionSave.island_number(saved) != world.campaign_island.number:
@@ -636,6 +665,12 @@ func _open_settings() -> void:
 	selection.clear()
 	if Router.push_overlay(&"pause") != null:
 		PauseController.acquire(&"menu")
+
+func _open_tribute_orders() -> void:
+	if _section != &"tasks":
+		_select_section(&"tasks")
+	if _section == &"tasks" and hud.task_panel != null:
+		hud.task_panel.show_basic_orders()
 
 func _select_section(section: StringName) -> void:
 	if story.is_modal or Router.has_overlay() or campaign_panel.visible:

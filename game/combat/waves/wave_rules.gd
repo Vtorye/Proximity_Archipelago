@@ -1,10 +1,15 @@
 class_name WaveRules
 extends Resource
 ## All experimental combat numbers are editable without changing agent logic.
+@export_group("Endless Calendar")
+## The first raid starts at the Night marker of this day on each new map.
+@export_range(1, 365, 1, "or_greater") var first_wave_day := 2
+@export_range(1, 365, 1, "or_greater") var wave_interval_days := 3
+@export_group("Timed Waves")
 @export_range(1.0, 600.0, 1.0, "suffix:s") var first_wave_seconds := 300.0
-## Delay before the first wave in endless mode. Zero uses the regular delay.
-@export_range(0.0, 600.0, 1.0, "suffix:s") var endless_first_wave_seconds := 0.0
 @export_range(1.0, 600.0) var wave_interval_seconds := 60.0
+@export_range(0.05, 60.0, 0.05, "suffix:s") var spawn_retry_seconds := 1.0
+@export_group("")
 @export_range(1.0, 100.0) var minimum_shore_distance_cells := 8.0
 @export_range(1.0, 300.0) var maximum_shore_approach_seconds := 30.0
 @export_range(1, 50) var initial_spiders := 2
@@ -14,7 +19,6 @@ extends Resource
 @export_range(1, 100) var spider_health := 6
 @export_range(1, 100) var attack_damage := 1
 @export_range(0.0, 100.0, 0.5, "or_greater") var minimum_fallback_distance_cells := 3.0
-@export_range(0.05, 60.0, 0.05, "suffix:s") var spawn_retry_seconds := 1.0
 @export_group("Targeting")
 @export_range(1.0, 2.0, 0.01) var melee_reach_cells := 1.15
 @export_range(0.0, 10.0, 0.05, "suffix:s") var cornered_flee_wait_seconds := 0.3
@@ -42,8 +46,8 @@ func validate() -> Array[String]:
 	for field in ["first_wave_seconds", "wave_interval_seconds", "minimum_shore_distance_cells", "maximum_shore_approach_seconds", "initial_spiders", "maximum_spiders", "warrior_health", "spider_health", "attack_damage", "spawn_retry_seconds", "melee_reach_cells", "warrior_rethink_seconds", "flee_rethink_seconds", "spider_retarget_seconds", "attack_seconds", "spider_speed", "detection_cells", "wall_health", "tower_health", "nest_health", "building_health", "tower_range_cells", "tower_shot_seconds"]:
 		var value: float = float(get(field))
 		if not is_finite(value) or value <= 0: errors.append("%s must be finite and positive" % field)
-	if not is_finite(endless_first_wave_seconds) or endless_first_wave_seconds < 0.0:
-		errors.append("endless_first_wave_seconds must be finite and non-negative")
+	if first_wave_day < 1 or wave_interval_days < 1:
+		errors.append("The first wave day and wave interval must be positive.")
 	if ship_health < 0:
 		errors.append("ship_health must be non-negative")
 	if spiders_per_wave < 0 or maximum_spiders < initial_spiders: errors.append("invalid wave population limits")

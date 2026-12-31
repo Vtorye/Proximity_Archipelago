@@ -15,6 +15,7 @@ signal navigation_requested
 signal construction_requested
 signal construction_hovered
 signal order_requested(task_id: StringName, variant_id: StringName)
+signal tribute_orders_requested
 signal upgrade_construction_requested(option: BuildOption)
 signal section_requested(section: StringName)
 signal construction_bounds_changed
@@ -62,7 +63,7 @@ func configure(session: World, routes: NavigationOverlay, camera: WorldCamera) -
 
 func _ready() -> void:
 	_task_details.minimum_size_changed.connect(_fit_task_details.call_deferred)
-	for control: Control in [colony_summary, %Counters, %Routes, %Pause, %Build, %ColonyTab, %TasksTab,
+	for control: Control in [colony_summary, %Routes, %Pause, %Build, %ColonyTab, %TasksTab,
 			%TalkTab, %ZoomOut, %Zoom, %ZoomIn]:
 		_update_reserved_slot(control)
 		control.minimum_size_changed.connect(_update_reserved_slot.bind(control))
@@ -83,8 +84,7 @@ func _build_hud() -> void:
 		var chip: ResourceChip = preload("res://game/match/hud/hud_resource_chip.tscn").instantiate()
 		chip.configure(currency)
 		stock_chips[currency.id] = chip
-		%Counters.add_child(chip)
-		%Counters.move_child(chip, stock_chips.size() - 1)
+		colony_summary.add_currency_chip(chip)
 	var goals: VBoxContainer = %Goals
 	%GoalTitle.text = tr("ui.hud.goal") % world.match_controller.target_amount
 	for type in world.match_controller.tracked_types:
@@ -134,7 +134,14 @@ func _build_hud() -> void:
 	world.inventory.changed.connect(refresh)
 	world.population.changed.connect(refresh)
 	world.match_controller.time_changed.connect(_on_time_changed)
+	%DayDial.configure(world.day_night_cycle)
 	world.day_night_cycle.calendar_changed.connect(_refresh_calendar)
+	if world.match_controller.tribute_enabled:
+		%Tribute.show()
+		%Tribute.pressed.connect(AppSettings.play_click)
+		%Tribute.pressed.connect(tribute_orders_requested.emit)
+		world.match_controller.tribute_paid.connect(_on_tribute_paid)
+		world.inventory.changed.connect(_refresh_tribute)
 	_refresh_calendar()
 	if world.campaign_island != null and world.campaign_island.timed:
 		world.tasks.changed.connect(func(): set_countdown_visible(not world.tasks.campaign_done))
@@ -156,8 +163,8 @@ func _build_hud() -> void:
 	if world.combat != null:
 		%WaveTimer.show()
 		world.combat.changed.connect(_refresh_wave_timer)
-		%WaveRefresh.start()
-		_refresh_wave_timer()
+		if world.combat.spawner.uses_calendar():
+			world.combat.spawner.wave_started.connect(_on_wave_started)
 	AppSettings.language_changed.connect(_refresh_localized_labels)
 	set_section(&"")
 	refresh()
@@ -198,24 +205,65 @@ func _refresh_localized_labels() -> void:
 	_refresh_calendar()
 	%GoalTitle.text = tr("ui.hud.goal") % world.match_controller.target_amount
 	_on_time_changed(ceili(world.match_controller.time_remaining))
-	if world.combat != null:
-		_refresh_wave_timer()
 	refresh()
 
 func _refresh_calendar() -> void:
 	var cycle := world.day_night_cycle
 	var phases := ["ui.hud.morning", "ui.hud.noon", "ui.hud.evening", "ui.hud.night", "ui.hud.predawn"]
 	%Calendar.text = tr("ui.hud.calendar") % [cycle.day_number, tr(phases[cycle.phase])]
+	_refresh_tribute()
+	if world.combat != null:
+		_refresh_wave_timer()
+
+func _refresh_tribute() -> void:
+	var controller := world.match_controller
+	if not controller.tribute_enabled:
+		return
+	var day := controller.tribute_due_day
+	var balance := controller.tribute_balance()
+	var amount := controller.tribute_amount
+	var days_left := maxi(0, day - world.day_night_cycle.day_number)
+	var deadline := tr("ui.tribute.days") % days_left
+	if days_left == 1:
+		deadline = tr("ui.tribute.one_day")
+	elif days_left == 0:
+		deadline = tr("ui.tribute.today")
+	%Tribute.text = tr("ui.tribute.due") % [balance, amount, deadline]
+	var details := tr("ui.tribute.bill") % [day, amount, balance]
+	if balance < amount:
+		details += "\n" + tr("ui.tribute.short") % (amount - balance)
+	details += "\n" + tr("ui.tribute.next") % [controller.following_tribute_day(), controller.following_tribute_amount()]
+	%Tribute.tooltip_text = details + "\n" + tr("ui.tribute.requests")
+	%Tribute.add_theme_color_override("font_color", ColonyStyle.color(&"danger" if days_left <= 1 and balance < amount else &"accent"))
+
+func _on_tribute_paid(amount: int) -> void:
+	var controller := world.match_controller
+	toast(tr("ui.tribute.paid") % [amount, controller.tribute_due_day, controller.tribute_amount])
 
 func _refresh_wave_timer() -> void:
-	var seconds: int = ceili(maxf(0, world.combat.spawner.remaining))
+	var spawner := world.combat.spawner
+	if spawner.uses_calendar():
+		var tonight := spawner.next_wave_day == world.day_night_cycle.day_number
+		%WaveTimer.text = tr("ui.hud.wave_tonight") if tonight else tr("ui.hud.wave_night") % spawner.next_wave_day
+		%WaveTimer.add_theme_color_override("font_color", ColonyStyle.color(&"danger" if tonight else &"text"))
+		return
+	if %WaveRefresh.is_stopped():
+		%WaveRefresh.start()
+	%WaveTimer.remove_theme_color_override("font_color")
+	var seconds: int = ceili(maxf(0, spawner.remaining))
 	%WaveTimer.text = tr("ui.hud.wave_timer") % [seconds / 60, seconds % 60]
+
+func _on_wave_started() -> void:
+	var spawner := world.combat.spawner
+	if spawner.uses_calendar():
+		toast(tr("ui.hud.wave_started") % spawner.number, true)
 
 func _on_wave_refresh_timeout() -> void:
 	if is_instance_valid(world) and world.combat != null and world.combat.running():
 		_refresh_wave_timer()
 
 func _on_time_changed(seconds: int) -> void:
+	_refresh_tribute()
 	_timer.text = tr("ui.hud.match_timer") % [seconds / 60, seconds % 60]
 	_timer.add_theme_color_override("font_color", ColonyStyle.color(&"danger") if seconds <= PRESENTATION.timer_warning_seconds else ColonyStyle.color(&"accent"))
 
@@ -286,7 +334,6 @@ func _refresh_colony_panel() -> void:
 	colony_summary.visible = %ColonyTab.visible or _colony_preview
 	colony_summary.set_expanded(_active_section == &"colony" or _colony_preview)
 	%MatchStatus.visible = _economy_visible and %ColonyTab.visible
-	%TopSpacer.visible = not %MatchStatus.visible
 
 func set_zoom(value: int) -> void:
 	_zoom_level = value
@@ -378,7 +425,7 @@ func _layout_task_panel() -> void:
 	task_panel.dock_above(bottom_bar_height())
 
 func _show_task_details(option: BuildOption, unlock: ProgressionUnlock = null) -> void:
-	_task_details.toggle(option, world.build_controller, TileGrid.NO_CELL, unlock)
+	_task_details.toggle(option, world.build_controller, TileGrid.NO_CELL, unlock, world.match_controller.countdown_enabled)
 	if _task_details.visible:
 		_task_details.move_to_front()
 		_fit_task_details.call_deferred()

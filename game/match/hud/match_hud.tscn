@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://game/ui/components/ui_text_binding.gd" id="ui_text_binding"]
 [ext_resource type="Script" path="res://game/match/hud/match_hud.gd" id="script"]
+[ext_resource type="PackedScene" path="res://game/match/hud/day_dial.tscn" id="dial"]
+[ext_resource type="Texture2D" path="res://graphics/ui/icons/resource_royal.svg" id="crown"]
 
 [ext_resource type="PackedScene" path="res://game/navigation/ui/navigation_panel.tscn" id="navigation_panel"]
 
@@ -50,89 +52,125 @@ theme_override_constants/separation = 6
 
 [node name="ColonySummarySlot" type="MarginContainer" parent="Top"]
 mouse_filter = 2
+size_flags_horizontal = 2
 size_flags_vertical = 0
 
 [node name="ColonySummary" parent="Top/ColonySummarySlot" instance=ExtResource("summary")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(148, 0)
+custom_minimum_size = Vector2(158, 0)
 size_flags_vertical = 0
 
-[node name="MatchStatus" type="PanelContainer" parent="Top"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
+[node name="StatusColumn" type="VBoxContainer" parent="Top"]
 size_flags_vertical = 0
-
-[node name="CountersSlot" type="MarginContainer" parent="Top/MatchStatus"]
 mouse_filter = 2
+theme_override_constants/separation = 6
 
-[node name="Counters" type="HFlowContainer" parent="Top/MatchStatus/CountersSlot"]
+[node name="MatchStatus" type="PanelContainer" parent="Top/StatusColumn"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
-alignment = 1
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 0
+custom_minimum_size = Vector2(200, 0)
+size_flags_horizontal = 4
+size_flags_vertical = 0
 
-[node name="Timers" type="VBoxContainer" parent="Top/MatchStatus/CountersSlot/Counters"]
-custom_minimum_size = Vector2(114, 0)
-size_flags_horizontal = 3
-size_flags_vertical = 4
+[node name="Timers" type="VBoxContainer" parent="Top/StatusColumn/MatchStatus"]
 theme_override_constants/separation = 0
 
-[node name="Calendar" type="Label" parent="Top/MatchStatus/CountersSlot/Counters/Timers"]
+[node name="Date" type="HBoxContainer" parent="Top/StatusColumn/MatchStatus/Timers"]
+unique_name_in_owner = true
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 5
+
+[node name="DayDial" parent="Top/StatusColumn/MatchStatus/Timers/Date" instance=ExtResource("dial")]
+unique_name_in_owner = true
+
+[node name="Calendar" type="Label" parent="Top/StatusColumn/MatchStatus/Timers/Date"]
 theme_type_variation = &"Caption"
 unique_name_in_owner = true
 mouse_filter = 2
 text = "Day 1 · Morning"
-autowrap_mode = 3
 
-[node name="Timer" type="Label" parent="Top/MatchStatus/CountersSlot/Counters/Timers"]
+[node name="Tribute" type="Button" parent="Top/StatusColumn/MatchStatus/Timers"]
+unique_name_in_owner = true
+visible = false
+size_flags_horizontal = 4
+theme_type_variation = &"CompactButton"
+theme_override_constants/icon_max_width = 18
+theme_override_constants/h_separation = 3
+flat = true
+mouse_default_cursor_shape = 2
+text = "Tribute 0/2 · in 3 days"
+icon = ExtResource("crown")
+
+[node name="Timer" type="Label" parent="Top/StatusColumn/MatchStatus/Timers"]
 theme_type_variation = &"Caption"
 unique_name_in_owner = true
 mouse_filter = 2
+horizontal_alignment = 1
 text = "Execution in 5:00"
 autowrap_mode = 3
 theme_override_colors/font_color = Color(0.8745, 0.7765, 0.5451, 1)
 
-[node name="WaveTimer" type="Label" parent="Top/MatchStatus/CountersSlot/Counters/Timers"]
-text = "Wave 0:30"
+[node name="WaveTimer" type="Label" parent="Top/StatusColumn/MatchStatus/Timers"]
+text = "Wave · Night 2"
+horizontal_alignment = 1
 autowrap_mode = 3
 theme_type_variation = &"Caption"
 unique_name_in_owner = true
 visible = false
 mouse_filter = 2
 
-[node name="TopSpacer" type="Control" parent="Top"]
+[node name="Toast" type="Label" parent="Top/StatusColumn"]
+theme_type_variation = &"Caption"
 unique_name_in_owner = true
-visible = false
 mouse_filter = 2
-size_flags_horizontal = 3
+text = "ui.storage.protected"
+custom_minimum_size = Vector2(280, 0)
+size_flags_horizontal = 4
+autowrap_mode = 3
+horizontal_alignment = 1
+visible = false
 
 [node name="MatchControls" type="PanelContainer" parent="Top"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(158, 0)
+size_flags_horizontal = 10
 size_flags_vertical = 0
 
-[node name="TopActions" type="HBoxContainer" parent="Top/MatchControls"]
-theme_override_constants/separation = 4
-
-[node name="RoutesSlot" type="MarginContainer" parent="Top/MatchControls/TopActions"]
-mouse_filter = 2
-
-[node name="Routes" parent="Top/MatchControls/TopActions/RoutesSlot" instance=ExtResource("routes")]
-unique_name_in_owner = true
-
-[node name="PauseSlot" type="MarginContainer" parent="Top/MatchControls/TopActions"]
-mouse_filter = 2
-
-[node name="Pause" parent="Top/MatchControls/TopActions/PauseSlot" instance=ExtResource("pause")]
-unique_name_in_owner = true
-
-[node name="SpeedControls" type="HBoxContainer" parent="Top/MatchControls/TopActions"]
-unique_name_in_owner = true
+[node name="TopActions" type="VBoxContainer" parent="Top/MatchControls"]
 theme_override_constants/separation = 2
 
-[node name="SpeedNormal" type="Button" parent="Top/MatchControls/TopActions/SpeedControls"]
+[node name="Tools" type="HBoxContainer" parent="Top/MatchControls/TopActions"]
+theme_override_constants/separation = 2
+
+[node name="RoutesSlot" type="MarginContainer" parent="Top/MatchControls/TopActions/Tools"]
+mouse_filter = 2
+size_flags_horizontal = 3
+
+[node name="Routes" parent="Top/MatchControls/TopActions/Tools/RoutesSlot" instance=ExtResource("routes")]
+unique_name_in_owner = true
+size_flags_horizontal = 1
+
+[node name="Settings" parent="Top/MatchControls/TopActions/Tools" instance=ExtResource("settings")]
+unique_name_in_owner = true
+
+[node name="Playback" type="HBoxContainer" parent="Top/MatchControls/TopActions"]
+theme_override_constants/separation = 2
+
+[node name="PauseSlot" type="MarginContainer" parent="Top/MatchControls/TopActions/Playback"]
+mouse_filter = 2
+
+[node name="Pause" parent="Top/MatchControls/TopActions/Playback/PauseSlot" instance=ExtResource("pause")]
+unique_name_in_owner = true
+
+[node name="SpeedControls" type="HBoxContainer" parent="Top/MatchControls/TopActions/Playback"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="SpeedNormal" type="Button" parent="Top/MatchControls/TopActions/Playback/SpeedControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 32)
+size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
 theme_type_variation = &"CompactButton"
 toggle_mode = true
@@ -140,26 +178,25 @@ button_pressed = true
 button_group = SubResource("SpeedGroup")
 text = "×1"
 
-[node name="SpeedFast" type="Button" parent="Top/MatchControls/TopActions/SpeedControls"]
+[node name="SpeedFast" type="Button" parent="Top/MatchControls/TopActions/Playback/SpeedControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 32)
+size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
 theme_type_variation = &"CompactButton"
 toggle_mode = true
 button_group = SubResource("SpeedGroup")
 text = "×2"
 
-[node name="SpeedFastest" type="Button" parent="Top/MatchControls/TopActions/SpeedControls"]
+[node name="SpeedFastest" type="Button" parent="Top/MatchControls/TopActions/Playback/SpeedControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 32)
+size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
 theme_type_variation = &"CompactButton"
 toggle_mode = true
 button_group = SubResource("SpeedGroup")
 text = "×4"
-
-[node name="Settings" parent="Top/MatchControls/TopActions" instance=ExtResource("settings")]
-unique_name_in_owner = true
 
 [node name="Objectives" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -205,17 +242,6 @@ grow_vertical = 0
 alignment = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
-
-[node name="Toast" type="Label" parent="Footer"]
-theme_type_variation = &"Caption"
-unique_name_in_owner = true
-mouse_filter = 2
-text = "ui.storage.protected"
-custom_minimum_size = Vector2(280, 0)
-size_flags_horizontal = 4
-autowrap_mode = 3
-horizontal_alignment = 1
-visible = false
 
 [node name="SavedPlan" type="PanelContainer" parent="Footer"]
 unique_name_in_owner = true

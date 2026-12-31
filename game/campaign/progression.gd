@@ -28,6 +28,20 @@ func configure(definitions: VoyageRules, inventory: WorldInventory, build: Build
 func available_upgrades() -> Array[ProgressionUnlock]:
 	return _available.duplicate()
 
+func tribute_preview(cost: Array[ResourceAmount]) -> String:
+	if not _match.tribute_enabled:
+		return ""
+	var remaining := _match.tribute_balance()
+	for item in cost:
+		if item.type.id == &"royal":
+			remaining -= item.amount
+	if remaining == _match.tribute_balance() or remaining < 0:
+		return ""
+	var hint := tr("ui.tribute.purchase") % [remaining, _match.tribute_amount]
+	if remaining < _match.tribute_amount:
+		hint += "\n" + tr("ui.tribute.short") % (_match.tribute_amount - remaining)
+	return hint
+
 func has_purchase(unlock: ProgressionUnlock) -> bool:
 	return str(unlock.id) in _purchased
 

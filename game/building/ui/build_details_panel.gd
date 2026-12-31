@@ -4,6 +4,7 @@ extends PanelContainer
 var _controller: BuildController
 var _option: BuildOption
 var _unlock: ProgressionUnlock
+var _include_countdown := true
 var _cell: Vector2i
 var _source_parameters := PackedStringArray()
 var _pending: Dictionary[String, int] = {}
@@ -13,13 +14,14 @@ func _ready() -> void:
 	header.close_requested.connect(hide)
 	AppSettings.language_changed.connect(_refresh_language)
 
-func toggle(option: BuildOption, controller: BuildController, cell: Vector2i, unlock: ProgressionUnlock = null) -> void:
+func toggle(option: BuildOption, controller: BuildController, cell: Vector2i, unlock: ProgressionUnlock = null, include_countdown := true) -> void:
 	if visible and _option == option and _unlock == unlock:
 		hide()
 		return
 	_controller = controller
 	_option = option
 	_unlock = unlock
+	_include_countdown = include_countdown
 	_cell = cell
 	_read_source_template(_option)
 	_refresh_description(_option)
@@ -69,8 +71,8 @@ func _refresh_description(option: BuildOption) -> void:
 			if option.satiety_bonus > 0.0:
 				details.append(tr("ui.figurine.satiety_bonus") % String.num(option.satiety_bonus * 100.0, 1))
 		if option is TributeBuildOption:
-			details.append_array(option.effect_labels())
-			details.append_array(option.destruction_labels())
+			details.append_array(option.effect_labels(_include_countdown))
+			details.append_array(option.destruction_labels(_include_countdown))
 	elif option is WorkplaceUpgradeOption:
 		details.append(tr("ui.construction.slots") % option.added_slots)
 		var source := _controller.registry.at(_cell) as Workplace

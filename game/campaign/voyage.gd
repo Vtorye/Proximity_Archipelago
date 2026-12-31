@@ -59,7 +59,9 @@ func complete_departure() -> void:
 	if departed:
 		return
 	departed = true
-	score += world.tasks.completed_count * _rules.points_per_task + maxi(0, roundi(world.match_controller.time_remaining)) + island * _rules.points_per_island
+	score += world.tasks.completed_count * _rules.points_per_task + island * _rules.points_per_island
+	if not world.endless or world.match_controller.countdown_enabled:
+		score += maxi(0, roundi(world.match_controller.time_remaining))
 	offers.clear()
 	if authored:
 		world.match_controller.complete_objective()
@@ -100,7 +102,10 @@ func travel(index: int) -> Dictionary:
 	layout["wave_mode"] = world.combat != null and not requires_evacuation
 	if world.endless:
 		layout["endless"] = true
-		layout["queen_timer"] = world.match_controller.countdown_enabled
+		var controller := world.match_controller
+		layout["queen_tribute"] = controller.tribute_enabled or controller.countdown_enabled
+		if controller.tribute_enabled:
+			layout.journey["tribute"] = {"paid": controller.tributes_paid, "amount": controller.tribute_amount}
 	else:
 		layout.journey["buffs"] = world.tasks.buffs.duplicate()
 		if world.progression != null:
@@ -116,6 +121,9 @@ func wealth() -> Dictionary:
 	return result
 
 func apply(data: Dictionary) -> void:
+	if world.match_controller.tribute_enabled and data.has("tribute"):
+		world.match_controller.tributes_paid = data.tribute.paid
+		world.match_controller.tribute_amount = data.tribute.amount
 	travelling_characters.assign(data.get("characters", []))
 	island = int(data.get("island", 1))
 	seed_value = int(data.get("seed", 1))
@@ -147,9 +155,10 @@ func _configure_difficulty() -> void:
 	var completed_islands := maxi(0, island - 1)
 	if world.progression != null:
 		world.progression.set_island(island)
-	if _rules.match_time_override > 0.0:
-		world.match_controller.match_duration = _rules.match_time_override
-	world.match_controller.configure_duration_reduction(completed_islands * _rules.match_time_reduction, _rules.minimum_match_time)
+	if not world.match_controller.tribute_enabled:
+		if _rules.match_time_override > 0.0:
+			world.match_controller.match_duration = _rules.match_time_override
+		world.match_controller.configure_duration_reduction(completed_islands * _rules.match_time_reduction, _rules.minimum_match_time)
 	if world.combat != null:
 		world.combat.configure_wave_interval_reduction(completed_islands * _rules.wave_interval_reduction, _rules.minimum_wave_interval)
 

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 56 56">
+  <g fill="white">
+    <circle cx="31.13" cy="4.21" r="2.25"/>
+    <circle cx="37.18" cy="5.83" r="2.25"/>
+    <circle cx="42.61" cy="8.96" r="2.25"/>
+    <circle cx="47.04" cy="13.39" r="2.25"/>
+    <circle cx="50.17" cy="18.82" r="2.25"/>
+    <circle cx="51.79" cy="24.87" r="2.25"/>
+    <circle cx="51.79" cy="31.13" r="2.25"/>
+    <circle cx="50.17" cy="37.18" r="2.25"/>
+    <circle cx="47.04" cy="42.61" r="2.25"/>
+    <circle cx="42.61" cy="47.04" r="2.25"/>
+    <circle cx="37.18" cy="50.17" r="2.25"/>
+    <circle cx="31.13" cy="51.79" r="2.25"/>
+    <circle cx="24.87" cy="51.79" r="2.25"/>
+    <circle cx="18.82" cy="50.17" r="2.25"/>
+    <circle cx="13.39" cy="47.04" r="2.25"/>
+    <circle cx="8.96" cy="42.61" r="2.25"/>
+    <circle cx="5.83" cy="37.18" r="2.25"/>
+    <circle cx="4.21" cy="31.13" r="2.25"/>
+    <circle cx="4.21" cy="24.87" r="2.25"/>
+    <circle cx="5.83" cy="18.82" r="2.25"/>
+    <circle cx="8.96" cy="13.39" r="2.25"/>
+    <circle cx="13.39" cy="8.96" r="2.25"/>
+    <circle cx="18.82" cy="5.83" r="2.25"/>
+    <circle cx="24.87" cy="4.21" r="2.25"/>
+  </g>
+</svg>

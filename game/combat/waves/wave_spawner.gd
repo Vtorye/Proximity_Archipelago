@@ -5,9 +5,21 @@ signal wave_started
 
 var director: CombatDirector
 var number := 0
+## Zero identifies timed campaign waves and legacy saves on their current map.
+var next_wave_day := 0
 var remaining := 0.0
 ## Current campaign interval, initialized from WaveRules and changed by voyage progression.
 var interval_seconds: float
+
+func uses_calendar() -> bool:
+	return next_wave_day > 0
+
+func on_night_started(day: int) -> void:
+	if not uses_calendar() or day < next_wave_day or not director.automatic_waves or not director.running():
+		return
+	# An inaccessible coast or a full population skips this night without backlogging spiders.
+	next_wave_day = day + director.rules.wave_interval_days
+	_release_wave(spawn_cells())
 
 func tick(delta: float) -> void:
 	remaining -= delta
@@ -16,11 +28,20 @@ func tick(delta: float) -> void:
 	if cells.is_empty():
 		remaining = director.rules.spawn_retry_seconds
 		return
-	number += 1
-	var count: int = mini(director.rules.maximum_spiders - director.spiders.size(), director.rules.initial_spiders + (number - 1) * director.rules.spiders_per_wave)
-	for index in range(count): director.spawn_spider(cells.pick_random())
 	remaining = interval_seconds
-	wave_started.emit()
+	_release_wave(cells)
+
+func _release_wave(cells: Array[Vector2i]) -> void:
+	number += 1
+	var count := mini(director.rules.maximum_spiders - director.spiders.size(),
+		director.rules.initial_spiders + (number - 1) * director.rules.spiders_per_wave)
+	if not cells.is_empty() and count > 0:
+		for index in range(count):
+			director.spawn_spider(cells.pick_random())
+		wave_started.emit()
+	elif not uses_calendar():
+		# Scripted campaign objectives count even a wave at the population cap.
+		wave_started.emit()
 	director.changed.emit()
 
 func spawn_cells() -> Array[Vector2i]:
