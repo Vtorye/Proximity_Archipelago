@@ -38,12 +38,12 @@ func _physics_process(delta: float) -> void:
 	var navigation: RouteService = director.world.route_service
 	var cell: Vector2i = navigation.world_to_cell(global_position)
 	_retarget -= delta
-	if _retarget <= 0 or not director.is_spider_target(_target):
-		var next_target := director.prey(cell)
+	if _retarget <= 0 or not director.is_spider_target(_target, global_position):
+		var next_target := director.prey(cell, global_position)
 		if next_target != _target: _last_target_cell = TileGrid.NO_CELL
 		_target = next_target
 		_retarget = director.rules.spider_retarget_seconds
-	if not director.is_spider_target(_target): return
+	if _target == null: return
 	if director.can_melee(global_position, _target):
 		_strike(_target)
 	else:

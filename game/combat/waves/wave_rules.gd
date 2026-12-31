@@ -21,10 +21,11 @@ extends Resource
 @export_range(0.1, 10.0, 0.05) var warrior_rethink_seconds := 0.5
 @export_range(0.1, 10.0, 0.05) var flee_rethink_seconds := 0.4
 @export_range(0.1, 10.0, 0.05) var spider_retarget_seconds := 1.0
+## Sight range shared by fleeing civilians and hunting spiders. Walls and closed gates block sight.
+@export_range(1.0, 20.0) var detection_cells := 3.0
 @export_group("")
 @export_range(0.1, 10.0) var attack_seconds := 1.0
 @export_range(1.0, 128.0) var spider_speed := 18.0
-@export_range(1.0, 20.0) var detection_cells := 1.0
 @export_range(1, 1000) var wall_health := 20
 @export_range(1, 1000) var tower_health := 12
 @export_range(1, 1000) var nest_health := 30

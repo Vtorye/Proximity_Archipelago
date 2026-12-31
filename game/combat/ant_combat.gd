@@ -66,8 +66,13 @@ func physics(delta: float) -> bool:
 	return false
 
 func _civilian() -> bool:
-	var threat: SpiderAgent = director.nearest_spider(ant.global_position, director.rules.detection_cells)
+	var threat := director.nearest_spider(ant.global_position, director.rules.detection_cells, true)
 	if threat == null: return false
+	# Defend in reach without interrupting flight or chasing the attacker.
+	if _attack <= 0 and director.can_melee(ant.global_position, threat):
+		director.damage(threat, ant.attack_damage)
+		_attack = director.rules.attack_seconds
+		if not director.alive(threat): return false
 	if ant.status == AntAgent.Status.WALKING and ant._destination == &"flee" and _rethink > 0: return false
 	_rethink = director.rules.flee_rethink_seconds
 	var navigation: RouteService = ant.route_service
@@ -84,10 +89,6 @@ func _civilian() -> bool:
 	if escape != cell:
 		ant._walk(navigation.make_route([cell, escape]), &"flee")
 	else:
-		# A cornered civilian may defend itself, but never approaches a spider to attack.
-		if _attack <= 0 and director.can_melee(ant.global_position, threat):
-			director.damage(threat, ant.attack_damage)
-			_attack = director.rules.attack_seconds
 		ant._set_status(AntAgent.Status.WANDERING)
 		ant._timer = director.rules.cornered_flee_wait_seconds
 	return false

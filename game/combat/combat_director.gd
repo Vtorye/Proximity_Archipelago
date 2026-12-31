@@ -157,18 +157,26 @@ func approach(target: Node2D, from: Vector2i, home_cell := TileGrid.NO_CELL, rad
 	if not AntProfile.in_assignment_radius(home_cell, cell, radius): return Route.invalid()
 	return navigation.request_route(from, cell)
 
-func is_spider_target(building: Variant) -> bool:
-	if not alive(building):
+func is_spider_target(target: Variant, from := Vector2.INF) -> bool:
+	if not alive(target):
 		return false
-	if building is QueenActor:
+	if target is AntAgent:
+		if target.role == AntAgent.Role.SHIP: return false
+		if from == Vector2.INF: return true
+		var navigation := world.route_service
+		if from.distance_to(target.global_position) > rules.detection_cells * navigation.cell_size(): return false
+		var origin := navigation.world_to_cell(from)
+		var destination := navigation.world_to_cell(target.global_position)
+		return navigation.snapshot().connected(origin, destination) and _clear_sight(origin, destination)
+	if target is QueenActor:
 		return true
-	if not building is Building:
+	if not target is Building:
 		return false
-	if building is Workplace:
-		return building.improvement != null or (building.colony_owned and (not building.finite_supply or building.remaining_supply > 0))
-	return building.colony_owned
+	if target is Workplace:
+		return target.improvement != null or (target.colony_owned and (not target.finite_supply or target.remaining_supply > 0))
+	return target.colony_owned
 
-func prey(cell: Vector2i) -> Node2D:
+func prey(cell: Vector2i, point := Vector2.INF) -> Node2D:
 	if alive(priority_target):
 		if approach(priority_target, cell).is_valid():
 			return priority_target
@@ -177,13 +185,20 @@ func prey(cell: Vector2i) -> Node2D:
 		terrain.setup(world.map, [])
 		var pathfinder := preload("res://game/navigation/astar_path_finder.gd").new()
 		pathfinder.build(terrain)
-		for point in pathfinder.find_path(cell, world.route_service.world_to_cell(priority_target.global_position)):
-			var obstruction := world.registry.at(point)
+		for step in pathfinder.find_path(cell, world.route_service.world_to_cell(priority_target.global_position)):
+			var obstruction := world.registry.at(step)
 			if obstruction != null and is_spider_target(obstruction):
 				return obstruction
 		return null
-	var target: Building
+	if point == Vector2.INF: point = world.route_service.cell_to_world(cell)
+	var target: Node2D
 	var best := INF
+	for ant in world.population.residents():
+		var distance := point.distance_squared_to(ant.global_position)
+		if distance < best and is_spider_target(ant, point):
+			best = distance
+			target = ant
+	if target != null: return target
 	for building in world.registry.all():
 		if not is_spider_target(building):
 			continue
@@ -202,12 +217,30 @@ func assault_opponent(point: Vector2) -> AntAgent:
 			return ant
 	return null
 
-func nearest_spider(point: Vector2, cells: float) -> SpiderAgent:
+func _blocks_sight(cell: Vector2i) -> bool:
+	var defense := world.registry.at(cell) as DefenseBuilding
+	return defense != null and defense.kind == DefenseBuilding.Kind.WALL and defense.blocks_movement()
+
+func _clear_sight(origin: Vector2i, destination: Vector2i) -> bool:
+	# Walls occupy registry cells, not physics colliders. Check both sides of
+	# Bresenham ties so the same wall hides each actor from the other.
+	var previous := origin
+	for cell in Geometry2D.bresenham_line(origin, destination):
+		if cell != origin and cell != destination:
+			if _blocks_sight(cell) or _blocks_sight(origin + destination - cell): return false
+		if cell.x != previous.x and cell.y != previous.y:
+			if _blocks_sight(Vector2i(previous.x, cell.y)) and _blocks_sight(Vector2i(cell.x, previous.y)): return false
+		previous = cell
+	return true
+
+func nearest_spider(point: Vector2, cells: float, require_sight := false) -> SpiderAgent:
 	var best: SpiderAgent
 	var distance: float = cells * world.route_service.cell_size()
 	for spider in spiders:
 		var value: float = point.distance_to(spider.global_position)
 		if spider.health > 0 and value <= distance:
+			if require_sight and not _clear_sight(world.route_service.world_to_cell(point), world.route_service.world_to_cell(spider.global_position)):
+				continue
 			distance = value
 			best = spider
 	return best

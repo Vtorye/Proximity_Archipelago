@@ -34,6 +34,7 @@ func run(test: Node) -> void:
 	queen.free()
 	_deferred_hiring(test)
 	await _roles_and_fleeing(test)
+	_panic_and_cover(test)
 	await _towers_and_meals(test)
 	await _tower_before_chase(test)
 	await _warrior_radius(test)
@@ -151,15 +152,70 @@ func _roles_and_fleeing(test: Node) -> void:
 	worker._set_status(AntAgent.Status.WORKING)
 	var spider: SpiderAgent = world.combat.spawn_spider(Vector2i(6, 2))
 	worker._physics_process(0.05)
-	test.expect(worker._destination == &"flee" and worker.status == AntAgent.Status.WALKING and workplace.worker_count() == 0 and spider.health == 6, "a civilian abandons work and runs away without approaching or attacking the spider")
+	test.expect(worker._destination == &"flee" and worker.status == AntAgent.Status.WALKING and workplace.worker_count() == 0, "a civilian abandons work and runs away")
+	worker._physics_process(0.05)
+	test.expect(spider.health == spider.maximum_health() - worker.attack_damage and worker.global_position.distance_to(spider.global_position) > world.route_service.cell_size(), "a fleeing worker lands one defensive hit and keeps moving during cooldown")
 	spider._physics_process(0.05)
-	test.expect(worker.health == 1 and spider._target is Building, "a spider ignores a nearby worker and targets a colony building")
-	for hit in range(6): world.combat.damage(spider, 1)
+	test.expect(worker.status == AntAgent.Status.DEAD, "a spider can kill a nearby worker")
+	for hit in range(spider.health): world.combat.damage(spider, 1)
 	test.expect(spider.health == 0 and world.combat.spiders.is_empty(), "six one-damage attacks kill a six-HP spider exactly once")
 	await _advance(test, world, 2)
 	test.expect(warrior.work.workplace == null, "idle warrior execution never falls through to gathering")
 	world.free()
 	await test.get_tree().process_frame
+
+func _panic_and_cover(test: Node) -> void:
+	var world := _world(test)
+	var navigation := world.route_service
+	var combat := world.combat
+	var worker := world.population.residents()[0]
+	worker.global_position = navigation.cell_to_world(Vector2i(7, 3))
+	var spider := combat.spawn_spider(Vector2i(11, 3))
+	worker._physics_process(0.0)
+	spider._physics_process(0.0)
+	test.expect(worker._destination != &"flee" and spider._target == world.logistics.main_nest, "four cells is outside detection range")
+	combat.damage(spider, spider.health)
+	spider = combat.spawn_spider(Vector2i(10, 3))
+	spider._physics_process(0.0)
+	test.expect(spider._target == worker, "a spider pursues an exposed worker at three cells")
+	var wall: SceneBuildOption = load("res://game/combat/defenses/wall.tres")
+	test.expect(world.build_controller.try_build(wall, Vector2i(8, 3)), "place a wall across the sight line")
+	worker._physics_process(0.0)
+	spider._physics_process(0.0)
+	test.expect(worker._destination != &"flee" and spider._target is Building, "a new wall breaks pursuit and prevents panic even with a route around it")
+	spider.global_position = navigation.cell_to_world(Vector2i(9, 4))
+	worker._physics_process(0.0)
+	test.expect(worker._destination != &"flee" and not combat.is_spider_target(worker, spider.global_position), "a wall across an oblique sight line blocks vision in both directions")
+	spider.global_position = navigation.cell_to_world(Vector2i(9, 3))
+	var visible := combat.spawn_spider(Vector2i(7, 6))
+	worker._physics_process(0.05)
+	test.expect(worker._destination == &"flee" and worker.global_position.y < navigation.cell_to_world(Vector2i(7, 3)).y, "a nearer hidden spider cannot mask a visible threat exactly three cells away")
+	test.expect(visible.health == visible.maximum_health(), "civilians cannot strike at detection range")
+	world.free()
+
+	world = _world(test)
+	navigation = world.route_service
+	var gate_option: SceneBuildOption = load("res://game/combat/defenses/gate.tres")
+	var gate_cell := Vector2i(8, 3)
+	world.build_controller.try_build(gate_option, gate_cell)
+	var gate := world.registry.at(gate_cell) as Gate
+	test.expect(gate != null, "place a gate across the sight line")
+	if gate != null:
+		var carrier := world.population.restore_resident(world.logistics.main_nest, AntAgent.Role.CARRIER)
+		carrier.global_position = navigation.cell_to_world(Vector2i(7, 3))
+		spider = world.combat.spawn_spider(Vector2i(9, 3))
+		carrier._physics_process(0.0)
+		test.expect(carrier._destination != &"flee", "a closed gate shields a carrier")
+		world.build_controller.toggle_gate(gate)
+		carrier._physics_process(0.0)
+		spider._physics_process(0.0)
+		test.expect(carrier._destination == &"flee" and spider._target == carrier, "opening a gate exposes the carrier to pursuit and triggers flight")
+		spider.global_position = navigation.cell_to_world(gate_cell)
+		carrier._physics_process(0.0)
+		test.expect(spider.health == spider.maximum_health() - carrier.attack_damage, "a carrier can defend itself during an escape step")
+		spider._physics_process(0.0)
+		test.expect(carrier.status == AntAgent.Status.DEAD, "a spider can catch a fleeing carrier")
+	world.free()
 
 func _towers_and_meals(test: Node) -> void:
 	var world: World = _world(test)
@@ -295,8 +351,6 @@ func _traps_and_destruction(test: Node) -> void:
 	world.inventory.add(food, BuildController.price_amount(world.build_controller.price(berry, owned_cell), food))
 	test.expect(world.build_controller.try_build(berry, owned_cell), "the player can establish a berry bush")
 	var spider := combat.spawn_spider(Vector2i(9, 3))
-	var worker_nearby := world.population.agents()[0]
-	worker_nearby.global_position = spider.global_position
 	for frame in range(30 * 10):
 		spider._physics_process(1.0 / 30.0)
 		if world.registry.at(owned_cell) == null:
@@ -305,7 +359,7 @@ func _traps_and_destruction(test: Node) -> void:
 	await test.get_tree().process_frame
 	spider._physics_process(1.0 / 30.0)
 	test.expect(combat.is_spider_target(spider._target), "a spider finds a new target after the destroyed building is freed")
-	test.expect(worker_nearby.health == 1 and world.registry.at(berries.cell) == berries, "workers and neutral resources remain safe from direct attacks")
+	test.expect(world.registry.at(berries.cell) == berries, "neutral resources remain safe from direct attacks")
 	test.expect(not combat.traps.has(Vector2i(9, 3)) and is_equal_approx(world.route_service.entry_cost(Vector2i(9, 3)), 0.35), "attacking spiders leave roads and traps alone")
 	world.free()
 	await test.get_tree().process_frame
