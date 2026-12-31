@@ -71,7 +71,7 @@ func _ready() -> void:
 		seed_generator.randomize()
 		var template := LevelLayout.DEFAULT_WORLD.instantiate() as World
 		template.endless = layout.get("endless", false)
-		template.scattered_islands = template.endless and layout.get("scattered_islands", false)
+		template.scattered_islands = template.endless and layout.get("scattered_islands", true)
 		var generated := IslandGenerator.generate_data(template, seed_generator.randi())
 		if generated != null:
 			world = LevelLayout.instantiate_world(generated, null, template.endless)

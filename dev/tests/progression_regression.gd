@@ -259,6 +259,7 @@ func _check_match_ui(endless: bool) -> void:
 	var screen := preload("res://game/match/match.tscn").instantiate()
 	screen.payload = {"endless": endless}
 	add_child(screen)
+	_expect(screen.world.scattered_islands == endless, "Fresh procedural Endless matches default to scattered islands")
 	screen.world.match_controller.start(screen.world.inventory)
 	screen._select_section(&"build")
 	_expect(not screen._construction.controls.has(&"quarry"), "The first construction palette hides locked upgrades")

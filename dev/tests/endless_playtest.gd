@@ -106,6 +106,9 @@ func _start_mode(waves: bool, timer: bool, map_seed: int) -> Screen:
 	mode.select(1)
 	mode.item_selected.emit(1)
 	menu.get_node("%WavesOption").button_pressed = waves
+	var islands: OptionButton = menu.get_node("%IslandLayout")
+	_expect(islands.get_selected_id() == menu.IslandLayout.SCATTERED, "Endless defaults to scattered islands even with a configured map")
+	islands.select(islands.get_item_index(menu.IslandLayout.CUSTOM))
 	menu.get_node("%TimerOption").button_pressed = timer
 	menu.get_node("%Start").pressed.emit()
 	if not await _until(func(): return Router.current_screen_key() == &"match" and not Router.is_navigating(), 10.0):

@@ -108,6 +108,7 @@ func _show_saves() -> void:
 
 func _show_new_game() -> void:
 	%Saves.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	%IslandLayout.select(%IslandLayout.get_item_index(IslandLayout.SCATTERED))
 	%NewGameOverlay.show()
 	%Mode.grab_focus()
 
@@ -130,14 +131,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _update_starting_map(waves: bool) -> void:
 	var choice: OptionButton = %IslandLayout
 	var custom := choice.get_item_index(IslandLayout.CUSTOM)
-	if custom >= 0:
-		choice.remove_item(custom)
 	var file := LevelStore.starting_level(waves)
 	if not file.is_empty() and not LevelStore.load_level(file).is_empty():
-		choice.add_item("ui.play.custom_map", IslandLayout.CUSTOM)
-		choice.select(choice.get_item_index(IslandLayout.CUSTOM))
-	elif choice.selected < 0:
-		choice.select(choice.get_item_index(IslandLayout.SCATTERED))
+		if custom < 0:
+			choice.add_item("ui.play.custom_map", IslandLayout.CUSTOM)
+	elif custom >= 0:
+		if choice.selected == custom:
+			choice.select(choice.get_item_index(IslandLayout.SCATTERED))
+		choice.remove_item(custom)
 
 func _start_game() -> void:
 	var layout: Dictionary

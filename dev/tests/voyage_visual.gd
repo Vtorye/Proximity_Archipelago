@@ -35,6 +35,10 @@ func _run() -> void:
 	var mode: OptionButton = Router._current.get_node("%Mode")
 	mode.select(1)
 	mode.item_selected.emit(1)
+	var islands: OptionButton = Router._current.get_node("%IslandLayout")
+	var layouts = Router._current.IslandLayout
+	expect(islands.get_selected_id() == layouts.SCATTERED, "a configured map does not replace the default scattered islands")
+	islands.select(islands.get_item_index(layouts.CUSTOM))
 	await click(Router._current.get_node("%Start"))
 	await frames(30)
 	expect(Router._current.world.map_size == Vector2i(136, 84) and Router._current.world.combat == null, "Play opens the selected standard map")
