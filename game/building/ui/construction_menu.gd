@@ -636,10 +636,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				map_inspection_requested.emit(cell)
 			_refresh()
 			get_viewport().set_input_as_handled()
-		elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		elif context.camera.handle_wheel_zoom(event):
 			_end_stroke()
-			context.camera.set_level(context.camera.level + (1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1))
-			get_viewport().set_input_as_handled()
 
 func _point_allowed(point: Vector2) -> bool:
 	if not get_viewport_rect().has_point(point):

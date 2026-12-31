@@ -7,6 +7,6 @@ func configure(type: ResourceType) -> void:
 	_resource_type = type
 	tooltip_text = type.display_name
 
-func set_amount(display_amount: String) -> void:
+func set_amount(display_amount: String, shortage := 0) -> void:
 	clear()
-	BuildCostText.append_resource(self, _resource_type, display_amount)
+	BuildCostText.append_resource(self, _resource_type, display_amount, shortage)

@@ -5,6 +5,7 @@ const TIMING := preload("res://game/navigation/navigation_timing.gd")
 ## Owns warehouse membership and routes. WorldInventory owns the stock ledger.
 
 var main_nest: House
+var recruitment: RecruitmentCatalog
 var construction: ConstructionService
 var inventory: WorldInventory
 var navigation: RouteService
@@ -25,11 +26,12 @@ func configure(stock: WorldInventory, routes: RouteService, registry: BuildingRe
 	registry.added.connect(_add_building)
 	registry.removed.connect(_remove_building)
 
-func nearest_port(cell: Vector2i, food_required := false, space := 0, exclude: Port = null) -> Port:
+func nearest_port(cell: Vector2i, food_required := false, space := 0, exclude: Port = null, require_ship_slot := false) -> Port:
 	var best: Port
 	var lowest := INF
 	for port in _ports:
 		if port == exclude: continue
+		if require_ship_slot and port.occupied_ship_slots() >= port.ship_capacity: continue
 		if food_required and inventory.unclaimed(port, inventory.type_by_id(WorldInventory.FOOD_ID)) <= 0:
 			continue
 		if space > 0 and _order_room(port, "") < space: continue
@@ -123,7 +125,7 @@ func accepts_home(house: StockDepot, count: int) -> bool:
 	return owns(house) and inventory.can_deposit(null if house == main_nest else house, count)
 
 func can_remove(house: StockDepot) -> bool:
-	if house is Port and not house.shipyard.is_stopped(): return false
+	if house is Port and (not house.shipyard.is_stopped() or house.construction_load > 0): return false
 	return house != main_nest and inventory.depot_fill(house) == 0
 
 func closest_depot(cell: Vector2i, count: int, origin := TileGrid.NO_CELL, radius := 0) -> StockDepot:
@@ -226,14 +228,17 @@ func order_need(house: Building, type: ResourceType, accept_surplus := false) ->
 		return house.food_needed(inventory.depot_quantity(house, type), accept_surplus) if type.id == WorldInventory.FOOD_ID else 0
 	var receiver := house as Warehouse
 	var id: String = str(type.id)
-	if int(receiver.requests.get(id, 0)) < 0:
-		return 0
 	var order := receiver.order_of(id)
 	var on_the_way: int = int(receiver.incoming.get(id, 0))
 	var have := _order_stock(receiver, type) + on_the_way
 	var wanted := 0
-	if accept_surplus or have < int(order.min):
+	if int(receiver.requests.get(id, 0)) >= 0 and (accept_surplus or have < int(order.min)):
 		wanted = int(order.max) - have
+	if receiver is StockDepot:
+		var available := inventory.unclaimed(store_of(receiver), type) + on_the_way
+		wanted = maxi(wanted, receiver.unit_demand(type, recruitment) - available)
+	if receiver is Port and type.id == WorldInventory.FOOD_ID and have == 0 and construction != null and construction.needs_return_meal(receiver):
+		wanted = maxi(wanted, 1)
 	wanted = maxi(wanted, int(receiver.requests.get(id, 0)) - on_the_way)
 	return maxi(0, mini(wanted, _order_room(receiver, id)))
 
@@ -241,6 +246,8 @@ func order_need(house: Building, type: ResourceType, accept_surplus := false) ->
 func order_surplus(source: Warehouse, type: ResourceType) -> int:
 	var id := str(type.id)
 	var minimum := int(source.order_of(id).min)
+	if source is StockDepot:
+		minimum = maxi(minimum, source.unit_demand(type, recruitment))
 	if source is CargoShip:
 		if not source.accepting_cargo:
 			return 0
@@ -257,6 +264,8 @@ func transfer_amount(source: Warehouse, target: Building, type: ResourceType) ->
 	var id := str(type.id)
 	var overflow := _order_stock(source, type) > int(source.order_of(id).max)
 	var wanted := order_need(target, type, overflow)
+	if target is Port and source is StockDepot and _ports.size() > 1 and construction != null:
+		wanted = maxi(wanted, mini(_order_room(target, id), _unit_relay_need(source, target, type)))
 	var exported := maxi(0, -int(source.requests.get(id, 0)))
 	if exported > 0 and target is Warehouse and int(target.requests.get(id, 0)) >= 0:
 		wanted = maxi(wanted, mini(exported, _order_room(target, id)))
@@ -264,6 +273,31 @@ func transfer_amount(source: Warehouse, target: Building, type: ResourceType) ->
 	if source is StockDepot:
 		surplus = mini(surplus, inventory.available(type))
 	return maxi(0, mini(surplus, wanted))
+
+## Extend a real order one crossing inland. Unlike construction crates these
+## goods stay in the shared inventory, including after an order is cancelled.
+func _unit_relay_need(source: StockDepot, target: Port, type: ResourceType) -> int:
+	var needed := 0
+	var provision := false
+	var supply_meal := source is House and type.id == WorldInventory.FOOD_ID
+	for home in depots():
+		if home == source or home == target: continue
+		if home.pending_hires.is_empty() and not (home is Port and home.pending_ships > 0): continue
+		var demand := home.unit_demand(type, recruitment)
+		var missing := demand - inventory.unclaimed(store_of(home), type) - int(home.incoming.get(type.id, 0))
+		if missing <= 0 and not supply_meal: continue
+		var route := construction.plan_supply(home.entry_cells(), home.cell, false, [], false)
+		if route.via.get(source) != target: continue
+		if source is House:
+			var receiving: Port = route.via.get(target)
+			if receiving == null: continue
+			if supply_meal: provision = true
+			if receiving != home:
+				missing -= order_surplus(receiving, type) + int(receiving.incoming.get(type.id, 0))
+		needed += maxi(0, missing)
+	# Leave a meal for the return even if the whole first shipment is food.
+	if provision: needed += 1
+	return maxi(0, needed - order_surplus(target, type) - int(target.incoming.get(type.id, 0)))
 
 class StockOrder:
 	var source: Warehouse
@@ -317,8 +351,12 @@ func _nearest_order(from_cell: Vector2i, capacity: int, can_collect: Callable, o
 		for type in surplus_by_type:
 			var sources: Dictionary[Warehouse, int] = surplus_by_type[type]
 			var priority: bool = target is CargoShip and target.required_need(type) > 0
+			# Waiting construction crates are already paid. Free goods can
+			# still provide the carrier, ship or meal needed to move them.
+			var provisions: bool = target is Port and type.id == WorldInventory.FOOD_ID
+			var unit_order: bool = target is StockDepot and target.unit_demand(type, recruitment) > 0
 			for source in sources:
-				if not priority and (best_priority or (source is StockDepot and pending.has(source))):
+				if not priority and (best_priority or (not provisions and not unit_order and source is StockDepot and pending.has(source))):
 					continue
 				var need := mini(transfer_amount(source, target, type), capacity)
 				if need <= 0:

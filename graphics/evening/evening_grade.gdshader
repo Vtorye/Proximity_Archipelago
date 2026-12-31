@@ -3,7 +3,8 @@ render_mode unshaded, blend_disabled;
 
 uniform sampler2D world_canvas : hint_screen_texture, repeat_disable, filter_nearest;
 uniform sampler2D light_mask : repeat_disable, filter_nearest;
-uniform vec4 light_color : source_color;
+uniform vec4 building_color : source_color;
+uniform vec4 tower_color : source_color;
 uniform float object_strength;
 /** How strongly the evening grade blends over the original world. */
 uniform float strength : hint_range(0.0, 1.0, 0.01) = 0.9;
@@ -38,8 +39,10 @@ void fragment() {
 	float white_highlight = smoothstep(0.8, 1.0, lowest_channel);
 	float white_corner = smoothstep(0.0, 1.0, radius_squared) * white_highlight;
 	vec3 night = mix(world.rgb, evening, strength * COLOR.a * (1.0 - white_corner));
-	float coverage = texture(light_mask, SCREEN_UV).a;
+	vec4 light = texture(light_mask, SCREEN_UV);
+	float building = light.a > 0.0 ? light.r / light.a : 0.0;
+	vec3 light_color = mix(tower_color.rgb, building_color.rgb, building);
 	// A multiplicative tint keeps dark ink dark, even at full strength.
-	vec3 warm = world.rgb * sqrt(light_color.rgb);
-	COLOR = vec4(mix(night, warm, coverage * object_strength * COLOR.a), world.a);
+	vec3 lit = world.rgb * sqrt(light_color);
+	COLOR = vec4(mix(night, lit, light.a * object_strength * COLOR.a), world.a);
 }

@@ -3,6 +3,7 @@ extends "res://dev/tests/ui_runner.gd"
 const ISLAND: AuthoredLevel = preload("res://game/worlds/maps/tidal_shards.tres")
 const CANTEEN: SceneBuildOption = preload("res://game/colony/food/canteen.tres")
 const BARRACKS: SceneBuildOption = preload("res://game/colony/nests/barracks.tres")
+const TOWER: SceneBuildOption = preload("res://game/combat/defenses/tower.tres")
 const NightLanterns := preload("res://graphics/evening/night_lanterns.gd")
 
 var lanterns: NightLanterns
@@ -11,7 +12,9 @@ var world: World
 func _run() -> void:
 	get_viewport().add_child(BOOT.instantiate())
 	await frames(40)
-	Router.goto(&"match", ISLAND.data())
+	var layout := ISLAND.data()
+	layout["wave_mode"] = true
+	Router.goto(&"match", layout)
 	await frames(45)
 	screen = Router._current
 	world = screen.world
@@ -74,6 +77,7 @@ func _run() -> void:
 	await frames(2)
 	var cleared := await capture("removed", 2)
 	expect(cleared.get_pixelv(_pixel(Vector2(64.5, 45.3))) == unlit_color, "removing a building clears its disc")
+	await _check_tower()
 	for y in range(41, 50, 2):
 		for x in range(63, 75, 2):
 			var cell := Vector2i(x, y)
@@ -97,6 +101,36 @@ func _run() -> void:
 func _pixel(tiles: Vector2) -> Vector2i:
 	var transform := get_viewport().get_stretch_transform() * get_viewport().canvas_transform
 	return Vector2i(transform * (tiles * world.route_service.cell_size()))
+
+func _check_tower() -> void:
+	screen.camera.set_level(1)
+	var tower := _place(TOWER, Vector2i(64, 45))
+	await frames(3)
+	var frame := await capture("tower", 2)
+	var coverage: Texture2D = lanterns.ant_light.get_shader_parameter(&"light_mask")
+	var mask := coverage.get_image()
+	var center := tower.global_position / world.route_service.cell_size()
+	var edge := center + Vector2.LEFT * world.combat.rules.tower_range_cells
+	expect(mask.get_pixelv(_pixel(edge + Vector2.RIGHT * 0.25)).a == 1.0, "tower light reaches the firing radius")
+	expect(mask.get_pixelv(_pixel(edge + Vector2.LEFT * 0.25)).a == 0.0, "tower light stops at the firing radius")
+	# Cross the 2×2 nest's left light boundary on bare ground below the road.
+	var outside := _pixel(Vector2(67.0, 45.5))
+	var inside := _pixel(Vector2(67.75, 45.5))
+	var tower_light := frame.get_pixelv(outside)
+	var building_light := frame.get_pixelv(inside)
+	expect(tower_light.b > tower_light.r, "tower light is blue")
+	expect(building_light.r > building_light.b, "ordinary light covers the tower light")
+	expect(tower_light.get_luminance() < building_light.get_luminance(), "tower light is dimmer than ordinary light")
+	var darkest := tower_light.get_luminance()
+	for x in range(outside.x, inside.x):
+		darkest = minf(darkest, frame.get_pixel(x, inside.y).get_luminance())
+	expect(darkest < tower_light.get_luminance(), "ordinary light keeps its dark outline over tower light")
+	tower.demolish()
+	tower.free()
+	await frames(3)
+	var removed := await capture("tower-removed", 2)
+	expect(removed.get_pixelv(inside) == building_light, "removing the tower leaves ordinary light unchanged")
+	screen.camera.set_level(2)
 
 func _check_ants() -> void:
 	var ant := world.population.agents()[0]

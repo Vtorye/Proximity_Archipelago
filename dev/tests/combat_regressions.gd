@@ -1,12 +1,12 @@
 extends RefCounted
-## Combat fixtures exercise actual agent execution independently of construction timing.
-func _world(test: Node, width := 14) -> World:
+## Most combat fixtures skip construction time to isolate agent behavior.
+func _world(test: Node, width := 14, physical_construction := false) -> World:
 	var tiles: Array = []
 	for x in range(width):
 		for y in range(7): tiles.append([x, y, 3, 2 if y == 3 else 0, 0, 0])
 	var world: World = LevelLayout.create_world({"version": 1, "tiles": tiles, "objects": [[0, 3, "build/base_nest"], [0, 2, "Food"], [6, 2, "Workplace"], [8, 4, "AppleTree"]]})
 	world.auto_start = false
-	world.build_controller.physical_construction = false
+	world.build_controller.physical_construction = physical_construction
 	world.task_deck = null
 	world.waves.enabled = true
 	world.waves.rules = load("res://game/combat/waves/default_waves.tres").duplicate(true)
@@ -32,6 +32,7 @@ func run(test: Node) -> void:
 	queen.health = 5
 	test.expect(bar.value == 5, "restoring the queen's health refreshes her bar")
 	queen.free()
+	_deferred_hiring(test)
 	await _roles_and_fleeing(test)
 	await _towers_and_meals(test)
 	await _tower_before_chase(test)
@@ -39,6 +40,7 @@ func run(test: Node) -> void:
 	await _traps_and_destruction(test)
 	await _statue_countdown_penalty(test)
 	await _commission_destruction(test)
+	_spider_ignores_construction(test)
 	await _waves_and_walls(test)
 	await _autonomous_battle(test)
 	await _base_promotion(test)
@@ -95,6 +97,32 @@ func _commission_destruction(test: Node) -> void:
 					"partial payment is rejected and immediately ends the match even without a countdown")
 		world.free()
 		await test.get_tree().process_frame
+
+func _deferred_hiring(test: Node) -> void:
+	var world := _world(test)
+	var home := world.logistics.main_nest
+	var population := world.population
+	var stock := world.inventory
+	var food := stock.type_by_id(&"food")
+	var wood := stock.type_by_id(&"wood")
+	var stone := stock.type_by_id(&"stone")
+	var carrier := AntAgent.Role.CARRIER
+	var warrior := AntAgent.Role.WARRIOR
+	var warrior_price := population.recruitment.price(warrior)
+	var food_cost := BuildController.price_amount(warrior_price, food)
+	var stone_cost := BuildController.price_amount(warrior_price, stone)
+	var before := home.residents.size()
+	stock.pay_at(null, [test.entry(food, stock.stock_of(null, food)), test.entry(wood, stock.stock_of(null, wood))])
+	var initial_stone := stock.stock_of(null, stone)
+	test.expect(population.order_recruit(home, warrior) and population.order_recruit(home, carrier), "book a warrior and carrier at an empty base")
+	test.expect(home.waiting_residents() == 2 and home.residents.size() == before and stock.stock_of(null, stone) == initial_stone, "two beds reserved without claiming ingredients")
+	stock.add(food, BuildController.price_amount(population.recruitment.price(carrier), food))
+	test.expect(home.residents.size() == before + 1 and home.residents.back().role == carrier and home.pending_hires.has(warrior) and stock.stock_of(null, food) == 0, "affordable carrier bypasses an earlier warrior")
+	stock.add(food, food_cost)
+	test.expect(home.waiting_residents() == 1 and stock.stock_of(null, food) == food_cost, "food remains shared while wood is missing")
+	stock.add(wood, BuildController.price_amount(warrior_price, wood))
+	test.expect(home.residents.size() == before + 2 and home.pending_hires.is_empty() and stock.stock_of(null, food) == 0 and stock.stock_of(null, stone) == initial_stone - stone_cost, "last ingredient recruits the warrior exactly once")
+	world.free()
 
 func _roles_and_fleeing(test: Node) -> void:
 	var world: World = _world(test)
@@ -281,6 +309,28 @@ func _traps_and_destruction(test: Node) -> void:
 	test.expect(not combat.traps.has(Vector2i(9, 3)) and is_equal_approx(world.route_service.entry_cost(Vector2i(9, 3)), 0.35), "attacking spiders leave roads and traps alone")
 	world.free()
 	await test.get_tree().process_frame
+
+func _spider_ignores_construction(test: Node) -> void:
+	var world := _world(test, 14, true)
+	var combat := world.combat
+	var controller := world.build_controller
+	var cell := Vector2i(3, 3)
+	var option: SceneBuildOption = load("res://game/combat/defenses/wall.tres")
+	controller.try_build(option, cell)
+	var site := world.registry.at(cell) as ConstructionSite
+	test.expect(site != null, "a wall order reserves its cell before construction")
+	if site != null:
+		var spider := combat.spawn_spider(cell + Vector2i.RIGHT)
+		spider._physics_process(0.0)
+		test.expect(spider._target == world.logistics.main_nest, "a spider ignores an adjacent wall site and pursues the nest")
+		combat.damage(site, combat.rules.attack_damage)
+		test.expect(combat.health(site) == 0 and combat.maximum_health(site) == 0 and site.active, "a construction site has no HP and ignores damage")
+		test.expect(controller.finish_construction(site), "the wall can still be completed after attempted damage")
+		var wall := world.registry.at(cell)
+		test.expect(combat.health(wall) == combat.rules.wall_health, "the finished wall starts at full health")
+		spider._physics_process(combat.rules.spider_retarget_seconds)
+		test.expect(spider._target == wall and combat.health(wall) == combat.rules.wall_health - combat.rules.attack_damage, "the spider attacks the completed wall")
+	world.free()
 
 func _waves_and_walls(test: Node) -> void:
 	var world: World = _world(test)

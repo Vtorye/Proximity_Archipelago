@@ -220,6 +220,23 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 			pending_demolitions[index] = true
 	if not data.sites.is_empty() and not probe.build_controller.physical_construction: return false
 	var port_counts: Dictionary[Port, int] = {}
+	var fleet_counts: Dictionary[Port, int] = {}
+	for index in buildings.size():
+		var home := buildings[index] as StockDepot
+		if home == null: continue
+		var hires: Variant = data.buildings[index].get("pending_hires", {})
+		if not hires is Dictionary: return false
+		var beds := 0
+		for role in hires:
+			if not role is int or role not in [AntAgent.Role.WORKER, AntAgent.Role.CARRIER, AntAgent.Role.WARRIOR]: return false
+			if home is Port and role != AntAgent.Role.CARRIER: return false
+			if role == AntAgent.Role.WARRIOR and not data.has("combat"): return false
+			if not hires[role] is int or hires[role] <= 0 or hires[role] > WorldInventory.order_limit(): return false
+			beds += hires[role]
+		if home is Port:
+			if beds > home.resident_limit(): return false
+			port_counts[home as Port] = beds
+			fleet_counts[home as Port] = int(data.buildings[index].get("ship_seconds", 0.0) > 0.0)
 	for ant in data.ants:
 		if not _valid_ant(ant, buildings, data.sites.size(), resource_ids): return false
 		if ant.role == AntAgent.Role.CARRIER and buildings[ant.home] is Port:
@@ -228,8 +245,12 @@ static func _valid_contents(data: Dictionary, probe: World) -> bool:
 			if port_counts[port] > port.resident_limit(): return false
 		if ant.role == AntAgent.Role.SHIP:
 			if probe.sea_routes == null or not (layout.ports_enabled or probe.has_port_blueprint()): return false
+			if ant.get("home_port", -1) >= 0:
+				var port := buildings[ant.home_port] as Port
+				fleet_counts[port] += 1
+				if fleet_counts[port] > port.ship_capacity: return false
 			if ant.has("job"):
-				if ant.job.site >= 0 and definitions[data.sites[ant.job.site].option] != probe.build_controller.catalog.port: return false
+				if not ant.job.has("handoff") and ant.job.site >= 0 and definitions[data.sites[ant.job.site].option] != probe.build_controller.catalog.port: return false
 				if not _reference(ant.job.source, buildings, false, Port): return false
 		if not probe.build_controller.physical_construction and (ant.has("job") or ant.status == AntAgent.Status.CONSTRUCTING or ant._destination in [&"site_pickup", &"site_delivery", &"site_assembly"]): return false
 	if data.has("tasks") and not _valid_tasks(data.tasks, probe.active_task_deck()): return false
@@ -290,6 +311,8 @@ static func _valid_building_state(state: Variant, building: Building, probe: Wor
 	if building is StockDepot:
 		if building is Port:
 			if not _number(state.get("ship_seconds", 0.0)) or not _counts(state.get("order_age", {})): return false
+			var ships: Variant = state.get("pending_ships", 0)
+			if not ships is int or ships < 0 or ships > WorldInventory.order_limit(): return false
 		if state.has("funds_construction") and not state.funds_construction is bool: return false
 		if state.has("storage_capacity") and (not state.storage_capacity is int or state.storage_capacity < 0): return false
 		if state.has("stock") and not _counts(state.stock): return false
@@ -334,7 +357,7 @@ static func _valid_ant(state: Variant, buildings: Array[Building], site_count: i
 	if not state is Dictionary: return false
 	if state.get("role") == AntAgent.Role.SHIP:
 		if state.get("home") != -1: return false
-		for key in ["berth", "meal_port", "pickup", "delivery", "order_target", "export_source"]:
+		for key in ["home_port", "berth", "meal_port", "pickup", "delivery", "order_target", "export_source"]:
 			if not _reference(state.get(key, -1), buildings, false, Port): return false
 		if state.get("meal", false) and state.get("meal_port", -1) == -1: return false
 		if not state.get("reserved_pickup", 0) is int or state.get("reserved_pickup", 0) < 0: return false
@@ -374,6 +397,9 @@ static func _valid_ant(state: Variant, buildings: Array[Building], site_count: i
 		var job: Variant = state.job
 		if not job is Dictionary or not job.get("site") is int or job.site < -1 or job.site >= site_count: return false
 		if not _reference(job.get("source"), buildings, false, StockDepot) or not _amounts(job.get("materials")): return false
+		if job.has("handoff"):
+			if not _reference(job.handoff, buildings, true, Port) or job.handoff == job.source: return false
+			if job.get("assembly", false) or job.materials.is_empty(): return false
 		if not job.get("picked_up") is bool or not job.get("assembly") is bool: return false
 	return true
 
@@ -503,6 +529,7 @@ static func capture(world: World) -> Dictionary:
 			state = building.capture_storage_settings()
 		if building is StockDepot:
 			state["stock"] = world.inventory.capture_depot(building)
+			if not building.pending_hires.is_empty(): state["pending_hires"] = building.pending_hires.duplicate()
 		elif building is Canteen:
 			state["stock"] = world.inventory.capture_depot(building)
 			state["food_order"] = building.capture_delivery_settings()
@@ -656,6 +683,7 @@ static func apply(world: World, data: Variant) -> bool:
 			candidate.colony_owned = true
 			candidate.royal_order = option is TributeBuildOption and order != null
 			candidate.setup(state.cell, option)
+			if candidate is Port: candidate.shore = world.build_controller.construction_entries(option, state.cell)
 		var site: ConstructionSite = world.build_controller.construction.instantiate_site()
 		site.order = order
 		site.candidate = candidate
@@ -671,6 +699,7 @@ static func apply(world: World, data: Variant) -> bool:
 		world.build_controller.construction.register_site(site)
 		sites.append(site)
 	world.route_service.rebuild(world.registry.blocked_cells())
+	var legacy_ships: Array[AntAgent] = []
 	for state in data.ants:
 		var ant: AntAgent
 		if state.role == AntAgent.Role.SHIP:
@@ -679,6 +708,12 @@ static func apply(world: World, data: Variant) -> bool:
 			ant = world.population.restore_resident(buildings[state.home], state.role)
 		if ant != null:
 			ant.restore_state(state, buildings, sites)
+			if ant.role == AntAgent.Role.SHIP and not state.has("home_port"):
+				legacy_ships.append(ant)
+	# Earlier saves only tracked the current berth. Preserve surplus ships without a home.
+	for vessel in legacy_ships:
+		var cell := world.sea_routes.world_to_cell(vessel.global_position)
+		vessel.home_port = world.logistics.nearest_port(cell, false, 0, null, true)
 	if world.build_controller.construction != null:
 		world.build_controller.construction.reconcile_restored_supply()
 	if data.has("voyage"): world.voyage.restore_state(data.voyage)
@@ -698,6 +733,16 @@ static func apply(world: World, data: Variant) -> bool:
 	world.match_controller.start(world.inventory)
 	world.match_controller.time_remaining = data.time
 	world.day_night_cycle.restore_time(data.get("day_cycle_time", 0.0))
+	# All homes, occupied beds, incoming cargo and ship holds must exist before
+	# stock notifications can turn waiting orders into real units.
+	for index in buildings.size():
+		var home := buildings[index] as StockDepot
+		if home == null: continue
+		home.pending_hires.assign(data.buildings[index].get("pending_hires", {}))
+		if home is Port:
+			# Legacy queues were unlimited. Keep paid hulls and trim only unpaid orders.
+			var free_slots: int = home.ship_capacity - home.occupied_ship_slots()
+			home.pending_ships = mini(data.buildings[index].get("pending_ships", 0), free_slots)
 	world.inventory.changed.emit()
 	world.population.changed.emit()
 	if data.get("finished", false):

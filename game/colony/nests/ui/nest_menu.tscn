@@ -235,6 +235,7 @@ theme_override_constants/separation = 8
 size_flags_horizontal = 3
 
 [node name="ShipTitle" type="Label" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab/Shipyard/ShipRow/Labels"]
+unique_name_in_owner = true
 text = "ui.port.ship"
 
 [node name="ShipPrice" type="RichTextLabel" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab/Shipyard/ShipRow/Labels"]
@@ -249,6 +250,13 @@ scroll_active = false
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 text = "ui.port.order"
+
+[node name="CancelShip" type="Button" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab/Shipyard/ShipRow"]
+unique_name_in_owner = true
+visible = false
+mouse_default_cursor_shape = 2
+text = "ui.unit.cancel"
+tooltip_text = "ui.unit.cancel_hint"
 
 [node name="ShipHint" type="Label" parent="Center/Dialog/WindowContents/Margin/Content/ResidentsTab/Shipyard"]
 unique_name_in_owner = true

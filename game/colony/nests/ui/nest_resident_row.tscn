@@ -2,11 +2,12 @@
 
 [ext_resource type="Script" path="res://game/colony/nests/ui/nest_resident_row.gd" id="row"]
 
-[node name="ResidentRow" type="HBoxContainer" node_paths=PackedStringArray("count_label", "price_label", "buy_button", "kill_button")]
+[node name="ResidentRow" type="HBoxContainer" node_paths=PackedStringArray("count_label", "price_label", "buy_button", "cancel_button", "kill_button")]
 script = ExtResource("row")
 count_label = NodePath("Labels/Count")
 price_label = NodePath("Labels/Price")
 buy_button = NodePath("Buy")
+cancel_button = NodePath("Cancel")
 kill_button = NodePath("Kill")
 theme_override_constants/separation = 8
 
@@ -31,6 +32,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 24)
 mouse_default_cursor_shape = 2
 text = "ui.nest.buy"
+
+[node name="Cancel" type="Button" parent="."]
+visible = false
+mouse_default_cursor_shape = 2
+text = "ui.unit.cancel"
+tooltip_text = "ui.unit.cancel_hint"
 
 [node name="Kill" type="Button" parent="."]
 unique_name_in_owner = true

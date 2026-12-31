@@ -100,6 +100,7 @@ func placement_check(option: BuildOption, cell: Vector2i, removed: Array[Buildin
 		return PlacementCheck.result(PlacementCheck.Code.INVALID_OPTION)
 	if construction != null and construction.at(cell, option is TileBuildOption) != null and not removed.has(construction.at(cell, option is TileBuildOption)):
 		return PlacementCheck.result(PlacementCheck.Code.OCCUPIED)
+	# Soil permissions follow the selected cell. The whole footprint must still fit.
 	if terrain != null and terrain.restricts(option, cell):
 		return PlacementCheck.result(PlacementCheck.Code.SOIL_RESTRICTED)
 	if option is WorkplaceUpgradeOption:
@@ -129,8 +130,6 @@ func placement_check(option: BuildOption, cell: Vector2i, removed: Array[Buildin
 	for target in _footprint(option, cell):
 		if map.get_cell_source_id(target) == -1:
 			return PlacementCheck.result(PlacementCheck.Code.OUTSIDE_MAP)
-		if terrain != null and terrain.restricts(option, target):
-			return PlacementCheck.result(PlacementCheck.Code.SOIL_RESTRICTED)
 		var tile_data: TileData = map.get_cell_tile_data(target)
 		if water_site:
 			var surface: TerrainType = map.surface_at(target) if map is TerrainMap else null
@@ -187,7 +186,7 @@ func _funding(quotes: Dictionary, removed: Array[Building]) -> Dictionary:
 		for command: BuildCommand in quotes:
 			if command != null and command.is_courier_demolition():
 				return {"code": PlacementCheck.Code.NO_BUILD_COVERAGE}
-	if not inventory.can_afford_all(costs, construction == null, true):
+	if construction == null and not inventory.can_afford_all(costs, true, true):
 		return {"code": PlacementCheck.Code.RESOURCES}
 	var allocations := {}
 	if construction != null:
@@ -202,20 +201,23 @@ func _funding(quotes: Dictionary, removed: Array[Building]) -> Dictionary:
 		for item in immediate:
 			treasury[item.type.id] = int(treasury.get(item.type.id, 0)) + item.amount
 		var suppliers := {}
+		var deferred: Array[BuildCommand] = []
+		var upfront := immediate.duplicate()
 		for command: BuildCommand in quotes:
 			if not _uses_couriers(command, quotes[command]):
 				continue
 			var entries := command.removed_building.entry_cells() if command.is_courier_demolition() else construction_entries(command.option, command.cell)
-			var homes := construction.serving_homes(entries, removed)
-			var sources := construction.supply_sources(homes, removed)
-			if command.option != null and catalog != null and command.option == catalog.port:
-				var fleet := construction.add_marine_sources(sources, command.cell, removed)
-				if fleet != PlacementCheck.Code.OK and homes.is_empty():
-					return {"code": fleet}
-			elif homes.is_empty():
-				return {"code": PlacementCheck.Code.NO_BUILD_COVERAGE}
-			suppliers[command] = sources
-		var batch: Variant = inventory.allocate_build_batch(quotes, suppliers, logistics.main_nest, treasury)
+			var building_port := command.option != null and catalog != null and command.option == catalog.port
+			var supply := construction.plan_supply(entries, command.cell, building_port, removed)
+			if supply.code != PlacementCheck.Code.OK: return {"code": supply.code}
+			suppliers[command] = supply.sources
+			if supply.coastal and not command.is_courier_demolition():
+				deferred.append(command)
+			else:
+				upfront.append_array(quotes[command])
+		if not inventory.can_afford_all(upfront, false, true):
+			return {"code": PlacementCheck.Code.RESOURCES}
+		var batch: Variant = inventory.allocate_build_batch(quotes, suppliers, logistics.main_nest, treasury, deferred)
 		if batch == null:
 			return {"code": PlacementCheck.Code.NO_BUILD_SUPPLY}
 		allocations = batch

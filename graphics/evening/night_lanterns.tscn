@@ -7,7 +7,7 @@
 [sub_resource type="ShaderMaterial" id="Ground"]
 resource_local_to_scene = true
 shader = ExtResource("ground")
-shader_parameter/fill = Color(0, 0, 0, 1)
+shader_parameter/fill_opacity = 1.0
 shader_parameter/ink = Color(0, 0, 0, 1)
 shader_parameter/stroke_px = 0.0
 

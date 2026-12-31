@@ -759,6 +759,13 @@ func test_recruitment(test: Node) -> void:
 	test.expect(world.build_controller.try_build(nest, Vector2i(30, 29)), "recruitment fixture creates a small nest")
 	var local := world.registry.at(Vector2i(30, 29)) as House
 	test.expect(local.resident_limit() == 5 and not population.recruit(local, AntAgent.Role.WORKER), "small nests preserve their five-resident capacity")
+	test.expect(population.kill_resident(local, AntAgent.Role.WORKER) and population.order_recruit(local, AntAgent.Role.WORKER), "book the last bed at a barracks with no food")
+	test.expect(not population.order_recruit(local, AntAgent.Role.CARRIER) and world.logistics.order_need(local, food) == 6, "waiting hire fills capacity and requests the local price")
+	population.cancel_recruit(local, AntAgent.Role.WORKER)
+	test.expect(local.has_space() and world.logistics.order_need(local, food) == 0, "cancel frees the bed and removes automatic demand")
+	population.order_recruit(local, AntAgent.Role.WORKER)
+	stock.deposit(local, [test.entry(food, 6)])
+	test.expect(local.residents.size() == 5 and local.pending_hires.is_empty() and stock.depot_quantity(local, food) == 0, "ordinary barracks settles locally")
 	var wood: ResourceType = stock.type_by_id(&"wood")
 	stock.deposit(local, [test.entry(wood, 6)])
 	var carrier: AntAgent

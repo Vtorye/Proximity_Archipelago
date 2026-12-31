@@ -24,24 +24,20 @@ func _run() -> void:
 		expect(menu != null and menu.port == port, "open port controls")
 		if menu != null:
 			var order := menu.controls[&"ship_order"]
-			expect(order.is_visible_in_tree() and order.disabled and menu.controls[&"buy_carrier"].is_visible_in_tree(), "empty port shows both actions on opening")
+			expect(order.is_visible_in_tree() and not order.disabled and menu.controls[&"buy_carrier"].is_visible_in_tree(), "empty port takes orders for both roles")
 			await _snapshot("00-hiring")
-			await click(menu.controls[&"orders"])
-			menu.order_row(&"wood").owed_input.value = 30
-			menu.order_row(&"stone").owed_input.value = 6
-			menu.order_row(&"food").owed_input.value = 6
-			await click(menu.controls[&"inventory"])
-			for tick in 1300:
-				if port.requests.is_empty(): break
-				await frames(1)
-			print("PORT SUPPLIES ", world.inventory.capture_depot(port), " waiting ", port.requests)
-			expect(port.requests.is_empty(), "local carriers fill three orders")
-			await _snapshot("01-port")
-			await click(menu.controls[&"residents"])
-			expect(order.is_visible_in_tree() and not order.disabled, "stocked port can build from the carrier tab")
-			await _snapshot("01a-hiring")
 			await click(order)
-			expect(order.disabled and not port.shipyard.is_stopped(), "shipyard begins construction")
+			expect(port.pending_ships == 1 and menu.controls[&"cancel_ship"].visible, "order ship without manual timber deliveries")
+			await _snapshot("01-awaiting-timber")
+			for tick in 1300:
+				if not port.shipyard.is_stopped(): break
+				await frames(1)
+			expect(port.pending_ships == 0 and not port.shipyard.is_stopped(), "timber starts the shipyard")
+			await click(order)
+			expect(order.disabled and port.pending_ships == 1, "second ship fills the final slot")
+			await _snapshot("01a-full")
+			await click(menu.controls[&"cancel_ship"])
+			expect(not order.disabled and port.pending_ships == 0 and not port.shipyard.is_stopped(), "cancel only the extra ship")
 			await _snapshot("01b-building")
 			for tick in 180:
 				if port.shipyard.is_stopped(): break
@@ -52,27 +48,24 @@ func _run() -> void:
 			await _build(b)
 			await frames(45)
 			await _snapshot("02b-ship")
-			for tick in 900:
+			for tick in 1800:
 				if world.registry.at(b) is Port: break
 				await frames(1)
 			expect(world.registry.at(b) is Port, "ship finishes second port")
 			await _snapshot("03-strait")
 			if world.registry.at(b) is Port:
 				var remote := world.registry.at(b) as Port
-				await _request_food(remote, 5)
-				# Request the export at the source. A local carrier could fill an import at home.
-				var food := world.inventory.type_by_id(&"food")
-				var before := world.inventory.depot_quantity(port, food)
-				await _request_food(remote, -2)
-				for tick in 650:
-					if world.inventory.depot_quantity(port, food) == before + 2: break
-					await frames(1)
-				expect(world.inventory.depot_quantity(remote, food) == 3 and world.inventory.depot_quantity(port, food) == before + 2, "return requested food through orders")
 				await click_at(cell_point(b))
 				menu = screen.nest_popup as NestMenu
 				if menu != null and menu.controls.has(&"residents"):
+					expect(menu.port == remote and menu.controls[&"fleet"].visible, "one port menu for hiring and fleet")
 					await click(menu.controls[&"residents"])
 					await click(menu.controls[&"buy_carrier"])
+					expect(remote.waiting_residents() == 1 and menu.controls[&"cancel_carrier"].visible, "book a bed before food arrives")
+					await _snapshot("03b-waiting")
+					for tick in 1400:
+						if not remote.residents.is_empty(): break
+						await frames(1)
 					expect(remote.residents.size() == 1 and remote.residents[0].home == remote, "hire courier from the remote port")
 					await _snapshot("04-couriers")
 				else:
@@ -81,19 +74,6 @@ func _run() -> void:
 	Router.goto(&"main_menu")
 	await frames(45)
 	_finish()
-
-func _request_food(port: Port, amount: int) -> void:
-	await click_at(cell_point(port.cell))
-	var menu := screen.nest_popup as NestMenu
-	expect(menu != null and menu.port == port, "open receiver at " + str(port.cell))
-	if menu == null: return
-	await click(menu.controls[&"orders"])
-	menu.order_row(&"food").owed_input.value = amount
-	await key(KEY_ESCAPE)
-	for tick in 650:
-		if not port.requests.has("food"): break
-		await frames(1)
-	expect(not port.requests.has("food"), "ship fulfils order at " + str(port.cell))
 
 func _snapshot(label: String) -> void:
 	await frames(3)

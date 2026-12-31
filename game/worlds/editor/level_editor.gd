@@ -368,8 +368,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			MOUSE_BUTTON_LEFT: _paint(cell)
 			MOUSE_BUTTON_RIGHT: _erase(cell)
 			MOUSE_BUTTON_MIDDLE: _drag_button = MOUSE_BUTTON_MIDDLE
-			MOUSE_BUTTON_WHEEL_UP: _camera.set_level(_camera.level + 1)
-			MOUSE_BUTTON_WHEEL_DOWN: _camera.set_level(_camera.level - 1)
+			_: _camera.handle_wheel_zoom(event)
 	elif event is InputEventMouseMotion:
 		var cell: Vector2i = _cell_at(event.position)
 		if _selection.cell != cell or not _selection.selected:

@@ -99,6 +99,24 @@ func run(test: Node) -> void:
 	test.expect(house.residents.size() == before + 1, "typed recruit intent reaches the selected nest")
 	worker.kill_button.pressed.emit()
 	test.expect(house.residents.size() == before, "typed kill intent reaches the same selected role and nest")
+	var catalog := world.population.recruitment.duplicate() as RecruitmentCatalog
+	catalog.worker_costs = [test.entry(type, 5)]
+	world.population.recruitment = catalog
+	world.logistics.recruitment = catalog
+	var inventory := world.inventory
+	inventory.pay_at(null, [test.entry(type, inventory.stock_of(null, type))])
+	inventory.add(type, 2)
+	var residents := house.residents
+	worker.buy_button.pressed.emit()
+	test.expect(order_view.resource_label.get_parsed_text().ends_with("2 (-3)"), "show only missing wood beside physical stock")
+	worker.buy_button.pressed.emit()
+	test.expect(order_view.resource_label.get_parsed_text().ends_with("2 (-8)"), "unpaid hires share the same two wood")
+	worker.kill_button.pressed.emit()
+	test.expect(house.residents == residents and house.waiting_residents() == 1 and order_view.resource_label.get_parsed_text().ends_with("2 (-3)"), "remove one waiting worker before any live worker")
+	inventory.add(type, 1)
+	test.expect(order_view.resource_label.get_parsed_text().ends_with("3 (-2)"), "partial deliveries reduce the shortage")
+	inventory.add(type, 2)
+	test.expect(house.residents.size() == before + 1 and house.waiting_residents() == 0 and order_view.resource_label.get_parsed_text().ends_with(" 0"), "payment clears the shortage")
 	menu.free()
 	var canteen: Canteen = world.registry.canteens()[0]
 	menu = preload("res://game/colony/nests/ui/nest_menu.tscn").instantiate()

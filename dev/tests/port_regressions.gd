@@ -42,7 +42,8 @@ func run(runner: Node) -> void:
 	var dock := harbor as Port
 	before = world.population.count()
 	wood = world.inventory.type_by_id(&"wood")
-	runner.expect(not dock.order_ship(), "cannot spend inland timber")
+	runner.expect(dock.order_ship() and dock.pending_ships == 1 and dock.shipyard.is_stopped(), "await local timber without spending inland stock")
+	dock.cancel_ship()
 	world.inventory.deposit(dock, [runner.entry(wood, 24)])
 	var menu: NestMenu = load("res://game/colony/nests/ui/nest_menu.tscn").instantiate()
 	menu.payload = {"world": world, "building": dock}
@@ -55,8 +56,11 @@ func run(runner: Node) -> void:
 	menu.controls[&"residents"].pressed.emit()
 	runner.expect(order.is_visible_in_tree() and not order.disabled, "ship is available from recruitment")
 	order.pressed.emit()
-	runner.expect(order.disabled, "shipyard disables order while building")
-	runner.expect(not dock.order_ship() and world.inventory.depot_quantity(dock, wood) == 12, "single paid order")
+	runner.expect(not order.disabled and not dock.shipyard.is_stopped(), "can order another hull while the shipyard works")
+	runner.expect(dock.order_ship() and dock.pending_ships == 1 and world.inventory.depot_quantity(dock, wood) == 12, "only active hull paid")
+	runner.expect(order.disabled and not dock.order_ship() and dock.pending_ships == 1, "active and queued ships reserve both slots")
+	menu.controls[&"cancel_ship"].pressed.emit()
+	runner.expect(not order.disabled and dock.pending_ships == 0 and not dock.shipyard.is_stopped(), "cancellation frees one slot and leaves the paid hull alone")
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	dock.shipyard.start(0.01)
 	await runner.get_tree().create_timer(0.1).timeout
@@ -110,6 +114,8 @@ func run(runner: Node) -> void:
 	runner.expect(ship.needs.satiety < ship.needs.capacity and ship.needs.satiety > 0, "travel costs energy")
 	world.free()
 	_test_construction(runner, level, option)
+	_test_shore_supply(runner, level, option)
+	_test_waiting_orders(runner, level, option)
 	_test_shared_jobs(runner, level, option)
 	_test_limits(runner, level, option)
 	_test_three_ports(runner, level, option)
@@ -315,7 +321,9 @@ func _check_restore(runner: Node, world: World, ship: AntAgent, phase: String, e
 	var restored := copy.population.agents().back() as AntAgent
 	runner.expect(restored.role == AntAgent.Role.SHIP and restored.status == ship.status and restored.position == ship.position and is_equal_approx(restored.needs.satiety, ship.needs.satiety), phase + " actor")
 	var dock := copy.registry.at(Vector2i(16, 12)) as Port
+	runner.expect(restored.home_port == dock and dock.ship_count == 1, phase + " keeps the original shipyard")
 	if phase == "restore_ship_order":
+		runner.expect(not dock.can_order_ship() and (copy.registry.at(end) as Port).can_order_ship(), "a ship at a different port still counts where it was built")
 		runner.expect(is_equal_approx(dock.shipyard.time_left, (world.registry.at(dock.cell) as Port).shipyard.time_left), "remaining paid time preserved")
 	runner.expect(dock != null and dock.shipyard.is_stopped() == (phase != "restore_ship_order"), phase + " timer")
 	for tick in 1600:
@@ -453,6 +461,7 @@ func _test_three_ports(runner: Node, level: AuthoredLevel, option: SceneBuildOpt
 		world.buildings.add_child(dock)
 		world.registry.register(dock)
 	var ports := world.logistics.ports()
+	ports[0].ship_capacity = 3
 	var ship := world.population.spawn_ship(ports[0])
 	stock.deposit(ports[0], [runner.entry(wood, 12), runner.entry(food, 4)])
 	ports[2].request("wood", 6)
@@ -465,6 +474,7 @@ func _test_three_ports(runner: Node, level: AuthoredLevel, option: SceneBuildOpt
 	runner.expect(ship.transport.pickup_source == ports[1] and ship.transport.order_target == ports[2], "chain trips without sailing home")
 	var other := world.population.spawn_ship(ports[0])
 	var tuned := world.population.spawn_ship(ports[0])
+	runner.expect(not ports[0].can_order_ship() and ports[1].can_order_ship(), "independent fleet sizes for ports on the same shore")
 	tuned.profile.sailing_cost = 2.0
 	tuned.profile.carry_capacity = 5
 	tuned.apply_profile()
@@ -477,6 +487,178 @@ func _test_three_ports(runner: Node, level: AuthoredLevel, option: SceneBuildOpt
 	var tiles := other.movement_speed() * 2.0 / world.sea_routes.cell_size()
 	runner.expect(other.position.is_equal_approx(tuned.position) and is_equal_approx(cost, tiles * other.definition.sailing_cost) and is_equal_approx(tuned.needs.capacity - tuned.needs.satiety, cost * 2.0), "sailing energy scales by distance and profile across frame rates")
 	world.free()
+
+func _test_waiting_orders(runner: Node, level: AuthoredLevel, option: SceneBuildOption) -> void:
+	var world := LevelLayout.create_world(level.data())
+	runner.add_child(world)
+	var cell := Vector2i(16, 12)
+	var port := option.scene.instantiate() as Port
+	port.setup(cell, option)
+	port.position = world.route_service.cell_to_world(cell)
+	world.buildings.add_child(port)
+	world.registry.register(port)
+	var carrier := AntAgent.Role.CARRIER
+	var wood := world.inventory.type_by_id(&"wood")
+	var food := world.inventory.type_by_id(&"food")
+	var menu: NestMenu = load("res://game/colony/nests/ui/nest_menu.tscn").instantiate()
+	menu.payload = {"world": world, "building": port}
+	runner.add_child(menu)
+	menu.controls[&"buy_carrier"].pressed.emit()
+	menu.controls[&"buy_carrier"].pressed.emit()
+	runner.expect(menu.controls[&"buy_carrier"].disabled and world.logistics.order_need(port, food) == 6, "unpaid port orders reserve both beds")
+	menu.controls[&"cancel_carrier"].pressed.emit()
+	runner.expect(port.waiting_residents() == 1 and not menu.controls[&"buy_carrier"].disabled and port.requests.is_empty(), "cancel one hire without altering manual orders")
+	var remove := menu.controls[&"kill_carrier"]
+	runner.expect(not remove.disabled and remove.tooltip_text == "ui.unit.cancel_hint", "a pending carrier can be removed even in an empty port")
+	remove.pressed.emit()
+	runner.expect(remove.disabled and port.waiting_residents() == 0 and world.logistics.order_need(port, food) == 0, "removing the final order clears demand and disables removal")
+	menu.controls[&"buy_carrier"].pressed.emit()
+	menu.free()
+	runner.expect(port.order_ship() and port.order_ship() and world.logistics.order_need(port, wood) == 24, "unpaid ships add demand without using beds")
+	runner.expect(not port.order_ship() and port.has_space() and world.logistics.order_need(port, wood) == 24, "full queue cannot add demand or block a carrier")
+	runner.expect(world.population.hire_shortage(port, wood) == 0, "unpaid ships do not inflate ant shortages")
+	world.inventory.deposit(port, [runner.entry(wood, 12)])
+	runner.expect(not port.shipyard.is_stopped() and port.pending_ships == 1 and world.logistics.order_need(port, wood) == 12, "one active ship and one unpaid ship")
+	var saved := SessionSave.capture(world)
+	runner.expect(SessionSave.is_valid_snapshot(saved), "save pending hires and hulls with a working yard")
+	var restored := LevelLayout.create_world(saved.layout)
+	runner.add_child(restored)
+	runner.expect(SessionSave.apply(restored, saved), "restore both order types")
+	var dock := restored.registry.at(cell) as Port
+	runner.expect(dock.pending_hires.get(carrier) == 1 and dock.pending_ships == 1 and not dock.shipyard.is_stopped(), "restore waiting counts apart from active timer")
+	var stock := restored.inventory
+	stock.deposit(dock, [runner.entry(stock.type_by_id(&"food"), 3), runner.entry(stock.type_by_id(&"wood"), 12)])
+	runner.expect(dock.residents.size() == 1 and dock.waiting_residents() == 0 and dock.pending_ships == 1, "unpaid hire finishes while a ship is being built")
+	dock.shipyard.stop()
+	dock.shipyard.timeout.emit()
+	runner.expect(dock.pending_ships == 0 and not dock.shipyard.is_stopped() and stock.depot_fill(dock) == 0, "completion starts the next hull with one charge")
+	runner.expect(not dock.can_order_ship() and dock.ship_count == 1, "restored fleet remains full during second build")
+	dock.shipyard.stop()
+	dock.shipyard.timeout.emit()
+	runner.expect(dock.ship_count == 2 and not dock.order_ship() and restored.population.spawn_ship(dock) == null, "two completed ships fill the port")
+	var full := SessionSave.capture(restored)
+	runner.expect(SessionSave.is_valid_snapshot(full), "full fleet can be saved")
+	var excess := full.duplicate(true)
+	excess.ants.append(excess.ants.back().duplicate(true))
+	runner.expect(not SessionSave.is_valid_snapshot(excess), "reject more assigned ships than the port can hold")
+	restored.population.agents().back().die()
+	runner.expect(dock.ship_count == 1 and dock.order_ship(), "lost ship frees its slot immediately")
+	for unit in excess.ants:
+		unit.erase("home_port")
+	for state in excess.buildings:
+		if state.has("pending_ships"): state.pending_ships = 4
+	var legacy := LevelLayout.create_world(excess.layout)
+	runner.add_child(legacy)
+	runner.expect(SessionSave.apply(legacy, excess), "load a fleet from before ports had limits")
+	var old_dock := legacy.registry.at(cell) as Port
+	runner.expect(old_dock.ship_count == 2 and old_dock.pending_ships == 0 and not old_dock.order_ship(), "legacy ships take priority over excess unpaid orders")
+	runner.expect(legacy.population.agents().size() == excess.ants.size() and SessionSave.is_valid_snapshot(SessionSave.capture(legacy)), "keep surplus legacy ships through the next save")
+	legacy.free()
+	restored.free()
+	world.free()
+
+func _test_shore_supply(runner: Node, level: AuthoredLevel, option: SceneBuildOption) -> void:
+	var world := LevelLayout.create_world(level.data())
+	runner.add_child(world)
+	var west := Vector2i(16, 12)
+	var east := Vector2i(29, 12)
+	var dock := option.scene.instantiate() as Port
+	dock.setup(west, option)
+	dock.position = world.route_service.cell_to_world(west)
+	world.buildings.add_child(dock)
+	world.registry.register(dock)
+	var ship := world.population.spawn_ship(dock)
+	var carrier: AntAgent
+	for ant in world.population.residents():
+		if ant.role == AntAgent.Role.CARRIER: carrier = ant
+	var build := world.build_controller
+	var wood := world.inventory.type_by_id(&"wood")
+	var initial := world.inventory.quantity(wood)
+	# Stage only one hold plus a meal. The final stone is mined after confirmation.
+	dock.storage_capacity = ship.carry_capacity + 1
+	var stone := world.inventory.type_by_id(&"stone")
+	world.inventory.pay_at(null, [runner.entry(stone, world.inventory.quantity(stone) - 5)])
+	runner.expect(build.try_build(option, east), "reserve inland crates for overseas dock without stock orders")
+	var shore := east + Vector2i.RIGHT
+	var port_site := world.registry.at(east) as ConstructionSite
+	runner.expect(port_site != null and world.registry.at(shore) == null and port_site.reserved_amount(stone.id) == 5, "shore remains free during the build")
+	world.inventory.add(stone, 1)
+	for tick in 2400:
+		carrier._physics_process(0.05)
+		ship._physics_process(0.05)
+		if world.registry.at(east) is Port: break
+	var remote := world.registry.at(east) as Port
+	runner.expect(remote != null and dock.construction_load == 0 and world.inventory.quantity(wood) == initial - 18 and world.inventory.quantity(stone) == 0, "inland pickup, partial replenishment, export, return meal and remote dock assembly")
+	if remote == null:
+		world.free()
+		return
+	runner.expect(world.registry.at(shore) == null and remote.entry_cells() == [shore] and remote.footprint() == [east], "one-cell port keeps a walkable shore entrance")
+	var menu: NestMenu = preload("res://game/colony/nests/ui/nest_menu.tscn").instantiate()
+	menu.payload = {"world": world, "building": remote}
+	runner.add_child(menu)
+	menu.controls[&"orders"].pressed.emit()
+	runner.expect(menu.order_row(&"food").is_visible_in_tree() and menu.controls[&"fleet"].visible, "one port offers supplies and fleet controls")
+	menu.free()
+	var road := preload("res://game/terrain/options/road.tres")
+	var target := Vector2i(31, 12)
+	runner.expect(build.try_build(road, target), "plan road before hiring on the new island")
+	var saved := {}
+	for tick in 1600:
+		carrier._physics_process(0.05)
+		ship._physics_process(0.05)
+		if ship.construction.has_cargo() and ship.construction.job.handoff == remote:
+			saved = SessionSave.capture(world)
+			break
+	runner.expect(not saved.is_empty() and SessionSave.is_valid_snapshot(saved), "save construction cargo en route to a land site")
+	if saved.is_empty():
+		world.free()
+		return
+	var copy := LevelLayout.create_world(saved.layout)
+	runner.add_child(copy)
+	runner.expect(SessionSave.apply(copy, saved), "restore construction handoff")
+	world.free()
+	remote = copy.registry.at(east) as Port
+	for ant in copy.population.agents():
+		if ant.role == AntAgent.Role.SHIP: ship = ant
+	for tick in 900:
+		ship._physics_process(0.05)
+		if ship.construction.job == null: break
+	var site := copy.construction_service.at(target, true)
+	runner.expect(site != null and not site.supplied() and remote.construction_load == 2 and copy.inventory.depot_quantity(remote, copy.inventory.type_by_id(&"wood")) == 0, "paid road cargo waits ashore outside tradable stock")
+	runner.expect(site != null and site.assembly_status() == TranslationServer.translate("ui.site.hire_carrier"), "uncrewed shore reports how to resume delivery")
+	runner.expect(copy.population.order_recruit(remote, AntAgent.Role.CARRIER) and site != null and site.assembly_status() == TranslationServer.translate("ui.site.await_carrier"), "requested carrier replaces the hiring prompt with a waiting status")
+	var waiting := SessionSave.capture(copy)
+	var cancelled := LevelLayout.create_world(waiting.layout)
+	runner.add_child(cancelled)
+	runner.expect(SessionSave.apply(cancelled, waiting), "reload crates waiting at the receiving port")
+	var receiver := cancelled.registry.at(east) as Port
+	runner.expect(receiver.waiting_residents() == 1 and cancelled.construction_service.at(target, true).assembly_status() == TranslationServer.translate("ui.site.await_carrier"), "loading preserves the waiting order and construction status")
+	runner.expect(receiver.construction_load == 2 and not cancelled.logistics.can_remove(receiver), "reserved materials occupy shore space and prevent demolition")
+	runner.expect(cancelled.build_controller.demolish_at(target) and receiver.construction_load == 0 and cancelled.inventory.depot_quantity(receiver, cancelled.inventory.type_by_id(&"wood")) == 2, "cancelling releases paid crates exactly once at their current location")
+	cancelled.free()
+	for ant in copy.population.residents():
+		if ant.role == AntAgent.Role.CARRIER: carrier = ant
+	for tick in 1600:
+		carrier._physics_process(0.05)
+		ship._physics_process(0.05)
+		if not remote.residents.is_empty(): break
+	runner.expect(remote.residents.size() == 1 and remote.waiting_residents() == 0, "automatic supply hires the carrier while construction cargo waits ashore")
+	if not remote.residents.is_empty():
+		var local: AntAgent = remote.residents.front()
+		for tick in 600:
+			local._physics_process(0.05)
+			if copy.construction_service.at(target, true) == null: break
+		runner.expect(copy.map.get_cell_atlas_coords(target) == road.atlas_coords and remote.construction_load == 0 and copy.inventory.quantity(copy.inventory.type_by_id(&"wood")) == initial - 20, "local carrier completes road after reload with one debit")
+	var lumber := copy.inventory.type_by_id(&"wood")
+	var price := BuildController.price_amount(remote.ship_cost, lumber)
+	var before := copy.inventory.quantity(lumber)
+	runner.expect(remote.order_ship() and remote.pending_ships == 1, "order a vessel on the empty shore")
+	for tick in 2400:
+		carrier._physics_process(0.05)
+		ship._physics_process(0.05)
+		if not remote.shipyard.is_stopped(): break
+	runner.expect(not remote.shipyard.is_stopped() and remote.pending_ships == 0 and copy.inventory.quantity(lumber) == before - price, "inland timber crosses the sea to start the other shipyard once")
+	copy.free()
 
 func _test_port_couriers(runner: Node, level: AuthoredLevel, option: SceneBuildOption) -> void:
 	var world := LevelLayout.create_world(level.data())
@@ -496,7 +678,7 @@ func _test_port_couriers(runner: Node, level: AuthoredLevel, option: SceneBuildO
 	var target := Vector2i(31, 12)
 	runner.expect(not population.recruit(dock, carrier), "port recruitment cannot spend inland food")
 	stock.deposit(dock, [runner.entry(food, 9), runner.entry(wood, 2)])
-	runner.expect(not world.build_controller.can_build(road, target), "empty dock has no land crew")
+	runner.expect(world.build_controller.can_build(road, target) and dock.residents.is_empty(), "empty port allows planning before recruitment")
 	runner.expect(not population.recruit(dock, AntAgent.Role.WORKER) and not population.recruit(dock, AntAgent.Role.WARRIOR) and not population.recruit(dock, AntAgent.Role.SHIP), "only carriers live in ports")
 	var menu: NestMenu = preload("res://game/colony/nests/ui/nest_menu.tscn").instantiate()
 	menu.payload = {"world": world, "building": dock}

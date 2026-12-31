@@ -172,6 +172,8 @@ func refresh() -> void:
 		for item in building.required:
 			_detail.add_text("\n")
 			BuildCostText.append_resource(_detail, item.type, "%d / %d" % [building.delivered.get(item.type.id, 0), item.amount])
+			var reserved: int = building.reserved_amount(item.type.id)
+			if reserved > 0: _detail.add_text("  " + tr("ui.site.reserved") % reserved)
 	elif product != null:
 		_detail.add_text("\n" + tr("ui.construction.production_resource") + " ")
 		BuildCostText.append_resource(_detail, product)
@@ -214,7 +216,8 @@ func _append_stock(house: House) -> void:
 		var id: String = str(type.id)
 		var count: int = inventory.nest_quantity(house, overlay.world.logistics.main_nest, type)
 		_detail.add_text("\n")
-		BuildCostText.append_resource(_detail, type, inventory.display_amount(type, count))
+		var shortage := overlay.world.population.hire_shortage(house, type) if inventory.quantities_known else 0
+		BuildCostText.append_resource(_detail, type, inventory.display_amount(type, count), shortage)
 		var order: Dictionary = house.order_of(id)
 		if not order.is_empty():
 			_detail.add_text("\n  " + tr("ui.order.range") % [order.min, order.max])

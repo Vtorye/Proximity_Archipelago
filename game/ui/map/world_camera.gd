@@ -21,9 +21,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_MIDDLE or (left_button_drag and event.button_index == MOUSE_BUTTON_LEFT):
 			dragging = event.pressed
 			get_viewport().set_input_as_handled()
-		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			set_level(level + (1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1))
-			get_viewport().set_input_as_handled()
+		else:
+			handle_wheel_zoom(event)
+
+func handle_wheel_zoom(event: InputEventMouseButton) -> bool:
+	if not event.pressed or event.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		return false
+	# Scroll containers can pass wheel events through at either end of the list.
+	if get_viewport().gui_get_hovered_control() != null:
+		return false
+	set_level(level + (1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1))
+	get_viewport().set_input_as_handled()
+	return true
 
 func pan(relative: Vector2) -> void:
 	if relative.is_zero_approx():

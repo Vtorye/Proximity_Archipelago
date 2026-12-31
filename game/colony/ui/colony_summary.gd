@@ -87,9 +87,11 @@ func refresh() -> void:
 	totals.clear()
 	for type in types:
 		var total := 0
+		var shortage := 0
 		for nest in nests:
 			total += _world.inventory.stock_of(_world.logistics.store_of(nest), type)
-		_append_stock(totals, type, total)
+			shortage += _world.population.hire_shortage(nest, type)
+		_append_stock(totals, type, total, shortage)
 	var marker: String = "−" if _summary.button_pressed else "+"
 	_summary.text = "%s  %s" % [marker, tr("ui.colony.population") % _world.population.count()]
 	for nest in _rows:
@@ -99,7 +101,8 @@ func refresh() -> void:
 		var amounts: RichTextLabel = _rows[nest].get_node("Content/Amounts")
 		amounts.clear()
 		for type in types:
-			_append_stock(amounts, type, _world.inventory.stock_of(_world.logistics.store_of(nest), type))
+			var stock := _world.inventory.stock_of(_world.logistics.store_of(nest), type)
+			_append_stock(amounts, type, stock, _world.population.hire_shortage(nest, type))
 		var title: String = tr(nest.display_title())
 		_rows[nest].get_node("Content/Focus").text = tr("ui.colony.store") % [title, nest.cell.x, nest.cell.y]
 
@@ -109,7 +112,8 @@ func _on_row_input(event: InputEvent, nest: StockDepot) -> void:
 		nest_selected.emit(nest)
 		get_viewport().set_input_as_handled()
 
-func _append_stock(label: RichTextLabel, type: ResourceType, amount: int) -> void:
+func _append_stock(label: RichTextLabel, type: ResourceType, amount: int, shortage: int) -> void:
 	if not label.get_parsed_text().is_empty():
 		label.add_text(BuildCostText.RESOURCE_GAP)
-	BuildCostText.append_resource(label, type, _world.inventory.display_amount(type, amount))
+	BuildCostText.append_resource(label, type, _world.inventory.display_amount(type, amount),
+		shortage if _world.inventory.quantities_known else 0)

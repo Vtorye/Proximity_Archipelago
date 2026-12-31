@@ -56,7 +56,68 @@ func _courier_demolition(test: Node) -> void:
 	world.free()
 	await test.get_tree().process_frame
 
+func _tribute_entrances(test: Node) -> void:
+	var deck: TaskDeck = load("res://game/campaign/tributes/tribute_deck.tres")
+	for request in deck.requests:
+		for variant in request.variants:
+			var option := variant.building as TributeBuildOption
+			if option == null: continue
+			var perimeter: Array[Vector2i] = []
+			for cell in option.occupied_cells:
+				for offset in TileGrid.OFFSETS:
+					if not option.occupied_cells.has(cell + offset):
+						perimeter.append(cell + offset)
+			var entries := option.entries_at(Vector2i.ZERO)
+			test.expect(not entries.is_empty() and entries.all(perimeter.has), "%s only accepts builders alongside its footprint" % option.id)
+
+func _walk_leg(carrier: AntAgent) -> void:
+	var route := carrier.motion.route
+	for frame in 180:
+		if carrier.status != AntAgent.Status.WALKING or carrier.motion.route != route: break
+		carrier._physics_process(1.0 / 30.0)
+
+func _physical_arrival(test: Node) -> void:
+	var world := _world(test)
+	var controller := world.build_controller
+	var statue: SceneBuildOption = load("res://game/building/options/queen_statue.tres").duplicate(true)
+	statue.costs = [test.entry(world.inventory.type_by_id(&"wood"), 1)]
+	controller.unlock_option(statue)
+	var cell := Vector2i(5, 2)
+	var carrier: AntAgent = world.population.agents().back()
+	carrier.global_position = world.route_service.cell_to_world(cell)
+	if not controller.try_build(statue, cell) or not carrier.construction.decide():
+		test.expect(false, "a distant carrier claims a single construction load")
+		world.free()
+		return
+	var site := controller.construction.at(cell)
+	# A stale arrival must not transfer materials or start assembly from the wrong cell.
+	carrier.construction.arrive(&"site_pickup")
+	test.expect(not carrier.construction.has_cargo(), "construction pickup requires the depot entrance")
+	_walk_leg(carrier)
+	test.expect(carrier.construction.has_cargo(), "the carrier collects the load at the depot")
+	carrier.construction.arrive(&"site_delivery")
+	test.expect(not site.supplied() and carrier.construction.has_cargo(), "a distant delivery leaves materials with the carrier")
+	_walk_leg(carrier)
+	test.expect(site.supplied() and site.entry_cells().has(world.route_service.world_to_cell(carrier.global_position)), "the carrier delivers at a statue entrance")
+	carrier.step_clear_of_construction(carrier.assignment_origin())
+	carrier.construction.arrive(&"site_assembly")
+	test.expect(carrier.status == AntAgent.Status.WALKING, "assembly cannot start away from the site")
+	_walk_leg(carrier)
+	carrier._physics_process(1.0 / 30.0)
+	var progress := site.progress
+	test.expect(progress > 0.0, "assembly starts after the carrier reaches an entrance")
+	carrier.step_clear_of_construction(carrier.assignment_origin())
+	carrier._physics_process(1.0 / 30.0)
+	test.expect(site.progress == progress and carrier.status == AntAgent.Status.WALKING, "a displaced builder pauses assembly and walks back")
+	_walk_leg(carrier)
+	test.expect(site.progress == progress, "walking back does not advance construction")
+	carrier._physics_process(1.0 / 30.0)
+	test.expect(site.progress > progress and site.entry_cells().has(world.route_service.world_to_cell(carrier.global_position)), "assembly resumes only after returning to the site")
+	world.free()
+
 func run(test: Node) -> void:
+	_tribute_entrances(test)
+	_physical_arrival(test)
 	await _courier_demolition(test)
 	var world: World = _world(test)
 	var controller: BuildController = world.build_controller

@@ -269,6 +269,7 @@ func _run() -> void:
 	expect((screen.world.registry.at(Vector2i(24, 25)) as House).residents.size() == 5, "starter nest owns five residents")
 	expect(screen.world.population.agents().any(func(ant: AntAgent): return ant.status == AntAgent.Status.WALKING), "starter ants visibly leave home")
 	await capture("06-colony")
+	await _check_order_scrolling()
 	await _check_canteen_popup()
 	await click_at(Vector2(320, 200))
 	expect(not Router.has_overlay(), "left click never opens construction")
@@ -390,6 +391,29 @@ func _check_snapshot_context() -> void:
 	screen.world.match_controller.task_mode = false
 	Router.goto(&"main_menu")
 	await frames(45)
+
+func _check_order_scrolling() -> void:
+	await click_at(cell_point(screen.world.logistics.main_nest.cell))
+	var popup := screen.nest_popup as NestMenu
+	expect(popup != null, "clicking the main nest opens its menu")
+	if popup == null:
+		return
+	await click(popup.controls[&"orders"])
+	var rows: VBoxContainer = popup.get_node("%OrderRows")
+	var scroll := rows.get_parent() as ScrollContainer
+	var first_row := rows.get_child(0) as NestOrderRow
+	var point := first_row.resource_label.get_global_rect().get_center()
+	var level: int = screen.camera.level
+	await click_at(point, MOUSE_BUTTON_WHEEL_DOWN)
+	expect(scroll.scroll_vertical > 0 and screen.camera.level == level, "the wheel scrolls orders without zooming the map")
+	await click_at(point, MOUSE_BUTTON_WHEEL_UP)
+	expect(scroll.scroll_vertical == 0 and screen.camera.level == level, "the wheel scrolls back to the first order")
+	await click_at(point, MOUSE_BUTTON_WHEEL_UP)
+	expect(screen.camera.level == level, "scrolling past the first order leaves the map zoom unchanged")
+	scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+	await click_at(point, MOUSE_BUTTON_WHEEL_DOWN)
+	expect(screen.camera.level == level, "scrolling past the last order leaves the map zoom unchanged")
+	await key(KEY_ESCAPE)
 
 func _check_canteen_popup() -> void:
 	var canteen: Canteen = screen.world.registry.canteens()[0]

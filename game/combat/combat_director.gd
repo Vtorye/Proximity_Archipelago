@@ -76,7 +76,9 @@ func _configure_ant(ant: AntAgent) -> void:
 		if traps.has(next): traps[next].trigger(ant))
 
 func _register(building: Building) -> void:
-	_health[building] = maximum_health(building)
+	var maximum := maximum_health(building)
+	if maximum == 0: return
+	_health[building] = maximum
 	if building is Workplace and not building.colony_owned:
 		building.improvement_changed.connect(_reset_improvement_health.bind(building))
 
@@ -94,6 +96,8 @@ func _unregister(building: Building) -> void:
 	_fields.erase(building)
 
 func maximum_health(building: Building) -> int:
+	# Sites reserve cells. The finished building registers separately.
+	if building is ConstructionSite: return 0
 	if building is DefenseBuilding: return rules.wall_health if building.kind == DefenseBuilding.Kind.WALL else rules.tower_health
 	if building is CargoShip and rules.ship_health > 0: return rules.ship_health
 	return rules.nest_health if building is House else rules.building_health
@@ -233,16 +237,12 @@ func _destroy(building: Building) -> void:
 		world.build_controller.changed.emit()
 		return
 	var cells: Array[Vector2i] = building.footprint()
-	var demolition_rules: DemolitionRules
-	if building is ConstructionSite:
-		world.build_controller._remove_site(building)
-	else:
-		if building is House: world.inventory.destroy_nest(building, world.logistics.main_nest)
-		var subject: StringName = building.improvement.id if building is Workplace and building.improvement != null else (building.option.id if building.option != null else &"initial")
-		demolition_rules = building.demolition_rules
-		building.demolish()
-		world.prices.record(GameEvents.Kind.BUILDING_DEMOLISHED, subject)
-		building.queue_free()
+	if building is House: world.inventory.destroy_nest(building, world.logistics.main_nest)
+	var subject: StringName = building.improvement.id if building is Workplace and building.improvement != null else (building.option.id if building.option != null else &"initial")
+	var demolition_rules := building.demolition_rules
+	building.demolish()
+	world.prices.record(GameEvents.Kind.BUILDING_DEMOLISHED, subject)
+	building.queue_free()
 	world.route_service.update_cells(cells, world.registry.blocked_cells())
 	world.build_controller.changed.emit()
 	if not world.registry.all().any(func(item: Building) -> bool: return item is House):
@@ -291,5 +291,6 @@ func _physics_process(delta: float) -> void:
 			building.shot_timer = rules.tower_shot_seconds
 
 func restore_building_health(building: Building, value: int) -> void:
+	if not _health.has(building): return
 	_health[building] = value
 	changed.emit()

@@ -7,6 +7,29 @@ extends Warehouse
 ## Whether this store's goods are earmarked for construction before stock orders.
 @export var funds_construction := true
 
+## Unpaid orders share the stock on hand. Only beds are reserved.
+var pending_hires: Dictionary[int, int] = {}
+
+func waiting_residents() -> int:
+	var total := 0
+	for count in pending_hires.values(): total += count
+	return total
+
+func unit_demand(type: ResourceType, catalog: RecruitmentCatalog) -> int:
+	return hire_demand(type, catalog)
+
+## Ports also order ships, but only unpaid residents count towards hiring costs.
+func hire_demand(type: ResourceType, catalog: RecruitmentCatalog) -> int:
+	var amount := 0
+	if catalog != null:
+		for role in pending_hires:
+			amount += pending_hires[role] * BuildController.price_amount(catalog.price(role), type)
+	return amount
+
+func remove_hire(role: AntAgent.Role) -> void:
+	if pending_hires[role] == 1: pending_hires.erase(role)
+	else: pending_hires[role] -= 1
+
 var _residents: Array[Node2D] = []
 var residents: Array[Node2D]:
 	get:
@@ -18,7 +41,7 @@ func resident_limit() -> int:
 
 func has_space() -> bool:
 	_prune()
-	return _residents.size() < resident_limit()
+	return _residents.size() + waiting_residents() < resident_limit()
 
 func add_resident(human: Node2D) -> bool:
 	if not is_instance_valid(human) or _residents.has(human) or not has_space():
@@ -33,8 +56,6 @@ func remove_resident(human: Node2D) -> void:
 	_residents.erase(human)
 
 func _prune() -> void:
-	var alive: Array[Node2D] = []
-	for resident in _residents:
-		if is_instance_valid(resident):
-			alive.append(resident)
-	_residents = alive
+	for index in range(_residents.size() - 1, -1, -1):
+		if not is_instance_valid(_residents[index]):
+			_residents.remove_at(index)

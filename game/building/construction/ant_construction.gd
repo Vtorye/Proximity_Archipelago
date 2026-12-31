@@ -35,6 +35,7 @@ func resume() -> bool:
 		var pickup := not job.assembly and not job.picked_up
 		if pickup and (not is_instance_valid(job.source) or not ant.logistics.owns(job.source)): return false
 		var target := job.source.cell if pickup else job.site.cell
+		if not pickup and job.handoff != null: target = job.handoff.cell
 		var water := ant.route_service.request_route(cell, target)
 		if not water.is_valid(): return false
 		ant.transport.carrying = has_cargo()
@@ -43,7 +44,7 @@ func resume() -> bool:
 		return true
 	var origin: Vector2i = ant.assignment_origin()
 	var radius: int = ant.definition.assignment_radius
-	if AntProfile.assignment_entries(job.site.entry_cells(), origin, radius).is_empty():
+	if AntProfile.assignment_entries(job.delivery_entries(), origin, radius).is_empty():
 		if has_cargo():
 			_return_cargo()
 			return true
@@ -54,7 +55,7 @@ func resume() -> bool:
 		route = job.site.route(cell, origin, radius)
 		destination = &"site_assembly"
 	elif job.picked_up:
-		route = job.site.route(cell, origin, radius)
+		route = ant.logistics.route_to(job.handoff, cell, origin, radius) if job.handoff != null else job.site.route(cell, origin, radius)
 		destination = &"site_delivery"
 	else:
 		if not is_instance_valid(job.source) or not service.controller.logistics.owns(job.source): return false
@@ -72,6 +73,29 @@ func resume() -> bool:
 	ant._walk(route, destination)
 	return true
 
+func _at_destination(cell: Vector2i, destination: StringName) -> bool:
+	var target: Building = job.site
+	match destination:
+		&"site_pickup":
+			if job.assembly or job.picked_up: return false
+			target = job.source
+		&"site_delivery":
+			if not job.picked_up: return false
+			if job.handoff != null: target = job.handoff
+		&"site_assembly":
+			if not job.assembly: return false
+		_:
+			return false
+	if not is_instance_valid(target): return false
+	# Ships stop on the water tile. Land carriers use the authored entrances.
+	return cell == target.cell if ant.role == AntAgent.Role.SHIP else target.entry_cells().has(cell)
+
+func _resume_or_wait() -> void:
+	if resume(): return
+	if not has_cargo(): release()
+	ant._set_status(AntAgent.Status.WAITING_FOR_FOOD)
+	ant._timer = ant.definition.retry_seconds
+
 func arrive(destination: StringName) -> void:
 	if job == null or not job.live():
 		ant._decide()
@@ -79,11 +103,8 @@ func arrive(destination: StringName) -> void:
 	var cell: Vector2i = ant.route_service.world_to_cell(ant.global_position)
 	var origin: Vector2i = ant.assignment_origin()
 	var radius: int = ant.definition.assignment_radius
-	if not AntProfile.in_assignment_radius(origin, cell, radius):
-		if not resume():
-			if not has_cargo(): release()
-			ant._set_status(AntAgent.Status.WAITING_FOR_FOOD)
-			ant._timer = ant.definition.retry_seconds
+	if not AntProfile.in_assignment_radius(origin, cell, radius) or not _at_destination(cell, destination):
+		_resume_or_wait()
 		return
 	match destination:
 		&"site_pickup":
@@ -91,16 +112,15 @@ func arrive(destination: StringName) -> void:
 				release()
 				ant._decide()
 				return
-			if AntProfile.assignment_entries(job.site.entry_cells(), origin, radius).is_empty():
+			if AntProfile.assignment_entries(job.delivery_entries(), origin, radius).is_empty():
 				release()
 				ant._set_status(AntAgent.Status.WAITING_FOR_FOOD)
 				ant._timer = ant.definition.retry_seconds
 				return
 			job.picked_up = true
+			if job.source is Port: job.source.construction_load -= WorldInventory.cargo_size(job.materials)
 			job.source.show_stock_transfer(job.materials, false)
-			if not resume():
-				ant._set_status(AntAgent.Status.WAITING_FOR_FOOD)
-				ant._timer = ant.definition.retry_seconds
+			_resume_or_wait()
 		&"site_delivery":
 			service.deliver(job)
 			job = null
@@ -121,6 +141,9 @@ func tick(delta: float) -> void:
 		release()
 		ant._go_home()
 		return
+	if not _at_destination(cell, &"site_assembly"):
+		_resume_or_wait()
+		return
 	if ant.role != AntAgent.Role.SHIP and not ant._is_foodless() and not ant.needs.can_afford(ant.planner.escape_energy(cell, ant.unloaded_speed) + ant.needs.rules.construction_reserve):
 		release()
 		ant._seek_food()
@@ -135,9 +158,5 @@ func release() -> void:
 
 func _return_cargo() -> void:
 	ant.transport.cargo.assign(job.materials)
-	if job.live():
-		release()
-	else:
-		job.materials.clear()
-		job = null
+	release()
 	ant.resume_delivery()

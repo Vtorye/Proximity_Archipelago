@@ -11,7 +11,7 @@ const EveningGrade := preload("res://graphics/evening/evening_grade.gd")
 
 func configure(world: World) -> void:
 	_atmosphere.configure(world.map_bounds())
-	_lanterns.configure(world.population, world.registry, world.route_service, _grade.material)
+	_lanterns.configure(world.population, world.registry, world.route_service, _grade.material, world.waves.rules)
 	world.day_night_cycle.night_amount_changed.connect(_set_night_amount)
 	_set_night_amount(world.day_night_cycle.night_amount)
 

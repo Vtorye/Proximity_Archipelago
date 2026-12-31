@@ -5,5 +5,5 @@ render_mode unshaded;
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float distance_to_edge = 1.0 - length(p);
-	COLOR = vec4(1.0, 1.0, 1.0, smoothstep(0.0, fwidth(distance_to_edge), distance_to_edge));
+	COLOR.a *= smoothstep(0.0, fwidth(distance_to_edge), distance_to_edge);
 }

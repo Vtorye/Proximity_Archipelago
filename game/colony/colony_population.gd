@@ -22,6 +22,7 @@ var starting_main_nest_carriers := 1
 var worker_speed_multiplier := 1.0
 var satiety_multiplier := 1.0
 var _recruiting := false
+var _fulfilling_orders := false
 var _removing := false
 var _carrier_definitions: Dictionary[PackedScene, AntProfile] = {}
 
@@ -30,6 +31,9 @@ func configure(root: Node2D, routes: RouteService, policy: TripPlanner, registry
 	navigation = routes
 	planner = policy
 	logistics = storage
+	logistics.recruitment = recruitment
+	planner.inventory.changed.connect(fulfil_orders)
+	navigation.navigation_changed.connect(fulfil_orders)
 	registry.added.connect(_on_building_added)
 	registry.removed.connect(_on_building_removed)
 
@@ -68,21 +72,62 @@ func carrier_definition(house: StockDepot) -> AntProfile:
 		resident.free()
 	return _carrier_definitions[scene]
 
-func can_recruit(house: StockDepot, role: AntAgent.Role) -> bool:
+func can_order_recruit(house: StockDepot, role: AntAgent.Role) -> bool:
 	return (
 		not _recruiting and not _removing and recruitment != null and logistics.owns(house)
 		and role in roles(house) and (not house is Port or carrier_scene != null)
 		and house.has_space() and navigation.walkable(planner.accessible_entry(house))
-		and planner.inventory.nest_can_pay(logistics.store_of(house), recruitment.price(role))
 	)
+
+func can_recruit(house: StockDepot, role: AntAgent.Role) -> bool:
+	return can_order_recruit(house, role) and planner.inventory.nest_can_pay(logistics.store_of(house), recruitment.price(role))
+
+## Count only goods that can pay for residents at this store right now.
+func hire_shortage(house: StockDepot, type: ResourceType) -> int:
+	if house.pending_hires.is_empty(): return 0
+	var available := planner.inventory.unclaimed(logistics.store_of(house), type)
+	return maxi(0, house.hire_demand(type, recruitment) - available)
+
+## Immediate purchase remains available to scripts that require a resident now.
+func order_recruit(house: StockDepot, role: AntAgent.Role) -> bool:
+	if not can_order_recruit(house, role): return false
+	if can_recruit(house, role): return recruit(house, role)
+	house.pending_hires[role] = house.pending_hires.get(role, 0) + 1
+	changed.emit()
+	return true
+
+func cancel_recruit(house: StockDepot, role: AntAgent.Role) -> void:
+	if not logistics.owns(house) or not house.pending_hires.has(role): return
+	house.remove_hire(role)
+	changed.emit()
+
+## One attempt per role per pass. Missing ingredients never block another role.
+func fulfil_orders() -> void:
+	if _fulfilling_orders or _recruiting or _removing: return
+	_fulfilling_orders = true
+	for house in logistics.depots():
+		if house is Port: house.start_waiting_ship()
+		if house.pending_hires.is_empty(): continue
+		var hired := true
+		while hired and not house.pending_hires.is_empty():
+			hired = false
+			for role in house.pending_hires.keys():
+				if not planner.inventory.nest_can_pay(logistics.store_of(house), recruitment.price(role)): continue
+				house.remove_hire(role)
+				if recruit(house, role):
+					hired = true
+				else:
+					house.pending_hires[role] = house.pending_hires.get(role, 0) + 1
+	_fulfilling_orders = false
 
 func recruit(house: StockDepot, role: AntAgent.Role) -> bool:
 	if not can_recruit(house, role):
 		return false
+	_recruiting = true
 	var ant: AntAgent = _create_resident(house, role)
 	if ant == null:
+		_recruiting = false
 		return false
-	_recruiting = true
 	planner.inventory.begin_update()
 	if not planner.inventory.pay_at(logistics.store_of(house), recruitment.price(role)):
 		ant.free()
@@ -98,6 +143,9 @@ func recruit(house: StockDepot, role: AntAgent.Role) -> bool:
 func kill_resident(house: StockDepot, role: AntAgent.Role) -> bool:
 	if _recruiting or _removing or not logistics.owns(house):
 		return false
+	if house.pending_hires.has(role):
+		cancel_recruit(house, role)
+		return true
 	for ant: AntAgent in house.residents:
 		if ant.home == house and ant.role == role and ant.status != AntAgent.Status.DEAD and ant.get_parent() == units:
 			_removing = true
@@ -154,6 +202,7 @@ func _on_building_removed(building: Building) -> void:
 	if building is Port:
 		for ant in agents():
 			if ant.role != AntAgent.Role.SHIP: continue
+			if ant.home_port == building: ant.home_port = null
 			if ant.berth == building: ant.berth = null
 			ant.transport.port_removed(building)
 	if building is StockDepot:
@@ -172,7 +221,9 @@ func count() -> int:
 	return residents().size()
 
 func spawn_ship(port: Port) -> AntAgent:
+	if port.occupied_ship_slots() >= port.ship_capacity: return null
 	var ship := _create_ship()
+	ship.home_port = port
 	ship.berth = port
 	ship.position = units.to_local(sea_routes.cell_to_world(port.berth_cell()))
 	_add_agent(ship)

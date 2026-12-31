@@ -36,6 +36,12 @@ var attack_damage := 1
 var construction: AntConstruction
 var role: Role = Role.WORKER
 var home: StockDepot
+## Fleet membership stays with the shipyard even when the current berth changes.
+var home_port: Port:
+	set(value):
+		if is_instance_valid(home_port): home_port.ship_count -= 1
+		home_port = value
+		if home_port != null: home_port.ship_count += 1
 var berth: Port
 ## Re-evaluated for each proposed route, not a second store of food.
 var needs_longer_range := false
@@ -113,6 +119,7 @@ func _is_foodless() -> bool:
 	return not _can_reach_canteen()
 
 func _exit_tree() -> void:
+	home_port = null
 	if combat != null: combat.leave_tower()
 	if construction != null: construction.release()
 	work.release()
@@ -543,6 +550,7 @@ func take_damage(amount: int, cause: DeathCause = DeathCause.ENEMY) -> void:
 func die(cause: DeathCause = DeathCause.OTHER) -> void:
 	if status == Status.DEAD:
 		return
+	home_port = null
 	_set_status(Status.DEAD)
 	if combat != null: combat.leave_tower()
 	if construction != null: construction.release()
@@ -568,6 +576,7 @@ func capture_state(buildings: Array[Building], sites: Array[ConstructionSite]) -
 	}
 	state["home"] = buildings.find(home)
 	if role == Role.SHIP:
+		state["home_port"] = buildings.find(home_port) if is_instance_valid(home_port) else -1
 		state["berth"] = buildings.find(berth) if is_instance_valid(berth) else -1
 		state["meal_port"] = buildings.find(_meal.port) if _meal != null and _meal.active else -1
 	# Standing figurines are restored from the island layout.
@@ -583,6 +592,7 @@ func capture_state(buildings: Array[Building], sites: Array[ConstructionSite]) -
 	if construction != null and construction.job != null:
 		var job: ConstructionJob = construction.job
 		state["job"] = {"site": sites.find(job.site), "source": buildings.find(job.source), "materials": ResourceAmount.pack(job.materials), "picked_up": job.picked_up, "assembly": job.assembly}
+		if job.handoff != null: state.job.handoff = buildings.find(job.handoff)
 	if combat != null:
 		state["tower"] = buildings.find(combat.tower)
 		state["combat_attack"] = combat.attack_cooldown()
@@ -592,6 +602,7 @@ func restore_state(state: Dictionary, buildings: Array[Building], sites: Array[C
 	planner.inventory.release(_meal)
 	if role == Role.SHIP:
 		berth = buildings[state.berth] as Port if state.get("berth", -1) >= 0 else null
+		home_port = buildings[state.home_port] as Port if state.get("home_port", -1) >= 0 else null
 		_meal = planner.inventory.reserve_port_meal(buildings[state.meal_port], true) if state.meal else null
 	else:
 		_meal = planner.inventory.reserve(planner.food_type, 1, true) if state.meal else null
@@ -610,7 +621,12 @@ func restore_state(state: Dictionary, buildings: Array[Building], sites: Array[C
 		job.site = sites[state.job.site] if state.job.site >= 0 else null
 		job.source = buildings[state.job.source] as StockDepot if state.job.source >= 0 else null
 		job.materials = ResourceAmount.unpack(state.job.materials, planner.inventory.type_by_id)
+		if state.job.has("handoff"):
+			job.handoff = buildings[state.job.handoff] as Port
+			job.handoff.construction_load += WorldInventory.cargo_size(job.materials)
 		job.picked_up = state.job.picked_up
+		if not job.picked_up and job.source is Port:
+			job.source.construction_load += WorldInventory.cargo_size(job.materials)
 		job.assembly = state.job.assembly
 		construction.job = job
 		if job.assembly and job.live(): job.site.builder = self

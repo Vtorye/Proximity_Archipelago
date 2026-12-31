@@ -1,5 +1,5 @@
 extends Node
-## A single screen-resolution coverage mask for terrain, world sprites and ant bodies.
+## One mask stores ordinary building coverage in red and all light coverage in alpha.
 
 const LANTERN_SCENE := preload("res://graphics/evening/lantern_glow.tscn")
 
@@ -17,6 +17,8 @@ const LANTERN_SCENE := preload("res://graphics/evening/lantern_glow.tscn")
 @export_range(0.0, 12.0, 0.05, "suffix:tiles") var nest_radius := 1.65
 @export_group("Ground")
 @export_color_no_alpha var building_color := Color("#ffae58")
+## Towers illuminate their firing range beneath the brighter building lights.
+@export_color_no_alpha var tower_color := Color("#4775ff")
 @export_range(0, 100, 1, "suffix:%") var building_opacity := 32
 @export_color_no_alpha var outline_color := Color("#4c2b1d")
 ## Inner stroke, with a one-pixel minimum at overview zoom.
@@ -31,6 +33,7 @@ var _night_amount := 0.0
 # Share brightness settings to stay within Compatibility's instance uniform budget.
 var _abdomen_lights: Dictionary[float, ShaderMaterial] = {}
 var _grid: RouteService
+var _wave_rules: WaveRules
 var _sources: Dictionary[Building, MeshInstance2D] = {}
 var _positions_dirty := false
 @onready var _mask: SubViewport = $LightMask
@@ -38,16 +41,19 @@ var _positions_dirty := false
 @onready var _ground: ColorRect = $GroundLight
 @onready var _ant_artwork: Node2D = $AntArtworkLayer/Ants
 
-func configure(population: ColonyPopulation, registry: BuildingRegistry, grid: RouteService, grade: ShaderMaterial) -> void:
+func configure(population: ColonyPopulation, registry: BuildingRegistry, grid: RouteService, grade: ShaderMaterial, wave_rules: WaveRules) -> void:
 	_grid = grid
+	_wave_rules = wave_rules
 	_lights.visible = enabled
 	var ground := _ground.material as ShaderMaterial
-	ground.set_shader_parameter(&"fill", Color(building_color, building_opacity / 100.0))
+	ground.set_shader_parameter(&"fill_opacity", building_opacity / 100.0)
 	ground.set_shader_parameter(&"ink", outline_color)
 	ant_light = ant_visual_settings.light_material.duplicate() as ShaderMaterial
 	for surface: ShaderMaterial in [ground, grade, ant_light]:
 		surface.set_shader_parameter(&"light_mask", _mask.get_texture())
-	grade.set_shader_parameter(&"light_color", building_color)
+	for surface: ShaderMaterial in [ground, grade]:
+		surface.set_shader_parameter(&"building_color", building_color)
+		surface.set_shader_parameter(&"tower_color", tower_color)
 	grade.set_shader_parameter(&"object_strength", object_strength)
 	ant_light.set_shader_parameter(&"night_body_color", ant_visual_settings.nighttime_body_color)
 	population.spawned.connect(_add_ant)
@@ -137,7 +143,10 @@ func _update_source(sprite: BuildingVisual) -> void:
 	if not _sources.has(building):
 		return
 	var natural := building is Workplace and not building.colony_owned and building.improvement == null
+	var is_tower: bool = building is DefenseBuilding and building.kind == DefenseBuilding.Kind.TOWER
 	var radius := nest_radius if building is House and building.is_main_nest else building_radius
+	if is_tower and _wave_rules != null:
+		radius = _wave_rules.tower_range_cells
 	var source := _sources[building]
 	if natural or radius <= 0.0 or sprite.texture == null or not sprite.is_visible_in_tree():
 		if source != null and source.visible:
@@ -147,6 +156,8 @@ func _update_source(sprite: BuildingVisual) -> void:
 	var extent := Vector2.ONE * radius * _grid.cell_size()
 	if source == null:
 		source = LANTERN_SCENE.instantiate()
+		source.self_modulate = Color.BLACK if is_tower else Color.WHITE
+		source.z_index = -1 if is_tower else 0
 		_lights.add_child(source)
 		_sources[building] = source
 	if not source.visible or source.scale != extent:

@@ -20,6 +20,7 @@ func _world(test: Node, physical := false) -> World:
 func run(test: Node) -> void:
 	await check_grass_mask(test)
 	await _placement_and_prices(test)
+	await _nest_placement(test)
 	await _yield(test)
 	await _capacity(test)
 	await _underlays(test)
@@ -113,6 +114,32 @@ func _placement_and_prices(test: Node) -> void:
 	var ground: BuildOption = load("res://game/terrain/options/ground.tres")
 	test.expect(controller.placement_check(ground, Vector2i(4, 2)).code == PlacementCheck.Code.ALREADY_PLACED, "ordinary soil cannot erase rocky restrictions")
 	test.expect(controller.placement_check(road, Vector2i(-1, -1)).code == PlacementCheck.Code.OUTSIDE_MAP, "outside-map feedback remains distinct from forbidden soil")
+	world.free()
+	await test.get_tree().process_frame
+
+func _nest_placement(test: Node) -> void:
+	var world := _world(test, true)
+	var controller := world.build_controller
+	var map := world.map as TerrainMap
+	var barracks: NestBuildOption = load("res://game/colony/nests/barracks.tres")
+	var nest: NestBuildOption = load("res://game/colony/nests/base_nest.tres")
+	var cell := Vector2i(6, 2)
+	var corner := cell + Vector2i.ONE
+	map.paint_tile(corner, map.catalog.by_id(&"wet").tile, true)
+	test.expect(controller.placement_check(barracks, cell).allowed() and controller.placement_check(nest, cell).allowed(),
+		"both homes accept dry ground with wet soil under the far corner of the nest")
+	for option in [barracks, nest]:
+		test.expect(controller.placement_check(option, corner).code == PlacementCheck.Code.SOIL_RESTRICTED,
+			"neither home can start on wet soil")
+	map.paint_tile(corner, map.catalog.by_id(&"water").tile, true)
+	test.expect(controller.placement_check(nest, cell).code == PlacementCheck.Code.UNBUILDABLE,
+		"the entire nest still needs buildable land")
+	map.paint_tile(corner, map.catalog.by_id(&"wet").tile, true)
+	world.inventory.add(world.inventory.type_by_id(&"royal"), 1)
+	var draft := BuildDraft.new()
+	draft.controller = controller
+	test.expect(draft.paint(nest, cell) and draft.commit() and world.registry.at(corner) is House,
+		"a crown nest on mixed soil reserves its entire footprint")
 	world.free()
 	await test.get_tree().process_frame
 

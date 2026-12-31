@@ -68,6 +68,9 @@ func _ready() -> void:
 		%ShipOrder.pressed.connect(AppSettings.play_click)
 		controls[&"ship_order"] = %ShipOrder
 		%ShipOrder.pressed.connect(port.order_ship)
+		controls[&"cancel_ship"] = %CancelShip
+		%CancelShip.pressed.connect(AppSettings.play_click)
+		%CancelShip.pressed.connect(port.cancel_ship)
 		%Assigned.text = "ui.port.courier_hint"
 		%Assigned.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		port.order_changed.connect(refresh)
@@ -113,8 +116,10 @@ func _setup_residents() -> void:
 		var row: NestResidentRow = preload("res://game/colony/nests/ui/nest_resident_row.tscn").instantiate()
 		row.configure(role, port != null)
 		row.recruit_requested.connect(_recruit)
+		row.cancel_requested.connect(_cancel_recruit)
 		row.kill_requested.connect(_kill)
 		controls[_control_key("buy", role)] = row.buy_button
+		controls[_control_key("cancel", role)] = row.cancel_button
 		controls[_control_key("kill", role)] = row.kill_button
 		_resident_rows[role] = row
 		%ResidentRows.add_child(row)
@@ -165,7 +170,11 @@ func _set_owed(value: float, id: String) -> void:
 		canteen.request_food(roundi(value))
 
 func _recruit(role: AntAgent.Role) -> void:
-	world.population.recruit(depot, role)
+	world.population.order_recruit(depot, role)
+	refresh()
+
+func _cancel_recruit(role: AntAgent.Role) -> void:
+	world.population.cancel_recruit(depot, role)
 	refresh()
 
 func _kill(role: AntAgent.Role) -> void:
@@ -184,7 +193,7 @@ func refresh() -> void:
 		used = ship.fill()
 		capacity = ship.storage_capacity
 	elif is_instance_valid(port):
-		used = world.inventory.depot_fill(port)
+		used = world.inventory.depot_fill(port) + port.construction_load
 		capacity = port.storage_capacity
 		_refresh_shipyard()
 		BuildCostText.show_reward(%ShipPrice, port.ship_cost, port.shipyard.wait_time, "%s")
@@ -219,8 +228,9 @@ func refresh() -> void:
 			maximum = int(order.max)
 			owed = int(warehouse.requests.get(id, 0))
 		var display_amount: String = str(stock) if ship != null else world.inventory.display_amount(type, stock)
-		_stock_labels[type.id].set_amount(display_amount)
-		row.refresh(display_amount, minimum, maximum, owed)
+		var shortage := world.population.hire_shortage(depot, type) if depot != null and world.inventory.quantities_known else 0
+		_stock_labels[type.id].set_amount(display_amount, shortage)
+		row.refresh(display_amount, minimum, maximum, owed, shortage)
 	if is_instance_valid(depot):
 		_refresh_residents()
 
@@ -234,7 +244,7 @@ func _add_ship(agent: AntAgent) -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(port):
 		var incoming := 0
-		var held := 0
+		var held := port.construction_load
 		for amount in port.incoming.values(): incoming += int(amount)
 		for amount in port.held.values(): held += amount
 		%PortStock.text = tr("ui.port.stock") % [incoming, held]
@@ -244,14 +254,26 @@ func _process(_delta: float) -> void:
 
 func _refresh_shipyard() -> void:
 	var building := not port.shipyard.is_stopped()
-	var missing := not building and not port.can_order_ship()
-	%ShipOrder.disabled = building or missing
-	%ShipOrder.text = tr("ui.port.building") % ceili(port.shipyard.time_left) if building else tr("ui.port.order")
-	%ShipHint.text = "ui.port.materials" if missing else "ui.port.recruit"
+	var immediate := not building and port.inventory.nest_can_pay(port, port.ship_cost)
+	var occupied := port.occupied_ship_slots()
+	%ShipOrder.disabled = not port.can_order_ship()
+	%ShipOrder.text = "ui.port.order" if immediate else "ui.unit.order"
+	%ShipOrder.tooltip_text = "ui.port.recruit" if immediate else "ui.unit.auto"
+	if occupied >= port.ship_capacity:
+		%ShipOrder.tooltip_text = "ui.port.fleet_full"
+	%CancelShip.visible = port.pending_ships > 0
+	%ShipTitle.text = tr("ui.port.ship_slots") % [occupied, port.ship_capacity]
+	var hint := tr("ui.port.building") % ceili(port.shipyard.time_left) if building else tr(%ShipOrder.tooltip_text)
+	if port.pending_ships > 0:
+		var queue := tr("ui.port.queued") % port.pending_ships
+		hint = hint + "  ·  " + queue if building else queue + "  ·  " + tr("ui.unit.auto")
+	%ShipHint.text = hint
 
 func _refresh_residents() -> void:
 	_funds.set_pressed_no_signal(depot.funds_construction)
 	_population.text = tr("ui.nest.population") % [depot.residents.size(), depot.resident_limit()]
+	if depot.waiting_residents() > 0:
+		_population.text += "  ·  " + tr("ui.unit.pending") % depot.waiting_residents()
 	_population.tooltip_text = tr("ui.terrain.capacity_bonus") % roundi((house.terrain_capacity_multiplier - 1) * 100) if house != null and house.terrain_capacity_multiplier > 1 else ""
 	var counts := {}
 	for role in _resident_rows: counts[role] = 0
@@ -260,7 +282,8 @@ func _refresh_residents() -> void:
 	for role in counts:
 		var row: NestResidentRow = _resident_rows[role]
 		var hint: String = tr("ui.warrior.hint") % [world.waves.rules.warrior_health, world.waves.rules.attack_damage] if role == AntAgent.Role.WARRIOR else ""
-		row.refresh(counts[role], world.population.can_recruit(depot, role), depot.has_space(), hint)
+		row.refresh(counts[role], world.population.can_order_recruit(depot, role), depot.has_space(), hint,
+			depot.pending_hires.get(role, 0), world.population.can_recruit(depot, role))
 		if world.population.recruitment != null:
 			row.set_price(world.population.recruitment.price(role))
 		else:

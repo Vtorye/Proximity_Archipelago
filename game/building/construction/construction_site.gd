@@ -27,6 +27,19 @@ func material_count() -> int:
 	for amount: int in delivered.values(): count += amount
 	return count
 
+func reserved_amount(id: StringName) -> int:
+	var amount: int = transit.get(id, 0)
+	for crate: Array in crates.values():
+		for item: ResourceAmount in crate:
+			if item.type.id == id: amount += item.amount
+	return amount
+
+func store_crate(source: StockDepot, items: Array[ResourceAmount]) -> void:
+	if not crates.has(source):
+		var crate: Array[ResourceAmount] = []
+		crates[source] = crate
+	crates[source].append_array(items)
+
 func supplied() -> bool:
 	for item in required:
 		if delivered.get(item.type.id, 0) < item.amount: return false
@@ -72,6 +85,12 @@ func assembly_status() -> String:
 	if supplied():
 		var label := "ui.site.demolition_progress" if demolition_target != null else "ui.site.assembly"
 		return TranslationServer.translate(label) % roundi(progress / work_seconds() * 100)
+	if not candidate is Port:
+		for source: StockDepot in crates:
+			if source is Port and not crates[source].is_empty() and source.residents.is_empty() and service.serving_homes(entry_cells()).is_empty():
+				if source.pending_hires.has(AntAgent.Role.CARRIER):
+					return TranslationServer.translate("ui.site.await_carrier")
+				return TranslationServer.translate("ui.site.hire_carrier")
 	return TranslationServer.translate("ui.site.delivery")
 
 func _on_demolish() -> void:

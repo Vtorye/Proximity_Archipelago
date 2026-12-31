@@ -32,8 +32,8 @@ func configure(type: ResourceType, order_limit: int, request_limit: int, signed_
 	owed_input.tooltip_text = "ui.storage.signed_request" if signed_owed else "ui.canteen.once_hint"
 	_configuring = false
 
-func refresh(display_amount: String, minimum: int, maximum: int, owed: int) -> void:
-	resource_label.set_amount(display_amount)
+func refresh(display_amount: String, minimum: int, maximum: int, owed: int, shortage := 0) -> void:
+	resource_label.set_amount(display_amount, shortage)
 	minimum_input.set_value_no_signal(minimum)
 	maximum_input.set_value_no_signal(maximum)
 	owed_input.set_value_no_signal(owed)

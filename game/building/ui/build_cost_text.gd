@@ -37,7 +37,7 @@ static func _append_totals(label: RichTextLabel, costs: Array[ResourceAmount], e
 			first = false
 			append_resource(label, type, str(totals[type]))
 
-static func append_resource(label: RichTextLabel, type: ResourceType, amount := "") -> void:
+static func append_resource(label: RichTextLabel, type: ResourceType, amount := "", shortage := 0) -> void:
 	if type.icon != null:
 		var icon_size := label.get_theme_font_size(&"normal_font_size")
 		label.add_image(type.icon, icon_size, icon_size)
@@ -45,6 +45,10 @@ static func append_resource(label: RichTextLabel, type: ResourceType, amount := 
 		label.add_text(TranslationServer.translate(type.display_name))
 	if not amount.is_empty():
 		label.add_text(" " + amount)
+	if shortage > 0:
+		label.push_color(ColonyStyle.color(&"danger"))
+		label.add_text(" (-%d)" % shortage)
+		label.pop()
 
 static func _positive_totals(costs: Array[ResourceAmount]) -> Variant:
 	var totals: Dictionary[StringName, int] = {}

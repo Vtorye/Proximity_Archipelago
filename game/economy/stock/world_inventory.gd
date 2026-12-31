@@ -140,7 +140,7 @@ func pay_at(store: StockDepot, costs: Array[ResourceAmount]) -> bool:
 	return true
 
 ## Preview crates without debiting any stock. Orders share a temporary ledger.
-func allocate_build_materials(costs: Array[ResourceAmount], primary: House, sources: Array[StockDepot], planned: Dictionary) -> Variant:
+func allocate_build_materials(costs: Array[ResourceAmount], primary: House, sources: Array[StockDepot], planned: Dictionary, partial := false) -> Variant:
 	var crates: Dictionary = {}
 	for cost in costs:
 		var remaining: int = cost.amount
@@ -156,17 +156,18 @@ func allocate_build_materials(costs: Array[ResourceAmount], primary: House, sour
 			item.type = cost.type
 			item.amount = taken
 			if not crates.has(source):
-				crates[source] = []
+				var crate: Array[ResourceAmount] = []
+				crates[source] = crate
 			crates[source].append(item)
 			remaining -= taken
 			if remaining == 0:
 				break
-		if remaining > 0:
+		if remaining > 0 and not partial:
 			return null
 	return crates
 
 ## Reserve stock for a whole batch. A flexible site can yield a crate to one with fewer suppliers.
-func allocate_build_batch(quotes: Dictionary, suppliers: Dictionary, primary: House, treasury: Dictionary) -> Variant:
+func allocate_build_batch(quotes: Dictionary, suppliers: Dictionary, primary: House, treasury: Dictionary, deferred: Array[BuildCommand] = []) -> Variant:
 	var demand: Dictionary[ResourceType, Dictionary] = {}
 	var allocations := {}
 	for command: BuildCommand in suppliers:
@@ -187,14 +188,18 @@ func allocate_build_batch(quotes: Dictionary, suppliers: Dictionary, primary: Ho
 			var needed: int = demand[type][command]
 			while needed > 0:
 				var moved := _assign_build_material(command, needed, suppliers, remaining_stock, assigned)
-				if moved == 0: return null
+				if moved == 0:
+					if deferred.has(command): break
+					return null
 				needed -= moved
 		for command in assigned:
 			var crates: Dictionary = allocations[command]
 			for source: StockDepot in assigned[command]:
 				var amount: int = assigned[command][source]
 				if amount <= 0: continue
-				if not crates.has(source): crates[source] = []
+				if not crates.has(source):
+					var crate: Array[ResourceAmount] = []
+					crates[source] = crate
 				var item := ResourceAmount.new()
 				item.type = type
 				item.amount = amount
@@ -427,7 +432,7 @@ func can_deposit(house: StockDepot, count: int) -> bool:
 		return false
 	if house is House and house.is_main_nest:
 		return storage_load(house) + count <= base_capacity()
-	return count <= house.storage_capacity - depot_fill(house)
+	return count <= free_space(house)
 
 ## force skips capacity limits for refunds so paid materials are never lost.
 func deposit(house: StockDepot, cargo: Array[ResourceAmount], force := false) -> bool:
@@ -454,7 +459,7 @@ func free_space(house: StockDepot) -> int:
 		return 0
 	if house is House and house.is_main_nest:
 		return base_capacity() - storage_load(house)
-	return house.storage_capacity - depot_fill(house)
+	return house.storage_capacity - depot_fill(house) - (house.construction_load if house is Port else 0)
 
 func stock_of(house: StockDepot, type: ResourceType) -> int:
 	if type == null:

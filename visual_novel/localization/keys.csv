@@ -156,13 +156,18 @@ ui.terrain.coast,Coast,Побережье
 ui.nest.inventory,Inventory,Запасы
 ui.nest.residents,Ants,Муравьи
 ui.nest.buy,Recruit,Нанять
+ui.unit.order,Order,Заказать
+ui.unit.cancel,Cancel,Отмена
+ui.unit.cancel_hint,Cancel one unpaid order,Отменить один неоплаченный заказ
+ui.unit.pending,Awaiting supplies %d,Ждут припасов %d
+ui.unit.auto,Missing supplies will be requested automatically.,Недостающие припасы закажут автоматически.
 ui.nest.population,Residents %d / %d,Жители %d / %d
 ui.nest.worker,Workers,Рабочие
 ui.nest.carrier,Carriers,Носильщики
 ui.nest.assigned,Assigned residents include ants currently away,Учтены все жители этого муравейника
 ui.nest.full,No free resident slots,Нет свободных мест
 ui.nest.unaffordable,Insufficient resources in base nests,В базовых муравейниках не хватает ресурсов
-ui.nest.from_main,Paid from base nest inventories,Оплата из базовых муравейников
+ui.nest.from_main,Paid from this nest's stock,Оплата со склада этого муравейника
 ui.nest.kill,Kill,Убить
 ui.nest.kill_hint,Kill one assigned ant of this type. Its cargo is lost.,Убить одного жителя этого типа. Его груз будет потерян.
 ui.source.remaining,Supply: %d,Запас: %d
@@ -179,6 +184,9 @@ ui.site.demolition_title,Demolition: %s,Демонтаж: %s
 ui.site.demolition_progress,Dismantling: %d%%,Демонтаж: %d%%
 ui.site.assembly,Assembly: %d%%,Сборка: %d%%
 ui.site.delivery,Waiting for material delivery,Ожидает доставку материалов
+ui.site.reserved,Reserved %d,В резерве %d
+ui.site.hire_carrier,Hire a carrier at the port,Наймите носильщика в порту
+ui.site.await_carrier,Waiting for supplies to hire a carrier at the port,Ждём припасы для найма носильщика в порту
 ui.menu.waves,Spider waves,Волны пауков
 ui.defense.wall,Wall,Стена
 ui.defense.gate,Gate,Ворота
@@ -891,13 +899,15 @@ ui.campaign.story.bay_feast,"After the first two requests, look under Build (B) 
 ui.campaign.story.bay_replace,"Don’t like a request? Before building, spend a star on Replace in Requests. You get a different order, without credit or extra time.","Не нравится заказ? Пока стройка не началась, нажми «Заменить» в «Запросах». За звезду дадут другой заказ. Замена не идёт в зачёт и не добавляет времени."
 ui.campaign.story.branches,Four new road tiles will link our outposts. For an assault we need the Stonecutter branch. For the Spider’s plot we need the Plank Workshop branch.,"Проложим на мысе четыре клетки дороги. Для штурма открой ветку камнерезки, для сговора с Пауком — ветку доскоделки."
 ui.building.port,Port,Порт
-ui.construction.description.port,Shore depot for ships and land carriers. Ships can supply and build other ports.,Береговой склад для кораблей и логисток. Корабли доставляют грузы и строят другие порты.
+ui.construction.description.port,Order ships and hire carriers at the port. Supplies arrive automatically.,В порту можно заказать корабли и нанять носильщиков. Припасы доставят автоматически.
 ui.world.strait,The Strait,Пролив
 ui.world.strait_description,Build a port on the water near the shore. Supply it with wood and food to send a ship across the strait.,Поставьте порт на воде у берега. Доставьте в него дерево и еду для корабля. Постройте второй порт за проливом.
 ui.port.ship,Ship,Корабль
+ui.port.ship_slots,Ship slots %d / %d,Места для кораблей %d / %d
+ui.port.queued,Queued %d,В очереди %d
+ui.port.fleet_full,No free ship slots at this port,В порту нет мест для кораблей
 ui.port.hiring,Hiring,Найм
 ui.port.order,Build,Построить
-ui.port.materials,Missing materials. Open Orders.,Не хватает материалов. Откройте «Заказы».
 ui.port.building,Building · %d s,Строится · %d с
 ui.port.no_access,No supply port on this body of water,Нет доступного по воде порта снабжения
 ui.port.no_ship,Build a ship at a connected port,Постройте корабль в доступном по воде порту
